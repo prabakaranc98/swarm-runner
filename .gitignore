@@ -49,3 +49,5 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 dist/
+engine/data/*.sqlite
+engine/data/*.sqlite-*

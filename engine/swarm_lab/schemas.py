@@ -45,5 +45,5 @@ class LabStatus(BaseModel):
     mock_mode: bool
     default_provider: ProviderName
     providers: list[ProviderStatus]
-    harness_ready: bool = False
+    harness_ready: bool = True
     experiments_ready: bool = False

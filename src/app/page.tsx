@@ -44,12 +44,12 @@ export default function LabPage() {
             </h1>
             <p className="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
               A lab for communication, incentives, and emergence from 3 to 100
-              agents. This first slice is the runnable shell: engine health,
-              provider status, and a placeholder for the experiments still to
-              come.
+              agents. The engine can now start, stop, and replay a harness run.
+              The four starter experiments and the exploration controls come
+              next.
             </p>
           </div>
-          <Badge variant="outline">Scaffold</Badge>
+          <Badge variant="outline">Harness</Badge>
         </div>
       </header>
 
@@ -73,8 +73,8 @@ export default function LabPage() {
           <div>
             <h2 className="font-heading text-lg font-medium">Starter experiments</h2>
             <p className="text-sm text-muted-foreground">
-              Configure, run, replay, and compare will land here. The harness
-              and these four studies are the next slices.
+              The harness is ready on the engine. Configure, run, replay, and
+              compare for these four studies will land here.
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">

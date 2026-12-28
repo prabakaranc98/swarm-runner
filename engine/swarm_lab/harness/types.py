@@ -1,0 +1,141 @@
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from swarm_lab.schemas import ProviderName
+
+TopologyName = Literal[
+    "random_pairs",
+    "ring",
+    "small_world",
+    "fully_connected",
+    "broadcast_board",
+]
+IncentiveKind = Literal["individual", "shared", "competing"]
+SpeakPolicy = Literal["all", "round_robin", "random_subset"]
+RunStatus = Literal[
+    "queued",
+    "running",
+    "stopping",
+    "stopped",
+    "completed",
+    "failed",
+    "budget_exhausted",
+]
+EventKind = Literal[
+    "run_started",
+    "round_started",
+    "prompt",
+    "reply",
+    "message",
+    "delivery",
+    "agent_update",
+    "round_ended",
+    "budget",
+    "run_stopped",
+    "run_finished",
+    "run_failed",
+]
+
+DEFAULT_VOCABULARY = ("amber", "cobalt", "dax", "ember", "flint")
+
+
+class RunConfig(BaseModel):
+    n_agents: int = Field(default=8, ge=3, le=100)
+    topology: TopologyName = "ring"
+    incentive: IncentiveKind = "shared"
+    provider: ProviderName = "mock"
+    model: str | None = None
+    seed: int = 1
+    rounds: int = Field(default=6, ge=1, le=200)
+    max_message_chars: int = Field(default=280, ge=16, le=2000)
+    history_limit: int = Field(default=8, ge=1, le=40)
+    memory_limit: int = Field(default=12, ge=1, le=80)
+    concurrency: int = Field(default=8, ge=1, le=32)
+    budget_tokens: int = Field(default=200_000, ge=1)
+    budget_usd: float = Field(default=2.0, ge=0)
+    speak_policy: SpeakPolicy = "all"
+    speak_fraction: float = Field(default=0.5, gt=0, le=1)
+    stop_on_consensus: bool = False
+    vocabulary: list[str] = Field(default_factory=lambda: list(DEFAULT_VOCABULARY))
+    roles: list[str] | None = None
+    max_tokens: int = Field(default=80, ge=8, le=512)
+    retry_attempts: int = Field(default=4, ge=1, le=8)
+
+
+class AgentState(BaseModel):
+    id: str
+    role: str
+    private_goal: str
+    incentive: IncentiveKind
+    stance: str
+    payoff: float = 0.0
+    messages_sent: int = 0
+    memory: list[str] = Field(default_factory=list)
+
+
+class SwarmMessage(BaseModel):
+    id: str
+    run_id: str
+    round: int
+    sender: str
+    recipients: list[str]
+    text: str
+    stance: str | None = None
+    tokens: int = 0
+    latency_ms: float = 0.0
+    cost_usd: float = 0.0
+
+
+class SwarmEvent(BaseModel):
+    seq: int
+    run_id: str
+    ts: str
+    kind: EventKind
+    agent_id: str | None = None
+    payload: dict[str, Any] = Field(default_factory=dict)
+
+
+class RunMetrics(BaseModel):
+    consensus_time: int | None = None
+    convention_winner: str | None = None
+    message_volume: int = 0
+    free_riding: float = 0.0
+    task_success: bool = False
+    polarization: float = 0.0
+    cost_usd: float = 0.0
+    tokens: int = 0
+    rounds_completed: int = 0
+    unique_stances: int = 0
+    mean_payoff: float = 0.0
+
+
+class BudgetSnapshot(BaseModel):
+    tokens_used: int = 0
+    cost_usd: float = 0.0
+    budget_tokens: int
+    budget_usd: float
+    exhausted: bool = False
+    reason: str | None = None
+
+
+class CostEstimate(BaseModel):
+    estimated_calls: int
+    estimated_tokens: int
+    estimated_usd: float
+    provider: ProviderName
+    model: str
+
+
+class RunRecord(BaseModel):
+    id: str
+    status: RunStatus
+    config: RunConfig
+    created_at: str
+    started_at: str | None = None
+    finished_at: str | None = None
+    stop_reason: str | None = None
+    metrics: RunMetrics | None = None
+    budget: BudgetSnapshot | None = None
+    estimate: CostEstimate | None = None
+    error: str | None = None

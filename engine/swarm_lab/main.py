@@ -3,6 +3,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from swarm_lab import __version__
 from swarm_lab.config import get_settings
+from swarm_lab.harness.manager import get_run_manager
+from swarm_lab.harness.types import RunConfig
 from swarm_lab.providers import ProviderError, ProviderRegistry
 from swarm_lab.schemas import (
     CompletionRequest,
@@ -17,7 +19,7 @@ registry = ProviderRegistry(settings)
 app = FastAPI(
     title="Agent Swarm Study Lab",
     version=__version__,
-    description="Custom swarm engine. Harness internals land in a later slice.",
+    description="Custom swarm engine with an instrumented harness.",
 )
 
 app.add_middleware(
@@ -39,6 +41,10 @@ def _refuse_cross_site(request: Request) -> None:
         raise HTTPException(status_code=403, detail="Cross-site request refused")
 
 
+def _manager():
+    return get_run_manager(settings, registry)
+
+
 @app.get("/health", response_model=HealthResponse)
 async def health() -> HealthResponse:
     return HealthResponse(status="ok", service="swarm-lab-engine", version=__version__)
@@ -51,7 +57,7 @@ async def status() -> LabStatus:
         mock_mode=registry.mock_mode(),
         default_provider=registry.default_provider(),
         providers=registry.statuses(),
-        harness_ready=False,
+        harness_ready=True,
         experiments_ready=False,
     )
 
@@ -68,3 +74,73 @@ async def complete(payload: CompletionRequest, request: Request) -> CompletionRe
         )
     except ProviderError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/harness")
+async def harness_info() -> dict:
+    return {
+        "ready": True,
+        "topologies": [
+            "random_pairs",
+            "ring",
+            "small_world",
+            "fully_connected",
+            "broadcast_board",
+        ],
+        "incentives": ["individual", "shared", "competing"],
+        "speak_policies": ["all", "round_robin", "random_subset"],
+        "n_agents": {"min": 3, "max": 100},
+        "providers": ["mock", "openai", "mistral"],
+    }
+
+
+@app.post("/runs")
+async def start_run(payload: RunConfig, request: Request) -> dict:
+    _refuse_cross_site(request)
+    try:
+        record = await _manager().start(payload)
+    except ProviderError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return record.model_dump()
+
+
+@app.get("/runs")
+async def list_runs(limit: int = 50) -> dict:
+    records = _manager().list(limit=max(1, min(limit, 200)))
+    return {"runs": [record.model_dump() for record in records]}
+
+
+@app.get("/runs/{run_id}")
+async def get_run(run_id: str) -> dict:
+    record = _manager().get(run_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    return record.model_dump()
+
+
+@app.post("/runs/{run_id}/stop")
+async def stop_run(run_id: str, request: Request) -> dict:
+    _refuse_cross_site(request)
+    try:
+        record = await _manager().stop(run_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Run not found") from exc
+    return record.model_dump()
+
+
+@app.get("/runs/{run_id}/events")
+async def run_events(run_id: str, after: int = 0) -> dict:
+    if _manager().get(run_id) is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    events = _manager().store.list_events(run_id, after=after)
+    return {"events": [event.model_dump() for event in events]}
+
+
+@app.get("/runs/{run_id}/replay")
+async def replay_run(run_id: str) -> dict:
+    try:
+        return _manager().replay(run_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Run not found") from exc

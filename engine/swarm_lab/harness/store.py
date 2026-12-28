@@ -1,0 +1,309 @@
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+from pathlib import Path
+from typing import Any
+
+from swarm_lab.harness.types import (
+    AgentState,
+    BudgetSnapshot,
+    CostEstimate,
+    RunConfig,
+    RunMetrics,
+    RunRecord,
+    RunStatus,
+    SwarmEvent,
+    SwarmMessage,
+)
+
+
+class RunStore:
+    def __init__(self, path: str | Path) -> None:
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
+        self._conn = sqlite3.connect(self.path, check_same_thread=False)
+        self._conn.row_factory = sqlite3.Row
+        self._init_schema()
+
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()
+
+    def _init_schema(self) -> None:
+        with self._lock:
+            self._conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS runs (
+                    id TEXT PRIMARY KEY,
+                    status TEXT NOT NULL,
+                    config_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    started_at TEXT,
+                    finished_at TEXT,
+                    stop_reason TEXT,
+                    metrics_json TEXT,
+                    budget_json TEXT,
+                    estimate_json TEXT,
+                    error TEXT
+                );
+                CREATE TABLE IF NOT EXISTS events (
+                    run_id TEXT NOT NULL,
+                    seq INTEGER NOT NULL,
+                    ts TEXT NOT NULL,
+                    kind TEXT NOT NULL,
+                    agent_id TEXT,
+                    payload_json TEXT NOT NULL,
+                    PRIMARY KEY (run_id, seq)
+                );
+                CREATE TABLE IF NOT EXISTS messages (
+                    id TEXT PRIMARY KEY,
+                    run_id TEXT NOT NULL,
+                    round INTEGER NOT NULL,
+                    sender TEXT NOT NULL,
+                    recipients_json TEXT NOT NULL,
+                    text TEXT NOT NULL,
+                    stance TEXT,
+                    tokens INTEGER NOT NULL,
+                    latency_ms REAL NOT NULL,
+                    cost_usd REAL NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS agent_snapshots (
+                    run_id TEXT NOT NULL,
+                    round INTEGER NOT NULL,
+                    agents_json TEXT NOT NULL,
+                    PRIMARY KEY (run_id, round)
+                );
+                """
+            )
+            self._conn.commit()
+
+    def create_run(self, record: RunRecord) -> None:
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO runs (
+                    id, status, config_json, created_at, started_at, finished_at,
+                    stop_reason, metrics_json, budget_json, estimate_json, error
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    record.id,
+                    record.status,
+                    record.config.model_dump_json(),
+                    record.created_at,
+                    record.started_at,
+                    record.finished_at,
+                    record.stop_reason,
+                    record.metrics.model_dump_json() if record.metrics else None,
+                    record.budget.model_dump_json() if record.budget else None,
+                    record.estimate.model_dump_json() if record.estimate else None,
+                    record.error,
+                ),
+            )
+            self._conn.commit()
+
+    def update_run(
+        self,
+        run_id: str,
+        *,
+        status: RunStatus | None = None,
+        started_at: str | None = None,
+        finished_at: str | None = None,
+        stop_reason: str | None = None,
+        metrics: RunMetrics | None = None,
+        budget: BudgetSnapshot | None = None,
+        error: str | None = None,
+    ) -> None:
+        fields: list[str] = []
+        values: list[Any] = []
+        mapping = {
+            "status": status,
+            "started_at": started_at,
+            "finished_at": finished_at,
+            "stop_reason": stop_reason,
+            "metrics_json": metrics.model_dump_json() if metrics else None,
+            "budget_json": budget.model_dump_json() if budget else None,
+            "error": error,
+        }
+        for column, value in mapping.items():
+            if value is not None:
+                fields.append(f"{column} = ?")
+                values.append(value)
+        if not fields:
+            return
+        values.append(run_id)
+        with self._lock:
+            self._conn.execute(
+                f"UPDATE runs SET {', '.join(fields)} WHERE id = ?",
+                values,
+            )
+            self._conn.commit()
+
+    def get_run(self, run_id: str) -> RunRecord | None:
+        with self._lock:
+            row = self._conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+        if row is None:
+            return None
+        return self._row_to_run(row)
+
+    def list_runs(self, *, limit: int = 50) -> list[RunRecord]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM runs ORDER BY created_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [self._row_to_run(row) for row in rows]
+
+    def append_event(self, event: SwarmEvent) -> None:
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO events (run_id, seq, ts, kind, agent_id, payload_json)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    event.run_id,
+                    event.seq,
+                    event.ts,
+                    event.kind,
+                    event.agent_id,
+                    json.dumps(event.payload),
+                ),
+            )
+            self._conn.commit()
+
+    def next_seq(self, run_id: str) -> int:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT COALESCE(MAX(seq), 0) AS seq FROM events WHERE run_id = ?",
+                (run_id,),
+            ).fetchone()
+        return int(row["seq"]) + 1
+
+    def list_events(self, run_id: str, *, after: int = 0) -> list[SwarmEvent]:
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT * FROM events
+                WHERE run_id = ? AND seq > ?
+                ORDER BY seq ASC
+                """,
+                (run_id, after),
+            ).fetchall()
+        return [
+            SwarmEvent(
+                seq=row["seq"],
+                run_id=row["run_id"],
+                ts=row["ts"],
+                kind=row["kind"],
+                agent_id=row["agent_id"],
+                payload=json.loads(row["payload_json"]),
+            )
+            for row in rows
+        ]
+
+    def append_message(self, message: SwarmMessage) -> None:
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO messages (
+                    id, run_id, round, sender, recipients_json, text, stance,
+                    tokens, latency_ms, cost_usd
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    message.id,
+                    message.run_id,
+                    message.round,
+                    message.sender,
+                    json.dumps(message.recipients),
+                    message.text,
+                    message.stance,
+                    message.tokens,
+                    message.latency_ms,
+                    message.cost_usd,
+                ),
+            )
+            self._conn.commit()
+
+    def list_messages(self, run_id: str) -> list[SwarmMessage]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM messages WHERE run_id = ? ORDER BY round ASC, sender ASC",
+                (run_id,),
+            ).fetchall()
+        return [
+            SwarmMessage(
+                id=row["id"],
+                run_id=row["run_id"],
+                round=row["round"],
+                sender=row["sender"],
+                recipients=json.loads(row["recipients_json"]),
+                text=row["text"],
+                stance=row["stance"],
+                tokens=row["tokens"],
+                latency_ms=row["latency_ms"],
+                cost_usd=row["cost_usd"],
+            )
+            for row in rows
+        ]
+
+    def save_snapshot(self, run_id: str, round_index: int, agents: list[AgentState]) -> None:
+        payload = json.dumps([agent.model_dump() for agent in agents])
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT OR REPLACE INTO agent_snapshots (run_id, round, agents_json)
+                VALUES (?, ?, ?)
+                """,
+                (run_id, round_index, payload),
+            )
+            self._conn.commit()
+
+    def latest_snapshot(self, run_id: str) -> list[AgentState]:
+        with self._lock:
+            row = self._conn.execute(
+                """
+                SELECT agents_json FROM agent_snapshots
+                WHERE run_id = ?
+                ORDER BY round DESC
+                LIMIT 1
+                """,
+                (run_id,),
+            ).fetchone()
+        if row is None:
+            return []
+        return [AgentState.model_validate(item) for item in json.loads(row["agents_json"])]
+
+    def snapshots(self, run_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT round, agents_json FROM agent_snapshots
+                WHERE run_id = ?
+                ORDER BY round ASC
+                """,
+                (run_id,),
+            ).fetchall()
+        return [
+            {"round": row["round"], "agents": json.loads(row["agents_json"])}
+            for row in rows
+        ]
+
+    def _row_to_run(self, row: sqlite3.Row) -> RunRecord:
+        return RunRecord(
+            id=row["id"],
+            status=row["status"],
+            config=RunConfig.model_validate_json(row["config_json"]),
+            created_at=row["created_at"],
+            started_at=row["started_at"],
+            finished_at=row["finished_at"],
+            stop_reason=row["stop_reason"],
+            metrics=RunMetrics.model_validate_json(row["metrics_json"]) if row["metrics_json"] else None,
+            budget=BudgetSnapshot.model_validate_json(row["budget_json"]) if row["budget_json"] else None,
+            estimate=CostEstimate.model_validate_json(row["estimate_json"]) if row["estimate_json"] else None,
+            error=row["error"],
+        )

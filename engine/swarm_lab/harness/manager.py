@@ -1,0 +1,154 @@
+from __future__ import annotations
+
+import asyncio
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+from swarm_lab.config import Settings, get_settings
+from swarm_lab.harness.budget import estimate_cost
+from swarm_lab.harness.engine import SwarmEngine
+from swarm_lab.harness.store import RunStore
+from swarm_lab.harness.types import RunConfig, RunRecord
+from swarm_lab.providers.base import ProviderError
+from swarm_lab.providers.registry import ProviderRegistry
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+class RunManager:
+    def __init__(
+        self,
+        db_path: str | Path,
+        registry: ProviderRegistry,
+    ) -> None:
+        self.store = RunStore(db_path)
+        self.registry = registry
+        self.engine = SwarmEngine(self.store, registry)
+        self._tasks: dict[str, asyncio.Task] = {}
+        self._stop_flags: dict[str, asyncio.Event] = {}
+
+    def close(self) -> None:
+        self.store.close()
+
+    def _default_model(self, config: RunConfig) -> str:
+        if config.model:
+            return config.model
+        if config.provider == "mock":
+            return "mock-scripted"
+        provider = self.registry.get(config.provider)
+        return provider.default_model
+
+    async def start(self, config: RunConfig) -> RunRecord:
+        if config.provider != "mock":
+            self.registry.get(config.provider)
+        model = self._default_model(config)
+        run_id = uuid.uuid4().hex
+        record = RunRecord(
+            id=run_id,
+            status="queued",
+            config=config,
+            created_at=utc_now(),
+            estimate=estimate_cost(config, model),
+        )
+        self.store.create_run(record)
+        stop_flag = asyncio.Event()
+        self._stop_flags[run_id] = stop_flag
+        task = asyncio.create_task(self._execute(run_id, config, stop_flag))
+        self._tasks[run_id] = task
+        return self.store.get_run(run_id) or record
+
+    async def _execute(
+        self,
+        run_id: str,
+        config: RunConfig,
+        stop_flag: asyncio.Event,
+    ) -> None:
+        self.store.update_run(run_id, status="running", started_at=utc_now())
+        try:
+            await self.engine.run(run_id, config, should_stop=stop_flag.is_set)
+        except ProviderError as exc:
+            self.store.update_run(
+                run_id,
+                status="failed",
+                finished_at=utc_now(),
+                stop_reason="provider_error",
+                error=str(exc),
+            )
+        except Exception as exc:  # noqa: BLE001
+            current = self.store.get_run(run_id)
+            if current and current.status != "failed":
+                self.store.update_run(
+                    run_id,
+                    status="failed",
+                    finished_at=utc_now(),
+                    stop_reason="error",
+                    error=str(exc),
+                )
+        finally:
+            self._tasks.pop(run_id, None)
+
+    def get(self, run_id: str) -> RunRecord | None:
+        return self.store.get_run(run_id)
+
+    def list(self, *, limit: int = 50) -> list[RunRecord]:
+        return self.store.list_runs(limit=limit)
+
+    async def stop(self, run_id: str) -> RunRecord:
+        record = self.store.get_run(run_id)
+        if record is None:
+            raise KeyError(run_id)
+        if record.status in {"completed", "stopped", "failed", "budget_exhausted"}:
+            return record
+        flag = self._stop_flags.get(run_id)
+        if flag is not None:
+            flag.set()
+        self.store.update_run(run_id, status="stopping")
+        task = self._tasks.get(run_id)
+        if task is not None:
+            try:
+                await asyncio.wait_for(asyncio.shield(task), timeout=8)
+            except TimeoutError:
+                pass
+        updated = self.store.get_run(run_id)
+        return updated or record
+
+    def replay(self, run_id: str) -> dict:
+        record = self.store.get_run(run_id)
+        if record is None:
+            raise KeyError(run_id)
+        return {
+            "run": record.model_dump(),
+            "agents": [agent.model_dump() for agent in self.store.latest_snapshot(run_id)],
+            "snapshots": self.store.snapshots(run_id),
+            "events": [event.model_dump() for event in self.store.list_events(run_id)],
+            "messages": [message.model_dump() for message in self.store.list_messages(run_id)],
+            "metrics": record.metrics.model_dump() if record.metrics else None,
+        }
+
+
+_manager: RunManager | None = None
+
+
+def get_run_manager(
+    settings: Settings | None = None,
+    registry: ProviderRegistry | None = None,
+) -> RunManager:
+    global _manager
+    if _manager is None:
+        resolved = settings or get_settings()
+        _manager = RunManager(resolved.swarm_db_path, registry or ProviderRegistry(resolved))
+    return _manager
+
+
+def reset_run_manager(
+    db_path: str | Path,
+    registry: ProviderRegistry,
+) -> RunManager:
+    global _manager
+    if _manager is not None:
+        _manager.close()
+    _manager = RunManager(db_path, registry)
+    return _manager

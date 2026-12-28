@@ -41,6 +41,9 @@ export async function EngineStatus() {
             {data.mock_mode ? "Mock mode" : "Live keys detected"}
           </Badge>
           <Badge variant="outline">Default: {data.default_provider}</Badge>
+          <Badge variant={data.harness_ready ? "default" : "outline"}>
+            {data.harness_ready ? "Harness ready" : "Harness pending"}
+          </Badge>
         </div>
         <RefreshStatusButton />
       </div>
