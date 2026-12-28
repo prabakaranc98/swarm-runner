@@ -1,0 +1,27 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(REPO_ROOT / ".env", Path(".env")),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    openai_api_key: str | None = None
+    mistral_api_key: str | None = None
+    openai_model: str = "gpt-6-luna"
+    mistral_model: str = "mistral-small-latest"
+    engine_host: str = "127.0.0.1"
+    engine_port: int = 8765
+    lab_ui_origin: str = "http://127.0.0.1:4317"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

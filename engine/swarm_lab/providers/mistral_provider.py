@@ -1,0 +1,77 @@
+import time
+
+from mistralai.client import Mistral
+
+from swarm_lab.config import Settings
+from swarm_lab.providers.base import ProviderError
+from swarm_lab.schemas import ChatMessage, CompletionResult, ProviderStatus
+
+
+class MistralProvider:
+    name = "mistral"
+
+    def __init__(self, settings: Settings) -> None:
+        self._api_key = (settings.mistral_api_key or "").strip() or None
+        self.default_model = settings.mistral_model
+        self._client = Mistral(api_key=self._api_key) if self._api_key else None
+
+    def available(self) -> bool:
+        return self._client is not None
+
+    def status(self) -> ProviderStatus:
+        if self.available():
+            return ProviderStatus(
+                name="mistral",
+                available=True,
+                default_model=self.default_model,
+            )
+        return ProviderStatus(
+            name="mistral",
+            available=False,
+            default_model=self.default_model,
+            reason="MISTRAL_API_KEY is not set",
+        )
+
+    async def complete(
+        self,
+        messages: list[ChatMessage],
+        *,
+        model: str | None = None,
+        max_tokens: int = 256,
+    ) -> CompletionResult:
+        if self._client is None:
+            raise ProviderError("MISTRAL_API_KEY is not set")
+
+        chosen_model = model or self.default_model
+        started = time.perf_counter()
+        payload = [message.model_dump() for message in messages]
+        try:
+            complete_async = getattr(self._client.chat, "complete_async", None)
+            if complete_async is not None:
+                response = await complete_async(
+                    model=chosen_model,
+                    messages=payload,
+                    max_tokens=max_tokens,
+                )
+            else:
+                response = self._client.chat.complete(
+                    model=chosen_model,
+                    messages=payload,
+                    max_tokens=max_tokens,
+                )
+        except Exception as exc:  # noqa: BLE001 - surface provider failures to the API
+            raise ProviderError(f"Mistral request failed: {exc}") from exc
+
+        choice = response.choices[0].message.content or ""
+        if not isinstance(choice, str):
+            choice = str(choice)
+        usage = response.usage
+        latency_ms = (time.perf_counter() - started) * 1000
+        return CompletionResult(
+            text=choice,
+            provider="mistral",
+            model=getattr(response, "model", None) or chosen_model,
+            input_tokens=usage.prompt_tokens if usage else 0,
+            output_tokens=usage.completion_tokens if usage else 0,
+            latency_ms=round(latency_ms, 2),
+        )
