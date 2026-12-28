@@ -6,6 +6,8 @@ This repository holds a custom Python FastAPI engine, mock / OpenAI / Mistral pr
 
 The core runtime is a custom harness. CAMEL, CrewAI, LangGraph, the OpenAI Agents SDK, the Claude Agent SDK, and Mistral subagents are not used as the engine.
 
+Keep API keys on your machine. Copy `.env.example` to `.env` and fill keys there. Do not commit `.env`. Mock mode runs the UI and all four experiments with no keys.
+
 ## What you can do
 
 - Configure an experiment: study, population, model, topology, incentive, seed, and rounds
@@ -39,9 +41,15 @@ Scale presets are 3, 8, 20, 50, and 100 agents. Presets of 50 and 100 default to
 - Python 3.11 or newer
 - Node.js 20 or newer
 
-## Setup
+## Run locally
+
+Clone the repository, check out this branch, then set up the engine and UI:
 
 ```bash
+git clone <repository-url>
+cd <repository>
+git checkout cursor/verify-and-docs-6284
+
 cp .env.example .env
 
 python3 -m venv engine/.venv
@@ -50,22 +58,15 @@ engine/.venv/bin/pip install -e "./engine[dev]"
 npm install
 ```
 
-Mock mode works with an empty `.env`. To call live models, put keys in `.env` (never commit that file):
+Leave the key fields in `.env` blank to stay in mock mode.
 
-```bash
-OPENAI_API_KEY=...
-MISTRAL_API_KEY=...
-```
-
-## Run locally
-
-Engine (from the repo root):
+Start the API on port 8765 (from the repo root):
 
 ```bash
 engine/.venv/bin/uvicorn swarm_lab.main:app --app-dir engine --host 127.0.0.1 --port 8765 --reload
 ```
 
-UI (second terminal):
+Start the UI on port 4317 in a second terminal:
 
 ```bash
 npm run dev
@@ -73,7 +74,41 @@ npm run dev
 
 Open [http://127.0.0.1:4317](http://127.0.0.1:4317). The lab UI talks to the engine through the Next.js rewrite of `/engine/*` (engine default `http://127.0.0.1:8765`).
 
-Useful engine routes:
+A typical mock session: pick an experiment and population, start the run, watch the live board, scrub the replay slider, save a “what we saw” note, start a second condition, then compare the two runs.
+
+## Add keys
+
+Mock mode works with an empty `.env`. To call live models, put keys in `.env` on your machine (never commit that file):
+
+```bash
+OPENAI_API_KEY=...
+MISTRAL_API_KEY=...
+```
+
+Restart the engine after editing `.env`. The home page then offers OpenAI and Mistral when the matching key is present. Default cheap models are `gpt-6-luna` and `mistral-small-latest`; override them with `OPENAI_MODEL` and `MISTRAL_MODEL` if needed.
+
+If a live provider is selected without its key, the UI marks it unavailable and the engine refuses the run.
+
+## Add an experiment
+
+The UI catalog is loaded from the engine, so a new study needs engine wiring plus a label in the UI.
+
+1. Add the id to `ExperimentName` in `engine/swarm_lab/harness/types.py`.
+2. Add defaults, a catalog entry, and the id in `EXPERIMENT_IDS` in `engine/swarm_lab/experiments/catalog.py`.
+3. Implement agents, prompts, mock replies, scoring, and metrics in `engine/swarm_lab/experiments/runtime.py`. Mock replies are required so the study still runs with no keys.
+4. Add extra request validation in `engine/swarm_lab/experiments/resolve.py` if the study needs it.
+5. Add the id to `ExperimentId` in `src/lib/lab-types.ts` and a display name in `src/lib/lab-format.ts`. Add any experiment-only form fields in `src/components/lab/config-form.tsx`.
+6. Cover the new id in `engine/tests/test_experiments.py`, then restart the engine.
+
+Start a mock run from the UI or with:
+
+```bash
+curl -s http://127.0.0.1:8765/runs \
+  -H 'Content-Type: application/json' \
+  -d '{"experiment":"naming_game","preset":8,"provider":"mock","seed":7}'
+```
+
+## Engine routes
 
 - `GET /health` — process health
 - `GET /status` — mock mode, default provider, and whether each provider is ready
@@ -89,14 +124,6 @@ Useful engine routes:
 - `POST /runs/{id}/notes` — save a short “what we saw” note
 - `GET /runs/{id}/events` — event log
 - `GET /runs/{id}/replay` — full replay payload from SQLite
-
-Example mock naming-game run:
-
-```bash
-curl -s http://127.0.0.1:8765/runs \
-  -H 'Content-Type: application/json' \
-  -d '{"experiment":"naming_game","preset":8,"provider":"mock","seed":7}'
-```
 
 Other experiment ids: `majority`, `public_goods`, `competing_incentives`. Useful extras: `committed_fraction` on majority, `incentive` of `shared` or `individual` on public goods, and `topology` of `ring` (neighbor-only) or `fully_connected` (global) on competing incentives.
 
