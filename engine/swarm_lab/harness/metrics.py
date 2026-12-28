@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import Counter
 
 from swarm_lab.harness.incentives import consensus_reached, free_riding_rate, plurality_winner
-from swarm_lab.harness.types import AgentState, RunConfig, RunMetrics
+from swarm_lab.harness.types import AgentState, RunConfig, RunMetrics, SwarmMessage
 
 
 def polarization(agents: list[AgentState]) -> float:
@@ -23,7 +23,21 @@ def compute_metrics(
     cost_usd: float,
     rounds_completed: int,
     consensus_time: int | None,
+    messages: list[SwarmMessage] | None = None,
 ) -> RunMetrics:
+    if config.experiment != "generic":
+        from swarm_lab.experiments.runtime import compute_experiment_metrics
+
+        return compute_experiment_metrics(
+            agents=agents,
+            config=config,
+            message_volume=message_volume,
+            tokens=tokens,
+            cost_usd=cost_usd,
+            rounds_completed=rounds_completed,
+            consensus_time=consensus_time,
+            messages=messages,
+        )
     winner = plurality_winner([agent.stance for agent in agents])
     agreed = consensus_reached(agents)
     mean_payoff = round(sum(agent.payoff for agent in agents) / len(agents), 4) if agents else 0.0

@@ -44,12 +44,11 @@ export default function LabPage() {
             </h1>
             <p className="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
               A lab for communication, incentives, and emergence from 3 to 100
-              agents. The engine can now start, stop, and replay a harness run.
-              The four starter experiments and the exploration controls come
-              next.
+              agents. The engine can start the four starter experiments in mock
+              mode. Configure, watch, replay, and compare controls come next.
             </p>
           </div>
-          <Badge variant="outline">Harness</Badge>
+          <Badge variant="outline">Experiments</Badge>
         </div>
       </header>
 
@@ -73,8 +72,8 @@ export default function LabPage() {
           <div>
             <h2 className="font-heading text-lg font-medium">Starter experiments</h2>
             <p className="text-sm text-muted-foreground">
-              The harness is ready on the engine. Configure, run, replay, and
-              compare for these four studies will land here.
+              These four studies run on the engine now. The exploration controls
+              for configure, watch, replay, and compare will land here.
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -85,8 +84,8 @@ export default function LabPage() {
                   <CardDescription>{experiment.detail}</CardDescription>
                 </CardHeader>
                 <CardContent className="text-muted-foreground">
-                  Not runnable yet. Scale presets will be 3, 8, 20, 50, and 100
-                  agents.
+                  Runnable through the engine API. Scale presets: 3, 8, 20, 50,
+                  and 100 agents.
                 </CardContent>
               </Card>
             ))}

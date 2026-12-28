@@ -55,7 +55,7 @@ class SwarmEngine:
         )
         budget = Budget(config)
         seq = self.store.next_seq(run_id)
-        consensus_time: int | None = 0 if consensus_reached(agents) else None
+        consensus_time: int | None = 0 if consensus_reached(agents, config) else None
         rounds_completed = 0
         stop_reason = "rounds_completed"
         status = "completed"
@@ -70,11 +70,15 @@ class SwarmEngine:
             seq,
             "run_started",
             payload={
+                "experiment": config.experiment,
+                "preset": config.preset,
                 "n_agents": config.n_agents,
                 "topology": config.topology,
                 "incentive": config.incentive,
                 "provider": config.provider,
                 "seed": config.seed,
+                "target": config.target,
+                "committed_fraction": config.committed_fraction,
                 "agents": [agent.model_dump() for agent in agents],
             },
         )
@@ -186,9 +190,9 @@ class SwarmEngine:
                         },
                     )
 
-                score_round(agents, config.incentive)
+                score_round(agents, config)
                 rounds_completed = round_index
-                if consensus_reached(agents) and consensus_time is None:
+                if consensus_reached(agents, config) and consensus_time is None:
                     consensus_time = round_index
                 self.store.save_snapshot(run_id, round_index, agents)
                 seq = self._event(
@@ -210,7 +214,7 @@ class SwarmEngine:
 
                 if status == "budget_exhausted":
                     break
-                if config.stop_on_consensus and consensus_reached(agents):
+                if config.stop_on_consensus and consensus_reached(agents, config):
                     stop_reason = "consensus"
                     break
         except Exception as exc:  # noqa: BLE001 - persist failure for replay
@@ -228,6 +232,7 @@ class SwarmEngine:
             cost_usd=budget.cost_usd,
             rounds_completed=rounds_completed,
             consensus_time=consensus_time,
+            messages=bus.history(),
         )
         finished_kind = "run_stopped" if status == "stopped" else "run_finished"
         self._event(
@@ -333,7 +338,7 @@ class SwarmEngine:
                 return None
             budget.record(tokens, cost)
 
-            stance, message = parse_reply(text, config.vocabulary, agent.stance)
+            stance, message = parse_reply(text, config.vocabulary, agent.stance, config)
             message = truncate(message, config.max_message_chars)
             async with seq_lock:
                 seq = self._event(

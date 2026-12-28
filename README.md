@@ -2,7 +2,7 @@
 
 A lab for studying how agent swarms communicate, respond to different goals, and produce emergent behavior as the population grows from 3 to 100. Configure a run, watch messages and metrics, replay it, and compare conditions.
 
-This repository currently holds a custom Python FastAPI engine, mock / OpenAI / Mistral providers, and an instrumented swarm harness. The four starter experiments and the full exploration UI come next.
+This repository currently holds a custom Python FastAPI engine, mock / OpenAI / Mistral providers, an instrumented swarm harness, and four starter experiments. The full exploration UI comes next.
 
 The core runtime is a custom harness. CAMEL, CrewAI, LangGraph, the OpenAI Agents SDK, the Claude Agent SDK, and Mistral subagents are not used as the engine.
 
@@ -12,6 +12,7 @@ The core runtime is a custom harness. CAMEL, CrewAI, LangGraph, the OpenAI Agent
 - Confirm health and provider status
 - Run mock completions with no API keys
 - Start, stop, and replay a harness run
+- Start the four starter experiments in mock mode with no API keys
 - Point the engine at OpenAI (`gpt-6-luna`) or Mistral (`mistral-small-latest`) once keys are in the environment
 
 The harness can:
@@ -23,7 +24,14 @@ The harness can:
 - Log prompts, replies, senders, recipients, tokens, latency, and cost to SQLite
 - Replay a finished or stopped run from that event log
 
-A generic coordination task is enough to exercise the harness. Naming-game, majority, public-goods, and competing-incentive experiments land in the next slice.
+A generic coordination task still runs when no experiment is named. The starter experiments are:
+
+1. **Naming game** — agents invent names for an unmarked object; a shared convention can emerge.
+2. **Majority / consensus** — binary opinions spread; an optional committed minority can tip the swarm.
+3. **Public goods / information sharing** — the same search task under individual reward or shared reward; watch sharing versus free-riding.
+4. **Competing incentives** — two camps paid only for their own agreed outcome; compare neighbor-only talk with global talk.
+
+Scale presets are 3, 8, 20, 50, and 100 agents. Presets of 50 and 100 default to short messages, truncated history, cheap models (`gpt-6-luna`, `mistral-small-latest`), and a hard token/USD budget.
 
 ## Requirements
 
@@ -68,9 +76,11 @@ Useful engine routes:
 
 - `GET /health` — process health
 - `GET /status` — mock mode, default provider, and whether each provider is ready
-- `GET /harness` — topologies, incentives, and scale limits
+- `GET /harness` — topologies, incentives, experiments, and scale limits
+- `GET /experiments` — starter experiments and 3–100 agent presets
+- `GET /experiments/{id}` — one experiment, its defaults, and presets
 - `POST /complete` — one chat completion through `mock`, `openai`, or `mistral`
-- `POST /runs` — start a harness run
+- `POST /runs` — start a harness run or a starter experiment
 - `GET /runs` — list recent runs
 - `GET /runs/{id}` — run status, budget, and metrics
 - `POST /runs/{id}/stop` — request a stop
@@ -95,6 +105,16 @@ curl -s http://127.0.0.1:8765/runs \
 
 Then poll `GET /runs/{id}` and open `GET /runs/{id}/replay`. Stop with `POST /runs/{id}/stop`.
 
+Example mock naming-game run:
+
+```bash
+curl -s http://127.0.0.1:8765/runs \
+  -H 'Content-Type: application/json' \
+  -d '{"experiment":"naming_game","preset":8,"provider":"mock","seed":7}'
+```
+
+Other experiment ids: `majority`, `public_goods`, `competing_incentives`. Useful extras: `committed_fraction` on majority, `incentive` of `shared` or `individual` on public goods, and `topology` of `ring` (neighbor-only) or `fully_connected` (global) on competing incentives.
+
 Run logs are stored in `SWARM_DB_PATH` (default `engine/data/runs.sqlite`).
 
 ## Tests
@@ -111,5 +131,4 @@ engine/.venv/bin/pytest engine/tests
 
 ## Later slices
 
-- Experiments: naming game, majority/consensus, public-goods sharing, competing incentives
 - Exploration UI: configure and run, live graph and metrics, replay and compare

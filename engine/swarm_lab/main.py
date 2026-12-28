@@ -3,8 +3,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from swarm_lab import __version__
 from swarm_lab.config import get_settings
+from swarm_lab.experiments.catalog import experiment_catalog, get_experiment
+from swarm_lab.experiments.resolve import StartRunRequest
 from swarm_lab.harness.manager import get_run_manager
-from swarm_lab.harness.types import RunConfig
+from swarm_lab.harness.types import SCALE_PRESETS
 from swarm_lab.providers import ProviderError, ProviderRegistry
 from swarm_lab.schemas import (
     CompletionRequest,
@@ -58,7 +60,7 @@ async def status() -> LabStatus:
         default_provider=registry.default_provider(),
         providers=registry.statuses(),
         harness_ready=True,
-        experiments_ready=False,
+        experiments_ready=True,
     )
 
 
@@ -91,11 +93,32 @@ async def harness_info() -> dict:
         "speak_policies": ["all", "round_robin", "random_subset"],
         "n_agents": {"min": 3, "max": 100},
         "providers": ["mock", "openai", "mistral"],
+        "experiments": [
+            "naming_game",
+            "majority",
+            "public_goods",
+            "competing_incentives",
+        ],
+        "scale_presets": list(SCALE_PRESETS),
+        "experiments_ready": True,
     }
 
 
+@app.get("/experiments")
+async def list_experiments() -> dict:
+    return experiment_catalog()
+
+
+@app.get("/experiments/{experiment_id}")
+async def experiment_detail(experiment_id: str) -> dict:
+    try:
+        return get_experiment(experiment_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Experiment not found") from exc
+
+
 @app.post("/runs")
-async def start_run(payload: RunConfig, request: Request) -> dict:
+async def start_run(payload: StartRunRequest, request: Request) -> dict:
     _refuse_cross_site(request)
     try:
         record = await _manager().start(payload)

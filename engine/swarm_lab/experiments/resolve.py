@@ -1,0 +1,134 @@
+from __future__ import annotations
+
+import random
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+from swarm_lab.experiments.catalog import experiment_defaults, scale_defaults
+from swarm_lab.harness.types import (
+    SCALE_PRESETS,
+    ExperimentName,
+    IncentiveKind,
+    RunConfig,
+    ScalePreset,
+    SpeakPolicy,
+    TopologyName,
+)
+from swarm_lab.schemas import ProviderName
+
+LARGE_N_FIELDS = (
+    "rounds",
+    "max_message_chars",
+    "max_tokens",
+    "history_limit",
+    "memory_limit",
+    "budget_tokens",
+    "budget_usd",
+    "concurrency",
+)
+
+
+class StartRunRequest(BaseModel):
+    experiment: ExperimentName | None = None
+    preset: ScalePreset | None = None
+    n_agents: int | None = Field(default=None, ge=3, le=100)
+    topology: TopologyName | None = None
+    incentive: IncentiveKind | None = None
+    provider: ProviderName | None = None
+    model: str | None = None
+    seed: int | None = None
+    rounds: int | None = Field(default=None, ge=1, le=200)
+    max_message_chars: int | None = Field(default=None, ge=16, le=2000)
+    history_limit: int | None = Field(default=None, ge=1, le=40)
+    memory_limit: int | None = Field(default=None, ge=1, le=80)
+    concurrency: int | None = Field(default=None, ge=1, le=32)
+    budget_tokens: int | None = Field(default=None, ge=1)
+    budget_usd: float | None = Field(default=None, ge=0)
+    speak_policy: SpeakPolicy | None = None
+    speak_fraction: float | None = Field(default=None, gt=0, le=1)
+    stop_on_consensus: bool | None = None
+    vocabulary: list[str] | None = None
+    roles: list[str] | None = None
+    max_tokens: int | None = Field(default=None, ge=8, le=512)
+    retry_attempts: int | None = Field(default=None, ge=1, le=8)
+    committed_fraction: float | None = Field(default=None, ge=0.0, le=0.49)
+    target: str | None = None
+
+
+def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) -> RunConfig:
+    request = _as_request(payload)
+    provided = request.model_dump(exclude_unset=True)
+    experiment: ExperimentName = request.experiment or "generic"
+
+    if request.preset is not None and request.preset not in SCALE_PRESETS:
+        raise ValueError(f"preset must be one of {list(SCALE_PRESETS)}")
+    if (
+        request.preset is not None
+        and request.n_agents is not None
+        and request.preset != request.n_agents
+    ):
+        raise ValueError("preset and n_agents must match when both are set")
+
+    n_agents = request.n_agents or request.preset or 8
+    merged: dict[str, Any] = RunConfig().model_dump()
+    merged["experiment"] = experiment
+    merged["n_agents"] = n_agents
+    if request.preset is not None:
+        merged["preset"] = request.preset
+    elif n_agents in SCALE_PRESETS and experiment != "generic":
+        merged["preset"] = n_agents
+
+    if experiment != "generic":
+        merged.update(experiment_defaults(experiment))
+        for key, value in scale_defaults(n_agents).items():
+            if key not in provided:
+                merged[key] = value
+        if n_agents >= 50 and "model" not in provided:
+            merged["model"] = None
+
+    for key, value in provided.items():
+        if key in {"experiment", "preset"}:
+            continue
+        merged[key] = value
+
+    merged["n_agents"] = n_agents
+    merged["experiment"] = experiment
+    if experiment == "public_goods":
+        merged["target"] = _resolve_target(merged)
+    if experiment == "majority":
+        vocabulary = [token.strip() for token in merged.get("vocabulary") or [] if token.strip()]
+        if len(vocabulary) != 2:
+            raise ValueError("majority vocabulary must contain exactly two tokens")
+        merged["vocabulary"] = vocabulary
+    if experiment == "competing_incentives":
+        vocabulary = [token.strip() for token in merged.get("vocabulary") or [] if token.strip()]
+        if len(vocabulary) < 2:
+            raise ValueError("competing_incentives vocabulary must contain at least two tokens")
+        merged["vocabulary"] = vocabulary
+        if not merged.get("roles"):
+            merged["roles"] = ["camp_alpha", "camp_beta"]
+
+    return RunConfig.model_validate(merged)
+
+
+def _resolve_target(merged: dict[str, Any]) -> str:
+    vocabulary = [token.strip() for token in merged.get("vocabulary") or [] if token.strip()]
+    if not vocabulary:
+        raise ValueError("public_goods vocabulary must contain at least one token")
+    target = merged.get("target")
+    if target:
+        allowed = {token.lower(): token for token in vocabulary}
+        if target.lower() not in allowed:
+            raise ValueError("public_goods target must be one of the vocabulary tokens")
+        return allowed[target.lower()]
+    rng = random.Random(f"{merged.get('seed', 1)}:public-goods-target")
+    return vocabulary[rng.randrange(len(vocabulary))]
+
+
+def _as_request(payload: StartRunRequest | RunConfig | dict[str, Any]) -> StartRunRequest:
+    if isinstance(payload, StartRunRequest):
+        return payload
+    if isinstance(payload, RunConfig):
+        return StartRunRequest.model_validate(payload.model_dump())
+    return StartRunRequest.model_validate(payload)

@@ -46,4 +46,4 @@ class LabStatus(BaseModel):
     default_provider: ProviderName
     providers: list[ProviderStatus]
     harness_ready: bool = True
-    experiments_ready: bool = False
+    experiments_ready: bool = True

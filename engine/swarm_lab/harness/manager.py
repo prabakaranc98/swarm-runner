@@ -41,7 +41,10 @@ class RunManager:
         provider = self.registry.get(config.provider)
         return provider.default_model
 
-    async def start(self, config: RunConfig) -> RunRecord:
+    async def start(self, config: RunConfig | object) -> RunRecord:
+        from swarm_lab.experiments.resolve import resolve_run_config
+
+        config = resolve_run_config(config)
         if config.provider != "mock":
             self.registry.get(config.provider)
         model = self._default_model(config)

@@ -44,6 +44,9 @@ export async function EngineStatus() {
           <Badge variant={data.harness_ready ? "default" : "outline"}>
             {data.harness_ready ? "Harness ready" : "Harness pending"}
           </Badge>
+          <Badge variant={data.experiments_ready ? "default" : "outline"}>
+            {data.experiments_ready ? "Experiments ready" : "Experiments pending"}
+          </Badge>
         </div>
         <RefreshStatusButton />
       </div>

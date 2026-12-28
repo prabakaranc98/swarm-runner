@@ -12,6 +12,15 @@ TopologyName = Literal[
     "broadcast_board",
 ]
 IncentiveKind = Literal["individual", "shared", "competing"]
+ExperimentName = Literal[
+    "generic",
+    "naming_game",
+    "majority",
+    "public_goods",
+    "competing_incentives",
+]
+ScalePreset = Literal[3, 8, 20, 50, 100]
+SCALE_PRESETS: tuple[int, ...] = (3, 8, 20, 50, 100)
 SpeakPolicy = Literal["all", "round_robin", "random_subset"]
 RunStatus = Literal[
     "queued",
@@ -41,6 +50,8 @@ DEFAULT_VOCABULARY = ("amber", "cobalt", "dax", "ember", "flint")
 
 
 class RunConfig(BaseModel):
+    experiment: ExperimentName = "generic"
+    preset: ScalePreset | None = None
     n_agents: int = Field(default=8, ge=3, le=100)
     topology: TopologyName = "ring"
     incentive: IncentiveKind = "shared"
@@ -61,6 +72,8 @@ class RunConfig(BaseModel):
     roles: list[str] | None = None
     max_tokens: int = Field(default=80, ge=8, le=512)
     retry_attempts: int = Field(default=4, ge=1, le=8)
+    committed_fraction: float = Field(default=0.0, ge=0.0, le=0.49)
+    target: str | None = None
 
 
 class AgentState(BaseModel):

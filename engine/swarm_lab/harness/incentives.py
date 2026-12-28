@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from swarm_lab.harness.types import AgentState, IncentiveKind
+from swarm_lab.harness.types import AgentState, IncentiveKind, RunConfig
 
 
 def plurality_winner(stances: list[str]) -> str | None:
@@ -16,11 +16,26 @@ def plurality_winner(stances: list[str]) -> str | None:
     return top[0][0]
 
 
-def consensus_reached(agents: list[AgentState]) -> bool:
+def consensus_reached(agents: list[AgentState], config: RunConfig | None = None) -> bool:
+    if config is not None and config.experiment != "generic":
+        from swarm_lab.experiments.runtime import experiment_consensus_reached
+
+        return experiment_consensus_reached(agents, config)
     return len({agent.stance for agent in agents}) == 1
 
 
-def score_round(agents: list[AgentState], incentive: IncentiveKind) -> None:
+def score_round(
+    agents: list[AgentState],
+    incentive: IncentiveKind | RunConfig,
+) -> None:
+    if isinstance(incentive, RunConfig):
+        if incentive.experiment != "generic":
+            from swarm_lab.experiments.runtime import score_experiment_round
+
+            score_experiment_round(agents, incentive)
+            return
+        incentive = incentive.incentive
+
     winner = plurality_winner([agent.stance for agent in agents])
     agreed = consensus_reached(agents)
     for agent in agents:

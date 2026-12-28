@@ -22,7 +22,17 @@ def truncate(text: str, limit: int) -> str:
     return cleaned[: max(0, limit - 1)].rstrip() + "…"
 
 
-def parse_reply(text: str, vocabulary: list[str], fallback: str) -> tuple[str, str]:
+def parse_reply(
+    text: str,
+    vocabulary: list[str],
+    fallback: str,
+    config: RunConfig | None = None,
+) -> tuple[str, str]:
+    if config is not None and config.experiment != "generic":
+        from swarm_lab.experiments.runtime import experiment_parse_reply
+
+        return experiment_parse_reply(text, config, fallback)
+
     stance_match = STANCE_RE.search(text)
     message_match = MESSAGE_RE.search(text)
     stance = fallback
@@ -80,6 +90,16 @@ def build_prompt(
         f"Private memory:\n{memory}\n"
         f"Recent messages:\n{history}\n"
     )
+    if config.experiment != "generic":
+        from swarm_lab.experiments.runtime import experiment_prompt
+
+        return experiment_prompt(
+            agent=agent,
+            config=config,
+            round_index=round_index,
+            neighbors=neighbors,
+            heard=heard,
+        )
     return [
         ChatMessage(role="system", content=system),
         ChatMessage(role="user", content=user),
@@ -93,6 +113,16 @@ def mock_reply(
     round_index: int,
     heard: list[SwarmMessage],
 ) -> str:
+    if config.experiment != "generic":
+        from swarm_lab.experiments.runtime import experiment_mock_reply
+
+        return experiment_mock_reply(
+            agent=agent,
+            config=config,
+            round_index=round_index,
+            heard=heard,
+        )
+
     rng = random.Random(f"{config.seed}:{agent.id}:{round_index}:{agent.incentive}")
     tokens = heard_tokens(heard, config.vocabulary)
     majority = None

@@ -10,6 +10,11 @@ def agent_id(index: int) -> str:
 
 
 def build_agents(config: RunConfig) -> list[AgentState]:
+    if config.experiment != "generic":
+        from swarm_lab.experiments.runtime import build_experiment_agents
+
+        return build_experiment_agents(config)
+
     rng = random.Random(config.seed)
     vocabulary = [token.strip() for token in config.vocabulary if token.strip()]
     if not vocabulary:
