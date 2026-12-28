@@ -13,6 +13,7 @@ from swarm_lab.schemas import (
     CompletionResult,
     HealthResponse,
     LabStatus,
+    NotesRequest,
 )
 
 settings = get_settings()
@@ -129,6 +130,15 @@ async def start_run(payload: StartRunRequest, request: Request) -> dict:
     return record.model_dump()
 
 
+@app.post("/runs/estimate")
+async def estimate_run(payload: StartRunRequest, request: Request) -> dict:
+    _refuse_cross_site(request)
+    try:
+        return _manager().estimate(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @app.get("/runs")
 async def list_runs(limit: int = 50) -> dict:
     records = _manager().list(limit=max(1, min(limit, 200)))
@@ -167,3 +177,15 @@ async def replay_run(run_id: str) -> dict:
         return _manager().replay(run_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Run not found") from exc
+
+
+@app.post("/runs/{run_id}/notes")
+async def save_run_notes(run_id: str, payload: NotesRequest, request: Request) -> dict:
+    _refuse_cross_site(request)
+    try:
+        record = _manager().save_notes(run_id, payload.notes)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Run not found") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return record.model_dump()

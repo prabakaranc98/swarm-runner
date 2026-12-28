@@ -47,3 +47,7 @@ class LabStatus(BaseModel):
     providers: list[ProviderStatus]
     harness_ready: bool = True
     experiments_ready: bool = True
+
+
+class NotesRequest(BaseModel):
+    notes: str = Field(default="", max_length=2000)

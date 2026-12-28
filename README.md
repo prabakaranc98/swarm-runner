@@ -2,18 +2,19 @@
 
 A lab for studying how agent swarms communicate, respond to different goals, and produce emergent behavior as the population grows from 3 to 100. Configure a run, watch messages and metrics, replay it, and compare conditions.
 
-This repository currently holds a custom Python FastAPI engine, mock / OpenAI / Mistral providers, an instrumented swarm harness, and four starter experiments. The full exploration UI comes next.
+This repository holds a custom Python FastAPI engine, mock / OpenAI / Mistral providers, an instrumented swarm harness, four starter experiments, and a Next.js exploration UI.
 
 The core runtime is a custom harness. CAMEL, CrewAI, LangGraph, the OpenAI Agents SDK, the Claude Agent SDK, and Mistral subagents are not used as the engine.
 
-## What you can do now
+## What you can do
 
-- Start the FastAPI engine and Next.js lab UI
-- Confirm health and provider status
-- Run mock completions with no API keys
-- Start, stop, and replay a harness run
-- Start the four starter experiments in mock mode with no API keys
-- Point the engine at OpenAI (`gpt-6-luna`) or Mistral (`mistral-small-latest`) once keys are in the environment
+- Configure an experiment: study, population, model, topology, incentive, seed, and rounds
+- See estimated cost before a live run starts
+- Watch a live run: agent grid, message stream, communication graph, and metric charts
+- Replay a finished run and scrub rounds
+- Compare two runs side by side
+- Save a short “what we saw” note with a run
+- Run everything in mock mode with no API keys
 
 The harness can:
 
@@ -24,7 +25,7 @@ The harness can:
 - Log prompts, replies, senders, recipients, tokens, latency, and cost to SQLite
 - Replay a finished or stopped run from that event log
 
-A generic coordination task still runs when no experiment is named. The starter experiments are:
+The starter experiments are:
 
 1. **Naming game** — agents invent names for an unmarked object; a shared convention can emerge.
 2. **Majority / consensus** — binary opinions spread; an optional committed minority can tip the swarm.
@@ -70,7 +71,7 @@ UI (second terminal):
 npm run dev
 ```
 
-Open [http://127.0.0.1:4317](http://127.0.0.1:4317). The lab page reads engine status from `ENGINE_URL` (default `http://127.0.0.1:8765`).
+Open [http://127.0.0.1:4317](http://127.0.0.1:4317). The lab UI talks to the engine through the Next.js rewrite of `/engine/*` (engine default `http://127.0.0.1:8765`).
 
 Useful engine routes:
 
@@ -80,30 +81,14 @@ Useful engine routes:
 - `GET /experiments` — starter experiments and 3–100 agent presets
 - `GET /experiments/{id}` — one experiment, its defaults, and presets
 - `POST /complete` — one chat completion through `mock`, `openai`, or `mistral`
+- `POST /runs/estimate` — resolve a config and return the cost estimate without starting
 - `POST /runs` — start a harness run or a starter experiment
 - `GET /runs` — list recent runs
-- `GET /runs/{id}` — run status, budget, and metrics
+- `GET /runs/{id}` — run status, budget, metrics, and notes
 - `POST /runs/{id}/stop` — request a stop
+- `POST /runs/{id}/notes` — save a short “what we saw” note
 - `GET /runs/{id}/events` — event log
 - `GET /runs/{id}/replay` — full replay payload from SQLite
-
-Example mock completion:
-
-```bash
-curl -s http://127.0.0.1:8765/complete \
-  -H 'Content-Type: application/json' \
-  -d '{"provider":"mock","messages":[{"role":"user","content":"Name the object."}]}'
-```
-
-Example mock harness run:
-
-```bash
-curl -s http://127.0.0.1:8765/runs \
-  -H 'Content-Type: application/json' \
-  -d '{"n_agents":8,"topology":"ring","incentive":"shared","provider":"mock","seed":7,"rounds":4}'
-```
-
-Then poll `GET /runs/{id}` and open `GET /runs/{id}/replay`. Stop with `POST /runs/{id}/stop`.
 
 Example mock naming-game run:
 
@@ -128,7 +113,3 @@ engine/.venv/bin/pytest engine/tests
 - `engine/` — FastAPI app, provider adapters, and swarm harness
 - `src/` — Next.js lab UI
 - `.env.example` — key names and local defaults
-
-## Later slices
-
-- Exploration UI: configure and run, live graph and metrics, replay and compare

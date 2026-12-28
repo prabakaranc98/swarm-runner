@@ -1,0 +1,69 @@
+import { stanceColor } from "@/lib/lab-format";
+import type { AgentState } from "@/lib/lab-types";
+import { cn } from "@/lib/utils";
+
+export function AgentGrid({
+  agents,
+  selectedId,
+  onSelect,
+}: {
+  agents: AgentState[];
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
+}) {
+  if (agents.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Agent states appear once the first snapshot is stored.
+      </p>
+    );
+  }
+
+  const dense = agents.length > 20;
+
+  return (
+    <div
+      className={cn(
+        "grid gap-1.5",
+        agents.length <= 8
+          ? "grid-cols-3 sm:grid-cols-4"
+          : agents.length <= 20
+            ? "grid-cols-4 sm:grid-cols-5"
+            : agents.length <= 50
+              ? "grid-cols-8 sm:grid-cols-10"
+              : "grid-cols-10 sm:grid-cols-12",
+      )}
+    >
+      {agents.map((agent) => {
+        const color = stanceColor(agent.stance || "none");
+        return (
+          <button
+            key={agent.id}
+            type="button"
+            onClick={() => onSelect?.(agent.id)}
+            title={`${agent.id} · ${agent.stance} · ${agent.role}`}
+            className={cn(
+              "rounded-md border text-left transition-shadow",
+              dense ? "aspect-square p-0" : "p-2",
+              selectedId === agent.id ? "ring-2 ring-foreground" : "hover:ring-1",
+            )}
+            style={{ backgroundColor: `${color}22`, borderColor: color }}
+          >
+            {dense ? (
+              <span className="sr-only">
+                {agent.id} {agent.stance}
+              </span>
+            ) : (
+              <>
+                <div className="font-mono text-[11px] text-muted-foreground">
+                  {agent.id}
+                </div>
+                <div className="truncate text-xs font-medium">{agent.stance}</div>
+              </>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

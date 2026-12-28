@@ -1,0 +1,390 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Slider } from "@/components/ui/slider";
+import { AgentGrid } from "@/components/lab/agent-grid";
+import { CommGraph } from "@/components/lab/comm-graph";
+import { MessageStream } from "@/components/lab/message-stream";
+import { MetricCharts } from "@/components/lab/metric-charts";
+import { NotesField } from "@/components/lab/notes-field";
+import { EmptyState, ErrorState, LoadingState } from "@/components/lab/states";
+import { fetchReplay, stopRun } from "@/lib/lab-api";
+import {
+  experimentLabel,
+  formatUsd,
+  INCENTIVE_LABELS,
+  isLiveStatus,
+  PROVIDER_LABELS,
+  shortRunId,
+  statusLabel,
+  TOPOLOGY_LABELS,
+} from "@/lib/lab-format";
+import type { AgentState, ReplayPayload } from "@/lib/lab-types";
+
+export function RunBoard({
+  runId,
+  compact = false,
+}: {
+  runId: string;
+  compact?: boolean;
+}) {
+  const [replay, setReplay] = useState<ReplayPayload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [round, setRound] = useState(0);
+  const [followLive, setFollowLive] = useState(true);
+  const [selectedAgent, setSelectedAgent] = useState<string | null>(null);
+  const [stopping, setStopping] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer: number | undefined;
+
+    async function load() {
+      try {
+        const payload = await fetchReplay(runId);
+        if (cancelled) {
+          return;
+        }
+        setReplay(payload);
+        setError(null);
+        setLoading(false);
+        const latest = payload.snapshots.at(-1)?.round ?? 0;
+        setRound((current) => (followLive ? latest : Math.min(current, latest)));
+        if (isLiveStatus(payload.run.status)) {
+          timer = window.setTimeout(load, 400);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Could not load this run.");
+          setLoading(false);
+        }
+      }
+    }
+
+    void load();
+    return () => {
+      cancelled = true;
+      if (timer) {
+        window.clearTimeout(timer);
+      }
+    };
+  }, [runId, followLive]);
+
+  const maxRound = replay?.snapshots.at(-1)?.round ?? 0;
+  const snapshotAgents: AgentState[] = useMemo(() => {
+    if (!replay) {
+      return [];
+    }
+    const match =
+      replay.snapshots.find((snapshot) => snapshot.round === round) ??
+      replay.snapshots.at(-1);
+    return match?.agents ?? replay.agents;
+  }, [replay, round]);
+
+  const visibleMessages = useMemo(() => {
+    if (!replay) {
+      return [];
+    }
+    return replay.messages.filter((message) => message.round <= round);
+  }, [replay, round]);
+
+  const roundMessages = visibleMessages.filter((message) => message.round === round);
+  const selected = snapshotAgents.find((agent) => agent.id === selectedAgent);
+
+  async function handleStop() {
+    setStopping(true);
+    try {
+      await stopRun(runId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not stop the run.");
+    } finally {
+      setStopping(false);
+    }
+  }
+
+  if (loading) {
+    return <LoadingState label="Loading run…" />;
+  }
+  if (error && !replay) {
+    return (
+      <ErrorState
+        title="Run unavailable"
+        detail={error}
+        onRetry={() => {
+          setLoading(true);
+          setError(null);
+          setFollowLive(true);
+        }}
+      />
+    );
+  }
+  if (!replay) {
+    return (
+      <EmptyState
+        title="Run not found"
+        detail="This run id is not in the engine log."
+      />
+    );
+  }
+
+  const { run } = replay;
+  const live = isLiveStatus(run.status);
+
+  return (
+    <div className="flex flex-col gap-4">
+      {error ? <ErrorState title="Live update failed" detail={error} /> : null}
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-heading text-xl font-medium">
+              {experimentLabel(run.config.experiment)}
+            </h1>
+            <Badge variant={live ? "default" : "outline"}>
+              {statusLabel(run.status)}
+            </Badge>
+            <span className="font-mono text-xs text-muted-foreground">
+              {shortRunId(run.id)}
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            N={run.config.n_agents} · {PROVIDER_LABELS[run.config.provider]} ·{" "}
+            {TOPOLOGY_LABELS[run.config.topology]} ·{" "}
+            {INCENTIVE_LABELS[run.config.incentive]} · seed {run.config.seed} ·{" "}
+            {run.config.rounds} rounds
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {live ? (
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => void handleStop()}
+              disabled={stopping || run.status === "stopping"}
+            >
+              {stopping || run.status === "stopping" ? "Stopping…" : "Stop run"}
+            </Button>
+          ) : null}
+          {!compact ? (
+            <Link
+              href={`/compare?left=${run.id}`}
+              className="inline-flex h-8 items-center rounded-lg border px-2.5 text-sm font-medium"
+            >
+              Compare
+            </Link>
+          ) : null}
+        </div>
+      </div>
+
+      {run.error ? (
+        <ErrorState title="Run failed" detail={run.error} />
+      ) : null}
+
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat
+          label="Consensus"
+          value={
+            run.metrics?.consensus_time != null
+              ? `round ${run.metrics.consensus_time}`
+              : "none yet"
+          }
+        />
+        <Stat
+          label="Convention"
+          value={run.metrics?.convention_winner ?? "—"}
+        />
+        <Stat
+          label="Messages"
+          value={String(run.metrics?.message_volume ?? visibleMessages.length)}
+        />
+        <Stat
+          label="Cost"
+          value={formatUsd(run.metrics?.cost_usd ?? run.budget?.cost_usd ?? 0)}
+        />
+      </div>
+
+      {run.estimate ? (
+        <p className="text-xs text-muted-foreground">
+          Estimate before start: {run.estimate.estimated_calls} calls ·{" "}
+          {run.estimate.estimated_tokens.toLocaleString()} tokens ·{" "}
+          {formatUsd(run.estimate.estimated_usd)} · {run.estimate.model}
+        </p>
+      ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Replay</CardTitle>
+          <CardDescription>
+            {live
+              ? "The board follows the live round. Drag the slider to inspect an earlier snapshot."
+              : "Scrub rounds to replay agent stances, messages, and the communication graph."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <div className="flex items-center justify-between text-sm">
+            <span>Round {round}</span>
+            <span className="text-muted-foreground">of {maxRound}</span>
+          </div>
+          <Slider
+            min={0}
+            max={Math.max(maxRound, 0)}
+            value={[round]}
+            onValueChange={(value) => {
+              const next = Array.isArray(value) ? value[0] : value;
+              setFollowLive(false);
+              setRound(typeof next === "number" ? next : 0);
+            }}
+          />
+          {live ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setFollowLive(true);
+                setRound(maxRound);
+              }}
+            >
+              Follow live
+            </Button>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <div className={`grid gap-4 ${compact ? "" : "xl:grid-cols-2"}`}>
+        <Card>
+          <CardHeader>
+            <CardTitle>Agents</CardTitle>
+            <CardDescription>
+              Color is the current stance. Select an agent to read its private
+              goal and memory.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {snapshotAgents.length === 0 ? (
+              <EmptyState
+                title="Waiting for agents"
+                detail="The engine writes a snapshot when the run starts."
+              />
+            ) : (
+              <AgentGrid
+                agents={snapshotAgents}
+                selectedId={selectedAgent}
+                onSelect={setSelectedAgent}
+              />
+            )}
+            {selected ? (
+              <div className="rounded-lg bg-muted/60 p-3 text-sm">
+                <p className="font-medium">
+                  {selected.id} · {selected.role}
+                </p>
+                <p className="text-muted-foreground">
+                  Stance {selected.stance} · goal {selected.private_goal} · payoff{" "}
+                  {selected.payoff}
+                </p>
+                <ul className="mt-2 list-disc pl-4 text-xs text-muted-foreground">
+                  {selected.memory.slice(-4).map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Communication graph</CardTitle>
+            <CardDescription>
+              Edges are messages from the selected round
+              {round === 0 ? " (setup has no talk yet)" : ""}.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <CommGraph agents={snapshotAgents} messages={roundMessages} />
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Message stream</CardTitle>
+          <CardDescription>
+            {visibleMessages.length} messages through round {round}.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <MessageStream
+            messages={visibleMessages.slice(-80)}
+            emptyLabel="No messages yet. The stream fills as agents speak."
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Metrics</CardTitle>
+          <CardDescription>
+            Stance share, message volume, and how many names or opinions remain.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <MetricCharts
+            snapshots={replay.snapshots}
+            messages={replay.messages}
+            currentRound={round}
+          />
+          {run.metrics ? (
+            <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
+              <Stat label="Polarization" value={run.metrics.polarization.toFixed(2)} />
+              <Stat label="Free-riding" value={run.metrics.free_riding.toFixed(2)} />
+              <Stat
+                label="Task success"
+                value={run.metrics.task_success ? "yes" : "no"}
+              />
+            </dl>
+          ) : (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Final metrics land when the run stops or finishes.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {!compact ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Notes</CardTitle>
+            <CardDescription>
+              A short “what we saw” note stays with this run for later compare.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <NotesField runId={run.id} initialNotes={run.notes ?? ""} />
+          </CardContent>
+        </Card>
+      ) : run.notes ? (
+        <p className="text-sm">{run.notes}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border px-3 py-2">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className="font-medium">{value}</div>
+    </div>
+  );
+}

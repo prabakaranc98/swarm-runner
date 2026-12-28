@@ -47,7 +47,8 @@ class RunStore:
                     metrics_json TEXT,
                     budget_json TEXT,
                     estimate_json TEXT,
-                    error TEXT
+                    error TEXT,
+                    notes TEXT NOT NULL DEFAULT ''
                 );
                 CREATE TABLE IF NOT EXISTS events (
                     run_id TEXT NOT NULL,
@@ -78,7 +79,14 @@ class RunStore:
                 );
                 """
             )
+            self._ensure_column("runs", "notes", "TEXT NOT NULL DEFAULT ''")
             self._conn.commit()
+
+    def _ensure_column(self, table: str, column: str, ddl: str) -> None:
+        rows = self._conn.execute(f"PRAGMA table_info({table})").fetchall()
+        names = {row["name"] for row in rows}
+        if column not in names:
+            self._conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
 
     def create_run(self, record: RunRecord) -> None:
         with self._lock:
@@ -86,8 +94,8 @@ class RunStore:
                 """
                 INSERT INTO runs (
                     id, status, config_json, created_at, started_at, finished_at,
-                    stop_reason, metrics_json, budget_json, estimate_json, error
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    stop_reason, metrics_json, budget_json, estimate_json, error, notes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     record.id,
@@ -101,6 +109,7 @@ class RunStore:
                     record.budget.model_dump_json() if record.budget else None,
                     record.estimate.model_dump_json() if record.estimate else None,
                     record.error,
+                    record.notes,
                 ),
             )
             self._conn.commit()
@@ -116,6 +125,7 @@ class RunStore:
         metrics: RunMetrics | None = None,
         budget: BudgetSnapshot | None = None,
         error: str | None = None,
+        notes: str | None = None,
     ) -> None:
         fields: list[str] = []
         values: list[Any] = []
@@ -127,6 +137,7 @@ class RunStore:
             "metrics_json": metrics.model_dump_json() if metrics else None,
             "budget_json": budget.model_dump_json() if budget else None,
             "error": error,
+            "notes": notes,
         }
         for column, value in mapping.items():
             if value is not None:
@@ -306,4 +317,5 @@ class RunStore:
             budget=BudgetSnapshot.model_validate_json(row["budget_json"]) if row["budget_json"] else None,
             estimate=CostEstimate.model_validate_json(row["estimate_json"]) if row["estimate_json"] else None,
             error=row["error"],
+            notes=row["notes"] if "notes" in row.keys() and row["notes"] is not None else "",
         )

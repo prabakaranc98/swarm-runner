@@ -1,0 +1,509 @@
+"use client";
+
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { estimateRun, startRun } from "@/lib/lab-api";
+import { formatUsd, PROVIDER_LABELS } from "@/lib/lab-format";
+import type {
+  EstimateResponse,
+  ExperimentCatalog,
+  ExperimentId,
+  IncentiveKind,
+  LabStatus,
+  ProviderName,
+  StartRunPayload,
+  TopologyName,
+} from "@/lib/lab-types";
+import { INCENTIVES, SCALE_PRESETS, TOPOLOGIES } from "@/lib/lab-types";
+import { ErrorState } from "@/components/lab/states";
+
+type FormState = {
+  experiment: ExperimentId;
+  preset: number;
+  topology: TopologyName;
+  incentive: IncentiveKind;
+  provider: ProviderName;
+  model: string;
+  seed: number;
+  rounds: number;
+  committedFraction: number;
+};
+
+function defaultsFor(
+  catalog: ExperimentCatalog,
+  experiment: ExperimentId,
+  preset: number,
+  provider: ProviderName,
+): FormState {
+  const spec = catalog.experiments.find((item) => item.id === experiment);
+  const presetRow =
+    spec?.presets.find((item) => item.n_agents === preset) ?? spec?.presets[1];
+  return {
+    experiment,
+    preset,
+    topology: (presetRow?.topology ?? spec?.defaults.topology ?? "ring") as TopologyName,
+    incentive: (presetRow?.incentive ??
+      spec?.defaults.incentive ??
+      "shared") as IncentiveKind,
+    provider,
+    model: catalog.cheap_models[provider],
+    seed: 7,
+    rounds: presetRow?.rounds ?? 6,
+    committedFraction: presetRow?.committed_fraction ?? 0,
+  };
+}
+
+export function ConfigForm({
+  catalog,
+  status,
+}: {
+  catalog: ExperimentCatalog;
+  status: LabStatus;
+}) {
+  const router = useRouter();
+  const initialProvider = status.mock_mode ? "mock" : status.default_provider;
+  const [form, setForm] = useState<FormState>(() =>
+    defaultsFor(catalog, "naming_game", 8, initialProvider),
+  );
+  const [estimate, setEstimate] = useState<EstimateResponse | null>(null);
+  const [estimateError, setEstimateError] = useState<string | null>(null);
+  const [estimating, setEstimating] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const spec = catalog.experiments.find((item) => item.id === form.experiment);
+  const providerStatus = status.providers.find((item) => item.name === form.provider);
+
+  const payload: StartRunPayload = useMemo(
+    () => ({
+      experiment: form.experiment,
+      preset: form.preset,
+      n_agents: form.preset,
+      topology: form.topology,
+      incentive: form.incentive,
+      provider: form.provider,
+      model: form.model || null,
+      seed: form.seed,
+      rounds: form.rounds,
+      committed_fraction:
+        form.experiment === "majority" ? form.committedFraction : undefined,
+    }),
+    [form],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const handle = window.setTimeout(async () => {
+      setEstimating(true);
+      setEstimateError(null);
+      try {
+        const next = await estimateRun(payload);
+        if (!cancelled) {
+          setEstimate(next);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setEstimate(null);
+          setEstimateError(
+            err instanceof Error ? err.message : "Could not estimate cost.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setEstimating(false);
+        }
+      }
+    }, 200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(handle);
+    };
+  }, [payload]);
+
+  function applyExperiment(experiment: ExperimentId) {
+    setForm((current) => ({
+      ...defaultsFor(catalog, experiment, current.preset, current.provider),
+      seed: current.seed,
+      model: catalog.cheap_models[current.provider],
+    }));
+  }
+
+  function applyPreset(preset: number) {
+    const next = defaultsFor(catalog, form.experiment, preset, form.provider);
+    setForm((current) => ({
+      ...current,
+      preset,
+      rounds: next.rounds,
+    }));
+  }
+
+  async function launch() {
+    setStarting(true);
+    setStartError(null);
+    try {
+      const run = await startRun(payload);
+      router.push(`/runs/${run.id}`);
+    } catch (err) {
+      setStartError(err instanceof Error ? err.message : "Could not start the run.");
+      setConfirmOpen(false);
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  function handleStart() {
+    if (form.provider !== "mock") {
+      setConfirmOpen(true);
+      return;
+    }
+    void launch();
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
+      <Card>
+        <CardHeader>
+          <CardTitle>Configure a run</CardTitle>
+          <CardDescription>
+            Pick a study, population, and communication rules. Mock mode needs no
+            keys.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-5">
+          <div className="grid gap-2 sm:grid-cols-2">
+            {catalog.experiments.map((experiment) => (
+              <button
+                key={experiment.id}
+                type="button"
+                onClick={() => applyExperiment(experiment.id)}
+                className={`rounded-xl border p-3 text-left ${
+                  form.experiment === experiment.id
+                    ? "border-foreground bg-muted"
+                    : "hover:bg-muted/60"
+                }`}
+              >
+                <div className="font-medium">{experiment.name}</div>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  {experiment.summary}
+                </p>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label>Population</Label>
+            <div className="flex flex-wrap gap-2">
+              {SCALE_PRESETS.map((preset) => (
+                <Button
+                  key={preset}
+                  type="button"
+                  variant={form.preset === preset ? "default" : "outline"}
+                  onClick={() => applyPreset(preset)}
+                >
+                  {preset}
+                </Button>
+              ))}
+            </div>
+            {form.preset >= 50 ? (
+              <p className="text-xs text-muted-foreground">
+                N=50 and N=100 default to short messages, cheap models, and a hard
+                budget.
+              </p>
+            ) : null}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Model provider">
+              <Select
+                value={form.provider}
+                onValueChange={(value) => {
+                  if (!value) return;
+                  const provider = value as ProviderName;
+                  setForm((current) => ({
+                    ...current,
+                    provider,
+                    model: catalog.cheap_models[provider],
+                  }));
+                }}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue>
+                    {(value: ProviderName | null) =>
+                      value ? PROVIDER_LABELS[value] : "Choose a provider"
+                    }
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {status.providers.map((provider) => (
+                    <SelectItem key={provider.name} value={provider.name}>
+                      {PROVIDER_LABELS[provider.name]}
+                      {provider.available ? "" : " · unavailable"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Model">
+              <Input
+                value={form.model}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, model: event.target.value }))
+                }
+              />
+            </Field>
+            <Field label="Topology">
+              <Select
+                value={form.topology}
+                onValueChange={(value) => {
+                  if (!value) return;
+                  setForm((current) => ({
+                    ...current,
+                    topology: value as TopologyName,
+                  }));
+                }}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue>
+                    {(value: TopologyName | null) =>
+                      TOPOLOGIES.find((item) => item.value === value)?.label ??
+                      "Choose a topology"
+                    }
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {TOPOLOGIES.map((topology) => (
+                    <SelectItem key={topology.value} value={topology.value}>
+                      {topology.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Incentive">
+              <Select
+                value={form.incentive}
+                onValueChange={(value) => {
+                  if (!value) return;
+                  setForm((current) => ({
+                    ...current,
+                    incentive: value as IncentiveKind,
+                  }));
+                }}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue>
+                    {(value: IncentiveKind | null) =>
+                      INCENTIVES.find((item) => item.value === value)?.label ??
+                      "Choose an incentive"
+                    }
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {INCENTIVES.map((incentive) => (
+                    <SelectItem key={incentive.value} value={incentive.value}>
+                      {incentive.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Seed">
+              <Input
+                type="number"
+                value={form.seed}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    seed: Number(event.target.value) || 0,
+                  }))
+                }
+              />
+            </Field>
+            <Field label="Rounds">
+              <Input
+                type="number"
+                min={1}
+                max={200}
+                value={form.rounds}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    rounds: Math.max(1, Number(event.target.value) || 1),
+                  }))
+                }
+              />
+            </Field>
+          </div>
+
+          {form.experiment === "majority" ? (
+            <Field label="Committed minority">
+              <Input
+                type="number"
+                min={0}
+                max={0.49}
+                step={0.05}
+                value={form.committedFraction}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    committedFraction: Math.min(
+                      0.49,
+                      Math.max(0, Number(event.target.value) || 0),
+                    ),
+                  }))
+                }
+              />
+              <p className="text-xs text-muted-foreground">
+                Share of agents that never switch. 0 disables the minority.
+              </p>
+            </Field>
+          ) : null}
+
+          {spec ? (
+            <p className="text-xs text-muted-foreground">
+              Watch: {spec.watch.join(" · ")}
+            </p>
+          ) : null}
+
+          {providerStatus && !providerStatus.available ? (
+            <ErrorState
+              title={`${PROVIDER_LABELS[form.provider]} is not ready`}
+              detail={
+                providerStatus.reason ??
+                "Add the matching API key to the engine environment, or switch to mock."
+              }
+            />
+          ) : null}
+
+          {startError ? (
+            <ErrorState title="Could not start the run" detail={startError} />
+          ) : null}
+
+          <Button
+            type="button"
+            size="lg"
+            onClick={handleStart}
+            disabled={starting || (form.provider !== "mock" && !providerStatus?.available)}
+          >
+            {starting ? "Starting…" : form.provider === "mock" ? "Start mock run" : "Review live run"}
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Estimated cost</CardTitle>
+          <CardDescription>
+            Shown before a run starts. Mock runs cost nothing. Live estimates use
+            the engine rate card, not an invoice.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {estimating && !estimate ? (
+            <p className="text-sm text-muted-foreground">Estimating…</p>
+          ) : null}
+          {estimateError ? (
+            <ErrorState title="Estimate unavailable" detail={estimateError} />
+          ) : null}
+          {estimate ? (
+            <>
+              <Metric label="Calls" value={String(estimate.estimate.estimated_calls)} />
+              <Metric
+                label="Tokens"
+                value={estimate.estimate.estimated_tokens.toLocaleString()}
+              />
+              <Metric
+                label="USD"
+                value={formatUsd(estimate.estimate.estimated_usd)}
+              />
+              <Metric label="Model" value={estimate.estimate.model} />
+              <p className="text-xs text-muted-foreground">
+                {estimate.live
+                  ? "This is a live provider run. Confirm the estimate before it starts."
+                  : "Mock agents stay local. You can start immediately."}
+              </p>
+              {estimate.live && !estimate.provider_ready ? (
+                <p className="text-xs text-destructive">{estimate.reason}</p>
+              ) : null}
+            </>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Start a live run?</DialogTitle>
+            <DialogDescription>
+              {estimate
+                ? `${PROVIDER_LABELS[form.provider]} · ${estimate.estimate.model} · about ${estimate.estimate.estimated_calls} calls, ${estimate.estimate.estimated_tokens.toLocaleString()} tokens, ${formatUsd(estimate.estimate.estimated_usd)}.`
+                : "Confirm the live provider and estimated cost before the swarm starts."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="button" onClick={() => void launch()} disabled={starting}>
+              {starting ? "Starting…" : "Start live run"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label>{label}</Label>
+      {children}
+    </div>
+  );
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b py-1.5 last:border-b-0">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-medium">{value}</span>
+    </div>
+  );
+}

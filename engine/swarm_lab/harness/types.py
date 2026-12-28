@@ -152,3 +152,4 @@ class RunRecord(BaseModel):
     budget: BudgetSnapshot | None = None
     estimate: CostEstimate | None = None
     error: str | None = None
+    notes: str = ""

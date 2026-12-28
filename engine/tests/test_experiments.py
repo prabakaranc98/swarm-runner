@@ -244,6 +244,50 @@ def test_large_n_mock_naming_game_completes(client: TestClient) -> None:
     assert len(replay["agents"]) == 100
 
 
+def test_estimate_does_not_start_a_run(client: TestClient) -> None:
+    before = client.get("/runs").json()["runs"]
+    response = client.post(
+        "/runs/estimate",
+        json={
+            "experiment": "naming_game",
+            "preset": 8,
+            "provider": "openai",
+            "seed": 7,
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["live"] is True
+    assert body["estimate"]["estimated_calls"] == 48
+    assert body["estimate"]["estimated_usd"] > 0
+    assert body["estimate"]["model"] == "gpt-6-luna"
+    assert body["provider_ready"] is False
+    assert "OPENAI_API_KEY" in (body["reason"] or "")
+    after = client.get("/runs").json()["runs"]
+    assert len(after) == len(before)
+
+
+def test_notes_are_saved_with_the_run(client: TestClient) -> None:
+    started = client.post(
+        "/runs",
+        json={"experiment": "majority", "preset": 3, "provider": "mock", "seed": 1},
+    )
+    run_id = started.json()["id"]
+    _wait_for_terminal(client, run_id)
+    saved = client.post(
+        f"/runs/{run_id}/notes",
+        json={"notes": "  Majority locked in by round 3.  "},
+    )
+    assert saved.status_code == 200
+    assert saved.json()["notes"] == "Majority locked in by round 3."
+    fetched = client.get(f"/runs/{run_id}").json()
+    assert fetched["notes"] == "Majority locked in by round 3."
+    replay = client.get(f"/runs/{run_id}/replay").json()
+    assert replay["run"]["notes"] == "Majority locked in by round 3."
+    missing = client.post("/runs/not-a-run/notes", json={"notes": "nope"})
+    assert missing.status_code == 404
+
+
 def test_experiment_agents_match_study_setup() -> None:
     naming = build_agents(resolve_run_config(StartRunRequest(experiment="naming_game", preset=3)))
     assert all(agent.role == "namer" for agent in naming)

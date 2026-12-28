@@ -38,8 +38,9 @@ class RunManager:
             return config.model
         if config.provider == "mock":
             return "mock-scripted"
-        provider = self.registry.get(config.provider)
-        return provider.default_model
+        if config.provider == "openai":
+            return self.registry.settings.openai_model
+        return self.registry.settings.mistral_model
 
     async def start(self, config: RunConfig | object) -> RunRecord:
         from swarm_lab.experiments.resolve import resolve_run_config
@@ -117,6 +118,42 @@ class RunManager:
                 pass
         updated = self.store.get_run(run_id)
         return updated or record
+
+    def estimate(self, payload: object) -> dict:
+        from swarm_lab.experiments.resolve import resolve_run_config
+
+        config = resolve_run_config(payload)
+        model = self._default_model(config)
+        estimate = estimate_cost(config, model)
+        live = config.provider != "mock"
+        provider_ready = True
+        reason = None
+        if live:
+            try:
+                self.registry.get(config.provider)
+            except ProviderError as exc:
+                provider_ready = False
+                reason = str(exc)
+        return {
+            "config": config.model_dump(),
+            "estimate": estimate.model_dump(),
+            "live": live,
+            "provider_ready": provider_ready,
+            "reason": reason,
+        }
+
+    def save_notes(self, run_id: str, notes: str) -> RunRecord:
+        record = self.store.get_run(run_id)
+        if record is None:
+            raise KeyError(run_id)
+        cleaned = notes.strip()
+        if len(cleaned) > 2000:
+            raise ValueError("notes must be 2000 characters or fewer")
+        self.store.update_run(run_id, notes=cleaned)
+        updated = self.store.get_run(run_id)
+        if updated is None:
+            raise KeyError(run_id)
+        return updated
 
     def replay(self, run_id: str) -> dict:
         record = self.store.get_run(run_id)
