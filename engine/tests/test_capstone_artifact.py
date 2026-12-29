@@ -50,6 +50,7 @@ def test_empty_whitespace_placeholder_and_one_character_are_rejected() -> None:
         "draft": "placeholder",
         "---\nmarp: true\n---\n\n# Draft\n": "placeholder",
         "---\nmarp: true\n---\n\n# Only one real slide body here.\n": "too_few_slides",
+        "---\nmarp: true\n---\n\n<!-- hidden opening -->\n\n---\n\n<!-- hidden close -->\n": "too_few_slides",
         "# Opening\n\nA sourced claim.\n\n---\n\n# Outlook\n\nA watch item.\n": "not_marp",
     }
     for text, reason in cases.items():

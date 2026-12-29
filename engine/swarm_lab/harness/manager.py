@@ -240,7 +240,8 @@ class RunManager:
             "metrics": record.metrics.model_dump() if record.metrics else None,
             "trace": [entry.model_dump() for entry in traces],
             "trace_counts": self.store.trace_counts(run_id),
-            "analysis": record.analysis.model_dump() if record.analysis else None,
+            "analysis": self._replay_analysis(record),
+            "analysis_stored": record.analysis.model_dump() if record.analysis else None,
             "teamwork": teamwork,
             "capstone": teamwork,
             "view": "summary" if summary else "full",
@@ -253,8 +254,21 @@ class RunManager:
         payload = self._teamwork_view(run_id)
         return {"run_id": run_id, "teamwork": payload, "capstone": payload}
 
+    def _replay_analysis(self, record: RunRecord) -> dict | None:
+        """Show the same local evidence as GET /analysis without rewriting stored history."""
+        from swarm_lab.experiments.registry import is_teamwork_experiment
+
+        stored = record.analysis
+        if stored is not None and (
+            stored.evidence is not None or not is_teamwork_experiment(record.config.experiment)
+        ):
+            return stored.model_dump()
+        if record.status in {"queued", "running", "stopping"}:
+            return stored.model_dump() if stored else None
+        return local_analysis(self.store, record).model_dump()
+
     def _teamwork_view(self, run_id: str, *, refresh: bool = True) -> dict | None:
-        """Refresh observation from traces so the run page can show slides, tools, and a factual blog."""
+        """Keep the finalized run observation and attach a read-only current workspace view."""
         from swarm_lab.experiments.registry import get_teamwork_plugin, is_teamwork_experiment
 
         stored = self.store.get_teamwork(run_id)
@@ -265,11 +279,21 @@ class RunManager:
             return stored
         agents = self.store.latest_snapshot(run_id)
         if not agents:
-            return stored
+            if not stored:
+                return stored
+            payload = dict(stored)
+            payload["quality_role"] = "diagnostic"
+            payload["evidence_view"] = "finalized"
+            payload["finalized"] = dict(stored)
+            payload["current"] = None
+            payload["identity_changed"] = False
+            return payload
         plugin = get_teamwork_plugin(record.config.experiment)
         space = SwarmSpace(self.workspace_root / run_id, [agent.id for agent in agents])
         traces = self.store.list_traces(run_id)
         messages = self.store.list_messages(run_id)
+        select = getattr(plugin, "canonical_artifact", None)
+        canonical = select(space) if callable(select) else None
         fresh = observe_teamwork(
             spec=plugin.observation,
             workspace=space.shared,
@@ -277,23 +301,42 @@ class RunManager:
             messages=messages,
             agents=agents,
             space=space,
+            materialize=False,
+            artifact_markdown=(canonical or {}).get("text") if isinstance(canonical, dict) else None,
         )
         annotate = getattr(plugin, "annotate_observation", None)
         if callable(annotate):
             annotate(space, fresh)
-        payload = dict(stored or {})
-        payload.update(fresh)
+        fresh["quality_role"] = "diagnostic"
+        fresh["evidence_view"] = "current"
+        if stored:
+            payload = dict(stored)
+            payload["finalized"] = dict(stored)
+            payload["current"] = fresh
+            payload["identity_changed"] = _identity_changed(stored, fresh)
+            payload["quality_role"] = "diagnostic"
+            payload["evidence_view"] = "finalized"
+        else:
+            payload = dict(fresh)
+            payload["finalized"] = None
+            payload["current"] = fresh
+            payload["identity_changed"] = False
         follow_up = getattr(plugin, "follow_up", None)
         if follow_up is not None:
-            payload.update(blog_artifacts(space, follow_up.artifact_names, traces))
-            payload["blog_quality"] = score_blog(
-                payload["blog_markdown"],
+            current_blog = blog_artifacts(space, follow_up.artifact_names, traces)
+            fresh.update(current_blog)
+            fresh["blog_quality"] = score_blog(
+                fresh.get("blog_markdown"),
                 [agent.id for agent in agents],
-                payload.get("work_split"),
-                deck_produced=bool(payload.get("deck_produced")),
-                meetings=payload.get("meetings") or [],
+                fresh.get("work_split"),
+                deck_produced=bool(fresh.get("deck_produced")),
+                meetings=fresh.get("meetings") or [],
                 message_count=len(messages),
             )
+            payload["current"] = fresh
+            if not stored:
+                payload.update(current_blog)
+                payload["blog_quality"] = fresh["blog_quality"]
             payload["follow_up"] = payload.get("follow_up") or {
                 "id": follow_up.id,
                 "goal": follow_up.goal,
@@ -344,6 +387,18 @@ class RunManager:
 
     def capstone(self, run_id: str) -> dict:
         return self.teamwork(run_id)
+
+
+def _identity_changed(finalized: dict | None, current: dict | None) -> bool:
+    left = (finalized or {}).get("artifact_identity") or {}
+    right = (current or {}).get("artifact_identity") or {}
+    if not left and not right:
+        return False
+    return (left.get("path"), left.get("sha256"), left.get("version")) != (
+        right.get("path"),
+        right.get("sha256"),
+        right.get("version"),
+    )
 
 
 _manager: RunManager | None = None

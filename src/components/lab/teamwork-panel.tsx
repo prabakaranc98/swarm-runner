@@ -71,6 +71,20 @@ export function TeamworkPanel({
         <Badge variant={observation.deck_produced ? "default" : "outline"}>
           {observation.deck_produced ? "Shared result produced" : "No shared result yet"}
         </Badge>
+        {observation.artifact_identity?.path ? (
+          <Badge variant="outline">
+            {observation.artifact_identity.path} v{observation.artifact_identity.version}
+            {observation.artifact_identity.sha256
+              ? ` · ${observation.artifact_identity.sha256.slice(0, 12)}`
+              : ""}
+          </Badge>
+        ) : null}
+        {observation.identity_changed ? (
+          <Badge variant="outline">Current files differ from the finalized artifact</Badge>
+        ) : null}
+        {observation.quality_role === "diagnostic" || observation.quality ? (
+          <Badge variant="outline">Heuristic scores are diagnostics</Badge>
+        ) : null}
         {observation.purpose ? (
           <Badge variant="outline">
             {observation.purpose === "work" ? "Work run" : "Experiment run"}

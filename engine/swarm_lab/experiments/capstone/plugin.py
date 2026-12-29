@@ -137,6 +137,11 @@ class CapstonePlugin:
             for item in search_briefing(query)
         ]
 
+    def canonical_artifact(self, space) -> dict:
+        from swarm_lab.experiments.capstone.artifact import select_canonical_artifact
+
+        return select_canonical_artifact(space, tuple(self.observation.artifact_names))
+
     def required_artifact_report(self, space) -> dict:
         from swarm_lab.experiments.capstone.artifact import validate_shared_deck
 
@@ -144,11 +149,17 @@ class CapstonePlugin:
 
     def annotate_observation(self, space, observation: dict) -> None:
         from swarm_lab.experiments.capstone.artifact import artifact_observation
+        from swarm_lab.harness.marp import split_slides
 
         report = artifact_observation(space, tuple(self.observation.artifact_names))
         observation.update(report)
+        canonical = report.get("artifact_markdown")
+        if canonical is not None:
+            observation["deck_markdown"] = canonical
+            observation["slide_count"] = len(split_slides(canonical))
         observation["deck_produced"] = bool(report["artifact_structure"]["ok"])
         observation["quality_is_structural"] = False
+        observation["quality_role"] = "diagnostic"
 
     def initial_disposition(
         self,

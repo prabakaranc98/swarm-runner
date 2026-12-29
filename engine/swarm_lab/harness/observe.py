@@ -19,6 +19,8 @@ def observe_teamwork(
     messages: list[SwarmMessage],
     agents: list[AgentState],
     space: SwarmSpace | None = None,
+    materialize: bool = True,
+    artifact_markdown: str | None = None,
 ) -> dict[str, Any]:
     compiled = {
         name: tuple(re.compile(pattern, re.I) for pattern in patterns)
@@ -28,12 +30,12 @@ def observe_teamwork(
     writers = file_writers(workspace, space=space)
     work_split = infer_work_split(agents, traces, messages)
     revisions = detect_revisions(workspace, space=space)
-    deck = workspace.artifact(spec.artifact_names)
+    deck = artifact_markdown if artifact_markdown is not None else workspace.artifact(spec.artifact_names)
     view_html = None
     deck_html = None
     if spec.artifact_kind == "view":
         source = workspace.artifact(("lunchbox.html",))
-        if source:
+        if source and materialize:
             from swarm_lab.harness.view import render_view
 
             render_view(workspace.root, workspace.resolve("lunchbox.html"))
@@ -42,7 +44,7 @@ def observe_teamwork(
             deck = view_html
     else:
         deck_html = workspace.artifact(("deck.html",))
-        if deck and not deck_html:
+        if deck and not deck_html and materialize:
             from swarm_lab.harness.marp import render_html
 
             deck_html = render_html(deck)

@@ -96,13 +96,22 @@ def teamwork_evidence(
         for label, detail in descriptions.items()
     ]
     artifact = observation.get("deck_produced")
+    identity = observation.get("artifact_identity") or {}
+    identity_note = ""
+    if identity.get("path") and identity.get("sha256"):
+        identity_note = (
+            f" Canonical {identity['path']} version {identity.get('version') or 0} "
+            f"digest {identity['sha256'][:12]}."
+        )
     facts.append(AnalysisFact(
         label="Shared result",
         detail=(
             "The stored observation reports an artifact present. This is not a quality check."
+            + identity_note
             if artifact is True else "The stored observation reports no shared result."
             if artifact is False else "Artifact presence was not recorded."
         ),
+        provenance=identity or None,
     ))
     if "blog_status" in observation or "blog_produced" in observation or observation.get("follow_up"):
         verified = bool(blog_matches)

@@ -143,8 +143,11 @@ async def test_published_blog_and_read_use_chains_survive_replay(tmp_path):
     workspace = manager.workspace_root / run_id / "shared"
     (workspace / "blog.md").write_text("Replaced after the run.", encoding="utf-8")
     flat = manager.replay(run_id, view="summary")["teamwork"]
-    assert flat["blog_status"] == "unverified" and not flat["blog_produced"]
-    assert flat["blog_markdown"] is None and flat["trace_recap_markdown"]
+    assert flat["blog_status"] == "agent_authored" and flat["blog_produced"]
+    assert flat["blog_markdown"] == BLOG
+    current = flat["current"]
+    assert current["blog_status"] == "unverified" and not current["blog_produced"]
+    assert current["blog_markdown"] is None and current["trace_recap_markdown"]
 
 
 def test_missing_and_historical_observer_blog_are_not_credited(tmp_path):

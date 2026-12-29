@@ -122,6 +122,16 @@ def _annotate_plugin_observation(plugin: TeamworkPlugin, space: SwarmSpace, obse
         annotate(space, observation)
 
 
+def _canonical_artifact_text(plugin: TeamworkPlugin, space: SwarmSpace) -> str | None:
+    select = getattr(plugin, "canonical_artifact", None)
+    if callable(select):
+        row = select(space)
+        if isinstance(row, dict):
+            text = row.get("text")
+            return None if text is None else str(text)
+    return space.shared.artifact(tuple(plugin.observation.artifact_names))
+
+
 def _last_shared_writer(space: SwarmSpace, path: str) -> str | None:
     from swarm_lab.harness.coordination import last_writer
 
@@ -489,6 +499,7 @@ class TeamworkEngine:
                     messages=messages,
                     agents=agents,
                     space=space,
+                    artifact_markdown=_canonical_artifact_text(plugin, space),
                 )
                 _annotate_plugin_observation(plugin, space, deck_observation)
                 recap_full = build_run_recap(
@@ -623,7 +634,7 @@ class TeamworkEngine:
                 for critique_round in range(1, critique_rounds + 1):
                     if should_stop() or budget.exhausted:
                         break
-                    deck = space.shared.artifact(plugin.observation.artifact_names)
+                    deck = _canonical_artifact_text(plugin, space)
                     blog = space.shared.artifact(blog_names)
                     before = snapshot_work(
                         spec=plugin.observation,
@@ -742,7 +753,7 @@ class TeamworkEngine:
                                 "budget": budget.snapshot().model_dump(),
                             },
                         )
-                    after_deck = space.shared.artifact(plugin.observation.artifact_names)
+                    after_deck = _canonical_artifact_text(plugin, space)
                     after_blog = space.shared.artifact(blog_names)
                     after = snapshot_work(
                         spec=plugin.observation,
@@ -808,8 +819,11 @@ class TeamworkEngine:
             messages=messages,
             agents=agents,
             space=space,
+            artifact_markdown=_canonical_artifact_text(plugin, space),
         )
         _annotate_plugin_observation(plugin, space, observation)
+        observation["quality_role"] = "diagnostic"
+        observation["evidence_view"] = "finalized"
         observation["tool_kit"] = list(kit.names())
         observation["execution"] = PARALLEL_EXECUTION
         observation["environments"] = swarm.environments()

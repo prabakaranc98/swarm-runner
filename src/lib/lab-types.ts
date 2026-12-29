@@ -367,6 +367,19 @@ export type TeamworkObservation = {
   artifact_current?: boolean;
   artifact_authored?: boolean;
   quality_is_structural?: boolean;
+  quality_role?: "diagnostic";
+  evidence_view?: "finalized" | "current";
+  identity_changed?: boolean;
+  artifact_identity?: {
+    path: string | null;
+    version: number;
+    sha256: string | null;
+    write_id: string | null;
+    bytes_match_ledger: boolean;
+  };
+  artifact_revision?: boolean;
+  finalized?: TeamworkObservation | null;
+  current?: TeamworkObservation | null;
   view_html?: string | null;
   artifact_kind?: string;
   files: string[];
