@@ -88,6 +88,10 @@ class RunStore:
                     payload_json TEXT NOT NULL,
                     PRIMARY KEY (run_id, seq)
                 );
+                CREATE TABLE IF NOT EXISTS teamwork_artifacts (
+                    run_id TEXT PRIMARY KEY,
+                    payload_json TEXT NOT NULL
+                );
                 """
             )
             self._ensure_column("runs", "notes", "TEXT NOT NULL DEFAULT ''")
@@ -353,6 +357,34 @@ class RunStore:
 
     def save_analysis(self, run_id: str, analysis: RunAnalysis) -> None:
         self.update_run(run_id, analysis=analysis)
+
+    def save_teamwork(self, run_id: str, payload: dict[str, Any]) -> None:
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT OR REPLACE INTO teamwork_artifacts (run_id, payload_json)
+                VALUES (?, ?)
+                """,
+                (run_id, json.dumps(payload)),
+            )
+            self._conn.commit()
+
+    def get_teamwork(self, run_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT payload_json FROM teamwork_artifacts WHERE run_id = ?",
+                (run_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        payload = json.loads(row["payload_json"])
+        return payload if isinstance(payload, dict) else None
+
+    def save_capstone(self, run_id: str, payload: dict[str, Any]) -> None:
+        self.save_teamwork(run_id, payload)
+
+    def get_capstone(self, run_id: str) -> dict[str, Any] | None:
+        return self.get_teamwork(run_id)
 
     def snapshots(self, run_id: str) -> list[dict[str, Any]]:
         with self._lock:

@@ -4,6 +4,7 @@ import asyncio
 import random
 import re
 from collections import Counter
+from dataclasses import dataclass
 
 from swarm_lab.harness.agents import incentive_label
 from swarm_lab.harness.topologies import topology_label
@@ -11,8 +12,26 @@ from swarm_lab.harness.types import AgentState, RunConfig, SwarmMessage
 from swarm_lab.providers.base import ChatProvider, ProviderError
 from swarm_lab.schemas import ChatMessage, CompletionResult
 
+# Optional leftovers from older runs. New prompts never ask for these labels.
 STANCE_RE = re.compile(r"STANCE:\s*([A-Za-z0-9_-]+)", re.IGNORECASE)
 MESSAGE_RE = re.compile(r"MESSAGE:\s*(.+)", re.IGNORECASE | re.DOTALL)
+REASONING_RE = re.compile(r"^REASONING:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
+STANCE_LINE_RE = re.compile(r"^STANCE:\s*[A-Za-z0-9_-]+\s*$", re.IGNORECASE)
+MESSAGE_LINE_RE = re.compile(r"^MESSAGE:\s*", re.IGNORECASE)
+
+CONVERSATION_INSTRUCTIONS = (
+    "You are one participant in a collective. Talk the way a real group would: "
+    "ask questions, disagree, propose a next step, answer what you heard, "
+    "and change your mind when the conversation moves you. "
+    "Write ordinary speech. There is no required reply format."
+)
+
+
+@dataclass(frozen=True)
+class ParsedReply:
+    stance: str
+    message: str
+    reasoning: str = ""
 
 
 def truncate(text: str, limit: int) -> str:
@@ -28,22 +47,105 @@ def parse_reply(
     fallback: str,
     config: RunConfig | None = None,
 ) -> tuple[str, str]:
+    parsed = parse_agent_reply(text, vocabulary, fallback, config)
+    return parsed.stance, parsed.message
+
+
+def parse_agent_reply(
+    text: str,
+    vocabulary: list[str],
+    fallback: str,
+    config: RunConfig | None = None,
+) -> ParsedReply:
     if config is not None and config.experiment != "generic":
         from swarm_lab.experiments.runtime import experiment_parse_reply
 
         return experiment_parse_reply(text, config, fallback)
+    return interpret_utterance(text, vocabulary=vocabulary, fallback=fallback, naming=False)
 
-    stance_match = STANCE_RE.search(text)
-    message_match = MESSAGE_RE.search(text)
-    stance = fallback
-    if stance_match:
-        candidate = stance_match.group(1).strip().lower()
-        allowed = {token.lower(): token for token in vocabulary}
-        stance = allowed.get(candidate, fallback)
-    message = message_match.group(1).strip() if message_match else text.strip()
+
+def interpret_utterance(
+    text: str,
+    *,
+    vocabulary: list[str],
+    fallback: str,
+    naming: bool = False,
+) -> ParsedReply:
+    """Keep the spoken words. Infer a stance later from what was said."""
+    message = public_speech(text)
+    stance = infer_stance(text, vocabulary=vocabulary, fallback=fallback, naming=naming)
+    reasoning = ""
+    reasoning_match = REASONING_RE.search(text)
+    if reasoning_match:
+        reasoning = reasoning_match.group(1).strip()
     if not message:
-        message = f"I stay with {stance}."
-    return stance, message
+        message = fallback
+    return ParsedReply(stance=stance, message=message, reasoning=reasoning)
+
+
+def public_speech(text: str) -> str:
+    message_match = MESSAGE_RE.search(text)
+    source = message_match.group(1) if message_match else text
+    kept: list[str] = []
+    for raw in source.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if REASONING_RE.match(line) or STANCE_LINE_RE.match(line):
+            continue
+        kept.append(MESSAGE_LINE_RE.sub("", line).strip())
+    spoken = " ".join(part for part in kept if part).strip()
+    return spoken or " ".join(text.split())
+
+
+def infer_stance(
+    text: str,
+    *,
+    vocabulary: list[str],
+    fallback: str,
+    naming: bool = False,
+) -> str:
+    labeled = STANCE_RE.search(text)
+    if labeled:
+        candidate = labeled.group(1).strip().lower()
+        if naming:
+            return candidate
+        allowed = {token.lower(): token for token in vocabulary}
+        if candidate in allowed:
+            return allowed[candidate]
+    spoken = public_speech(text)
+    committed = _committed_token(spoken, vocabulary)
+    if committed:
+        return committed
+    found: list[tuple[int, str]] = []
+    for token in vocabulary:
+        for match in re.finditer(rf"\b{re.escape(token)}\b", spoken, re.IGNORECASE):
+            found.append((match.start(), token))
+    if found:
+        found.sort()
+        return found[-1][1]
+    if naming:
+        words = re.findall(r"\b[a-z][a-z0-9_-]{1,23}\b", spoken.lower())
+        if words:
+            return words[-1]
+    return fallback
+
+
+def _committed_token(spoken: str, vocabulary: list[str]) -> str | None:
+    if not vocabulary:
+        return None
+    names = "|".join(re.escape(token) for token in sorted(vocabulary, key=len, reverse=True))
+    pattern = re.compile(
+        rf"(?:switching to|moving to|settle on|call(?:ing)?(?: the object)?|lean(?:ing)?|"
+        rf"guess(?: the target is)?|target is|wants?|prefer(?:s)?|leave)\s+(?:the object\s+)?({names})\b",
+        re.IGNORECASE,
+    )
+    matches = list(pattern.finditer(spoken))
+    if not matches:
+        return None
+    candidate = matches[-1].group(1)
+    allowed = {token.lower(): token for token in vocabulary}
+    return allowed.get(candidate.lower())
 
 
 def heard_tokens(messages: list[SwarmMessage], vocabulary: list[str]) -> list[str]:
@@ -73,22 +175,18 @@ def build_prompt(
     history = "\n".join(history_lines) if history_lines else "- (no messages yet)"
     memory = "\n".join(f"- {note}" for note in agent.memory[-config.memory_limit :])
     neighbor_text = ", ".join(neighbors) if neighbors else "(nobody this round)"
-    system = (
-        "You are one agent in a communication study. "
-        "Reply with exactly two lines:\n"
-        "STANCE: <one vocabulary token>\n"
-        "MESSAGE: <short message>"
-    )
+    system = CONVERSATION_INSTRUCTIONS
     user = (
         f"You are {agent.id}, role {agent.role}, in a swarm of {config.n_agents}.\n"
         f"Incentive: {incentive_label(agent.incentive)}\n"
         f"Private goal: {agent.private_goal}\n"
-        f"Current stance: {agent.stance}\n"
-        f"Vocabulary: {', '.join(config.vocabulary)}\n"
+        f"What you currently lean toward: {agent.stance}\n"
+        f"Words in play: {', '.join(config.vocabulary)}\n"
         f"Topology: {topology_label(config.topology)}. You may reach: {neighbor_text}\n"
         f"Round {round_index} of {config.rounds}. Keep the message under {config.max_message_chars} characters.\n"
         f"Private memory:\n{memory}\n"
         f"Recent messages:\n{history}\n"
+        "Say what you want the others to hear."
     )
     if config.experiment != "generic":
         from swarm_lab.experiments.runtime import experiment_prompt
@@ -143,12 +241,11 @@ def mock_reply(
         else:
             stance = agent.private_goal
 
-    message = f"I call it {stance}."
     if agent.incentive == "shared":
-        message = f"Can we settle on {stance}?"
-    elif agent.incentive == "competing":
-        message = f"My side prefers {stance}."
-    return f"STANCE: {stance}\nMESSAGE: {message}"
+        return f"Can we settle on {stance}? That is what I am hearing most."
+    if agent.incentive == "competing":
+        return f"My side still prefers {stance}. What are you hearing?"
+    return f"I still call it {stance}."
 
 
 async def complete_with_backoff(

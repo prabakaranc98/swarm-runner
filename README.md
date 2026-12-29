@@ -2,11 +2,11 @@
 
 A lab for studying how agent swarms communicate, respond to different goals, and produce emergent behavior as the population grows from 3 to 100. Configure a run, watch messages and metrics, replay it, and compare conditions.
 
-This repository holds a custom Python FastAPI engine, mock / OpenAI / Mistral providers, an instrumented swarm harness, four starter experiments, and a Next.js exploration UI.
+This repository holds a custom Python FastAPI engine, mock / OpenAI / Mistral providers, an instrumented swarm harness, four starter social experiments, a reusable teamwork runner, one capstone study on that runner, and a Next.js exploration UI.
 
 The core runtime is a custom harness. CAMEL, CrewAI, LangGraph, the OpenAI Agents SDK, the Claude Agent SDK, and Mistral subagents are not used as the engine.
 
-Keep API keys on your machine. Copy `.env.example` to `.env` and fill keys there. Do not commit `.env`. Mock mode runs the UI and all four experiments with no keys.
+Keep API keys on your machine. Copy `.env.example` to `.env` and fill keys there. Do not commit `.env`. Mock mode runs the UI, the starter experiments, and the capstone with no keys. A Mistral key is optional.
 
 ## What you can do
 
@@ -14,22 +14,53 @@ Keep API keys on your machine. Copy `.env.example` to `.env` and fill keys there
 - See estimated cost before a live run starts
 - Watch a live run: agent grid, message stream, communication graph, and metric charts
 - Replay a finished run and scrub rounds
-- Read the run trace of communications, handoffs, and interactions
+- Read the run trace of communications, handoffs, interactions, tool calls, and file writes
 - Read an analysis of how the agents did, on the run page
 - Compare two runs side by side
 - Save a short “what we saw” note with a run
 - Run everything in mock mode with no API keys
 
-The harness can:
+## Harness design
+
+The swarm runner is general. A study can be knowledge work, a social situation, a market, a mechanism-design game, or an open-ended goal. The point is to watch agents interact and see what emerges.
+
+Each agent has its own harness: private memory, a private workspace, tools, and its own work. Agents run in parallel, so one can be designing while another tests.
+
+The swarm harness is the shared layer: common goal, shared context, messages, meetings, and handoffs of work and thoughts. Agents decide themselves when to meet or pass work. Subgoals and behavior can emerge or change. Roles are not assigned in advance.
+
+Traces record private work, shared context, handoffs, and meetings, along with talk and tool calls.
+
+The 10-agent AI 2026–2027 deck is one experiment on this runner. The deck is for students, researchers, builders, and investors. After the deck, the same agents write a blog about what each agent did, how they planned, how they distributed work, how they managed handoffs, and what emerged. The blog is stored with the run traces.
+
+A mentor agent is not on the team. It reviews the deck and blog and gives hard feedback. After each critique, the team works together again. The lab records what changed in ideas, design, and quality, and who responded.
+
+## Two uses
+
+- **Work**: run the swarm to get a usable deck, blog, and revised result.
+- **Experiment**: run the same swarm and study it at agent, interaction, team, and critique levels.
+
+Both uses keep the same traces.
+
+Other studies on the same runner: open collective goal, social meetup, market exchange, and mechanism design vote.
+
+## Interaction model
+
+Agents talk as a collective. The lab does not force a `STANCE:` / `MESSAGE:` reply, and it does not require a two-line format.
+
+- Social runs: each agent writes ordinary speech. They can ask, disagree, propose, or answer what they heard. The engine stores the spoken message. A stance is inferred later from the words, if analysis needs one.
+- Teamwork and the capstone: agents can converse, question the work, propose a split, use tools, write files, and hand work to a teammate. A tool or handoff can be requested with a JSON object; speech around that object is kept. Mock mode still produces natural messages, tool traces, and a deck.
+
+## What the harness can do
 
 - Create 3 to 100 agents with identity, role, private goal, private memory, and incentive
 - Route talk over random pairs, ring, small-world, fully connected, or a broadcast board
 - Score individual, shared, or competing incentives
 - Cap message length, truncate history, limit concurrency, and enforce token/cost budgets
 - Log prompts, replies, senders, recipients, tokens, latency, and cost to SQLite
-- Store a run trace of communications, handoffs, and interactions
+- Store a run trace of communications, handoffs, interactions, tool calls, and file writes
 - Analyze a finished run with the configured LLM when a key is present, or with a deterministic mock analysis when no key is present
 - Replay a finished or stopped run from that event log
+- Run teamwork studies with a shared workspace, tools, memory, and observation of emergent work
 
 The starter experiments are:
 
@@ -38,7 +69,15 @@ The starter experiments are:
 3. **Public goods / information sharing** — the same search task under individual reward or shared reward; watch sharing versus free-riding.
 4. **Competing incentives** — two camps paid only for their own agreed outcome; compare neighbor-only talk with global talk.
 
-Scale presets are 3, 8, 20, 50, and 100 agents. Presets of 50 and 100 default to short messages, truncated history, cheap models (`gpt-6-luna`, `mistral-small-latest`), and a hard token/USD budget.
+The swarm runner studies are:
+
+5. **AI 2026–2027 capstone** — ten agents share one goal: an AI 2026 roundup and a look ahead at AI in 2027, ending in a presentation. No roles are assigned. Implicit prompts hint at coordination. Explicit prompts ask the team to coordinate, divide work, and deliver a deck. Neither condition says who researches, writes, reviews, or builds slides. After the deck, the same agents write a team blog.
+6. **Open collective goal** — the shared goal can change; watch what result the team decides to make.
+7. **Social meetup** — a social situation: talk, optional meetings, and a shared account of the conversation.
+8. **Market exchange** — offers, private notes, and a shared ledger.
+9. **Mechanism design vote** — agents propose a decision rule and write up what they settled on.
+
+Scale presets are 3, 8, 20, 50, and 100 agents. Presets of 50 and 100 default to short messages, truncated history, cheap models (`gpt-6-luna`, `mistral-small-latest`), and a hard token/USD budget. The capstone defaults to 10 teammates.
 
 ## Requirements
 
@@ -52,7 +91,7 @@ Clone the repository, check out this branch, then set up the engine and UI:
 ```bash
 git clone <repository-url>
 cd <repository>
-git checkout cursor/swarm-trace-analysis-a896
+git checkout cursor/capstone-ai-roundup-2928
 
 cp .env.example .env
 
@@ -82,6 +121,44 @@ A typical mock session: pick an experiment and population, start the run, watch 
 
 To open the analysis: start or pick a run, wait until it finishes, then stay on `/runs/<id>`. The Analysis card sits under the trace. Mock mode fills that card with a deterministic write-up. With `OPENAI_API_KEY` or `MISTRAL_API_KEY` in `.env`, the engine asks that provider to analyze the same trace.
 
+## Start the capstone
+
+From the UI, choose **AI 2026–2027 capstone**, keep 10 agents, pick implicit or explicit prompts, pick work or experiment, and start a mock run. The run page shows the prompt condition, emergent roles, subgoal timeline, who took which work, deck quality, the presentation, the team blog, mentor critiques, and each agent's taste, judgment, and agency.
+
+From the API:
+
+```bash
+curl -s http://127.0.0.1:8765/runs \
+  -H 'Content-Type: application/json' \
+  -d '{"experiment":"capstone_roundup","n_agents":10,"provider":"mock","seed":7,"prompt_condition":"implicit"}'
+```
+
+Use `"prompt_condition":"explicit"` for the other condition. Add `"purpose":"work"` for a work run. Mock mode still writes a Marp deck, a team blog, mentor critiques, traces, subgoals, quality scores, and disposition timelines.
+
+Teamwork tools stay inside the run workspace under `engine/data/workspaces/<run_id>/`. Agents can search, read and write files, keep a small memory, render Marp markdown, and run a short allowlist of workspace commands. They do not get unrestricted host bash.
+
+## Reusable teamwork engine
+
+The capstone is one plugin on a general runner. `SwarmRunner` owns agents, private harnesses, parallel turns, shared context, meetings, handoffs, tools, traces, and observation. A plugin supplies the common goal, system prompts, mock plan, search briefing, an `ObservationSpec`, an optional follow-up such as the capstone blog, and an optional mentor loop.
+
+## Adopt or extend the runner
+
+1. Keep `SwarmRunner` as the engine. Do not hard-code a study goal there.
+2. Add a plugin with `id`, `kind`, `common_goal`, `default_n_agents`, `observation`, prompts, `mock_plan`, and `search`.
+3. Optional: `follow_up` plus `follow_up_mock_plan` / `follow_up_messages`.
+4. Optional: `mentor` plus `mentor_revision_mock_plan` / `mentor_revision_messages`. The mentor is not added to the team.
+5. Register the plugin in `TEAMWORK_PLUGINS`.
+6. Mock plans are required so the study still runs with no API keys.
+7. If `OPENAI_MENTOR_MODEL` or `MISTRAL_MENTOR_MODEL` is set and that provider is available, the mentor uses it. Otherwise the mentor uses the same provider as the run. Mistral is optional.
+
+Taste, judgment, and agency are shared measures:
+
+- The initial system prompt sets each agent's starting labels and scores.
+- Tool use, file writes, messages, and heard reviews or handoffs can move those scores.
+- Each agent gets a short timeline. The team view lists who shifted, who stayed close to the prompt, and which interaction caused the shift.
+
+Later knowledge-work, social, mechanism-design, or complexity studies can reuse the same runner and the same three measures.
+
 ## Add keys
 
 Mock mode works with an empty `.env`. To call live models, put keys in `.env` on your machine (never commit that file):
@@ -99,6 +176,8 @@ If a live provider is selected without its key, the UI marks it unavailable and 
 
 The UI catalog is loaded from the engine, so a new study needs engine wiring plus a label in the UI.
 
+### Social study
+
 1. Add the id to `ExperimentName` in `engine/swarm_lab/harness/types.py`.
 2. Add defaults, a catalog entry, and the id in `EXPERIMENT_IDS` in `engine/swarm_lab/experiments/catalog.py`.
 3. Implement agents, prompts, mock replies, scoring, and metrics in `engine/swarm_lab/experiments/runtime.py`. Mock replies are required so the study still runs with no keys.
@@ -106,7 +185,14 @@ The UI catalog is loaded from the engine, so a new study needs engine wiring plu
 5. Add the id to `ExperimentId` in `src/lib/lab-types.ts` and a display name in `src/lib/lab-format.ts`. Add any experiment-only form fields in `src/components/lab/config-form.tsx`.
 6. Cover the new id in `engine/tests/test_experiments.py`, then restart the engine.
 
-Start a mock run from the UI or with:
+### Teamwork study
+
+1. Add a plugin next to `engine/swarm_lab/experiments/capstone/` with a common goal, prompts, mock plan, search function, and `ObservationSpec`.
+2. Register it in `TEAMWORK_PLUGINS` in `engine/swarm_lab/experiments/registry.py`.
+3. Add the catalog entry with `"runner": "teamwork"` and the same UI labels as a social study.
+4. Mock mode must still produce traces and the shared observations, including taste, judgment, and agency.
+
+Start a mock social run from the UI or with:
 
 ```bash
 curl -s http://127.0.0.1:8765/runs \
@@ -119,7 +205,7 @@ curl -s http://127.0.0.1:8765/runs \
 - `GET /health` — process health
 - `GET /status` — mock mode, default provider, and whether each provider is ready
 - `GET /harness` — topologies, incentives, experiments, and scale limits
-- `GET /experiments` — starter experiments and 3–100 agent presets
+- `GET /experiments` — starter experiments, the capstone, and 3–100 agent presets
 - `GET /experiments/{id}` — one experiment, its defaults, and presets
 - `POST /complete` — one chat completion through `mock`, `openai`, or `mistral`
 - `POST /runs/estimate` — resolve a config and return the cost estimate without starting
@@ -129,14 +215,16 @@ curl -s http://127.0.0.1:8765/runs \
 - `POST /runs/{id}/stop` — request a stop
 - `POST /runs/{id}/notes` — save a short “what we saw” note
 - `GET /runs/{id}/events` — event log
-- `GET /runs/{id}/trace` — communications, handoffs, and interactions
+- `GET /runs/{id}/trace` — communications, handoffs, interactions, tool calls, and file writes
 - `GET /runs/{id}/analysis` — stored analysis, generated on demand if the run has finished
 - `POST /runs/{id}/analyze` — re-run analysis for a finished run
-- `GET /runs/{id}/replay` — full replay payload from SQLite, including trace and analysis
+- `GET /runs/{id}/replay` — full replay payload from SQLite, including trace, analysis, and teamwork observation
+- `GET /runs/{id}/teamwork` — swarm observation, including deck, blog, meetings, private work, shared context, subgoals, and dispositions
+- `GET /runs/{id}/capstone` — alias of the teamwork observation
 
-Other experiment ids: `majority`, `public_goods`, `competing_incentives`. Useful extras: `committed_fraction` on majority, `incentive` of `shared` or `individual` on public goods, and `topology` of `ring` (neighbor-only) or `fully_connected` (global) on competing incentives.
+Other experiment ids: `majority`, `public_goods`, `competing_incentives`, `capstone_roundup`. Useful extras: `committed_fraction` on majority, `incentive` of `shared` or `individual` on public goods, `topology` of `ring` (neighbor-only) or `fully_connected` (global) on competing incentives, and `prompt_condition` of `implicit` or `explicit` on the capstone.
 
-Run logs are stored in `SWARM_DB_PATH` (default `engine/data/runs.sqlite`).
+Run logs are stored in `SWARM_DB_PATH` (default `engine/data/runs.sqlite`). Teamwork files are stored in `SWARM_WORKSPACE_PATH` (default `engine/data/workspaces`).
 
 ## Tests
 
@@ -146,6 +234,6 @@ engine/.venv/bin/pytest engine/tests
 
 ## Layout
 
-- `engine/` — FastAPI app, provider adapters, and swarm harness
+- `engine/` — FastAPI app, provider adapters, swarm harness, and teamwork runner
 - `src/` — Next.js lab UI
 - `.env.example` — key names and local defaults

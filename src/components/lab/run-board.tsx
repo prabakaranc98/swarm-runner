@@ -19,6 +19,7 @@ import { MetricCharts } from "@/components/lab/metric-charts";
 import { NotesField } from "@/components/lab/notes-field";
 import { RunAnalysisCard } from "@/components/lab/run-analysis";
 import { RunTrace } from "@/components/lab/run-trace";
+import { TeamworkPanel } from "@/components/lab/teamwork-panel";
 import { EmptyState, ErrorState, LoadingState } from "@/components/lab/states";
 import { analyzeRun, fetchReplay, fetchRunAnalysis, stopRun } from "@/lib/lab-api";
 import {
@@ -213,6 +214,9 @@ export function RunBoard({
             {TOPOLOGY_LABELS[run.config.topology]} ·{" "}
             {INCENTIVE_LABELS[run.config.incentive]} · seed {run.config.seed} ·{" "}
             {run.config.rounds} rounds
+            {run.config.prompt_condition
+              ? ` · ${run.config.prompt_condition} prompts`
+              : ""}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -380,6 +384,34 @@ export function RunBoard({
           />
         </CardContent>
       </Card>
+
+      {replay.teamwork ||
+      [
+        "capstone_roundup",
+        "open_collective",
+        "social_meetup",
+        "market_exchange",
+        "mechanism_vote",
+      ].includes(run.config.experiment) ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Teamwork observation</CardTitle>
+            <CardDescription>
+              Prompt condition, emergent roles, subgoals, deck quality, and how
+              taste, judgment, and agency moved. Roles are observed after the
+              run; they are not assigned in advance.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <TeamworkPanel
+              observation={replay.teamwork ?? replay.capstone ?? null}
+              analysis={analysis ?? run.analysis ?? replay.analysis ?? null}
+              promptCondition={run.config.prompt_condition}
+              live={live}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>

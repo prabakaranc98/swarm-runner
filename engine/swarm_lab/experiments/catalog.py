@@ -27,6 +27,18 @@ EXPERIMENT_IDS: tuple[ExperimentName, ...] = (
     "majority",
     "public_goods",
     "competing_incentives",
+    "capstone_roundup",
+    "open_collective",
+    "social_meetup",
+    "market_exchange",
+    "mechanism_vote",
+)
+
+STARTER_EXPERIMENT_IDS: tuple[ExperimentName, ...] = (
+    "naming_game",
+    "majority",
+    "public_goods",
+    "competing_incentives",
 )
 
 CHEAP_MODELS = {
@@ -100,6 +112,38 @@ def experiment_defaults(name: ExperimentName) -> dict[str, Any]:
             "roles": ["camp_alpha", "camp_beta"],
             "stop_on_consensus": False,
             "committed_fraction": 0.0,
+        }
+    if name == "capstone_roundup":
+        return {
+            "topology": "broadcast_board",
+            "incentive": "shared",
+            "stop_on_consensus": False,
+            "committed_fraction": 0.0,
+            "prompt_condition": "implicit",
+            "rounds": 8,
+            "max_message_chars": 800,
+            "max_tokens": 400,
+            "history_limit": 12,
+            "memory_limit": 16,
+            "budget_tokens": 400_000,
+            "budget_usd": 4.0,
+            "speak_policy": "all",
+        }
+    if name in {"open_collective", "social_meetup", "market_exchange", "mechanism_vote"}:
+        return {
+            "topology": "broadcast_board",
+            "incentive": "shared",
+            "stop_on_consensus": False,
+            "committed_fraction": 0.0,
+            "prompt_condition": "implicit",
+            "rounds": 6,
+            "max_message_chars": 800,
+            "max_tokens": 400,
+            "history_limit": 12,
+            "memory_limit": 16,
+            "budget_tokens": 240_000,
+            "budget_usd": 3.0,
+            "speak_policy": "all",
         }
     return {}
 
@@ -177,6 +221,104 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
             "topology": "ring is neighbor-only; fully_connected or broadcast_board is global",
         },
     },
+    "capstone_roundup": {
+        "id": "capstone_roundup",
+        "name": "AI 2026–2027 capstone",
+        "summary": (
+            "Ten agents share one goal: an AI 2026 roundup and a 2027 look-ahead, "
+            "ending in a presentation. No roles are assigned. Watch who researches, "
+            "writes, reviews, and builds the deck."
+        ),
+        "watch": [
+            "emergent subgoals and who started them",
+            "implicit versus explicit coordination",
+            "who led, who free-rode, and whether a deck appeared",
+            "design, review, and revisions",
+            "taste, judgment, and agency over time",
+            "the team blog written after the deck",
+        ],
+        "defaults": experiment_defaults("capstone_roundup"),
+        "parameters": {
+            "prompt_condition": "implicit hints at coordination; explicit asks the team to divide work and deliver a deck. Neither assigns jobs.",
+            "n_agents": "Default 10. Agents start as teammates.",
+        },
+        "default_n_agents": 10,
+        "prompt_conditions": ["implicit", "explicit"],
+        "runner": "teamwork",
+        "kind": "knowledge_work",
+    },
+    "open_collective": {
+        "id": "open_collective",
+        "name": "Open collective goal",
+        "summary": (
+            "Agents share an open-ended goal. They decide what a useful result is, "
+            "and the goal can change as they work."
+        ),
+        "watch": [
+            "whether a shared outcome appears",
+            "meetings and handoffs",
+            "taste, judgment, and agency",
+        ],
+        "defaults": experiment_defaults("open_collective"),
+        "parameters": {
+            "prompt_condition": "implicit or explicit coordination. Neither assigns jobs.",
+        },
+        "default_n_agents": 8,
+        "prompt_conditions": ["implicit", "explicit"],
+        "runner": "teamwork",
+        "kind": "open_ended",
+    },
+    "social_meetup": {
+        "id": "social_meetup",
+        "name": "Social meetup",
+        "summary": (
+            "A social situation on the swarm runner. Agents talk, meet if they choose, "
+            "and leave a shared account of the conversation."
+        ),
+        "watch": ["who called a meeting", "what the group wrote", "who stayed quiet"],
+        "defaults": experiment_defaults("social_meetup"),
+        "parameters": {
+            "prompt_condition": "implicit or explicit coordination. Neither assigns jobs.",
+        },
+        "default_n_agents": 8,
+        "prompt_conditions": ["implicit", "explicit"],
+        "runner": "teamwork",
+        "kind": "social",
+    },
+    "market_exchange": {
+        "id": "market_exchange",
+        "name": "Market exchange",
+        "summary": (
+            "Agents trade notes and offers. Private ledgers stay private until someone "
+            "publishes an offer or records a trade."
+        ),
+        "watch": ["offers published to shared context", "handoffs", "the shared ledger"],
+        "defaults": experiment_defaults("market_exchange"),
+        "parameters": {
+            "prompt_condition": "implicit or explicit coordination. Neither assigns jobs.",
+        },
+        "default_n_agents": 8,
+        "prompt_conditions": ["implicit", "explicit"],
+        "runner": "teamwork",
+        "kind": "market",
+    },
+    "mechanism_vote": {
+        "id": "mechanism_vote",
+        "name": "Mechanism design vote",
+        "summary": (
+            "Agents propose and argue a decision rule, then leave a shared write-up "
+            "of the mechanism they settled on."
+        ),
+        "watch": ["proposed rules", "who argued", "the written mechanism"],
+        "defaults": experiment_defaults("mechanism_vote"),
+        "parameters": {
+            "prompt_condition": "implicit or explicit coordination. Neither assigns jobs.",
+        },
+        "default_n_agents": 8,
+        "prompt_conditions": ["implicit", "explicit"],
+        "runner": "teamwork",
+        "kind": "mechanism_design",
+    },
 }
 
 
@@ -203,7 +345,15 @@ def preset_payload(name: str, n_agents: int) -> dict[str, Any]:
         **experiment_defaults(name),  # type: ignore[arg-type]
         **scale_defaults(n_agents),
     }
-    if n_agents >= 50:
+    from swarm_lab.experiments.registry import is_teamwork_experiment
+
+    if is_teamwork_experiment(name):
+        defaults.update(experiment_defaults(name))  # type: ignore[arg-type]
+        defaults["n_agents"] = n_agents
+        defaults["rounds"] = 8
+        defaults["max_message_chars"] = 800
+        defaults["max_tokens"] = 400
+    elif n_agents >= 50:
         defaults["model"] = None
         defaults["cheap_model_note"] = (
             "Live runs use gpt-6-luna or mistral-small-latest unless a model is set."

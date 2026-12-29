@@ -66,7 +66,42 @@ export function RunAnalysisCard({
         <AnalysisField label="Handoffs" value={analysis.handoffs} />
         <AnalysisField label="Interactions" value={analysis.interactions} />
         <AnalysisField label="Agent performance" value={analysis.agent_performance} />
+        {analysis.organization ? (
+          <AnalysisField label="How the team organized" value={analysis.organization} />
+        ) : null}
+        {analysis.leadership ? (
+          <AnalysisField label="Who led" value={analysis.leadership} />
+        ) : null}
+        {analysis.free_riding_notes ? (
+          <AnalysisField label="Free-riding" value={analysis.free_riding_notes} />
+        ) : null}
+        {analysis.presentation ? (
+          <AnalysisField label="Presentation" value={analysis.presentation} />
+        ) : null}
       </dl>
+      {analysis.figured_out && analysis.figured_out.length > 0 ? (
+        <div>
+          <p className="text-xs text-muted-foreground">Figured out</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+            {analysis.figured_out.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {analysis.dispositions?.summary ? (
+        <p className="text-sm leading-6">{analysis.dispositions.summary}</p>
+      ) : null}
+      {analysis.unresolved && analysis.unresolved.length > 0 ? (
+        <div>
+          <p className="text-xs text-muted-foreground">Unresolved</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+            {analysis.unresolved.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {analysis.findings.length > 0 ? (
         <ul className="list-disc space-y-1 pl-5 text-sm">
           {analysis.findings.map((finding) => (

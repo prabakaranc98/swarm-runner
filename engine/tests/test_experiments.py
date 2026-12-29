@@ -3,7 +3,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from swarm_lab.experiments.catalog import EXPERIMENT_IDS
+from swarm_lab.experiments.catalog import EXPERIMENT_IDS, STARTER_EXPERIMENT_IDS
 from swarm_lab.experiments.resolve import StartRunRequest, resolve_run_config
 from swarm_lab.harness.agents import build_agents
 from swarm_lab.harness.manager import reset_run_manager
@@ -52,7 +52,7 @@ def test_status_and_catalog_list_experiments(client: TestClient) -> None:
 
 
 def test_large_n_presets_are_cheap_short_and_budgeted() -> None:
-    for experiment in EXPERIMENT_IDS:
+    for experiment in STARTER_EXPERIMENT_IDS:
         config = resolve_run_config(
             StartRunRequest(experiment=experiment, preset=100, provider="mock")
         )
@@ -79,7 +79,7 @@ def test_preset_mismatch_is_rejected(client: TestClient) -> None:
     assert "preset and n_agents" in response.json()["detail"]
 
 
-@pytest.mark.parametrize("experiment", list(EXPERIMENT_IDS))
+@pytest.mark.parametrize("experiment", list(STARTER_EXPERIMENT_IDS))
 @pytest.mark.parametrize("preset", [3, 8])
 def test_mock_experiment_presets_run_and_replay(
     client: TestClient, experiment: str, preset: int
@@ -131,7 +131,15 @@ def test_naming_game_can_form_a_convention(client: TestClient) -> None:
     end_names = {agent["stance"] for agent in replay["agents"]}
     assert len(end_names) <= len(start_names)
     prompt = next(event for event in replay["events"] if event["kind"] == "prompt")
-    assert "unmarked object" in prompt["payload"]["messages"][1]["content"]
+    system = prompt["payload"]["messages"][0]["content"]
+    user = prompt["payload"]["messages"][1]["content"]
+    assert "unmarked object" in user
+    assert "exactly two lines" not in system
+    assert "STANCE:" not in system
+    assert "MESSAGE:" not in system
+    assert "ordinary speech" in system
+    assert all("STANCE:" not in message["text"] for message in replay["messages"])
+    assert all("MESSAGE:" not in message["text"] for message in replay["messages"])
 
 
 def test_majority_committed_minority_holds(client: TestClient) -> None:

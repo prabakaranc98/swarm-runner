@@ -17,10 +17,13 @@ class Settings(BaseSettings):
     mistral_api_key: str | None = None
     openai_model: str = "gpt-6-luna"
     mistral_model: str = "mistral-small-latest"
+    openai_mentor_model: str | None = None
+    mistral_mentor_model: str | None = None
     engine_host: str = "127.0.0.1"
     engine_port: int = 8765
     lab_ui_origin: str = "http://127.0.0.1:4317"
     swarm_db_path: str = str(REPO_ROOT / "engine" / "data" / "runs.sqlite")
+    swarm_workspace_path: str = str(REPO_ROOT / "engine" / "data" / "workspaces")
 
 
 @lru_cache

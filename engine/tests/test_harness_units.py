@@ -170,11 +170,19 @@ def test_budget_caps_and_mock_cost() -> None:
 
 def test_parse_and_truncate_reply() -> None:
     stance, message = parse_reply(
-        "STANCE: cobalt\nMESSAGE: Let's use cobalt.",
+        "I heard cobalt twice, so I am switching to cobalt. Why are we still on amber?",
         ["amber", "cobalt"],
         "amber",
     )
     assert stance == "cobalt"
-    assert message == "Let's use cobalt."
+    assert "switching to cobalt" in message
+    assert "STANCE:" not in message
+    old_stance, old_message = parse_reply(
+        "STANCE: cobalt\nMESSAGE: Let's use cobalt.",
+        ["amber", "cobalt"],
+        "amber",
+    )
+    assert old_stance == "cobalt"
+    assert old_message == "Let's use cobalt."
     assert truncate("abcdefghij", 6).endswith("…")
     assert len(truncate("short", 20)) == 5

@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+from swarm_lab.experiments.capstone.corpus import search_briefing
+from swarm_lab.experiments.capstone.mock import mock_blog_plan, mock_plan, mock_revision_plan
+from swarm_lab.experiments.capstone.prompts import (
+    BLOG_GOAL,
+    COMMON_GOAL,
+    blog_messages,
+    build_messages,
+    revision_messages,
+    style_prompt,
+    system_prompt,
+    user_prompt,
+)
+from swarm_lab.experiments.plugin import FollowUpSpec, MentorSpec, ObservationSpec
+from swarm_lab.harness.agents import agent_id
+from swarm_lab.harness.disposition import initial_disposition
+from swarm_lab.harness.types import AgentState, RunConfig
+from swarm_lab.schemas import ChatMessage
+
+CAPSTONE_OBSERVATION = ObservationSpec(
+    subgoals=("research", "outline", "writing", "design", "review", "slide_assembly"),
+    subgoal_patterns={
+        "research": (r"\b(research|search|source|briefing|look(?:ing)? up)\b", r"web_search"),
+        "outline": (r"\boutline\b",),
+        "writing": (r"\b(writ(?:e|ing)|draft|roundup|section)\b",),
+        "design": (r"\b(design|layout|theme|heading|visual)\b",),
+        "review": (r"\b(review|revise|revision|edit|clarity|gap)\b",),
+        "slide_assembly": (r"\b(slide|slides|deck|marp|presentation)\b",),
+    },
+    file_hints={
+        "research": ("research", "notes/2026", "notes/2027", "sources"),
+        "outline": ("outline",),
+        "writing": ("draft", "roundup", "writing"),
+        "design": ("design", "theme"),
+        "review": ("review", "edit"),
+        "slide_assembly": ("slides", "deck", "presentation"),
+    },
+    artifact_names=("slides.md", "deck.md", "presentation.md"),
+    coverage_terms=("2026", "2027", "student", "researcher", "builder", "investor"),
+    source_terms=("source", "briefing"),
+    taste_cues=(("visual", "Notices layout, headings, and how a slide reads.", ("slide",)),),
+    taste_path_hints=("slides", "deck", "design"),
+    judgment_path_hints=("review",),
+    low_agency_phrases=("still here", "watching", "stayed light", "if a gap"),
+)
+
+
+class CapstonePlugin:
+    id = "capstone_roundup"
+    kind = "knowledge_work"
+    common_goal = COMMON_GOAL
+    default_n_agents = 10
+    observation = CAPSTONE_OBSERVATION
+    follow_up = FollowUpSpec(
+        id="blog",
+        goal=BLOG_GOAL,
+        rounds=4,
+        artifact_names=("blog.md",),
+    )
+    mentor = MentorSpec(
+        id="mentor",
+        critique_rounds=2,
+        revision_rounds=2,
+        reviews=("deck", "blog"),
+    )
+
+    def build_agents(self, config: RunConfig) -> list[AgentState]:
+        agents: list[AgentState] = []
+        for index in range(config.n_agents):
+            agents.append(
+                AgentState(
+                    id=agent_id(index),
+                    role="teammate",
+                    private_goal="shared team goal",
+                    incentive="shared",
+                    stance="ready",
+                    memory=[f"shared goal: {self.common_goal}"],
+                )
+            )
+        return agents
+
+    def system_prompt(self, agent: AgentState, config: RunConfig) -> str:
+        return system_prompt(agent, config)
+
+    def user_prompt(self, **kwargs) -> str:
+        return user_prompt(**kwargs)
+
+    def messages(self, **kwargs) -> list[ChatMessage]:
+        return build_messages(**kwargs)
+
+    def mock_plan(self, agent_index: int, config: RunConfig, round_index: int) -> list[dict]:
+        return mock_plan(agent_index, config, round_index)
+
+    def follow_up_messages(self, **kwargs) -> list[ChatMessage]:
+        return blog_messages(**kwargs)
+
+    def follow_up_mock_plan(
+        self,
+        agent_index: int,
+        config: RunConfig,
+        follow_round: int,
+        recap: dict,
+    ) -> list[dict]:
+        return mock_blog_plan(agent_index, config, follow_round, recap)
+
+    def mentor_revision_messages(self, **kwargs) -> list[ChatMessage]:
+        return revision_messages(**kwargs)
+
+    def mentor_revision_mock_plan(
+        self,
+        agent_index: int,
+        config: RunConfig,
+        critique_round: int,
+        revision_round: int,
+        critique: str,
+    ) -> list[dict]:
+        return mock_revision_plan(
+            agent_index, config, critique_round, revision_round, critique
+        )
+
+    def search(self, query: str) -> list[dict[str, str]]:
+        return [
+            {
+                "title": item["title"],
+                "snippet": item["text"],
+                "url": f"briefing:{item['id']}",
+            }
+            for item in search_briefing(query)
+        ]
+
+    def initial_disposition(
+        self,
+        agent: AgentState,
+        config: RunConfig,
+        system_prompt: str,
+    ) -> dict:
+        # Score the voice and condition. Shared tool instructions mention slides
+        # and would otherwise give every agent the same starting taste.
+        excerpt = style_prompt(agent, config) if system_prompt else system_prompt
+        return initial_disposition(
+            agent=agent,
+            config=config,
+            system_prompt=excerpt,
+            spec=self.observation,
+        )

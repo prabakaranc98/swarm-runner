@@ -6,12 +6,15 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from swarm_lab.experiments.catalog import experiment_defaults, scale_defaults
+from swarm_lab.experiments.registry import is_teamwork_experiment, teamwork_default_n
 from swarm_lab.harness.types import (
     SCALE_PRESETS,
     ExperimentName,
     IncentiveKind,
     RunConfig,
     ScalePreset,
+    LabPurpose,
+    PromptCondition,
     SpeakPolicy,
     TopologyName,
 )
@@ -50,10 +53,12 @@ class StartRunRequest(BaseModel):
     stop_on_consensus: bool | None = None
     vocabulary: list[str] | None = None
     roles: list[str] | None = None
-    max_tokens: int | None = Field(default=None, ge=8, le=512)
+    max_tokens: int | None = Field(default=None, ge=8, le=1024)
     retry_attempts: int | None = Field(default=None, ge=1, le=8)
     committed_fraction: float | None = Field(default=None, ge=0.0, le=0.49)
     target: str | None = None
+    prompt_condition: PromptCondition | None = None
+    purpose: LabPurpose | None = None
 
 
 def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) -> RunConfig:
@@ -70,7 +75,8 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
     ):
         raise ValueError("preset and n_agents must match when both are set")
 
-    n_agents = request.n_agents or request.preset or 8
+    default_n = teamwork_default_n(experiment) if is_teamwork_experiment(experiment) else 8
+    n_agents = request.n_agents or request.preset or default_n
     merged: dict[str, Any] = RunConfig().model_dump()
     merged["experiment"] = experiment
     merged["n_agents"] = n_agents
@@ -81,11 +87,15 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
 
     if experiment != "generic":
         merged.update(experiment_defaults(experiment))
-        for key, value in scale_defaults(n_agents).items():
-            if key not in provided:
-                merged[key] = value
-        if n_agents >= 50 and "model" not in provided:
-            merged["model"] = None
+        if not is_teamwork_experiment(experiment):
+            for key, value in scale_defaults(n_agents).items():
+                if key not in provided:
+                    merged[key] = value
+            if n_agents >= 50 and "model" not in provided:
+                merged["model"] = None
+        elif "n_agents" not in provided and request.preset is None:
+            merged["n_agents"] = default_n
+            n_agents = default_n
 
     for key, value in provided.items():
         if key in {"experiment", "preset"}:
@@ -108,6 +118,12 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         merged["vocabulary"] = vocabulary
         if not merged.get("roles"):
             merged["roles"] = ["camp_alpha", "camp_beta"]
+    if is_teamwork_experiment(experiment):
+        merged["roles"] = None
+        if merged.get("prompt_condition") not in {"implicit", "explicit"}:
+            merged["prompt_condition"] = "implicit"
+        if merged.get("purpose") not in {"work", "experiment"}:
+            merged["purpose"] = "experiment"
 
     return RunConfig.model_validate(merged)
 

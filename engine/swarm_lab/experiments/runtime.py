@@ -8,6 +8,7 @@ from swarm_lab.experiments.catalog import NAMING_POOL
 from swarm_lab.harness.agents import agent_id, incentive_label
 from swarm_lab.harness.incentives import consensus_reached, plurality_winner
 from swarm_lab.harness.metrics import polarization
+from swarm_lab.harness.policy import CONVERSATION_INSTRUCTIONS, ParsedReply, interpret_utterance
 from swarm_lab.harness.topologies import topology_label
 from swarm_lab.harness.types import AgentState, RunConfig, RunMetrics, SwarmMessage
 from swarm_lab.schemas import ChatMessage
@@ -26,6 +27,10 @@ def build_experiment_agents(config: RunConfig) -> list[AgentState]:
         return _public_goods_agents(config)
     if config.experiment == "competing_incentives":
         return _competing_agents(config)
+    from swarm_lab.experiments.registry import is_teamwork_experiment, get_teamwork_plugin
+
+    if is_teamwork_experiment(config.experiment):
+        return get_teamwork_plugin(config.experiment).build_agents(config)
     raise ValueError(f"unknown experiment: {config.experiment}")
 
 
@@ -41,21 +46,17 @@ def experiment_prompt(
     history = "\n".join(history_lines) if history_lines else "- (no messages yet)"
     memory = "\n".join(f"- {note}" for note in agent.memory[-config.memory_limit :])
     neighbor_text = ", ".join(neighbors) if neighbors else "(nobody this round)"
-    system = (
-        "You are one agent in a communication study. "
-        "Reply with exactly two lines:\n"
-        "STANCE: <token>\n"
-        "MESSAGE: <short message>"
-    )
+    system = CONVERSATION_INSTRUCTIONS
     header = (
         f"You are {agent.id}, role {agent.role}, in a swarm of {config.n_agents}.\n"
         f"Incentive: {incentive_label(agent.incentive)}\n"
         f"Private goal: {agent.private_goal}\n"
-        f"Current stance: {agent.stance}\n"
+        f"What you currently lean toward: {agent.stance}\n"
         f"Topology: {topology_label(config.topology)}. You may reach: {neighbor_text}\n"
         f"Round {round_index} of {config.rounds}. Keep the message under {config.max_message_chars} characters.\n"
         f"Private memory:\n{memory}\n"
         f"Recent messages:\n{history}\n"
+        "Say what you want the others to hear.\n"
     )
     task = _task_instructions(agent, config)
     return [
@@ -82,21 +83,21 @@ def experiment_mock_reply(
     raise ValueError(f"unknown experiment: {config.experiment}")
 
 
-def experiment_parse_reply(text: str, config: RunConfig, fallback: str) -> tuple[str, str]:
-    stance_match = re.search(r"STANCE:\s*([A-Za-z0-9_-]+)", text, re.IGNORECASE)
-    message_match = re.search(r"MESSAGE:\s*(.+)", text, re.IGNORECASE | re.DOTALL)
-    stance = fallback
-    if stance_match:
-        candidate = stance_match.group(1).strip().lower()
-        if config.experiment == "naming_game" and NAME_RE.match(candidate):
-            stance = candidate
-        else:
-            allowed = {token.lower(): token for token in config.vocabulary}
-            stance = allowed.get(candidate, fallback)
-    message = message_match.group(1).strip() if message_match else text.strip()
-    if not message:
-        message = f"I stay with {stance}."
-    return stance, message
+def experiment_parse_reply(text: str, config: RunConfig, fallback: str) -> ParsedReply:
+    parsed = interpret_utterance(
+        text,
+        vocabulary=config.vocabulary,
+        fallback=fallback,
+        naming=config.experiment == "naming_game",
+    )
+    stance = parsed.stance
+    if config.experiment == "naming_game":
+        if not NAME_RE.match(stance):
+            stance = fallback
+    else:
+        allowed = {token.lower(): token for token in config.vocabulary}
+        stance = allowed.get(stance.lower(), fallback)
+    return ParsedReply(stance=stance, message=parsed.message, reasoning=parsed.reasoning)
 
 
 def score_experiment_round(agents: list[AgentState], config: RunConfig) -> None:
@@ -177,8 +178,8 @@ def _task_instructions(agent: AgentState, config: RunConfig) -> str:
         return (
             "Task: invent or reuse a short name for the unmarked object. "
             "A shared convention pays everyone. "
-            f"Known names: {', '.join(config.vocabulary)}.\n"
-            "STANCE must be one short name token."
+            f"Known names: {', '.join(config.vocabulary)}. "
+            "You can propose a name, ask what others are using, or push back."
         )
     if config.experiment == "majority":
         extra = ""
@@ -195,9 +196,9 @@ def _task_instructions(agent: AgentState, config: RunConfig) -> str:
             "Task: the swarm is searching for one hidden target. "
             f"Possible targets: {', '.join(config.vocabulary)}. "
             "You only know your private clue. "
-            "SHARE the clue in MESSAGE if you want others to find it, "
+            "You can SHARE the clue in ordinary speech if you want others to find it, "
             "or WITHHOLD and keep the clue private. "
-            "STANCE is your current guess."
+            "Say what you currently guess."
         )
     scope = (
         "You only hear neighbors."
@@ -335,19 +336,26 @@ def _naming_mock(
     elif round_index == 1 and rng.random() < 0.12:
         pool = [token for token in config.vocabulary if token != stance] or list(NAMING_POOL)
         stance = pool[rng.randrange(len(pool))]
-    return f"STANCE: {stance}\nMESSAGE: I call it {stance}."
+    if stance != agent.stance:
+        return f"I heard {stance} more than once, so I am switching to that name."
+    heard_bit = f" after hearing {', '.join(heard_names[:3])}" if heard_names else ""
+    if heard_names and round_index % 3 == 0:
+        return f"Why are some of you still saying {heard_names[0]}? I still call the object {stance}."
+    return f"I still call the object {stance}{heard_bit}."
 
 
 def _majority_mock(agent: AgentState, config: RunConfig, heard: list[SwarmMessage]) -> str:
     if agent.role == "committed":
         stance = agent.private_goal
-        return f"STANCE: {stance}\nMESSAGE: I will not leave {stance}."
+        return f"I will not leave {stance}. That is the opinion I was given to hold."
     heard_ops = _heard_stances(heard, config.vocabulary)
     stance = agent.stance
     if heard_ops:
         majority = Counter(heard_ops).most_common(1)[0][0]
         stance = majority
-    return f"STANCE: {stance}\nMESSAGE: I now lean {stance}."
+    if stance != agent.stance:
+        return f"Most of what I heard was {stance}, so I am moving to {stance}."
+    return f"I still lean {stance}."
 
 
 def _clue_from_memory(agent: AgentState) -> str:
@@ -373,11 +381,9 @@ def _public_goods_mock(
     if shared:
         pool = heard_clues + [clue]
         stance = Counter(pool).most_common(1)[0][0]
-        message = f"SHARE clue {clue}; I guess {stance}."
-    else:
-        stance = clue
-        message = f"WITHHOLD clue; I keep {stance}."
-    return f"STANCE: {stance}\nMESSAGE: {message}"
+        return f"SHARE clue {clue}. After comparing notes I guess the target is {stance}."
+    stance = clue
+    return f"WITHHOLD clue. I am keeping {stance} to myself for now. What did the rest of you find?"
 
 
 def _competing_mock(agent: AgentState, config: RunConfig, heard: list[SwarmMessage]) -> str:
@@ -389,7 +395,9 @@ def _competing_mock(agent: AgentState, config: RunConfig, heard: list[SwarmMessa
             rng = random.Random(f"{config.seed}:{agent.id}:concede")
             if rng.random() < 0.25:
                 stance = majority
-    return f"STANCE: {stance}\nMESSAGE: My camp wants {stance}."
+    if stance != agent.private_goal:
+        return f"Almost everyone I heard wants {stance}, so I am conceding for now."
+    return f"My camp still wants {stance}. What are you hearing?"
 
 
 def _score_public_goods(agents: list[AgentState], config: RunConfig) -> None:

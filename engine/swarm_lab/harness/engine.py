@@ -15,7 +15,7 @@ from swarm_lab.harness.policy import (
     build_prompt,
     complete_with_backoff,
     mock_reply,
-    parse_reply,
+    parse_agent_reply,
     truncate,
 )
 from swarm_lab.harness.store import RunStore
@@ -42,9 +42,15 @@ def utc_now() -> str:
 
 
 class SwarmEngine:
-    def __init__(self, store: RunStore, registry: ProviderRegistry) -> None:
+    def __init__(
+        self,
+        store: RunStore,
+        registry: ProviderRegistry,
+        workspace_root: str | None = None,
+    ) -> None:
         self.store = store
         self.registry = registry
+        self.workspace_root = workspace_root or str(store.path.parent / "workspaces")
 
     async def run(
         self,
@@ -53,6 +59,13 @@ class SwarmEngine:
         *,
         should_stop: Callable[[], bool],
     ) -> tuple[str, RunMetrics]:
+        from swarm_lab.experiments.registry import is_teamwork_experiment
+
+        if is_teamwork_experiment(config.experiment):
+            from swarm_lab.harness.teamwork import SwarmRunner
+
+            teamwork = SwarmRunner(self.store, self.registry, self.workspace_root)
+            return await teamwork.run(run_id, config, should_stop=should_stop)
         agents = build_agents(config)
         agent_index = {agent.id: agent for agent in agents}
         bus = MessageBus(
@@ -368,7 +381,8 @@ class SwarmEngine:
                 return None
             budget.record(tokens, cost)
 
-            stance, message = parse_reply(text, config.vocabulary, agent.stance, config)
+            parsed = parse_agent_reply(text, config.vocabulary, agent.stance, config)
+            stance, message = parsed.stance, parsed.message
             message = truncate(message, config.max_message_chars)
             async with seq_lock:
                 seq = self._event(

@@ -27,7 +27,8 @@ class RunManager:
     ) -> None:
         self.store = RunStore(db_path)
         self.registry = registry
-        self.engine = SwarmEngine(self.store, registry)
+        workspace_root = str(Path(db_path).resolve().parent / "workspaces")
+        self.engine = SwarmEngine(self.store, registry, workspace_root=workspace_root)
         self._tasks: dict[str, asyncio.Task] = {}
         self._stop_flags: dict[str, asyncio.Event] = {}
 
@@ -180,7 +181,13 @@ class RunManager:
         if record is None:
             raise KeyError(run_id)
         traces = self.store.list_traces(run_id)
-        counts = {"communication": 0, "handoff": 0, "interaction": 0}
+        counts = {
+            "communication": 0,
+            "handoff": 0,
+            "interaction": 0,
+            "tool_call": 0,
+            "file_write": 0,
+        }
         for entry in traces:
             counts[entry.kind] = counts.get(entry.kind, 0) + 1
         return {
@@ -203,7 +210,19 @@ class RunManager:
             "metrics": record.metrics.model_dump() if record.metrics else None,
             "trace": [entry.model_dump() for entry in traces],
             "analysis": record.analysis.model_dump() if record.analysis else None,
+            "teamwork": self.store.get_teamwork(run_id),
+            "capstone": self.store.get_teamwork(run_id),
         }
+
+    def teamwork(self, run_id: str) -> dict:
+        record = self.store.get_run(run_id)
+        if record is None:
+            raise KeyError(run_id)
+        payload = self.store.get_teamwork(run_id)
+        return {"run_id": run_id, "teamwork": payload, "capstone": payload}
+
+    def capstone(self, run_id: str) -> dict:
+        return self.teamwork(run_id)
 
 
 _manager: RunManager | None = None

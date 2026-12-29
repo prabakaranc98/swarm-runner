@@ -13,7 +13,15 @@ export type ExperimentId =
   | "naming_game"
   | "majority"
   | "public_goods"
-  | "competing_incentives";
+  | "competing_incentives"
+  | "capstone_roundup"
+  | "open_collective"
+  | "social_meetup"
+  | "market_exchange"
+  | "mechanism_vote";
+
+export type PromptCondition = "implicit" | "explicit";
+export type LabPurpose = "work" | "experiment";
 
 export type RunStatus =
   | "queued"
@@ -63,7 +71,12 @@ export type ExperimentSpec = {
     incentive: IncentiveKind;
     committed_fraction?: number;
     stop_on_consensus?: boolean;
+    prompt_condition?: PromptCondition;
   };
+  runner?: "social" | "teamwork";
+  kind?: string;
+  default_n_agents?: number;
+  prompt_conditions?: PromptCondition[];
   parameters: Record<string, string>;
   presets: ExperimentPreset[];
   scale_presets: number[];
@@ -92,6 +105,8 @@ export type RunConfig = {
   budget_usd: number;
   budget_tokens: number;
   max_message_chars: number;
+  prompt_condition?: PromptCondition;
+  purpose?: LabPurpose;
 };
 
 export type CostEstimate = {
@@ -141,7 +156,16 @@ export type RunRecord = {
   analysis: RunAnalysis | null;
 };
 
-export type TraceKind = "communication" | "handoff" | "interaction";
+export type TraceKind =
+  | "communication"
+  | "handoff"
+  | "interaction"
+  | "tool_call"
+  | "file_write"
+  | "meeting"
+  | "private_work"
+  | "shared_context"
+  | "mentor_critique";
 
 export type TraceEntry = {
   seq: number;
@@ -165,6 +189,166 @@ export type RunAnalysis = {
   score: number;
   trace_counts: Record<string, number>;
   fallback_reason: string | null;
+  organization?: string | null;
+  leadership?: string | null;
+  free_riding_notes?: string | null;
+  presentation?: string | null;
+  subgoals?: SubgoalEvent[];
+  quality?: DeckQuality | null;
+  work_split?: WorkSplitRow[];
+  revisions?: RevisionEvent[];
+  figured_out?: string[];
+  unresolved?: string[];
+  dispositions?: DispositionObservation | null;
+};
+
+export type DispositionScore = {
+  label: string;
+  score: number;
+  notes: string;
+};
+
+export type AgentDisposition = {
+  agent_id: string;
+  initial: {
+    taste: DispositionScore;
+    judgment: DispositionScore;
+    agency: DispositionScore;
+    source: string;
+    prompt_excerpt: string;
+  };
+  timeline: {
+    round: number;
+    cause: string;
+    trigger: string;
+    from_agent?: string | null;
+    taste: DispositionScore;
+    judgment: DispositionScore;
+    agency: DispositionScore;
+    note: string;
+  }[];
+  final: {
+    taste: DispositionScore;
+    judgment: DispositionScore;
+    agency: DispositionScore;
+  };
+  shifted: boolean;
+};
+
+export type DispositionObservation = {
+  agents: AgentDisposition[];
+  shifted: string[];
+  stayed_fixed: string[];
+  shifts: {
+    agent_id: string;
+    round: number;
+    cause: string;
+    trigger: string;
+    from_agent?: string | null;
+    note: string;
+  }[];
+  summary: string;
+};
+
+export type SubgoalEvent = {
+  subgoal: string;
+  first_round: number | null;
+  started_by: string | null;
+  evidence: string | null;
+  missing?: boolean;
+};
+
+export type WorkSplitRow = {
+  agent_id: string;
+  inferred_role: string;
+  messages: number;
+  files_written: number;
+  activity: number;
+  lead: boolean;
+  free_ride: boolean;
+};
+
+export type RevisionEvent = {
+  path: string;
+  agent_id: string;
+  round: number;
+  write_index: number;
+};
+
+export type DeckQuality = {
+  produced: boolean;
+  structure: number;
+  coverage?: Record<string, number>;
+  coverage_2026?: number;
+  coverage_2027?: number;
+  clarity: number;
+  reviewed: boolean;
+  revised: boolean;
+  score: number;
+  notes: string;
+  slide_count?: number;
+};
+
+export type TeamworkObservation = {
+  experiment?: string;
+  common_goal?: string;
+  prompt_condition?: PromptCondition;
+  subgoals: SubgoalEvent[];
+  work_split: WorkSplitRow[];
+  revisions: RevisionEvent[];
+  quality: DeckQuality;
+  figured_out: string[];
+  unresolved: string[];
+  leaders: string[];
+  free_riders: string[];
+  deck_markdown: string | null;
+  deck_produced: boolean;
+  files: string[];
+  writers: { path: string; last_writer: string; writes: Record<string, number>; revisions: number }[];
+  slide_count: number;
+  dispositions?: DispositionObservation;
+  system_prompts?: Record<string, string>;
+  meetings?: { caller?: string; attendees?: string[]; text?: string; round?: number }[];
+  private_work?: { agent_id?: string; path?: string; round?: number }[];
+  shared_context?: { agent_id?: string; path?: string; round?: number }[];
+  blog_markdown?: string | null;
+  blog_produced?: boolean;
+  blog_quality?: {
+    produced: boolean;
+    covers_agents: boolean;
+    covers_planning: boolean;
+    covers_distribution: boolean;
+    covers_handoffs: boolean;
+    covers_emergence: boolean;
+    notes: string;
+  };
+  follow_up?: { id: string; goal: string; rounds: number };
+  purpose?: LabPurpose;
+  mentor_rounds?: MentorRound[];
+  analysis_levels?: {
+    agent?: unknown;
+    interaction?: unknown;
+    team?: unknown;
+    critique?: MentorRound[];
+  };
+};
+
+export type MentorRound = {
+  critique_round: number;
+  critique: string;
+  mentor_provider?: string;
+  mentor_model?: string | null;
+  mentor_source?: string;
+  before?: { quality_score?: number };
+  after?: { quality_score?: number };
+  changes?: {
+    ideas?: string[];
+    design?: string[];
+    quality?: { before?: number; after?: number; delta?: number };
+    deck_changed?: boolean;
+    blog_changed?: boolean;
+  };
+  responders?: string[];
 };
 
 export type AgentState = {
@@ -205,6 +389,8 @@ export type ReplayPayload = {
   metrics: RunMetrics | null;
   trace: TraceEntry[];
   analysis: RunAnalysis | null;
+  teamwork?: TeamworkObservation | null;
+  capstone?: TeamworkObservation | null;
 };
 
 export type EstimateResponse = {
@@ -217,7 +403,7 @@ export type EstimateResponse = {
 
 export type StartRunPayload = {
   experiment: ExperimentId;
-  preset: number;
+  preset?: number;
   n_agents: number;
   topology: TopologyName;
   incentive: IncentiveKind;
@@ -226,6 +412,8 @@ export type StartRunPayload = {
   seed: number;
   rounds: number;
   committed_fraction?: number;
+  prompt_condition?: PromptCondition;
+  purpose?: LabPurpose;
 };
 
 export const TERMINAL_STATUSES: RunStatus[] = [

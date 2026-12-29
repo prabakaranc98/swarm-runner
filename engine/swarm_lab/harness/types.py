@@ -18,7 +18,14 @@ ExperimentName = Literal[
     "majority",
     "public_goods",
     "competing_incentives",
+    "capstone_roundup",
+    "open_collective",
+    "social_meetup",
+    "market_exchange",
+    "mechanism_vote",
 ]
+PromptCondition = Literal["implicit", "explicit"]
+LabPurpose = Literal["work", "experiment"]
 ScalePreset = Literal[3, 8, 20, 50, 100]
 SCALE_PRESETS: tuple[int, ...] = (3, 8, 20, 50, 100)
 SpeakPolicy = Literal["all", "round_robin", "random_subset"]
@@ -44,8 +51,25 @@ EventKind = Literal[
     "run_stopped",
     "run_finished",
     "run_failed",
+    "tool_call",
+    "file_write",
+    "meeting",
+    "private_work",
+    "shared_context",
+    "follow_up_started",
+    "mentor_critique",
 ]
-TraceKind = Literal["communication", "handoff", "interaction"]
+TraceKind = Literal[
+    "communication",
+    "handoff",
+    "interaction",
+    "tool_call",
+    "file_write",
+    "meeting",
+    "private_work",
+    "shared_context",
+    "mentor_critique",
+]
 AnalysisSource = Literal["llm", "mock"]
 
 DEFAULT_VOCABULARY = ("amber", "cobalt", "dax", "ember", "flint")
@@ -72,10 +96,12 @@ class RunConfig(BaseModel):
     stop_on_consensus: bool = False
     vocabulary: list[str] = Field(default_factory=lambda: list(DEFAULT_VOCABULARY))
     roles: list[str] | None = None
-    max_tokens: int = Field(default=80, ge=8, le=512)
+    max_tokens: int = Field(default=180, ge=8, le=1024)
     retry_attempts: int = Field(default=4, ge=1, le=8)
     committed_fraction: float = Field(default=0.0, ge=0.0, le=0.49)
     target: str | None = None
+    prompt_condition: PromptCondition = "implicit"
+    purpose: LabPurpose = "experiment"
 
 
 class AgentState(BaseModel):
@@ -133,6 +159,17 @@ class RunAnalysis(BaseModel):
     score: float = Field(ge=0.0, le=1.0)
     trace_counts: dict[str, int] = Field(default_factory=dict)
     fallback_reason: str | None = None
+    organization: str | None = None
+    leadership: str | None = None
+    free_riding_notes: str | None = None
+    presentation: str | None = None
+    subgoals: list[dict[str, Any]] = Field(default_factory=list)
+    quality: dict[str, Any] | None = None
+    work_split: list[dict[str, Any]] = Field(default_factory=list)
+    revisions: list[dict[str, Any]] = Field(default_factory=list)
+    figured_out: list[str] = Field(default_factory=list)
+    unresolved: list[str] = Field(default_factory=list)
+    dispositions: dict[str, Any] | None = None
 
 
 class RunMetrics(BaseModel):

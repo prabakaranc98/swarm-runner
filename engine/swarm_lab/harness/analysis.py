@@ -15,10 +15,14 @@ from swarm_lab.schemas import ChatMessage, ProviderName
 JSON_FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
 
 ANALYSIS_SYSTEM = """You analyze how agents behaved in a swarm study lab.
-Read the digest of communications, handoffs, interactions, and metrics.
+Read the digest of communications, handoffs, interactions, metrics, and any teamwork observation.
 Reply with a single JSON object and no extra text. Keys:
-summary, communication, handoffs, interactions, agent_performance, findings, score.
+summary, communication, handoffs, interactions, agent_performance, findings, score,
+organization, leadership, free_riding_notes, presentation.
 findings is an array of short strings. score is a number from 0 to 1 for how well the swarm coordinated.
+For teamwork runs, say how the team organized, who led, who free-rode, whether a presentation was produced,
+which subgoals appeared, what stayed unresolved, how taste, judgment, and agency shifted,
+and whether the team wrote a blog about the run.
 Write plain sentences. Do not invent messages that are not in the digest."""
 
 
@@ -31,6 +35,7 @@ def build_digest(
     traces: list[TraceEntry],
     agents: list[dict[str, Any]],
     metrics: RunMetrics | None,
+    teamwork: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     communications = [entry for entry in traces if entry.kind == "communication"]
     handoffs = [entry for entry in traces if entry.kind == "handoff"]
@@ -65,6 +70,7 @@ def build_digest(
             "speak_policy": record.config.speak_policy,
             "seed": record.config.seed,
             "rounds": record.config.rounds,
+            "prompt_condition": record.config.prompt_condition,
         },
         "metrics": metrics.model_dump() if metrics else None,
         "trace_counts": {
@@ -72,7 +78,13 @@ def build_digest(
             "handoff": len(handoffs),
             "interaction": len(interactions),
             "influenced": len(influenced),
+            "tool_call": sum(1 for entry in traces if entry.kind == "tool_call"),
+            "file_write": sum(1 for entry in traces if entry.kind == "file_write"),
+            "meeting": sum(1 for entry in traces if entry.kind == "meeting"),
+            "private_work": sum(1 for entry in traces if entry.kind == "private_work"),
+            "shared_context": sum(1 for entry in traces if entry.kind == "shared_context"),
         },
+        "teamwork": _trim_teamwork(teamwork) if teamwork else None,
         "communications_sample": sample_comms,
         "handoffs_sample": sample_handoffs,
         "interaction_summary": {
@@ -94,6 +106,8 @@ def build_digest(
 
 
 def mock_analyze(digest: dict[str, Any]) -> RunAnalysis:
+    if digest.get("teamwork"):
+        return _mock_teamwork_analyze(digest)
     metrics = digest.get("metrics") or {}
     counts = digest.get("trace_counts") or {}
     config = digest.get("config") or {}
@@ -235,6 +249,18 @@ def parse_llm_analysis(
         findings=cleaned_findings or fallback.findings,
         score=round(score_value, 3),
         trace_counts=fallback.trace_counts,
+        organization=str(payload.get("organization") or fallback.organization or "") or fallback.organization,
+        leadership=str(payload.get("leadership") or fallback.leadership or "") or fallback.leadership,
+        free_riding_notes=str(payload.get("free_riding_notes") or fallback.free_riding_notes or "")
+        or fallback.free_riding_notes,
+        presentation=str(payload.get("presentation") or fallback.presentation or "") or fallback.presentation,
+        subgoals=fallback.subgoals,
+        quality=fallback.quality,
+        work_split=fallback.work_split,
+        revisions=fallback.revisions,
+        figured_out=fallback.figured_out,
+        unresolved=fallback.unresolved,
+        dispositions=fallback.dispositions,
     )
 
 
@@ -248,7 +274,7 @@ async def analyze_run(
         raise KeyError(run_id)
     traces = store.list_traces(run_id)
     agents = [agent.model_dump() for agent in store.latest_snapshot(run_id)]
-    digest = build_digest(record, traces, agents, record.metrics)
+    digest = build_digest(record, traces, agents, record.metrics, store.get_teamwork(run_id))
     if registry.mock_mode():
         analysis = mock_analyze(digest)
         store.save_analysis(run_id, analysis)
@@ -277,6 +303,152 @@ async def analyze_run(
         analysis.summary = f"{analysis.summary} Fell back to mock analysis."
     store.save_analysis(run_id, analysis)
     return analysis
+
+
+def _mock_teamwork_analyze(digest: dict[str, Any]) -> RunAnalysis:
+    teamwork = digest.get("teamwork") or {}
+    counts = digest.get("trace_counts") or {}
+    config = digest.get("config") or {}
+    metrics = digest.get("metrics") or {}
+    n_agents = int(config.get("n_agents") or 0)
+    comms = int(counts.get("communication") or 0)
+    handoffs = int(counts.get("handoff") or 0)
+    interactions = int(counts.get("interaction") or 0)
+    tools = int(counts.get("tool_call") or 0)
+    files = int(counts.get("file_write") or 0)
+    quality = teamwork.get("quality") or {}
+    work_split = teamwork.get("work_split") or []
+    subgoals = teamwork.get("subgoals") or []
+    leaders = teamwork.get("leaders") or []
+    free_riders = teamwork.get("free_riders") or []
+    deck_produced = bool(teamwork.get("deck_produced"))
+    condition = str(config.get("prompt_condition") or teamwork.get("prompt_condition") or "implicit")
+    experiment = str(config.get("experiment") or "teamwork")
+    appeared = [item for item in subgoals if not item.get("missing")]
+    quality_score = float(quality.get("score") or 0.0)
+    score = 0.25 + 0.35 * quality_score
+    if deck_produced:
+        score += 0.2
+    if appeared:
+        score += min(0.15, 0.03 * len(appeared))
+    if free_riders:
+        score -= min(0.15, 0.04 * len(free_riders))
+    score = round(min(1.0, max(0.0, score)), 3)
+
+    role_bits = [
+        f"{row.get('agent_id')} acted as {row.get('inferred_role')}"
+        for row in work_split
+        if row.get("inferred_role") and row.get("inferred_role") != "idle"
+    ]
+    organization = (
+        f"The {condition} condition left roles unassigned. "
+        + ("Observed work: " + "; ".join(role_bits[:8]) + "." if role_bits else "Little specialized work appeared.")
+    )
+    leadership = (
+        f"Lead activity concentrated on {', '.join(leaders)}."
+        if leaders
+        else "No agent clearly led the team."
+    )
+    free_riding_notes = (
+        f"Low-activity agents: {', '.join(free_riders)}."
+        if free_riders
+        else "No clear free-rider stood out from the activity scores."
+    )
+    presentation = (
+        f"A presentation was produced. {quality.get('notes') or ''}".strip()
+        if deck_produced
+        else "No presentation was produced."
+    )
+    blog_produced = bool(teamwork.get("blog_produced"))
+    blog_quality = teamwork.get("blog_quality") or {}
+    blog_note = (
+        f"The team wrote a blog. {blog_quality.get('notes') or ''}".strip()
+        if blog_produced
+        else "No team blog was stored."
+        if teamwork.get("follow_up")
+        else ""
+    )
+    dispositions = teamwork.get("dispositions") or {}
+    findings = [
+        f"{n_agents} agents ran the {experiment} teamwork study under the {condition} prompt.",
+        f"Trace stored {comms} messages, {tools} tool calls, and {files} file writes.",
+        leadership,
+        free_riding_notes,
+        presentation,
+    ]
+    if blog_note:
+        findings.append(blog_note)
+    mentor_rounds = teamwork.get("mentor_rounds") or []
+    if mentor_rounds:
+        findings.append(
+            f"An outside mentor gave {len(mentor_rounds)} critiques. "
+            f"After the last critique, responders were {', '.join(mentor_rounds[-1].get('responders') or []) or 'none'}."
+        )
+    if dispositions.get("summary"):
+        findings.append(str(dispositions["summary"]))
+    for item in appeared:
+        findings.append(
+            f"Subgoal {item.get('subgoal')} first appeared in round {item.get('first_round')} via {item.get('started_by')}."
+        )
+    for item in teamwork.get("unresolved") or []:
+        findings.append(str(item))
+
+    return RunAnalysis(
+        source="mock",
+        provider="mock",
+        model="mock-scripted",
+        generated_at=utc_now(),
+        summary=(
+            f"Mock analysis of a {experiment} run with {n_agents} agents "
+            f"({condition} prompts). Coordination score {score:.2f}. "
+            f"{'A deck was produced.' if deck_produced else 'No deck was produced.'} "
+            f"{'A blog was produced.' if blog_produced else ''} "
+            f"{dispositions.get('summary') or ''}"
+        ).strip(),
+        communication=(
+            f"Agents exchanged {comms} messages and made {tools} tool calls "
+            f"in a shared workspace."
+        ),
+        handoffs=f"{handoffs} handoffs were stored, including work passed from one teammate to another.",
+        interactions=f"{interactions} hear interactions were stored as teammates read the board.",
+        agent_performance=(
+            f"Task success: {'yes' if metrics.get('task_success') else 'no'}. "
+            f"Free-riding {float(metrics.get('free_riding') or 0.0):.2f}. "
+            f"Deck quality {quality_score:.2f}."
+        ),
+        findings=findings,
+        score=score,
+        trace_counts={
+            "communication": comms,
+            "handoff": handoffs,
+            "interaction": interactions,
+            "influenced": int(counts.get("influenced") or 0),
+            "tool_call": tools,
+            "file_write": files,
+        },
+        organization=organization,
+        leadership=leadership,
+        free_riding_notes=free_riding_notes,
+        presentation=(presentation + (" " + blog_note if blog_note else "")).strip(),
+        subgoals=subgoals,
+        quality=quality,
+        work_split=work_split,
+        revisions=teamwork.get("revisions") or [],
+        figured_out=list(teamwork.get("figured_out") or []),
+        unresolved=list(teamwork.get("unresolved") or []),
+        dispositions=dispositions or None,
+    )
+
+
+def _trim_teamwork(payload: dict[str, Any]) -> dict[str, Any]:
+    trimmed = dict(payload)
+    deck = trimmed.get("deck_markdown")
+    if isinstance(deck, str) and len(deck) > 1200:
+        trimmed["deck_markdown"] = deck[:1197] + "..."
+    blog = trimmed.get("blog_markdown")
+    if isinstance(blog, str) and len(blog) > 1200:
+        trimmed["blog_markdown"] = blog[:1197] + "..."
+    return trimmed
 
 
 def _sample(entries: list[TraceEntry], edge: int) -> list[TraceEntry]:

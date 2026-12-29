@@ -99,6 +99,11 @@ async def harness_info() -> dict:
             "majority",
             "public_goods",
             "competing_incentives",
+            "capstone_roundup",
+            "open_collective",
+            "social_meetup",
+            "market_exchange",
+            "mechanism_vote",
         ],
         "scale_presets": list(SCALE_PRESETS),
         "experiments_ready": True,
@@ -175,6 +180,22 @@ async def run_events(run_id: str, after: int = 0) -> dict:
 async def replay_run(run_id: str) -> dict:
     try:
         return _manager().replay(run_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Run not found") from exc
+
+
+@app.get("/runs/{run_id}/teamwork")
+async def run_teamwork(run_id: str) -> dict:
+    try:
+        return _manager().teamwork(run_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Run not found") from exc
+
+
+@app.get("/runs/{run_id}/capstone")
+async def run_capstone(run_id: str) -> dict:
+    try:
+        return _manager().teamwork(run_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Run not found") from exc
 

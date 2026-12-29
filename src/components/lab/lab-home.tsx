@@ -32,8 +32,9 @@ export function LabHome({
             Configure a swarm, then watch what emerges
           </h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
-            Four starter studies, populations from 3 to 100, and a full replay of
-            every message. Mock mode works with no API keys.
+            Starter social studies, a reusable swarm runner for work, social,
+            market, mechanism, and open-ended goals, plus a ten-agent capstone
+            that ends in a deck and a team blog. Mock mode works with no API keys.
           </p>
         </section>
 

@@ -36,6 +36,8 @@ import type {
   IncentiveKind,
   LabStatus,
   ProviderName,
+  LabPurpose,
+  PromptCondition,
   StartRunPayload,
   TopologyName,
 } from "@/lib/lab-types";
@@ -52,6 +54,9 @@ type FormState = {
   seed: number;
   rounds: number;
   committedFraction: number;
+  nAgents: number;
+  promptCondition: PromptCondition;
+  purpose: LabPurpose;
 };
 
 function defaultsFor(
@@ -73,8 +78,11 @@ function defaultsFor(
     provider,
     model: catalog.cheap_models[provider],
     seed: 7,
-    rounds: presetRow?.rounds ?? 6,
+    rounds: presetRow?.rounds ?? (spec?.defaults.prompt_condition ? 8 : 6),
     committedFraction: presetRow?.committed_fraction ?? 0,
+    nAgents: spec?.runner === "teamwork" ? (spec.default_n_agents ?? 10) : preset,
+    promptCondition: spec?.defaults.prompt_condition ?? "implicit",
+    purpose: "experiment",
   };
 }
 
@@ -100,11 +108,12 @@ export function ConfigForm({
   const spec = catalog.experiments.find((item) => item.id === form.experiment);
   const providerStatus = status.providers.find((item) => item.name === form.provider);
 
+  const teamwork = spec?.runner === "teamwork";
   const payload: StartRunPayload = useMemo(
     () => ({
       experiment: form.experiment,
-      preset: form.preset,
-      n_agents: form.preset,
+      preset: teamwork ? undefined : form.preset,
+      n_agents: teamwork ? form.nAgents : form.preset,
       topology: form.topology,
       incentive: form.incentive,
       provider: form.provider,
@@ -113,8 +122,10 @@ export function ConfigForm({
       rounds: form.rounds,
       committed_fraction:
         form.experiment === "majority" ? form.committedFraction : undefined,
+      prompt_condition: teamwork ? form.promptCondition : undefined,
+      purpose: form.purpose,
     }),
-    [form],
+    [form, teamwork],
   );
 
   useEffect(() => {
@@ -159,6 +170,7 @@ export function ConfigForm({
     setForm((current) => ({
       ...current,
       preset,
+      nAgents: preset,
       rounds: next.rounds,
     }));
   }
@@ -219,17 +231,22 @@ export function ConfigForm({
           <div className="flex flex-col gap-2">
             <Label>Population</Label>
             <div className="flex flex-wrap gap-2">
-              {SCALE_PRESETS.map((preset) => (
+              {(teamwork ? [8, 10, 20] : SCALE_PRESETS).map((preset) => (
                 <Button
                   key={preset}
                   type="button"
-                  variant={form.preset === preset ? "default" : "outline"}
+                  variant={(teamwork ? form.nAgents : form.preset) === preset ? "default" : "outline"}
                   onClick={() => applyPreset(preset)}
                 >
                   {preset}
                 </Button>
               ))}
             </div>
+            {teamwork ? (
+              <p className="text-xs text-muted-foreground">
+                Swarm studies default to the plugin population. Roles are not assigned.
+              </p>
+            ) : null}
             {form.preset >= 50 ? (
               <p className="text-xs text-muted-foreground">
                 N=50 and N=100 default to short messages, cheap models, and a hard
@@ -360,6 +377,68 @@ export function ConfigForm({
               />
             </Field>
           </div>
+
+          {teamwork ? (
+            <Field label="Prompt condition">
+              <Select
+                value={form.promptCondition}
+                onValueChange={(value) => {
+                  if (!value) return;
+                  setForm((current) => ({
+                    ...current,
+                    promptCondition: value as PromptCondition,
+                  }));
+                }}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue>
+                    {(value: PromptCondition | null) =>
+                      value === "explicit"
+                        ? "Explicit: coordinate and deliver a deck"
+                        : "Implicit: hint at coordination"
+                    }
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="implicit">Implicit: hint at coordination</SelectItem>
+                  <SelectItem value="explicit">Explicit: coordinate and deliver a deck</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Neither condition assigns who researches, writes, edits, or builds slides.
+              </p>
+            </Field>
+          ) : null}
+
+          <Field label="Lab use">
+            <Select
+              value={form.purpose}
+              onValueChange={(value) => {
+                if (!value) return;
+                setForm((current) => ({
+                  ...current,
+                  purpose: value as LabPurpose,
+                }));
+              }}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue>
+                  {(value: LabPurpose | null) =>
+                    value === "work"
+                      ? "Work: get a usable result"
+                      : "Experiment: study the swarm"
+                  }
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="experiment">Experiment: study the swarm</SelectItem>
+                <SelectItem value="work">Work: get a usable result</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Both uses keep the same traces. Experiment mode highlights agent, interaction, team, and critique analysis.
+            </p>
+          </Field>
 
           {form.experiment === "majority" ? (
             <Field label="Committed minority">

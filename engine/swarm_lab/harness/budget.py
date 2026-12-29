@@ -68,6 +68,23 @@ def estimate_cost(config: RunConfig, model: str) -> CostEstimate:
     else:
         speakers = max(1, round(config.n_agents * config.speak_fraction))
     calls = speakers * config.rounds
+    from swarm_lab.experiments.registry import is_teamwork_experiment
+
+    if is_teamwork_experiment(config.experiment):
+        from swarm_lab.experiments.registry import get_teamwork_plugin
+
+        extra = 0
+        follow_up = getattr(get_teamwork_plugin(config.experiment), "follow_up", None)
+        if follow_up is not None:
+            extra = int(getattr(follow_up, "rounds", 0) or 0)
+        mentor = getattr(get_teamwork_plugin(config.experiment), "mentor", None)
+        mentor_calls = 0
+        if mentor is not None:
+            critiques = int(getattr(mentor, "critique_rounds", 0) or 0)
+            revisions = int(getattr(mentor, "revision_rounds", 0) or 0)
+            extra += critiques * revisions
+            mentor_calls = critiques
+        calls = config.n_agents * (config.rounds + extra) * 3 + mentor_calls
     tokens_per_call = 120 + config.max_tokens
     estimated_tokens = calls * tokens_per_call
     estimated_usd = token_cost(config.provider, calls * 120, calls * config.max_tokens)
