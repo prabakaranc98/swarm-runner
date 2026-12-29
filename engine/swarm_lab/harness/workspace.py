@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import uuid
 from hashlib import sha256
 from pathlib import Path
@@ -17,6 +18,9 @@ class Workspace:
         (self.root / "notes").mkdir(exist_ok=True)
         (self.root / ".memory").mkdir(exist_ok=True)
         self.ledger_path = self.root / ".ledger.jsonl"
+        self._ledger_lock = threading.Lock()
+        self._ledger_rows: list[dict] | None = None
+        self._ledger_sig: tuple[int, int, int] | None = None
 
     def resolve(self, relative: str) -> Path:
         cleaned = (relative or ".").strip() or "."
@@ -45,24 +49,37 @@ class Workspace:
 
     def version(self, relative: str) -> int:
         path = self._rel(self.resolve(relative)) if relative not in {".", ""} else relative
-        return sum(1 for row in self.ledger() if str(row.get("path") or "") == path)
+        with self._ledger_lock:
+            return sum(1 for row in self._ledger_locked() if str(row.get("path") or "") == path)
 
     def last_author(self, relative: str) -> str | None:
         path = self._rel(self.resolve(relative)) if relative not in {".", ""} else relative
         writer = None
-        for row in self.ledger():
-            if str(row.get("path") or "") == path:
-                writer = str(row.get("agent_id") or "") or writer
+        with self._ledger_lock:
+            for row in self._ledger_locked():
+                if str(row.get("path") or "") == path:
+                    writer = str(row.get("agent_id") or "") or writer
         return writer
 
     def listing_text(self) -> str:
         files = self.list_files(".")
         if not files:
             return "- (workspace is empty)"
+        versions: dict[str, int] = {}
+        authors: dict[str, str | None] = {}
+        with self._ledger_lock:
+            for row in self._ledger_locked():
+                path = str(row.get("path") or "")
+                versions[path] = versions.get(path, 0) + 1
+                writer = str(row.get("agent_id") or "")
+                if writer:
+                    authors[path] = writer
+                elif path not in authors:
+                    authors[path] = None
         lines = []
         for name in files:
-            writer = self.last_author(name)
-            version = self.version(name)
+            writer = authors.get(name)
+            version = versions.get(name, 0)
             if writer:
                 lines.append(f"- {name} (author {writer}, version {version})")
             else:
@@ -100,13 +117,22 @@ class Workspace:
         }
         if handoff_id:
             record["handoff_id"] = handoff_id
-        with self.ledger_path.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(record) + "\n")
+        line = json.dumps(record) + "\n"
+        with self._ledger_lock:
+            with self.ledger_path.open("a", encoding="utf-8") as handle:
+                handle.write(line)
+                handle.flush()
+            self._ledger_rows = None
+            self._ledger_sig = None
         return record
 
     def last_write(self, relative: str) -> dict[str, Any]:
         path = self._rel(self.resolve(relative))
-        return next((row for row in reversed(self.ledger()) if row.get("path") == path), {})
+        with self._ledger_lock:
+            for row in reversed(self._ledger_locked()):
+                if row.get("path") == path:
+                    return dict(row)
+        return {}
 
     def read_version(self, relative: str) -> tuple[str, dict[str, Any]]:
         """Return the exact bytes as text and identify the ledger write only if they match."""
@@ -122,12 +148,39 @@ class Workspace:
         return data.decode("utf-8"), provenance
 
     def ledger(self) -> list[dict]:
+        with self._ledger_lock:
+            return [dict(row) for row in self._ledger_locked()]
+
+    def _ledger_signature(self) -> tuple[int, int, int] | None:
+        try:
+            stat = self.ledger_path.stat()
+        except FileNotFoundError:
+            return None
+        return (stat.st_ino, stat.st_mtime_ns, stat.st_size)
+
+    def _parse_ledger_file(self) -> list[dict]:
         if not self.ledger_path.is_file():
             return []
         rows: list[dict] = []
         for line in self.ledger_path.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 rows.append(json.loads(line))
+        return rows
+
+    def _ledger_locked(self) -> list[dict]:
+        signature = self._ledger_signature()
+        if self._ledger_rows is not None and self._ledger_sig == signature:
+            return self._ledger_rows
+        rows: list[dict] = []
+        for _ in range(3):
+            signature = self._ledger_signature()
+            rows = self._parse_ledger_file()
+            if self._ledger_signature() == signature:
+                self._ledger_rows = rows
+                self._ledger_sig = signature
+                return rows
+        self._ledger_rows = None
+        self._ledger_sig = None
         return rows
 
     def memory_path(self, agent_id: str) -> Path:
