@@ -181,6 +181,11 @@ class Budget:
         self.exhausted = True
         self.reason = "provider violated verified attempt bound"
 
+    def stop_admission(self, reason: str) -> None:
+        """Close admission on an untrustworthy attempt without claiming a bound breach."""
+        self.exhausted = True
+        self.reason = self.reason or reason
+
     def record(self, tokens: int, cost_usd: float, model: str | None = None) -> None:
         self.tokens_used += tokens
         self.cost_usd = round(self.cost_usd + cost_usd, 8)

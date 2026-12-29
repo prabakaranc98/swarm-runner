@@ -62,6 +62,7 @@ class StartRunRequest(BaseModel):
     purpose: LabPurpose | None = None
     agent_models: dict[str, str] | None = None
     model_mix: str | None = None
+    luna_responses: bool = False
     mentor_enabled: bool | None = None
     lead_id: str | None = None
     secondary_incentives: dict[str, str] | None = None
@@ -116,6 +117,8 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
 
     merged["n_agents"] = n_agents
     merged["experiment"] = experiment
+    if merged.get("luna_responses") and (experiment != "capstone_roundup" or merged["provider"] == "mock"):
+        raise ValueError("Luna Responses opt-in is only supported for live capstone")
     if experiment == "capstone_roundup" and merged["provider"] != "mock":
         if (merged.get("budget_tokens") or 0) > CAPSTONE_TOKEN_CAP:
             raise ValueError(f"Live capstone token budget cannot exceed {CAPSTONE_TOKEN_CAP:,}")
