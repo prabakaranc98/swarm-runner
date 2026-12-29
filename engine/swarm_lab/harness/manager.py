@@ -7,10 +7,10 @@ from pathlib import Path
 
 from swarm_lab.config import Settings, get_settings
 from swarm_lab.harness.analysis import analyze_run
+from swarm_lab.harness.artifact_provenance import blog_artifacts
 from swarm_lab.harness.budget import estimate_cost
 from swarm_lab.harness.engine import SwarmEngine
 from swarm_lab.harness.observe import observe_teamwork, score_blog
-from swarm_lab.harness.recap import blog_from_trace
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.types import RunAnalysis, RunConfig, RunRecord
 from swarm_lab.harness.workspace import SwarmSpace
@@ -265,17 +265,9 @@ class RunManager:
         payload.update(fresh)
         follow_up = getattr(plugin, "follow_up", None)
         if follow_up is not None:
-            blog = blog_from_trace(
-                observation=payload,
-                traces=traces,
-                messages=messages,
-                agents=agents,
-                prompt_condition=record.config.prompt_condition,
-            )
-            payload["blog_markdown"] = blog
-            payload["blog_produced"] = True
+            payload.update(blog_artifacts(space, follow_up.artifact_names, traces))
             payload["blog_quality"] = score_blog(
-                blog,
+                payload["blog_markdown"],
                 [agent.id for agent in agents],
                 payload.get("work_split"),
                 deck_produced=bool(payload.get("deck_produced")),

@@ -58,13 +58,13 @@ The swarm harness is the shared layer: common goal, shared context, messages, me
 
 Traces record private work, shared context, handoffs, and meetings, along with talk and tool calls.
 
-The 10-agent AI 2026–2027 deck is one experiment on this runner. The deck is for students, researchers, builders, and investors. After the deck, the same agents write a blog about what each agent did, how they planned, how they distributed work, how they managed handoffs, and what emerged. The blog is stored with the run traces.
+The 10-agent AI 2026–2027 capstone asks the team to produce a presentation and publish its own `blog.md`. Replay verifies the final blog bytes against the producing agent action and workspace ledger. If there is no verified blog, the UI says so. The harness writes `trace-recap.md` separately and labels it as generated; mock runs produce the recap, not an agent-authored blog.
 
 A mentor agent is not on the team. It reviews the deck and blog and gives hard feedback. After each critique, the team works together again. The lab records what changed in ideas, design, and quality, and who responded.
 
-Each agent stores private reasoning, the action it tried, and what happened. Memory is summarized over time, including a quiet consolidation pass between stretches of work. The default capstone mix assigns `gpt-6-luna` to 8 agents and `gpt-6-sol` to 2. That assignment is a model, not a role. Mock mode records the same model ids and still runs with no keys. Mistral stays optional for a later mixed run.
+Live capstone agents return JSON actions and can write brief, shareable decision notes or journal entries. The capstone does not request or record private model reasoning. The default mix assigns `gpt-6-luna` to 8 agents and `gpt-6-sol` to 2. That assignment is a model, not a role. Mock mode records the same model ids and still runs with no keys.
 
-The run page shows the Marp deck as slides, and the message stream stays visible while you scrub. The shared objective states the audience, the factual standard, the quality bar, and what the finished presentation must do. Deck quality scores whether that artifact is a designed presentation. A mentor critique that changes the deck changes the score. Mock agents also respond to the prompt condition, so implicit and explicit runs do not produce the same collaboration or the same deck. The stored blog is written from the traces, including how many messages each agent sent. The run page also shows each agent’s tool calls: which tool, which round, and what it did, plus harness primitives that nobody used. Mock agents read and write private memory on both the implicit and the explicit prompt. Each agent also keeps a markdown file, memory/journal.md, beyond the short active memory. Agents read that file before acting and update it as the work proceeds. The run page shows those files. A teamwork run can set the model mix, mentor on or off, an optional lead, per-agent goals or behavior, and a side incentive for one or two agents.
+The run page shows the Marp slides, messages, tool calls, and each agent's `memory/journal.md`. To verify live coordination, use `/runs/{id}/events` and `/runs/{id}/trace`: match a successful read's `read_ref` to the next answered prompt's `input_refs` and to a subsequent action's validated `uses`. A named file handoff links the source and recipient writes and the recipient's read via `handoff_id`. A keyed journal read carries the refs of the entries it returned. These links show the information was presented and the agent cited it; they don't establish what the agent understood. IDs are scoped to a run.
 
 ## Two uses
 
@@ -80,7 +80,7 @@ Other studies on the same runner: open collective goal, social meetup, market ex
 Agents talk as a collective. The lab does not force a `STANCE:` / `MESSAGE:` reply, and it does not require a two-line format.
 
 - Social runs: each agent writes ordinary speech. They can ask, disagree, propose, or answer what they heard. The engine stores the spoken message. A stance is inferred later from the words, if analysis needs one.
-- Teamwork and the capstone: agents can converse, question the work, propose a split, use tools, write files, and hand work to a teammate. A tool or handoff can be requested with a JSON object; speech around that object is kept. Mock mode still produces natural messages, tool traces, and a deck.
+- Teamwork and the capstone: agents can converse, question the work, propose a split, use tools, write files, and hand work to a teammate. Live capstone replies use JSON actions, including `say` for public messages. Mock mode produces scripted messages, tool traces, and a deck.
 
 ## What the harness can do
 

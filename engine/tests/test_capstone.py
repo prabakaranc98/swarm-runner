@@ -138,15 +138,17 @@ def test_mock_capstone_produces_deck_traces_and_dispositions(client: TestClient)
     assert analysis["subgoals"]
     assert analysis["dispositions"]["agents"]
     assert analysis["figured_out"]
-    assert teamwork["blog_produced"] is True
-    assert teamwork["blog_markdown"]
-    blog = teamwork["blog_markdown"].lower()
-    assert "a000" in blog and "a009" in blog
-    assert "plan" in blog
-    assert "handoff" in blog
-    assert "emerg" in blog
+    assert teamwork["blog_produced"] is False
+    assert teamwork["blog_markdown"] is None
+    assert teamwork["blog_status"] == "missing"
+    assert teamwork["trace_recap_path"] == "trace-recap.md"
+    recap = teamwork["trace_recap_markdown"].lower()
+    assert recap.startswith("# generated trace recap")
+    assert "a000" in recap and "a009" in recap
+    assert "plan" in recap
+    assert "handoff" in recap
+    assert "emerg" in recap
     assert any(event["kind"] == "follow_up_started" for event in replay["events"])
-    assert teamwork["blog_quality"]["covers_agents"] is True
     assert teamwork["mentor_rounds"]
     assert len(teamwork["mentor_rounds"]) == 2
     first = teamwork["mentor_rounds"][0]
@@ -166,9 +168,7 @@ def test_mock_capstone_produces_deck_traces_and_dispositions(client: TestClient)
     assert any(event["kind"] == "reply" for event in replay["events"])
     assert any(entry["kind"] == "memory" for entry in replay["trace"])
     assert teamwork["memory"]["summaries"]
-    assert teamwork["blog_quality"]["factual"] is True
-    assert "wrote 0 files" not in teamwork["blog_markdown"]
-    assert "presentation was produced" in teamwork["blog_markdown"].lower()
+    assert "presentation was produced" in recap
     models = teamwork["agent_models"]
     assert list(models.values()).count("gpt-6-sol") == 2
     assert list(models.values()).count("gpt-6-luna") == 8
@@ -187,9 +187,7 @@ def test_mock_capstone_produces_deck_traces_and_dispositions(client: TestClient)
     assert "<!-- kicker:" in (teamwork["deck_markdown"] or "")
     assert "Design" in teamwork["quality"]["notes"]
     assert len(replay["messages"]) > 0
-    assert f"stored {len(replay['messages'])} messages" in teamwork["blog_markdown"]
-    assert "no messages were sent" not in teamwork["blog_markdown"].lower()
-    assert "sent 0 messages" not in teamwork["blog_markdown"]
+    assert f"stored {len(replay['messages'])} messages" in recap
     research = next(item for item in teamwork["subgoals"] if item["subgoal"] == "research")
     assert research["evidence"] == "web_search" or "research" in str(research["evidence"])
     tools = {entry["payload"].get("tool") for entry in replay["trace"] if entry["kind"] == "tool_call"}
@@ -236,7 +234,7 @@ def test_mentor_can_be_turned_off_and_mistral_mix_stays_mock(client: TestClient)
     assert models.count("gpt-6-sol") == 2
     assert models.count("mistral-small-latest") == 1
     assert all(agent["role"] == "teammate" for agent in replay["agents"])
-    assert teamwork["blog_quality"]["factual"] is True
+    assert not teamwork["blog_produced"] and teamwork["trace_recap_markdown"]
     assert len(replay["messages"]) > 0
     assert teamwork["quality"]["diagram"] == 0.0
     assert "```diagram" not in (teamwork["deck_markdown"] or "")
@@ -302,7 +300,7 @@ def test_explicit_condition_still_assigns_no_roles(client: TestClient) -> None:
     assert all("role researcher" not in text.lower() for text in system_prompts.values())
     assert replay["teamwork"]["deck_produced"] is True
     assert replay["teamwork"]["quality"]["reviewed"] is True
-    assert replay["teamwork"]["blog_produced"] is True
+    assert not replay["teamwork"]["blog_produced"]
     explicit_tools = {
         entry["payload"].get("tool") for entry in replay["trace"] if entry["kind"] == "tool_call"
     }

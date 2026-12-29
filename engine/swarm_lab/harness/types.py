@@ -44,6 +44,7 @@ EventKind = Literal[
     "round_started",
     "prompt",
     "reply",
+    "action",
     "message",
     "delivery",
     "agent_update",
