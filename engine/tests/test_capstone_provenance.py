@@ -60,7 +60,7 @@ class FixtureProvider:
         if agent == "a000" and stage.startswith("Round 1 ") and step == 0:
             actions = [
                 tool("claim", key=NOTE),
-                tool("fs_write", path="slides.md", scope="shared", content="# Presentation"),
+                tool("fs_write", path="slides.md", scope="shared", content="---\nmarp: true\n---\n\n# Presentation\n\nThe first slide keeps a sourced 2026 claim.\n\n---\n\n# Outlook\n\nThe second slide names a 2027 watch item.\n"),
                 tool("fs_write", path=NOTE, scope="shared", content="Separate confirmed findings from watch items."),
                 {"action": "handoff", "path": NOTE, "to": "a001", "text": "Read the decision."},
             ]

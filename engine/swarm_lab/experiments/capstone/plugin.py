@@ -137,6 +137,19 @@ class CapstonePlugin:
             for item in search_briefing(query)
         ]
 
+    def required_artifact_report(self, space) -> dict:
+        from swarm_lab.experiments.capstone.artifact import validate_shared_deck
+
+        return validate_shared_deck(space, tuple(self.observation.artifact_names))
+
+    def annotate_observation(self, space, observation: dict) -> None:
+        from swarm_lab.experiments.capstone.artifact import artifact_observation
+
+        report = artifact_observation(space, tuple(self.observation.artifact_names))
+        observation.update(report)
+        observation["deck_produced"] = bool(report["artifact_structure"]["ok"])
+        observation["quality_is_structural"] = False
+
     def initial_disposition(
         self,
         agent: AgentState,
