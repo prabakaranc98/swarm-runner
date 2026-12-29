@@ -136,7 +136,10 @@ async def test_published_blog_and_read_use_chains_survive_replay(tmp_path):
     assert source["source_action_id"] != source["action_id"]
     assert by_id[source["action_id"]]["result"]["wrote"]["source_write_id"] == source["source_write_id"]
     assert source["sha256"] == sha256(BLOG.encode()).hexdigest()
-    assert SECRET not in json.dumps(replay)
+    replies = [row["payload"] for row in replay["events"] if row["kind"] == "reply"]
+    assert replies
+    assert all(SECRET not in row["text"] for row in replies)
+    assert any(SECRET in row.get("provider_text", "") for row in replies)
     assert not any(entry["kind"] == "reasoning" for entry in replay["trace"])
 
     # A filesystem mutation or a ledger-only write cannot impersonate the producing action.

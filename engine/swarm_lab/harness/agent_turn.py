@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -28,6 +29,11 @@ EventKind = Literal["prompt", "reply", "action"]
 MEMORY_TOOLS = frozenset({"memory_read", "memory_write"})
 ACTION_FIELDS = frozenset({"action", "tool", "args", "text", "to", "path", "with", "attendees", "uses"})
 ACTION_KINDS = ("say", "tool", "handoff", "meet", "pass")
+PROVIDER_TEXT_CHARS = 2000
+_SECRET_TEXT = re.compile(
+    r"(sk-[A-Za-z0-9_\-]{8,}|Bearer\s+\S+|OPENAI_API_KEY\s*=\s*\S+|MISTRAL_API_KEY\s*=\s*\S+)",
+    re.IGNORECASE,
+)
 # One invalid reply may be corrected. A second consecutive invalid reply ends
 # the turn so the scheduler can admit another agent while budget remains.
 MAX_INVALID_REPLIES = 2
@@ -235,9 +241,12 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             action["uses"] = [ref for ref in input_refs if isinstance(requested, list) and ref in requested]
         if reply.attempt_id is not None:
             accepted.append(reply.attempt_id)
+        provider_text, provider_text_truncated = bounded_provider_text(result.text)
         reply_event = {
             "round": request.round_index,
             "text": json.dumps({"actions": actions}),
+            "provider_text": provider_text,
+            "provider_text_truncated": provider_text_truncated,
             "normalized": True,
             "parse": "invalid" if parsed.get("broken") else "actions",
             "provider_text_empty": not (result.text or "").strip(),
@@ -253,6 +262,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             reply_event["finish_reason"] = result.finish_reason
         if parsed.get("broken"):
             reply_event["error"] = parsed["error"]
+            if parsed.get("reason"):
+                reply_event["reason"] = parsed["reason"]
         await ports.observe("reply", reply_event)
         if parsed.get("broken"):
             error = json.dumps({"ok": False, "error": parsed["error"]}, ensure_ascii=True)
@@ -341,15 +352,40 @@ def parse_actions(text: str) -> dict[str, Any]:
     """Normalize actions only; never return surrounding prose or reasoning fields."""
     cleaned = (text or "").strip()
     objects, _spans, broken = extract_action_objects(cleaned)
-    actions = [
-        {key: value for key, value in item.items() if key in ACTION_FIELDS}
+    items = [
+        item
         for payload in objects
         for item in (payload["actions"] if isinstance(payload.get("actions"), list) else [payload])
-        if isinstance(item, dict) and item.get("action") in ACTION_KINDS
+        if isinstance(item, dict)
     ]
-    if broken or (not actions and cleaned.lower() not in {"", "ok", "pass", "silent"}):
-        return {"actions": [], "broken": True, "error": "Send only valid JSON actions or pass."}
+    actions = [
+        {key: value for key, value in item.items() if key in ACTION_FIELDS}
+        for item in items
+        if item.get("action") in ACTION_KINDS
+    ]
+    if broken:
+        return _reject("invalid_json", "The action JSON was cut off or invalid.")
+    if not actions and cleaned.lower() not in {"", "ok", "pass", "silent"}:
+        if objects and any(isinstance(payload.get("actions"), list) and not payload["actions"] for payload in objects):
+            return _reject("empty_actions", "The reply contained an empty actions list.")
+        if any(item.get("action") not in ACTION_KINDS for item in items):
+            return _reject("unsupported_action", "The reply used an unsupported action.")
+        if objects:
+            return _reject("unrecognized_action", "The reply did not contain a recognized action.")
+        return _reject("not_actions", "The reply was not JSON actions or pass.")
     return {"actions": actions or [{"action": "pass"}]}
+
+
+def _reject(reason: str, error: str) -> dict[str, Any]:
+    return {"actions": [], "broken": True, "reason": reason, "error": error}
+
+
+def bounded_provider_text(text: str | None) -> tuple[str, bool]:
+    """Keep a bounded, secret-scrubbed copy of the provider completion."""
+    cleaned = _SECRET_TEXT.sub("[redacted]", text or "")
+    if len(cleaned) <= PROVIDER_TEXT_CHARS:
+        return cleaned, False
+    return cleaned[:PROVIDER_TEXT_CHARS], True
 
 
 def extract_action_objects(text: str) -> tuple[list[dict[str, Any]], list[tuple[int, int]], bool]:

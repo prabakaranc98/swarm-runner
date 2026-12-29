@@ -107,10 +107,11 @@ def test_repeated_invalid_replies_cannot_monopolize_the_round(tmp_path) -> None:
         assert all(payload.get("normalized") is True for payload in replies)
         assert all(payload.get("parse") == "invalid" for payload in replies)
         assert all(payload.get("text") == '{"actions": []}' for payload in replies)
-        assert all(payload.get("error") == "Send only valid JSON actions or pass." for payload in replies)
+        assert all(payload.get("error") == "The reply was not JSON actions or pass." for payload in replies)
+        assert all(payload.get("reason") == "not_actions" for payload in replies)
+        assert all(payload.get("provider_text") == INVALID_PROVIDER_TEXT for payload in replies)
         assert all(payload.get("finish_reason") == "stop" for payload in replies)
         assert all(payload.get("provider_text_empty") is False for payload in replies)
-        assert INVALID_PROVIDER_TEXT not in str(replies)
         settled = [
             entry.payload
             for entry in manager.store.list_traces("r", kind="model_attempt")

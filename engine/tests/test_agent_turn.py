@@ -16,6 +16,8 @@ from swarm_lab.harness.agent_turn import (
     TurnPorts,
     TurnProfile,
     TurnRequest,
+    PROVIDER_TEXT_CHARS,
+    bounded_provider_text,
     parse_actions,
     run_turn,
 )
@@ -150,9 +152,13 @@ async def test_standalone_inventory_profile_reads_feedback_and_writes_with_valid
     assert result.receipts[1].call.uses == ["4.auditor.1.1"]
     assert (tmp_path / "delta.txt").read_text() == "-3"
     assert "detail " * 200 in (tmp_path / "overflow.txt").read_text()
-    assert "discard this" not in repr(host.events)
-    assert "Do not persist this prefix" not in repr(host.events)
-    assert "not-shown" not in repr(host.events)
+    replies = [payload for kind, payload in host.events if kind == "reply"]
+    assert all("discard this" not in payload["text"] for payload in replies)
+    assert all("Do not persist this prefix" not in payload["text"] for payload in replies)
+    assert "discard this" in replies[0]["provider_text"]
+    assert "Do not persist this prefix" in replies[0]["provider_text"]
+    assert all("not-shown" not in payload["text"] for payload in replies)
+    assert result.receipts[1].call.uses == ["4.auditor.1.1"]
     assert [kind for kind, _ in host.events] == ["prompt", "reply", "action"] * 3
 
 
@@ -250,15 +256,18 @@ async def test_invalid_action_is_private_feedback_and_can_recover(tmp_path):
     async def complete(call):
         if call.turn_id.endswith(".1"):
             return answer('private material\n{"action":"unsupported"}', attempt_id="bad")
-        assert "Send only valid JSON actions or pass." in call.messages[-1].content
+        assert "The reply used an unsupported action." in call.messages[-1].content
         assert "private material" not in call.messages[-1].content
         return answer("ok", attempt_id="ok")
 
     result = await run_turn(TurnRequest("solo", 1, "work", 100, TurnProfile(inventory_prompt)), host.ports(complete))
     assert result.status == "pass"
     assert result.accepted_attempt_ids == ("bad", "ok")
-    assert host.last and "Send only valid JSON" in host.last
-    assert "private material" not in repr(host.events)
+    assert host.last and "The reply used an unsupported action." in host.last
+    rejected = next(payload for kind, payload in host.events if kind == "reply")
+    assert rejected["provider_text"] == 'private material\n{"action":"unsupported"}'
+    assert rejected["reason"] == "unsupported_action"
+    assert rejected["error"] == "The reply used an unsupported action."
     assert [kind for kind, _ in host.events] == ["prompt", "reply", "prompt", "reply", "action"]
 
 
@@ -281,11 +290,31 @@ async def test_repeated_invalid_replies_stop_after_the_invalid_reply_bound(tmp_p
     assert len(calls) == MAX_INVALID_REPLIES
     assert result.accepted_attempt_ids == tuple(f"invalid-{index}" for index in range(1, MAX_INVALID_REPLIES + 1))
     assert not result.receipts
-    assert host.last and "Send only valid JSON" in host.last
+    assert host.last and "The reply was not JSON actions or pass." in host.last
     replies = [payload for kind, payload in host.events if kind == "reply"]
     assert replies
     assert all(payload["text"] == '{"actions": []}' for payload in replies)
     assert all(payload["normalized"] is True and payload["parse"] == "invalid" for payload in replies)
+    assert all(payload["provider_text"] == provider_text for payload in replies)
+    assert all(payload["reason"] == "not_actions" for payload in replies)
+    assert all(payload["error"] == "The reply was not JSON actions or pass." for payload in replies)
     assert all(payload["provider_text_empty"] is False for payload in replies)
     assert all(payload["finish_reason"] == "stop" for payload in replies)
-    assert provider_text not in repr(host.events)
+
+
+def test_parser_reports_the_specific_rejection_reason() -> None:
+    assert parse_actions('{"actions": []}')["reason"] == "empty_actions"
+    assert parse_actions('{"action":"tool","tool":"fs_write"')["reason"] == "invalid_json"
+    assert parse_actions("plain speech")["reason"] == "not_actions"
+    assert parse_actions('{"action":"fly"}')["reason"] == "unsupported_action"
+
+
+def test_bounded_provider_text_redacts_secrets_and_limits_length() -> None:
+    text, truncated = bounded_provider_text("key sk-abcdefghijk and Bearer tok_secret")
+    assert truncated is False
+    assert "sk-abcdefghijk" not in text and "tok_secret" not in text
+    assert "[redacted]" in text
+    long = "x" * (PROVIDER_TEXT_CHARS + 25)
+    clipped, clipped_flag = bounded_provider_text(long)
+    assert clipped_flag is True
+    assert clipped == "x" * PROVIDER_TEXT_CHARS
