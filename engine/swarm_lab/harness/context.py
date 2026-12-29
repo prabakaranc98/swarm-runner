@@ -63,6 +63,25 @@ def bound_heard(heard: list[str], *, durable: str = "run messages") -> list[str]
     return bounded
 
 
+def latest_teammate_updates(
+    heard: list[str], *, previous: dict[str, str] | None = None,
+) -> tuple[list[str], dict[str, str]]:
+    """Keep the latest line from each sender, and only those that changed."""
+    latest: dict[str, str] = {}
+    for line in heard:
+        sender, _, _text = str(line).partition(": ")
+        if sender:
+            latest[sender] = str(line)
+    prior = previous or {}
+    return [line for sender, line in latest.items() if prior.get(sender) != line], latest
+
+
+def summarize_memory(notes: list[str], *, limit: int = 4) -> list[str]:
+    cleaned = [str(item).strip() for item in notes if str(item).strip()]
+    kept = [item for item in cleaned if "memory/journal.md" not in item]
+    return kept[-limit:]
+
+
 def tool_error(text: str | None) -> str | None:
     raw = (text or "").strip()
     if not raw:

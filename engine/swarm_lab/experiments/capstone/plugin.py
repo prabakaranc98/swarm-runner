@@ -11,7 +11,7 @@ from swarm_lab.experiments.capstone.prompts import (
     system_prompt,
     user_prompt,
 )
-from swarm_lab.experiments.plugin import FollowUpSpec, MentorSpec, ObservationSpec
+from swarm_lab.experiments.plugin import FollowUpSpec, MentorSpec, ObservationSpec, TurnProtocol
 from swarm_lab.harness.agents import agent_id
 from swarm_lab.harness.disposition import initial_disposition
 from swarm_lab.harness.types import AgentState, RunConfig
@@ -47,6 +47,7 @@ CAPSTONE_OBSERVATION = ObservationSpec(
 
 class CapstonePlugin:
     id = "capstone_roundup"
+    turn_protocol: TurnProtocol = "actions"
     kind = "knowledge_work"
     common_goal = COMMON_GOAL
     default_n_agents = 10

@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from swarm_lab.experiments.plugin import ObservationSpec
+from swarm_lab.experiments.plugin import ObservationSpec, TurnProtocol
 from swarm_lab.harness.agents import agent_id
 from swarm_lab.harness.disposition import initial_disposition
 from swarm_lab.harness.types import AgentState, RunConfig
@@ -44,6 +44,7 @@ class StudySpec:
 
 class SwarmStudyPlugin:
     follow_up = None
+    turn_protocol: TurnProtocol = "legacy"
 
     def __init__(self, spec: StudySpec) -> None:
         self.spec = spec

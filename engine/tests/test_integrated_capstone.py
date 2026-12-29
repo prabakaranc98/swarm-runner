@@ -74,9 +74,9 @@ def _talk(messages):
     return json.dumps({"actions": [{"action": "say", "text": "Still talking."}]})
 
 
-async def _run(tmp_path, policy, **overrides):
+async def _run(tmp_path, policy, *, provider_type=_Strict, **overrides):
     registry = ProviderRegistry(Settings(_env_file=None, openai_api_key=None, mistral_api_key=None))
-    provider = _Strict(policy)
+    provider = provider_type(policy)
     registry._providers["openai"] = provider
     manager = RunManager(tmp_path / "runs.sqlite", registry)
     config = resolve_run_config({
@@ -154,3 +154,46 @@ async def test_integrated_positive_and_negative_capstone(tmp_path):
     assert "mentor_critique" not in kinds
     assert not (negative.workspace_root / "integrated" / "shared" / "slides.md").exists()
     assert talk.calls == len([event for event in neg_events if event.kind == "prompt"])
+
+
+class _LargerMentorBound(_Strict):
+    def strict_bound(self, model, max_tokens):
+        bound = super().strict_bound(model, max_tokens)
+        return 2_400 if bound is not None and max_tokens > 1024 else bound
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("admitted", [True, False])
+async def test_empty_or_unadmitted_mentor_never_fabricates_live_critique(tmp_path, admitted):
+    seen = set()
+
+    def policy(messages):
+        if messages[0].content.startswith("You are a mentor"):
+            assert admitted, "mentor was dispatched despite a denied reservation"
+            return " \n"
+        key = (messages[0].content, messages[-1].content.splitlines()[0])
+        if key in seen:
+            return '{"action":"pass"}'
+        seen.add(key)
+        return _positive(messages)
+
+    manager, _, status, _ = await _run(
+        tmp_path, policy, provider_type=_LargerMentorBound, blog_rounds=1,
+        concurrency=1, budget_tokens=400_000 if admitted else 2_400,
+    )
+    replay = manager.replay("integrated")
+    assert status == ("completed" if admitted else "budget_exhausted")
+    assert replay["teamwork"]["deck_produced"]
+    assert replay["teamwork"]["mentor_rounds"] == []
+    assert not any(row["kind"] == "mentor_critique" for row in replay["events"] + replay["trace"])
+    assert not any(row["kind"] == "round_started" and row["payload"].get("phase") == "mentor_revision"
+                   for row in replay["events"])
+    skip = next(row["payload"] for row in replay["events"] if row["kind"] == "downstream_skipped")
+    assert skip["reason"] == ("mentor_empty_reply" if admitted else "mentor_not_admitted")
+    assert skip["turn_id"] == "mentor.1"
+    assert skip["tokens"] == (28 if admitted else 0)
+    assert any(row["kind"] == "downstream_skipped" and row["payload"] == skip for row in replay["trace"])
+    attempts = [row["payload"] for row in replay["trace"]
+                if row["kind"] == "model_attempt" and row["payload"]["turn_id"] == "mentor.1"]
+    assert [a["state"] for a in attempts] == (["dispatch", "settled"] if admitted else ["denied"])
+    assert skip["attempt_id"] == (attempts[-1]["attempt_id"] if admitted else None)

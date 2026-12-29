@@ -1,0 +1,238 @@
+"""The production turn works without a swarm, database, or model service."""
+
+import json
+import subprocess
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from swarm_lab.harness.agent_turn import (
+    AdmittedReply,
+    ContextSnapshot,
+    MemoryPort,
+    TurnPorts,
+    TurnProfile,
+    TurnRequest,
+    run_turn,
+)
+from swarm_lab.harness.context import PROMPT_CHARS
+from swarm_lab.schemas import ChatMessage, CompletionResult
+
+
+def test_standalone_import_does_not_load_swarm_storage_or_provider_adapters():
+    subprocess.run(
+        [sys.executable, "-c", """
+import sys
+from swarm_lab.harness.agent_turn import run_turn
+
+unneeded = {
+    'sqlite3', 'swarm_lab.harness.workspace', 'swarm_lab.harness.teamwork',
+    'swarm_lab.harness.store', 'swarm_lab.providers.registry',
+}
+assert not unneeded.intersection(sys.modules)
+
+from swarm_lab.harness import RunManager
+from swarm_lab.harness.manager import RunManager as DirectManager
+assert RunManager is DirectManager
+"""],
+        cwd=Path(__file__).resolve().parents[1], check=True,
+    )
+
+
+def answer(text, *, attempt_id="fixture", finish_reason=None, tokens=(7, 3), cost=0.25):
+    return AdmittedReply(
+        CompletionResult(
+            text=text, provider="mock", model="recorded", input_tokens=tokens[0],
+            output_tokens=tokens[1], latency_ms=3, finish_reason=finish_reason,
+        ),
+        attempt_id,
+        cost,
+    )
+
+
+class SoloHost:
+    """Private files and memory only; unexpected team interactions fail the test."""
+
+    def __init__(self, path):
+        self.root = path
+        self.notes = ["keep delta private"]
+        self.last = None
+        self.events = []
+
+    async def context(self):
+        names = ", ".join(sorted(file.name for file in self.root.iterdir()))
+        return ContextSnapshot([], f"Private inputs: {names}")
+
+    def spool(self, text):
+        (self.root / "overflow.txt").write_text(text)
+        return "memory/overflow.txt"
+
+    async def tool(self, call):
+        action = call.action
+        args = action["args"]
+        if action["tool"] == "fs_read":
+            result = {"content": (self.root / args["path"]).read_text(), "read_ref": call.action_id}
+        elif action["tool"] == "fs_write":
+            (self.root / args["path"]).write_text(args["content"])
+            result = {"bytes": len(args["content"])}
+        else:
+            pytest.fail(f"unexpected tool: {action}")
+        return {"tried": action, "ok": True, "result": result}
+
+    async def interact(self, call):
+        pytest.fail(f"unexpected interaction from standalone agent: {call.action}")
+
+    async def observe(self, kind, payload):
+        self.events.append((kind, payload))
+
+    def ports(self, complete):
+        return TurnPorts(
+            context=self.context, complete=complete, tool=self.tool, interact=self.interact,
+            observe=self.observe, stop=lambda: None,
+            memory=MemoryPort(lambda: self.notes, lambda: self.last, lambda text: setattr(self, "last", text), self.spool),
+        )
+
+
+def inventory_prompt(context):
+    return [
+        ChatMessage(role="system", content="Inventory auditor. Calculate the stock delta."),
+        ChatMessage(
+            role="user",
+            content="\n".join([
+                context.workspace_listing, "Working notes: " + "; ".join(context.memory_notes),
+                context.supplement, context.last_tool_result or "",
+            ]),
+        ),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_standalone_inventory_profile_reads_feedback_and_writes_with_validated_version(tmp_path):
+    (tmp_path / "inventory.txt").write_text("12 before, 9 after\n" + "detail " * 200)
+    host = SoloHost(tmp_path)
+    request = TurnRequest("auditor", 4, "write the inventory delta", 2048, TurnProfile(
+        inventory_prompt, supplement="Negative deltas mean stock was removed.", supplement_source="inventory policy",
+    ))
+
+    async def complete(call):
+        assert call.messages[0].content.startswith("Inventory auditor.")
+        prompt = call.messages[-1].content
+        assert "keep delta private" in prompt
+        assert "Negative deltas" in prompt
+        assert sum(len(message.content) for message in call.messages) <= PROMPT_CHARS
+        assert call.max_tokens == 1024
+        if call.turn_id.endswith(".1"):
+            return answer(
+                'Do not persist this prefix.\n{"thought":"discard this", "actions":[{"action":"tool",'
+                '"tool":"fs_read","args":{"path":"inventory.txt"}}]}',
+                attempt_id="read",
+            )
+        if call.turn_id.endswith(".2"):
+            assert '"read_ref": "4.auditor.1.1"' in prompt
+            assert "memory/overflow.txt" in prompt
+            return answer(
+                '{"action":"tool","tool":"fs_write","args":{"path":"delta.txt","content":"-3"},'
+                '"uses":["not-shown","4.auditor.1.1"]}',
+                attempt_id="write",
+            )
+        return answer("pass", attempt_id="pass")
+
+    result = await run_turn(request, host.ports(complete))
+    assert result.status == "acted"
+    assert result.accepted_attempt_ids == ("read", "write", "pass")
+    assert [r.call.action_id for r in result.receipts] == ["4.auditor.1.1", "4.auditor.2.1", "4.auditor.3.1"]
+    assert result.receipts[1].call.uses == ["4.auditor.1.1"]
+    assert (tmp_path / "delta.txt").read_text() == "-3"
+    assert "detail " * 200 in (tmp_path / "overflow.txt").read_text()
+    assert "discard this" not in repr(host.events)
+    assert "Do not persist this prefix" not in repr(host.events)
+    assert "not-shown" not in repr(host.events)
+    assert [kind for kind, _ in host.events] == ["prompt", "reply", "action"] * 3
+
+
+@pytest.mark.asyncio
+async def test_fitted_prompt_controls_refs_and_length_recovery_preserves_attempt_attribution(tmp_path):
+    host = SoloHost(tmp_path)
+    host.last = '{"ok": true, "result": {"read_ref": "not-in-final-prompt"}}'
+    seen = []
+
+    async def context():
+        return ContextSnapshot([], "", displayed_refs=("kept", "cut"))
+
+    def profile(_context):
+        return [
+            ChatMessage(role="system", content="Look up the parcel."),
+            ChatMessage(
+                role="user",
+                content="[ref:kept]\n" + "x" * PROMPT_CHARS + '\n[ref:cut]\n"read_ref": "not-in-final-prompt"',
+            ),
+        ]
+
+    async def complete(call):
+        seen.append(call)
+        if call.kind == "turn":
+            return answer('{"actions":[{"action":"pass"', attempt_id="short", finish_reason="length")
+        return answer(
+            '{"action":"pass","uses":["cut","kept","not-in-final-prompt"]}',
+            attempt_id="recovery", tokens=(12, 4), cost=0.5,
+        )
+
+    result = await run_turn(
+        TurnRequest("parcel", 8, "parcel lookup", 2048, TurnProfile(profile)),
+        replace(host.ports(complete), context=context),
+    )
+    assert result.status == "pass"
+    assert result.accepted_attempt_ids == ("recovery",)
+    assert [call.kind for call in seen] == ["turn", "length_recovery"]
+    assert [call.max_tokens for call in seen] == [1024, 2048]
+    assert seen[0].turn_id == seen[1].turn_id == "8.parcel.1"
+    assert seen[0].messages == seen[1].messages
+    (_, prompt), (_, reply), (_, action) = host.events
+    assert prompt["messages"] == [message.model_dump() for message in seen[0].messages]
+    assert prompt["input_refs"] == ["kept"]
+    assert "[ref:cut]" not in seen[0].messages[-1].content
+    assert reply["attempt_id"] == "recovery"
+    assert reply["tokens"] == 26 and reply["cost_usd"] == 0.75
+    assert reply["text"] == json.dumps({"actions": [{"action": "pass", "uses": ["kept"]}]})
+    assert action["uses"] == ["kept"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stopped", [False, True])
+async def test_denial_or_stop_runs_no_action(tmp_path, stopped):
+    host = SoloHost(tmp_path)
+    calls = []
+
+    async def deny(call):
+        calls.append(call)
+        return None
+
+    result = await run_turn(
+        TurnRequest("solo", 1, "do nothing", 100, TurnProfile(inventory_prompt)),
+        replace(host.ports(deny), stop=lambda: "stopped" if stopped else None),
+    )
+    assert result.status == ("stopped" if stopped else "denied")
+    assert not result.receipts and not result.accepted_attempt_ids
+    assert len(calls) == (0 if stopped else 1)
+    assert [kind for kind, _ in host.events] == ([] if stopped else ["prompt"])
+
+
+@pytest.mark.asyncio
+async def test_invalid_action_is_private_feedback_and_can_recover(tmp_path):
+    host = SoloHost(tmp_path)
+
+    async def complete(call):
+        if call.turn_id.endswith(".1"):
+            return answer('private material\n{"action":"unsupported"}', attempt_id="bad")
+        assert "Send only valid JSON actions or pass." in call.messages[-1].content
+        assert "private material" not in call.messages[-1].content
+        return answer("ok", attempt_id="ok")
+
+    result = await run_turn(TurnRequest("solo", 1, "work", 100, TurnProfile(inventory_prompt)), host.ports(complete))
+    assert result.status == "pass"
+    assert result.accepted_attempt_ids == ("bad", "ok")
+    assert host.last and "Send only valid JSON" in host.last
+    assert "private material" not in repr(host.events)
+    assert [kind for kind, _ in host.events] == ["prompt", "reply", "prompt", "reply", "action"]
