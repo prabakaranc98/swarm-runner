@@ -4,7 +4,13 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/lab/states";
-import type { DispositionObservation, MentorRound, RunAnalysis, TeamworkObservation } from "@/lib/lab-types";
+import {
+  getTeamBlog,
+  type DispositionObservation,
+  type MentorRound,
+  type RunAnalysis,
+  type TeamworkObservation,
+} from "@/lib/lab-types";
 
 export function TeamworkPanel({
   observation,
@@ -65,11 +71,6 @@ export function TeamworkPanel({
         <Badge variant={observation.deck_produced ? "default" : "outline"}>
           {observation.deck_produced ? "Shared result produced" : "No shared result yet"}
         </Badge>
-        {observation.follow_up ? (
-          <Badge variant={observation.blog_produced ? "default" : "outline"}>
-            {observation.blog_produced ? "Blog produced" : "No blog yet"}
-          </Badge>
-        ) : null}
         {observation.purpose ? (
           <Badge variant="outline">
             {observation.purpose === "work" ? "Work run" : "Experiment run"}
@@ -108,6 +109,24 @@ export function TeamworkPanel({
             {deck}
           </pre>
         </details>
+      ) : null}
+
+      {observation.follow_up || observation.experiment === "capstone_roundup" ? (
+        <TeamBlog observation={observation} live={live} mock={mock} />
+      ) : null}
+      {observation.trace_recap_markdown?.trim() ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium">Generated trace recap</h3>
+          <p className="text-sm text-muted-foreground">
+            Generated from recorded run activity. Not authored by the agents.
+          </p>
+          {observation.trace_recap_path ? (
+            <p className="text-xs text-muted-foreground">
+              File: <code className="break-all">{observation.trace_recap_path}</code>
+            </p>
+          ) : null}
+          <ArtifactMarkdown markdown={observation.trace_recap_markdown} />
+        </section>
       ) : null}
 
       <section className="flex flex-col gap-2">
@@ -341,29 +360,62 @@ export function TeamworkPanel({
       <MentorSection rounds={observation.mentor_rounds ?? []} />
 
       <DispositionSection dispositions={dispositions} />
-
-      {observation.follow_up ? (
-        <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium">Team blog</h3>
-          {observation.blog_markdown ? (
-            <>
-              {observation.blog_quality?.notes ? (
-                <p className="text-sm text-muted-foreground">{observation.blog_quality.notes}</p>
-              ) : null}
-              <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-xl border bg-muted/40 p-4 text-sm leading-6">
-                {observation.blog_markdown}
-              </pre>
-            </>
-          ) : (
-            <EmptyState
-              title="No blog yet"
-              detail="After the deck, the same agents write a blog about what they did and how they organized. Mock mode still produces one."
-            />
-          )}
-        </section>
-      ) : null}
-
     </div>
+  );
+}
+
+function TeamBlog({
+  observation,
+  live,
+  mock,
+}: {
+  observation: TeamworkObservation;
+  live: boolean;
+  mock: boolean;
+}) {
+  const blog = getTeamBlog(observation);
+  const distinctAuthor = blog.status === "agent_authored" &&
+    blog.provenance.source_author_id !== blog.provenance.agent_id
+    ? blog.provenance.source_author_id
+    : null;
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-sm font-medium">Team blog</h3>
+      {blog.status === "agent_authored" ? (
+        <>
+          <p className="text-sm text-muted-foreground">
+            {distinctAuthor ? (
+              <>Verified original author: <code>{distinctAuthor}</code> · Published by </>
+            ) : "Verified agent write by "}
+            <code>{blog.provenance.agent_id}</code> in round{" "}
+            {blog.provenance.round} · <code className="break-all">{blog.provenance.path}</code>
+          </p>
+          <ArtifactMarkdown markdown={blog.markdown} />
+        </>
+      ) : blog.status === "unverified" ? (
+        <EmptyState
+          title="Unverified blog"
+          detail="A blog was reported, but its authorship could not be verified against a recorded agent write."
+        />
+      ) : (
+        <EmptyState
+          title={live ? "No team blog yet" : "No team blog"}
+          detail={mock
+            ? "Scripted mock runs do not write an agent-authored blog."
+            : live
+              ? "No team-authored blog has been recorded yet."
+              : "No team-authored blog was recorded for this run."}
+        />
+      )}
+    </section>
+  );
+}
+
+function ArtifactMarkdown({ markdown }: { markdown: string }) {
+  return (
+    <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl border bg-muted/40 p-4 text-sm leading-6">
+      {markdown}
+    </pre>
   );
 }
 
@@ -540,7 +592,7 @@ function MentorSection({ rounds }: { rounds: MentorRound[] }) {
     <section className="flex flex-col gap-3">
       <h3 className="text-sm font-medium">Mentor loop</h3>
       <p className="text-sm text-muted-foreground">
-        The mentor is not on the team. After each critique, the team revises the deck and blog.
+        The mentor is not on the team. The team can revise its artifacts after each critique.
       </p>
       {rounds.map((round) => (
         <div key={round.critique_round} className="rounded-lg border px-3 py-2">

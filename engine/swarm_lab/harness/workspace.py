@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import uuid
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -76,24 +78,48 @@ class Workspace:
             return text[:limit] + "\n…[truncated]"
         return text
 
-    def write(self, relative: str, content: str, *, agent_id: str, round_index: int) -> dict:
+    def write(
+        self, relative: str, content: str, *, agent_id: str, round_index: int, handoff_id: str | None = None
+    ) -> dict:
         path = self.resolve(relative)
         if path == self.root or path.name.startswith("."):
             raise ValueError("refusing to write a hidden or root path")
         path.parent.mkdir(parents=True, exist_ok=True)
         previous = path.read_text(encoding="utf-8") if path.is_file() else None
-        path.write_text(content, encoding="utf-8")
+        data = content.encode("utf-8")
+        path.write_bytes(data)
         record = {
             "path": self._rel(path),
             "agent_id": agent_id,
             "round": round_index,
-            "bytes": len(content.encode("utf-8")),
+            "bytes": len(data),
+            "write_id": uuid.uuid4().hex,
+            "sha256": sha256(data).hexdigest(),
             "revision": previous is not None,
             "previous_bytes": len(previous.encode("utf-8")) if previous is not None else 0,
         }
+        if handoff_id:
+            record["handoff_id"] = handoff_id
         with self.ledger_path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(record) + "\n")
         return record
+
+    def last_write(self, relative: str) -> dict[str, Any]:
+        path = self._rel(self.resolve(relative))
+        return next((row for row in reversed(self.ledger()) if row.get("path") == path), {})
+
+    def read_version(self, relative: str) -> tuple[str, dict[str, Any]]:
+        """Return the exact bytes as text and identify the ledger write only if they match."""
+        path = self.resolve(relative)
+        if not path.is_file():
+            raise FileNotFoundError(relative)
+        data = path.read_bytes()
+        digest = sha256(data).hexdigest()
+        row = self.last_write(relative)
+        provenance = {"sha256": digest}
+        if row.get("sha256") == digest:
+            provenance.update({key: row[key] for key in ("write_id", "handoff_id") if key in row})
+        return data.decode("utf-8"), provenance
 
     def ledger(self) -> list[dict]:
         if not self.ledger_path.is_file():
@@ -163,7 +189,7 @@ class SwarmSpace:
     def open_claims(self) -> list[dict[str, Any]]:
         return [dict(item) for item in self.claims.values()]
 
-    def claim(self, agent_id: str, key: str, *, round_index: int) -> dict[str, Any]:
+    def claim(self, agent_id: str, key: str, *, round_index: int, claim_ref: str | None = None) -> dict[str, Any]:
         cleaned = (key or "").strip()
         if not cleaned:
             raise ValueError("claim key is required")
@@ -171,6 +197,8 @@ class SwarmSpace:
         if holder and holder.get("agent_id") != agent_id:
             raise ValueError(f"{cleaned} is claimed by {holder.get('agent_id')}")
         record = {"key": cleaned, "agent_id": agent_id, "round": round_index}
+        if claim_ref:
+            record["claim_ref"] = claim_ref
         self.claims[cleaned] = record
         return record
 
@@ -211,9 +239,9 @@ class SwarmSpace:
             return str(holder.get("agent_id"))
         return None
 
-    def note_handoff(self, to_agent: str, *, from_agent: str, path: str, excerpt: str) -> None:
+    def note_handoff(self, to_agent: str, *, from_agent: str, path: str, excerpt: str, handoff_id: str | None) -> None:
         self.received.setdefault(to_agent, []).append(
-            {"from_agent": from_agent, "path": path, "excerpt": excerpt[:400]}
+            {"from_agent": from_agent, "path": path, "excerpt": excerpt[:400], "handoff_id": handoff_id or ""}
         )
 
     def refuse_stale(self, agent_id: str, path: str) -> None:
@@ -238,23 +266,32 @@ class SwarmSpace:
 
     def publish(self, agent_id: str, path: str, *, round_index: int) -> dict:
         self.refuse_stale(agent_id, path)
-        content = self.agent(agent_id).read(path, limit=0)
+        content, source = self.agent(agent_id).read_version(path)
         record = self.shared.write(path, content, agent_id=agent_id, round_index=round_index)
         self.mark_seen(agent_id, path)
         record["scope"] = "shared"
         record["from_private"] = path
+        record["source_write_id"] = source.get("write_id")
         return record
 
-    def handoff_file(self, from_agent: str, to_agent: str, path: str, *, round_index: int) -> dict:
+    def handoff_file(
+        self, from_agent: str, to_agent: str, path: str, *, round_index: int, handoff_id: str | None = None
+    ) -> dict:
         source = self.agent(from_agent)
+        source_scope = "private"
         try:
-            content = source.read(path, limit=0)
+            content, source_record = source.read_version(path)
         except FileNotFoundError:
-            content = self.shared.read(path, limit=0)
-        record = self.agent(to_agent).write(path, content, agent_id=from_agent, round_index=round_index)
+            source_scope = "shared"
+            content, source_record = self.shared.read_version(path)
+        record = self.agent(to_agent).write(
+            path, content, agent_id=from_agent, round_index=round_index, handoff_id=handoff_id
+        )
         record["scope"] = "private"
         record["to_agent"] = to_agent
-        self.note_handoff(to_agent, from_agent=from_agent, path=path, excerpt=content)
+        record["source_scope"] = source_scope
+        record["source_write_id"] = source_record.get("write_id")
+        self.note_handoff(to_agent, from_agent=from_agent, path=path, excerpt=content, handoff_id=handoff_id)
         return record
 
     def combined_listing(self, agent_id: str) -> str:

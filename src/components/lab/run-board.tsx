@@ -32,7 +32,19 @@ import {
   statusLabel,
   TOPOLOGY_LABELS,
 } from "@/lib/lab-format";
-import type { AgentState, ReplayPayload, RunAnalysis } from "@/lib/lab-types";
+import {
+  containsLegacyReasoning,
+  getTeamBlog,
+  type AgentState,
+  type ReplayPayload,
+  type RunAnalysis,
+} from "@/lib/lab-types";
+
+const TEAM_BLOG_STATUS = {
+  agent_authored: "verified agent write",
+  missing: "not recorded",
+  unverified: "unverified",
+};
 
 export function RunBoard({
   runId,
@@ -61,9 +73,10 @@ export function RunBoard({
     async function load() {
       try {
         const payload = await fetchReplay(runId, "summary");
+        const isCapstone = payload.run.config.experiment === "capstone_roundup";
         const [tracePage, reasoningPage, memoryPage, toolPage, draftPage, reviewPage, revisionPage, handoffPage] = await Promise.all([
           fetchTrace(runId, { limit: 300 }),
-          fetchTrace(runId, { kind: "reasoning", limit: 400 }),
+          isCapstone ? null : fetchTrace(runId, { kind: "reasoning", limit: 400 }),
           fetchTrace(runId, { kind: "memory", limit: 400 }),
           fetchTrace(runId, { kind: "tool_call", limit: 800 }),
           fetchTrace(runId, { kind: "draft", limit: 200 }),
@@ -73,7 +86,7 @@ export function RunBoard({
         ]);
         const merged = [
           ...tracePage.trace,
-          ...reasoningPage.trace,
+          ...(reasoningPage?.trace ?? []),
           ...memoryPage.trace,
           ...toolPage.trace,
           ...draftPage.trace,
@@ -83,6 +96,9 @@ export function RunBoard({
         ];
         const seen = new Set<string>();
         const uniqueTrace = merged.filter((entry) => {
+          if (isCapstone && entry.kind === "reasoning") {
+            return false;
+          }
           const key = `${entry.run_id}-${entry.seq}`;
           if (seen.has(key)) {
             return false;
@@ -223,7 +239,9 @@ export function RunBoard({
   }
 
   const { run } = replay;
+  const isCapstone = run.config.experiment === "capstone_roundup";
   const live = isLiveStatus(run.status);
+  const observation = replay.teamwork ?? replay.capstone ?? null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -282,19 +300,17 @@ export function RunBoard({
       ) : null}
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {replay.teamwork ? (
+        {observation ? (
           <>
             <Stat
               label="Deck"
-              value={replay.teamwork.deck_produced ? "produced" : "none yet"}
+              value={observation.deck_produced ? "produced" : "none yet"}
             />
             <Stat
-              label="Blog"
+              label="Team blog"
               value={
-                replay.teamwork.follow_up
-                  ? replay.teamwork.blog_produced
-                    ? "produced"
-                    : "none yet"
+                isCapstone || observation.follow_up
+                  ? TEAM_BLOG_STATUS[getTeamBlog(observation).status]
                   : "—"
               }
             />
@@ -432,17 +448,23 @@ export function RunBoard({
                   Stance {selected.stance} · goal {selected.private_goal} · payoff{" "}
                   {selected.payoff}
                 </p>
-                <p className="mt-2 text-xs font-medium">Private reasoning this round</p>
-                <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
-                  {agentReasoning(trace, selected.id, round).map((item, index) => (
-                    <li key={`${selected.id}-reason-${round}-${index}`}>{item}</li>
-                  ))}
-                </ul>
+                {!isCapstone ? (
+                  <>
+                    <p className="mt-2 text-xs font-medium">Private reasoning this round</p>
+                    <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
+                      {agentReasoning(trace, selected.id, round).map((item, index) => (
+                        <li key={`${selected.id}-reason-${round}-${index}`}>{item}</li>
+                      ))}
+                    </ul>
+                  </>
+                ) : null}
                 <p className="mt-2 text-xs font-medium">Current memory</p>
                 <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
-                  {selected.memory.map((item, index) => (
-                    <li key={`${selected.id}-memory-${index}`}>{item}</li>
-                  ))}
+                  {selected.memory
+                    .filter((item) => !isCapstone || !containsLegacyReasoning(item))
+                    .map((item, index) => (
+                      <li key={`${selected.id}-memory-${index}`}>{item}</li>
+                    ))}
                 </ul>
                 <p className="mt-2 text-xs font-medium">Tool use</p>
                 <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
@@ -452,12 +474,12 @@ export function RunBoard({
                 </ul>
                 <p className="mt-2 text-xs font-medium">Memory file</p>
                 <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">
-                  {(replay.teamwork?.memory_files ?? []).find((file) => file.agent_id === selected.id)
+                  {(observation?.memory_files ?? []).find((file) => file.agent_id === selected.id)
                     ?.content ?? "No memory/journal.md yet."}
                 </pre>
                 <p className="mt-2 text-xs font-medium">Memory summaries</p>
                 <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
-                  {agentSummaries(trace, selected.id, round).map((item, index) => (
+                  {agentSummaries(trace, selected.id, round, !isCapstone).map((item, index) => (
                     <li key={`${selected.id}-summary-${index}`}>{item}</li>
                   ))}
                 </ul>
@@ -478,7 +500,7 @@ export function RunBoard({
               agents={snapshotAgents}
               messages={visibleMessages}
               round={round}
-              observation={replay.teamwork ?? replay.capstone ?? null}
+              observation={observation}
             />
           </CardContent>
         </Card>
@@ -499,7 +521,7 @@ export function RunBoard({
         </CardContent>
       </Card>
 
-      {replay.teamwork ||
+      {observation ||
       [
         "capstone_roundup",
         "lunchbox_design",
@@ -519,7 +541,7 @@ export function RunBoard({
           </CardHeader>
           <CardContent>
             <TeamworkPanel
-              observation={replay.teamwork ?? replay.capstone ?? null}
+              observation={observation}
               analysis={analysis ?? run.analysis ?? replay.analysis ?? null}
               promptCondition={run.config.prompt_condition}
               live={live}
@@ -539,7 +561,7 @@ export function RunBoard({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <RunTrace trace={trace} round={round} counts={traceCounts} />
+          <RunTrace trace={trace} round={round} counts={traceCounts} showReasoning={!isCapstone} />
         </CardContent>
       </Card>
 
@@ -663,6 +685,7 @@ function agentSummaries(
   trace: { kind: string; payload: Record<string, unknown> }[],
   agentId: string,
   round: number,
+  showReasoning: boolean,
 ): string[] {
   const rows = trace.filter(
     (entry) =>
@@ -674,9 +697,13 @@ function agentSummaries(
   if (rows.length === 0) {
     return ["No memory summary yet."];
   }
-  return rows.map(
-    (entry) => `Round ${String(entry.payload.round)}: ${String(entry.payload.summary ?? "")}`,
-  );
+  return rows.map((entry) => {
+    const summary = String(entry.payload.summary ?? "");
+    const text = !showReasoning && containsLegacyReasoning(summary)
+      ? "Memory summary hidden because it includes legacy private reasoning."
+      : summary;
+    return `Round ${String(entry.payload.round)}: ${text}`;
+  });
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

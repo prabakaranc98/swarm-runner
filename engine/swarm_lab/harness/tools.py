@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -499,8 +500,17 @@ def _memory_write(workspace: Workspace, agent_id: str, args: dict[str, Any]) -> 
     if not key and not value:
         raise ToolError("key or value is required")
     note = f"{key}: {value}" if key and value else (value or key)
+    memory_ref = args.get("_action_ref")
+    if memory_ref:
+        note += f" [memory:{memory_ref}]"
     updated = update_memory_file(workspace, agent_id, note, round_index=int(args.get("round") or 0))
-    return {"key": key or "note", "stored": True, "path": MEMORY_FILE, "wrote": {"path": MEMORY_FILE, "revision": True, "bytes": len(updated)}}
+    return {
+        "key": key or "note",
+        "stored": True,
+        "path": MEMORY_FILE,
+        "memory_ref": memory_ref,
+        "wrote": {"path": MEMORY_FILE, "revision": True, "bytes": len(updated.encode("utf-8"))},
+    }
 
 
 def _memory_read(workspace: Workspace, agent_id: str, args: dict[str, Any]) -> dict[str, Any]:
@@ -508,8 +518,12 @@ def _memory_read(workspace: Workspace, agent_id: str, args: dict[str, Any]) -> d
     key = str(args.get("key") or "").strip()
     if key:
         match = next((line for line in reversed(text.splitlines()) if key.lower() in line.lower()), None)
-        return {"key": key, "value": match, "path": MEMORY_FILE}
-    return {"memory": text, "path": MEMORY_FILE}
+        return {"key": key, "value": match, "path": MEMORY_FILE, "memory_refs": _memory_refs(match or "")}
+    return {"memory": text, "path": MEMORY_FILE, "memory_refs": _memory_refs(text)}
+
+
+def _memory_refs(text: str) -> list[str]:
+    return re.findall(r" \[memory:([a-z0-9.]+)\]$", text, flags=re.MULTILINE)
 
 
 def search_handler(**kwargs: Any) -> dict[str, Any]:
@@ -530,12 +544,14 @@ def read_handler(**kwargs: Any) -> dict[str, Any]:
     workspace: Workspace = kwargs["workspace"]
     space: SwarmSpace = kwargs["space"]
     try:
-        content = workspace.read(path)
+        content, provenance = workspace.read_version(path)
     except FileNotFoundError as exc:
         where = "shared context" if workspace is space.shared else "this workspace"
         raise ToolError(
             f"{path} is not in {where}. Do not read it again until someone writes it."
         ) from exc
+    if len(content) > 12_000:
+        content = content[:12_000] + "\n…[truncated]"
     if workspace is space.shared:
         space.mark_seen(kwargs["agent_id"], path)
         return {
@@ -543,8 +559,9 @@ def read_handler(**kwargs: Any) -> dict[str, Any]:
             "content": content,
             "author": workspace.last_author(path),
             "version": workspace.version(path),
+            **provenance,
         }
-    return {"path": path, "content": content}
+    return {"path": path, "content": content, **provenance}
 
 
 def write_handler(**kwargs: Any) -> dict[str, Any]:
@@ -619,7 +636,9 @@ def publish_handler(**kwargs: Any) -> dict[str, Any]:
 
 def claim_handler(**kwargs: Any) -> dict[str, Any]:
     key = str(kwargs["args"].get("key") or kwargs["args"].get("path") or "").strip()
-    record = kwargs["space"].claim(kwargs["agent_id"], key, round_index=kwargs["round_index"])
+    record = kwargs["space"].claim(
+        kwargs["agent_id"], key, round_index=kwargs["round_index"], claim_ref=kwargs["args"].get("_action_ref")
+    )
     return {"claim": record, "key": record["key"], "holder": record["agent_id"]}
 
 

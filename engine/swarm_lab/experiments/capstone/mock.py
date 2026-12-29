@@ -295,8 +295,8 @@ def mock_blog_plan(
     return [
         _with_memory(
             _step(
-                "The team blog should be assembled from the trace. I will read the shared draft rather than invent counts.",
-                [_say("I am reading the shared blog draft against the recap.")],
+                    "I contributed my note. There is no shared blog draft to read.",
+                    [_say("My follow-up note is in the shared workspace.")],
             ),
             context,
             follow_round,

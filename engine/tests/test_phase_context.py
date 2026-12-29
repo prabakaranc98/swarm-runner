@@ -20,6 +20,7 @@ from swarm_lab.harness.mentor import mentor_messages
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.teamwork import TeamworkEngine
 from swarm_lab.harness.types import RunRecord
+from swarm_lab.providers.bounded import AttemptReply
 from swarm_lab.providers.registry import ProviderRegistry
 from swarm_lab.schemas import CompletionResult, ProviderStatus
 
@@ -38,16 +39,28 @@ class _Talk:
     def status(self) -> ProviderStatus:
         return ProviderStatus(name="openai", available=True, default_model="stub")
 
+    def strict_bound(self, model, max_tokens):
+        return 2_000 if model and 0 < max_tokens <= 4_096 else None
+
     async def complete(self, messages, *, model=None, max_tokens=256):
         self.calls += 1
         self.prompts.append(sum(len(item.content) for item in messages))
         return CompletionResult(
             text="ok",
             provider="openai",
-            model="stub",
+            model=model or "stub",
             input_tokens=20,
             output_tokens=2,
             latency_ms=1,
+        )
+
+    async def complete_once(self, messages, *, model, max_tokens):
+        completion = await self.complete(messages, model=model, max_tokens=max_tokens)
+        return AttemptReply(
+            model,
+            (completion.input_tokens, completion.output_tokens),
+            None,
+            completion,
         )
 
 
@@ -66,7 +79,7 @@ class _DeckThenTalk(_Talk):
         return CompletionResult(
             text=text,
             provider="openai",
-            model="stub",
+            model=model or "stub",
             input_tokens=20,
             output_tokens=8,
             latency_ms=1,

@@ -56,7 +56,9 @@ def open_claims_text(space: SwarmSpace) -> str:
     if not claims:
         return "- (no open claims)"
     return "\n".join(
-        f"- {item['key']} claimed by {item['agent_id']}" for item in claims
+        f"- {item['key']} claimed by {item['agent_id']}"
+        + (f" [ref:{item['claim_ref']}]" if item.get("claim_ref") else "")
+        for item in claims
     )
 
 
@@ -109,6 +111,8 @@ def compact_listing(
             sender = item.get("from_agent") or "a teammate"
             excerpt = " ".join(str(item.get("excerpt") or "").split())
             line = f"- {path} from {sender}. It is in your private workspace."
+            if item.get("handoff_id"):
+                line += f" [ref:{item['handoff_id']}]"
             if excerpt:
                 line += f" Excerpt: {excerpt[:240]}"
             parts.append(line)

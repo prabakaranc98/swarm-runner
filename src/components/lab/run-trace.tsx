@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { EmptyState } from "@/components/lab/states";
-import type { TraceEntry } from "@/lib/lab-types";
+import { containsLegacyReasoning, type TraceEntry } from "@/lib/lab-types";
 
 const KIND_LABELS: Record<TraceEntry["kind"], string> = {
   communication: "Communication",
@@ -28,14 +28,18 @@ export function RunTrace({
   trace,
   round,
   counts,
+  showReasoning = true,
 }: {
   trace: TraceEntry[];
   round: number;
   counts?: Record<string, number>;
+  showReasoning?: boolean;
 }) {
   const [kind, setKind] = useState<string>("all");
-  const visible = trace.filter((entry) => {
-    if (kind !== "all" && entry.kind !== kind) {
+  const activeKind = !showReasoning && kind === "reasoning" ? "all" : kind;
+  const entries = showReasoning ? trace : trace.filter((entry) => entry.kind !== "reasoning");
+  const visible = entries.filter((entry) => {
+    if (activeKind !== "all" && entry.kind !== activeKind) {
       return false;
     }
     const entryRound = entry.payload.round;
@@ -64,7 +68,7 @@ export function RunTrace({
     revision: counts?.revision ?? trace.filter((entry) => entry.kind === "revision").length,
   };
 
-  if (trace.length === 0) {
+  if (entries.length === 0) {
     return (
       <EmptyState
         title="No trace yet"
@@ -85,7 +89,7 @@ export function RunTrace({
         <Count label="Private work" value={shown.private_work} />
         <Count label="Shared context" value={shown.shared_context} />
         <Count label="Mentor critiques" value={shown.mentor_critique} />
-        <Count label="Reasoning" value={shown.reasoning} />
+        {showReasoning ? <Count label="Reasoning" value={shown.reasoning} /> : null}
         <Count label="Memory" value={shown.memory} />
         <Count label="Drafts" value={shown.draft} />
         <Count label="Self-reviews" value={shown.self_review} />
@@ -95,15 +99,17 @@ export function RunTrace({
         Kind
         <select
           className="rounded-md border bg-background px-2 py-1 text-foreground"
-          value={kind}
+          value={activeKind}
           onChange={(event) => setKind(event.target.value)}
         >
           <option value="all">All kinds</option>
-          {Object.entries(KIND_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
+          {Object.entries(KIND_LABELS)
+            .filter(([value]) => showReasoning || value !== "reasoning")
+            .map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
         </select>
       </label>
       <p className="text-xs text-muted-foreground">
@@ -111,18 +117,31 @@ export function RunTrace({
       </p>
       <ScrollArea className="h-72 rounded-lg border">
         <ol className="flex flex-col gap-2 p-3">
-          {visible.map((entry) => (
-            <li key={`${entry.run_id}-${entry.seq}`} className="rounded-md bg-muted/50 px-2.5 py-2">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                <span className="font-mono">#{entry.seq}</span>
-                <span className="font-medium text-foreground">{KIND_LABELS[entry.kind]}</span>
-                {typeof entry.payload.round === "number" ? (
-                  <span className="font-mono">r{entry.payload.round}</span>
+          {visible.map((entry) => {
+            const refs = traceReferences(entry);
+            return (
+              <li key={`${entry.run_id}-${entry.seq}`} className="rounded-md bg-muted/50 px-2.5 py-2">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                  <span className="font-mono">#{entry.seq}</span>
+                  <span className="font-medium text-foreground">{KIND_LABELS[entry.kind]}</span>
+                  {typeof entry.payload.round === "number" ? (
+                    <span className="font-mono">r{entry.payload.round}</span>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-sm leading-5">{describeTrace(entry, showReasoning)}</p>
+                {refs.length ? (
+                  <dl className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {refs.map(({ label, value }) => (
+                      <div key={label}>
+                        <dt className="inline">{label}: </dt>
+                        <dd className="inline"><code className="break-all">{value}</code></dd>
+                      </div>
+                    ))}
+                  </dl>
                 ) : null}
-              </div>
-              <p className="mt-1 text-sm leading-5">{describeTrace(entry)}</p>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
       </ScrollArea>
     </div>
@@ -138,7 +157,33 @@ function Count({ label, value }: { label: string; value: number }) {
   );
 }
 
-function describeTrace(entry: TraceEntry): string {
+function traceReferences({ kind, payload }: TraceEntry) {
+  const refs: { label: string; value: string }[] = [];
+  function add(label: string, value: unknown) {
+    if (typeof value === "string" && value.trim()) {
+      refs.push({ label, value });
+    }
+  }
+
+  if (kind === "tool_call") {
+    const result = payload.result;
+    const readRef = result && typeof result === "object" && "read_ref" in result
+      ? result.read_ref
+      : undefined;
+    add("Read ref", readRef);
+    if (payload.action_id !== readRef) add("Action ID", payload.action_id);
+    if (Array.isArray(payload.uses)) {
+      const uses = payload.uses.filter((ref) => typeof ref === "string" && ref.trim());
+      add("Declared refs", uses.join(", "));
+    }
+  } else if (kind === "handoff") {
+    add("Handoff ref", payload.handoff_id);
+    add("Message ID", payload.message_id);
+  }
+  return refs;
+}
+
+function describeTrace(entry: TraceEntry, showReasoning: boolean): string {
   const payload = entry.payload;
   if (entry.kind === "model_attempt") {
     const attempt = `${String(payload.phase)} / ${String(payload.agent_id)} / ${String(payload.call)}`;
@@ -176,7 +221,11 @@ function describeTrace(entry: TraceEntry): string {
     return `${String(payload.agent_id ?? "?")} reasoned: ${String(payload.reasoning ?? "")}`;
   }
   if (entry.kind === "memory") {
-    return `${String(payload.agent_id ?? "?")} summarized memory: ${String(payload.summary ?? "")}`;
+    const agent = String(payload.agent_id ?? "?");
+    const summary = String(payload.summary ?? "");
+    return !showReasoning && containsLegacyReasoning(summary)
+      ? `${agent} summarized memory.`
+      : `${agent} summarized memory: ${summary}`;
   }
   if (entry.kind === "draft") {
     return `${String(payload.agent_id ?? "?")} drafted ${String(payload.path ?? "the artifact")}${
@@ -184,7 +233,9 @@ function describeTrace(entry: TraceEntry): string {
     }.`;
   }
   if (entry.kind === "self_review") {
-    return `${String(payload.agent_id ?? "?")} opened ${String(payload.rendered_path ?? payload.path ?? "the rendered artifact")} and judged: ${String(payload.judgment ?? "")}`;
+    const opened = `${String(payload.agent_id ?? "?")} opened ${String(payload.rendered_path ?? payload.path ?? "the rendered artifact")}`;
+    const judgment = showReasoning && typeof payload.judgment === "string" ? payload.judgment : "";
+    return judgment ? `${opened} and judged: ${judgment}` : `${opened}.`;
   }
   if (entry.kind === "revision") {
     return `${String(payload.agent_id ?? "?")} revised ${String(payload.path ?? "the artifact")}${

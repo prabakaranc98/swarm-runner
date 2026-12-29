@@ -166,8 +166,8 @@ def test_6_duplicated_work_scores_below_divided_work(tmp_path):
 def test_7a_handoff_without_a_file_is_not_a_success():
     policy = lambda me, n, ms, _: J({"action": "handoff", "to": "a001", "path": "none.md", "text": "yours"}) if me == "a000" and n == 0 else "ok"
     tr, stub = execute(policy, rounds=1)
-    row = next(t.payload for t in tr if t.kind == "reasoning" and t.payload["agent_id"] == "a000")
-    assert row["outcome"][0]["ok"] is False
+    assert not any(t.kind == "handoff" for t in tr)
+    assert not any(t.kind == "communication" and t.payload["sender"] == "a000" for t in tr)
 
 def test_7b_private_sentence_stays_private():
     policy = lambda me, n, ms, _: "PRIVATE thought.\n" + J(tool("fs_list")) if me == "a000" and n == 0 else "ok"
@@ -180,15 +180,14 @@ def test_talk_only_agent_still_gets_a_tool_turn():
         if me != "a000":
             return "ok"
         if n == 0:
-            return "I will write the research note."
+            return J({"action": "say", "text": "I will write the research note."})
         if n == 1:
             assert "Tools are still available" in ms[-1].content
             return J(tool("fs_write", path=NOTE, content="NOTE-BODY"), tool("publish", path=NOTE))
         return "ok"
     tr, stub = execute(policy, rounds=1)
     assert any(c["ok"] and c["args"]["path"] == NOTE for c in calls(tr, "publish"))
-    stored = [t.payload["reasoning"] for t in tr if t.kind == "reasoning" and t.payload["agent_id"] == "a000"]
-    assert any("research note" in text for text in stored)
+    assert any(t.kind == "communication" and "research note" in t.payload["text"] for t in tr)
 
 
 def test_unused_claim_expires_and_does_not_block_the_next_writer():
