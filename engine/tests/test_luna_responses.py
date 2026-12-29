@@ -338,7 +338,10 @@ async def test_routes_all_paid_phases_and_length_recovery_through_count(monkeypa
     )
     manager.store.create_run(RunRecord(id="r", config=cfg, status="running", created_at="t"))
     SwarmSpace(tmp_path / "work" / "r", ["a000", "a001", "a002"]).shared.write(
-        "slides.md", "---\nmarp: true\n---\n\n# Draft\n", agent_id="a000", round_index=1,
+        "slides.md",
+        "---\nmarp: true\n---\n\n# Opening\n\nStudents need a sourced 2026 briefing.\n\n---\n\n# Outlook\n\nResearchers should watch 2027 evaluation claims.\n",
+        agent_id="a000",
+        round_index=1,
     )
     _, metrics = await TeamworkEngine(manager.store, manager.registry, tmp_path / "work").run(
         "r", cfg, should_stop=lambda: False,
@@ -350,3 +353,140 @@ async def test_routes_all_paid_phases_and_length_recovery_through_count(monkeypa
     assert len({row["count_id"] for row in settled}) == len(settled)
     assert {row["bound_tokens"] for row in settled if row["call"] == "length_recovery"} == {2148}
     assert metrics.tokens == 109 * len(settled)
+
+
+SLIDES = (
+    "---\nmarp: true\n---\n\n# Opening\n\nStudents need a sourced 2026 briefing.\n\n"
+    "---\n\n# Outlook\n\nResearchers should watch 2027 evaluation claims.\n"
+)
+BLOG = "# What the team decided\n\nKeep confirmed findings apart from watch items.\n"
+
+
+def _reply_text(text: str, *, incomplete: bool = False):
+    response = _create(incomplete=incomplete)
+    if incomplete:
+        return response
+    body = response.json()
+    body["output"][1]["content"][0]["text"] = text
+    return httpx.Response(200, json=body, headers={"x-request-id": "create-fixture"})
+
+
+def _prompt_text(request: httpx.Request) -> str:
+    payload = json.loads(request.content)
+    return json.dumps(payload.get("input") or payload)
+
+
+def _action_policy(messages_blob: str, *, draft: str, seen: set[tuple[str, str]]) -> str:
+    found = __import__("re").search(r"You are (a\d+)", messages_blob)
+    if found is None:
+        return "Name the remaining gaps in the sourced deck."
+    agent = found[1]
+    stage = "blog" if "Blog round 1 " in messages_blob else "main" if "Round 1 " in messages_blob else "other"
+    key = (agent, stage)
+    if key in seen:
+        return json.dumps({"actions": [{"action": "pass"}]})
+    seen.add(key)
+    if agent == "a000" and stage == "main":
+        return json.dumps({"actions": [{
+            "action": "tool",
+            "tool": "fs_write",
+            "args": {"path": "slides.md", "scope": "shared", "content": draft},
+        }]})
+    if agent == "a000" and stage == "blog":
+        return json.dumps({"actions": [
+            {"action": "tool", "tool": "fs_write", "args": {"path": "blog.md", "content": BLOG}},
+            {"action": "tool", "tool": "publish", "args": {"path": "blog.md"}},
+        ]})
+    return json.dumps({"actions": [{"action": "pass"}]})
+
+
+@pytest.mark.asyncio
+async def test_luna_runtime_positive_and_invalid_draft(monkeypatch, tmp_path):
+    seen: set[tuple[str, str]] = set()
+
+    def handle(request):
+        if request.url.path == COUNT_PATH:
+            return _count()
+        return _reply_text(_action_policy(_prompt_text(request), draft=SLIDES, seen=seen))
+
+    _transport(monkeypatch, handle)
+    manager = RunManager(tmp_path / "positive.sqlite", _registry())
+    cfg = _config(blog_rounds=1, mentor_enabled=True, mentor_critique_rounds=1, mentor_revision_rounds=1, max_tokens=2048)
+    manager.store.create_run(RunRecord(id="luna", config=cfg, status="running", created_at="t"))
+    status, metrics = await manager.engine.run("luna", cfg, should_stop=lambda: False)
+    replay = manager.replay("luna")
+    teamwork = replay["teamwork"]
+    assert status == "completed"
+    assert metrics.task_success is True
+    assert teamwork["deck_produced"] is True
+    assert teamwork["artifact_structure"]["ok"] is True
+    assert "Opening" in (manager.workspace_root / "luna" / "shared" / "slides.md").read_text(encoding="utf-8")
+    prompts = [event for event in replay["events"] if event["kind"] == "prompt" and event["payload"].get("turn_id")]
+    replies = [event for event in replay["events"] if event["kind"] == "reply" and event["payload"].get("attempt_id")]
+    assert prompts and replies
+    settled = [
+        row["payload"] for row in replay["trace"]
+        if row["kind"] == "model_attempt" and row["payload"].get("state") == "settled"
+    ]
+    assert settled
+    assert all(row.get("route") == "responses" and row.get("count_id") for row in settled)
+    analysis = await manager.analyze("luna")
+    assert analysis.source in {"local", "mock"}
+    assert analysis.evidence is not None
+    assert analysis.cost_usd == 0
+
+    bad_seen: set[tuple[str, str]] = set()
+
+    def invalid(request):
+        if request.url.path == COUNT_PATH:
+            return _count()
+        return _reply_text(_action_policy(_prompt_text(request), draft="x", seen=bad_seen))
+
+    _transport(monkeypatch, invalid)
+    negative = RunManager(tmp_path / "negative.sqlite", _registry())
+    negative.store.create_run(RunRecord(id="bad", config=cfg, status="running", created_at="t"))
+    bad_status, bad_metrics = await negative.engine.run("bad", cfg, should_stop=lambda: False)
+    bad = negative.replay("bad")
+    assert bad_status == "failed"
+    assert bad_metrics.task_success is False
+    assert bad["teamwork"]["deck_produced"] is False
+    assert bad["teamwork"]["artifact_structure"]["reason"] == "placeholder"
+    kinds = {event["kind"] for event in bad["events"]}
+    assert "downstream_skipped" in kinds
+    assert "mentor_critique" not in kinds
+    assert "follow_up_started" not in kinds
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("blank", [True, False])
+async def test_luna_blank_or_denied_mentor_is_not_success(monkeypatch, tmp_path, blank):
+    seen: set[tuple[str, str]] = set()
+
+    def handle(request):
+        if request.url.path == COUNT_PATH:
+            return _count()
+        blob = _prompt_text(request)
+        if "You are a mentor" in blob:
+            assert blank, "mentor was dispatched despite a denied reservation"
+            return _reply_text(" \n")
+        return _reply_text(_action_policy(blob, draft=SLIDES, seen=seen))
+
+    _transport(monkeypatch, handle)
+    manager = RunManager(tmp_path / "mentor.sqlite", _registry())
+    cfg = _config(
+        blog_rounds=1, mentor_enabled=True, mentor_critique_rounds=1, mentor_revision_rounds=1,
+        max_tokens=2048, concurrency=1, budget_tokens=400_000 if blank else 2_400,
+    )
+    manager.store.create_run(RunRecord(id="mentor", config=cfg, status="running", created_at="t"))
+    status, _metrics = await manager.engine.run("mentor", cfg, should_stop=lambda: False)
+    replay = manager.replay("mentor")
+    assert replay["teamwork"]["mentor_rounds"] == []
+    assert not any(row["kind"] == "mentor_critique" for row in replay["events"] + replay["trace"])
+    skip = next(row["payload"] for row in replay["events"] if row["kind"] == "downstream_skipped")
+    assert skip["reason"] == ("mentor_empty_reply" if blank else "mentor_not_admitted")
+    assert skip["turn_id"] == "mentor.1"
+    if blank:
+        assert status == "completed"
+        assert replay["teamwork"]["deck_produced"] is True
+    else:
+        assert status == "budget_exhausted"

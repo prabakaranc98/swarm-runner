@@ -1615,6 +1615,7 @@ class TeamworkEngine:
                 turn_provider, call.messages, model=agent.model or config.model,
                 max_tokens=call.max_tokens, attempts=config.retry_attempts,
                 budget=budget, lock=locks["budget"], provider_name=agent.provider or config.provider,
+                use_luna_responses=config.luna_responses,
                 should_stop=should_stop, attempt_trace=trace_attempt,
                 attempt_context={
                     "round": round_index, "agent_id": agent.id, "phase": phase,

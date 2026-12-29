@@ -215,7 +215,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
         cost = reply.cost_usd
         parsed = parse_actions(result.text)
         truncated = (result.finish_reason or "").lower() in {"length", "max_tokens"}
-        if parsed.get("broken") and truncated and call_cap < request.max_tokens:
+        if truncated and (parsed.get("broken") or not result.text.strip()) and call_cap < request.max_tokens:
             retry = await ports.complete(CompletionCall(turn_id, messages, request.max_tokens, "length_recovery"))
             if retry is None:
                 return finish(ports.stop() or "denied")

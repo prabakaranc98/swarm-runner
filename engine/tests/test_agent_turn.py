@@ -30,6 +30,8 @@ from swarm_lab.harness.agent_turn import run_turn
 unneeded = {
     'sqlite3', 'swarm_lab.harness.workspace', 'swarm_lab.harness.teamwork',
     'swarm_lab.harness.store', 'swarm_lab.providers.registry',
+    'swarm_lab.providers.openai_provider', 'swarm_lab.providers.luna_responses',
+    'swarm_lab.harness.policy',
 }
 assert not unneeded.intersection(sys.modules)
 
@@ -197,6 +199,26 @@ async def test_fitted_prompt_controls_refs_and_length_recovery_preserves_attempt
     assert reply["tokens"] == 26 and reply["cost_usd"] == 0.75
     assert reply["text"] == json.dumps({"actions": [{"action": "pass", "uses": ["kept"]}]})
     assert action["uses"] == ["kept"]
+
+
+@pytest.mark.asyncio
+async def test_empty_truncated_reply_recovers_without_treating_blank_as_pass(tmp_path):
+    host = SoloHost(tmp_path)
+    seen = []
+
+    async def complete(call):
+        seen.append(call.kind)
+        if call.kind == "turn":
+            return answer("", attempt_id="blank", finish_reason="length")
+        return answer('{"action":"pass"}', attempt_id="recovery")
+
+    result = await run_turn(
+        TurnRequest("solo", 1, "work", 2048, TurnProfile(inventory_prompt)),
+        host.ports(complete),
+    )
+    assert result.status == "pass"
+    assert seen == ["turn", "length_recovery"]
+    assert result.accepted_attempt_ids == ("recovery",)
 
 
 @pytest.mark.asyncio

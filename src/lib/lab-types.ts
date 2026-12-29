@@ -356,6 +356,17 @@ export type TeamworkObservation = {
   deck_markdown: string | null;
   deck_html?: string | null;
   deck_produced: boolean;
+  artifact_structure?: {
+    ok: boolean;
+    reason: string | null;
+    detail: string;
+    path: string | null;
+    slide_bodies: number;
+  };
+  artifact_rendered?: boolean;
+  artifact_current?: boolean;
+  artifact_authored?: boolean;
+  quality_is_structural?: boolean;
   view_html?: string | null;
   artifact_kind?: string;
   files: string[];
