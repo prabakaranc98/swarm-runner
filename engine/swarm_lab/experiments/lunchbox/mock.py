@@ -79,7 +79,7 @@ def mock_plan(
     if "brief" not in " ".join(shared) and "web_search" not in last_tool:
         actions.extend(
             [
-                _tool("web_search", {"query": "school lunchbox size bag"}),
+                _tool("web_search", {"query": f"school lunchbox size bag {agent_id}"}),
                 _say("I am looking up a school-bag size before we fix the form."),
             ]
         )
@@ -87,6 +87,7 @@ def mock_plan(
     elif "notes/brief.md" not in shared:
         actions.extend(
             [
+                _tool("claim", {"key": "notes/brief.md"}),
                 _tool(
                     "fs_write",
                     {
@@ -114,6 +115,8 @@ def mock_plan(
     elif "design.md" not in shared:
         actions.extend(
             [
+                _tool("claim", {"key": "design.md"}),
+                _tool("fs_read", {"path": "notes/brief.md", "scope": "shared"}),
                 _tool("fs_write", {"path": "design.md", "content": DESIGN}),
                 _tool("publish", {"path": "design.md"}),
                 _say("I published a design note a parent and a reviewer can read."),
@@ -124,9 +127,12 @@ def mock_plan(
         html = lunchbox_html()
         actions.extend(
             [
+                _tool("claim", {"key": "lunchbox.html"}),
+                _tool("fs_read", {"path": "design.md", "scope": "shared"}),
                 _tool("fs_write", {"path": "lunchbox.html", "content": html}),
                 _tool("publish", {"path": "lunchbox.html"}),
                 _tool("view_render", {"path": "lunchbox.html", "scope": "shared"}),
+                _tool("inspect_artifact", {"path": "lunchbox.html"}),
                 _say("I published a WebGL wireframe of the lunchbox and rendered the view."),
             ]
         )
@@ -176,6 +182,9 @@ def mock_revision_plan(
         return _turn(
             f"The mentor asked whether a reviewer can inspect the lunchbox. Critique excerpt: {critique[:140]}",
             [
+                _tool("fs_read", {"path": "design.md", "scope": "shared"}),
+                _tool("fs_read", {"path": "lunchbox.html", "scope": "shared"}),
+                _tool("inspect_artifact", {"path": "lunchbox.html"}),
                 _tool("fs_write", {"path": "design.md", "content": revised}),
                 _tool("publish", {"path": "design.md"}),
                 _tool("fs_write", {"path": "lunchbox.html", "content": html}),

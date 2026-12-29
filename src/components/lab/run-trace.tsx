@@ -18,6 +18,9 @@ const KIND_LABELS: Record<TraceEntry["kind"], string> = {
   reasoning: "Reasoning",
   memory: "Memory",
   work_time: "Work time",
+  draft: "Draft",
+  self_review: "Self-review",
+  revision: "Revision",
 };
 
 export function RunTrace({
@@ -55,6 +58,9 @@ export function RunTrace({
     mentor_critique: counts?.mentor_critique ?? trace.filter((entry) => entry.kind === "mentor_critique").length,
     reasoning: counts?.reasoning ?? trace.filter((entry) => entry.kind === "reasoning").length,
     memory: counts?.memory ?? trace.filter((entry) => entry.kind === "memory").length,
+    draft: counts?.draft ?? trace.filter((entry) => entry.kind === "draft").length,
+    self_review: counts?.self_review ?? trace.filter((entry) => entry.kind === "self_review").length,
+    revision: counts?.revision ?? trace.filter((entry) => entry.kind === "revision").length,
   };
 
   if (trace.length === 0) {
@@ -80,6 +86,9 @@ export function RunTrace({
         <Count label="Mentor critiques" value={shown.mentor_critique} />
         <Count label="Reasoning" value={shown.reasoning} />
         <Count label="Memory" value={shown.memory} />
+        <Count label="Drafts" value={shown.draft} />
+        <Count label="Self-reviews" value={shown.self_review} />
+        <Count label="Revisions" value={shown.revision} />
       </div>
       <label className="flex items-center gap-2 text-xs text-muted-foreground">
         Kind
@@ -158,6 +167,19 @@ function describeTrace(entry: TraceEntry): string {
   }
   if (entry.kind === "memory") {
     return `${String(payload.agent_id ?? "?")} summarized memory: ${String(payload.summary ?? "")}`;
+  }
+  if (entry.kind === "draft") {
+    return `${String(payload.agent_id ?? "?")} drafted ${String(payload.path ?? "the artifact")}${
+      payload.after_mentor ? " after mentor feedback" : " before mentor feedback"
+    }.`;
+  }
+  if (entry.kind === "self_review") {
+    return `${String(payload.agent_id ?? "?")} opened ${String(payload.rendered_path ?? payload.path ?? "the rendered artifact")} and judged: ${String(payload.judgment ?? "")}`;
+  }
+  if (entry.kind === "revision") {
+    return `${String(payload.agent_id ?? "?")} revised ${String(payload.path ?? "the artifact")}${
+      payload.after_mentor ? " after mentor feedback" : " before mentor feedback"
+    }.`;
   }
   if (entry.kind === "meeting") {
     const attendees = Array.isArray(payload.attendees) ? payload.attendees.join(", ") : "the team";

@@ -18,7 +18,7 @@ Keep API keys on your machine. Copy `.env.example` to `.env` and fill keys there
 - Read an analysis of how the agents did, on the run page
 - Compare two runs side by side
 - Save a short “what we saw” note with a run
-- Run everything in mock mode with no API keys
+- Run everything in mock mode with no API keys. Mock runs are scripted and call no model. Mock scores are not evidence of quality.
 
 ## Harness design
 
@@ -34,7 +34,7 @@ MCP is a later adapter on the primitive layer. The runner does not require MCP.
 
 Each agent has its own harness: private memory, a private workspace, tools, and its own work. Agents run in parallel, so one can be designing while another tests.
 
-The run page shows a work graph of who did what, a communication graph over time, and how long each agent worked.
+The run page shows a work graph of who did what, a communication graph over time, and how long each agent worked. Each live call is priced by its own model. The token budget stays in force. A dollar cap stops the run only when one is set. Agents can claim work, see open claims, and must read a shared version before they write over it. A refused write names the author. Agents can open the rendered artifact to judge it against the goal before the mentor sees it. Coordination is scored separately from the deck.
 
 ## Agent environment and parallel execution
 

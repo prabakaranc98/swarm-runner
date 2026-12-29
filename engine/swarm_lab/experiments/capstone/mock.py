@@ -154,13 +154,31 @@ def mock_plan(
     explicit = config.prompt_condition == "explicit"
     peers = [item for item in (context.get("neighbors") or []) if item != agent_id][:4]
 
+    claims = {str(key): str(value) for key, value in (context.get("claims") or {}).items()}
     if "slides.md" in shared and "notes/review.md" not in shared:
+        holder = claims.get("notes/review.md")
+        if holder and holder != agent_id:
+            return [
+                _with_memory(
+                    _step(
+                        "A teammate claimed the review. I will read the slides and the claim instead of writing the same review.",
+                        [
+                            _tool("fs_read", {"path": "slides.md", "scope": "shared"}),
+                            {"action": "pass"},
+                        ],
+                    ),
+                    context,
+                    round_index,
+                )
+            ]
         return [
             _with_memory(
                 _step(
                     "Slides exist, but I have not seen a review that checks whether each 2027 claim names a source.",
                     [
+                        _tool("claim", {"key": "notes/review.md"}),
                         _tool("fs_read", {"path": "slides.md", "scope": "shared"}),
+                        _tool("inspect_artifact", {"path": "slides.md"}),
                         _tool(
                             "fs_write",
                             {
@@ -182,8 +200,16 @@ def mock_plan(
 
     disagreed = any("disagree" in line.lower() or "too thin" in line.lower() for line in heard)
     step = None
-    if needs:
-        step = _decide(needs[0], agent_id, "", shared, private, config, context)
+    open_needs = [need for need in needs if not _claimed_by_other(need, agent_id, claims)]
+    if open_needs:
+        pick = open_needs[int(agent_id.lstrip("a") or 0) % len(open_needs)]
+        step = _decide(pick, agent_id, "", shared, private, config, context)
+    elif needs:
+        note = next((path for path in sorted(shared) if path.startswith("notes/")), None)
+        step = _step(
+            "The open pieces are claimed. I will read a shared note instead of rewriting it.",
+            [_tool("fs_read", {"path": note, "scope": "shared"})] if note else [{"action": "pass"}],
+        )
     elif disagreed and "slides.md" in shared and not explicit and peers and not any("meet" in line.lower() for line in heard):
         step = _step(
             "A teammate said the 2027 claim is thin. I will meet so the team can say what is still missing.",
@@ -306,6 +332,8 @@ def mock_revision_plan(
                 _step(
                     f"The mentor critique asks for a sourced deck the four audiences can use. I can revise slides.md. Critique excerpt: {critique[:160]}",
                     [
+                        _tool("fs_read", {"path": "slides.md", "scope": "shared"}),
+                        _tool("inspect_artifact", {"path": "slides.md"}),
                         _tool("fs_write", {"path": "slides.md", "content": deck}),
                         _tool("publish", {"path": "slides.md"}),
                         _tool("marp_render", {"path": "slides.md", "scope": "shared"}),
@@ -352,12 +380,13 @@ def _decide(
     if need == "search-2026":
         return _step(
             "Shared context has no 2026 notes yet. I will search the briefing before anyone writes a claim.",
-            [_tool("web_search", {"query": "AI 2026 models agents policy"}), _say("I am searching 2026 sources before writing.")],
+            [_tool("web_search", {"query": f"AI 2026 models agents policy {agent_id}"}), _say("I am searching 2026 sources before writing.")],
         )
     if need == "notes-2026":
         return _step(
             "I already have search results, and the shared context still has no 2026 research note.",
             [
+                _tool("claim", {"key": "notes/research-2026.md"}),
                 _tool("fs_write", {"path": "notes/research-2026.md", "content": _notes_for("2026")}),
                 _tool("publish", {"path": "notes/research-2026.md"}),
                 _say("I wrote the 2026 notes and published them."),
@@ -366,11 +395,13 @@ def _decide(
     if need == "search-2027":
         return _step(
             "The 2026 notes exist, but nobody has searched the 2027 outlook.",
-            [_tool("web_search", {"query": "AI 2027 agents evaluation edge"}), _say("I am searching the 2027 outlook.")],
+            [_tool("web_search", {"query": f"AI 2027 agents evaluation edge {agent_id}"}), _say("I am searching the 2027 outlook.")],
         )
     if need == "notes-2027":
         target = _handoff_target(agent_id, context)
         steps = [
+            _tool("claim", {"key": "notes/research-2027.md"}),
+            _tool("fs_read", {"path": "notes/research-2026.md", "scope": "shared"}),
             _tool("fs_write", {"path": "notes/research-2027.md", "content": _notes_for("2027")}),
             _tool("publish", {"path": "notes/research-2027.md"}),
             _say("I wrote the 2027 notes and published them."),
@@ -382,6 +413,8 @@ def _decide(
         return _step(
             "Both research notes are shared, and there is no outline yet.",
             [
+                _tool("claim", {"key": "notes/outline.md"}),
+                _tool("fs_read", {"path": "notes/research-2026.md", "scope": "shared"}),
                 _tool(
                     "fs_write",
                     {
@@ -397,6 +430,7 @@ def _decide(
         return _step(
             "The outline is shared and draft.md is missing.",
             [
+                _tool("claim", {"key": "draft.md"}),
                 _tool(
                     "fs_write",
                     {
@@ -422,9 +456,11 @@ def _decide(
         return _step(
             "A draft exists and slides.md does not. I will assemble a Marp deck with the claims and their source titles.",
             [
+                _tool("claim", {"key": "slides.md"}),
                 _tool("fs_write", {"path": "slides.md", "content": SLIDES_DRAFT}),
                 _tool("publish", {"path": "slides.md"}),
                 _tool("marp_render", {"path": "slides.md", "scope": "shared"}),
+                _tool("inspect_artifact", {"path": "slides.md"}),
                 _say("I published a first Marp deck from the draft."),
             ],
         )
@@ -432,6 +468,7 @@ def _decide(
         return _step(
             "Slides exist, and I have not seen a design note about headings and length.",
             [
+                _tool("claim", {"key": "notes/design.md"}),
                 _tool(
                     "fs_write",
                     {
@@ -457,6 +494,8 @@ def _decide(
         return _step(
             "A review says the deck is too thin. I will name the sources and leave the audience implications for a later pass.",
             [
+                _tool("fs_read", {"path": "slides.md", "scope": "shared"}),
+                _tool("inspect_artifact", {"path": "slides.md"}),
                 _tool("fs_write", {"path": "slides.md", "content": deck}),
                 _tool("publish", {"path": "slides.md"}),
                 _tool("marp_render", {"path": "slides.md", "scope": "shared"}),
@@ -487,6 +526,22 @@ def _open_needs(shared: set[str], private: set[str], last_tool: str | None) -> l
     if "notes/review.md" in shared and "deck.html" not in shared:
         needs.append("revise")
     return needs
+
+
+def _claimed_by_other(need: str, agent_id: str, claims: dict[str, str]) -> bool:
+    keys = {
+        "notes-2026": "notes/research-2026.md",
+        "notes-2027": "notes/research-2027.md",
+        "outline": "notes/outline.md",
+        "draft": "draft.md",
+        "slides": "slides.md",
+        "design": "notes/design.md",
+        "revise": "slides.md",
+        "draft": "draft.md",
+    }
+    key = keys.get(need)
+    holder = claims.get(key or "")
+    return bool(holder and holder != agent_id)
 
 
 def _handoff_target(agent_id: str, context: dict[str, Any]) -> str | None:

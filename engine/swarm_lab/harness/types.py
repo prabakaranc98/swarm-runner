@@ -62,6 +62,9 @@ EventKind = Literal[
     "reasoning",
     "memory_summary",
     "work_time",
+    "draft",
+    "self_review",
+    "revision",
 ]
 TraceKind = Literal[
     "communication",
@@ -76,6 +79,9 @@ TraceKind = Literal[
     "reasoning",
     "memory",
     "work_time",
+    "draft",
+    "self_review",
+    "revision",
 ]
 AnalysisSource = Literal["llm", "mock"]
 
@@ -103,7 +109,7 @@ class RunConfig(BaseModel):
     stop_on_consensus: bool = False
     vocabulary: list[str] = Field(default_factory=lambda: list(DEFAULT_VOCABULARY))
     roles: list[str] | None = None
-    max_tokens: int = Field(default=180, ge=8, le=1024)
+    max_tokens: int = Field(default=180, ge=8, le=4096)
     retry_attempts: int = Field(default=4, ge=1, le=8)
     committed_fraction: float = Field(default=0.0, ge=0.0, le=0.49)
     target: str | None = None
@@ -211,6 +217,7 @@ class BudgetSnapshot(BaseModel):
     budget_usd: float
     exhausted: bool = False
     reason: str | None = None
+    cost_by_model: dict[str, float] = Field(default_factory=dict)
 
 
 class CostEstimate(BaseModel):

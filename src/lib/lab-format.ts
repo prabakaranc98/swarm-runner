@@ -36,7 +36,7 @@ export const INCENTIVE_LABELS: Record<IncentiveKind, string> = {
 };
 
 export const PROVIDER_LABELS: Record<ProviderName, string> = {
-  mock: "Mock",
+  mock: "Scripted, no model",
   openai: "OpenAI",
   mistral: "Mistral",
 };

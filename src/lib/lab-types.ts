@@ -139,6 +139,7 @@ export type BudgetSnapshot = {
   budget_usd: number;
   exhausted: boolean;
   reason: string | null;
+  cost_by_model?: Record<string, number>;
 };
 
 export type RunRecord = {
@@ -169,7 +170,10 @@ export type TraceKind =
   | "mentor_critique"
   | "reasoning"
   | "memory"
-  | "work_time";
+  | "work_time"
+  | "draft"
+  | "self_review"
+  | "revision";
 
 export type TraceEntry = {
   seq: number;
@@ -322,6 +326,16 @@ export type TeamworkObservation = {
   slide_count: number;
   dispositions?: DispositionObservation;
   system_prompts?: Record<string, string>;
+  coordination?: {
+    shared_reads?: number;
+    skipped_duplicate_writes?: number;
+    duplicate_writes?: number;
+    handoffs?: number;
+    drafts?: number;
+    self_reviews?: number;
+    revisions?: number;
+    score?: number;
+  };
   meetings?: { caller?: string; attendees?: string[]; text?: string; round?: number }[];
   private_work?: { agent_id?: string; path?: string; round?: number }[];
   shared_context?: { agent_id?: string; path?: string; round?: number }[];

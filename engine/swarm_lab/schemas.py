@@ -15,7 +15,7 @@ class CompletionRequest(BaseModel):
     provider: ProviderName = "mock"
     messages: list[ChatMessage] = Field(min_length=1)
     model: str | None = None
-    max_tokens: int = Field(default=256, ge=1, le=1024)
+    max_tokens: int = Field(default=256, ge=1, le=4096)
 
 
 class CompletionResult(BaseModel):
@@ -25,6 +25,7 @@ class CompletionResult(BaseModel):
     input_tokens: int
     output_tokens: int
     latency_ms: float
+    finish_reason: str | None = None
 
 
 class ProviderStatus(BaseModel):

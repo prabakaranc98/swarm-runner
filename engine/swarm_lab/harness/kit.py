@@ -22,7 +22,7 @@ PARALLEL_EXECUTION = {
     "interaction": ["shared context", "messages", "meetings", "handoffs"],
 }
 
-INTERACTION_PRIMITIVES = ("say", "meet", "handoff")
+INTERACTION_PRIMITIVES = ("say", "meet", "handoff", "pass", "claim")
 
 
 @dataclass(frozen=True)
@@ -122,6 +122,8 @@ def default_kit() -> ToolKit:
     add("view_render", tool_impl.view_handler)
     add("python", tool_impl.python_handler)
     add("publish", tool_impl.publish_handler, "shared")
+    add("claim", tool_impl.claim_handler, "private")
+    add("inspect_artifact", tool_impl.inspect_handler, "shared")
     return kit
 
 

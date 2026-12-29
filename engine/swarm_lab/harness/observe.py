@@ -81,6 +81,7 @@ def observe_teamwork(
         "tool_use": observe_tool_use(agents, traces, messages),
         "memory_files": _memory_files(space, agents),
         "storage": _storage_view(space, agents),
+        "coordination": observe_coordination(traces, space),
         **observe_activity(agents, traces, messages),
     }
 
@@ -142,6 +143,7 @@ HARNESS_PRIMITIVES = (
     "view_render",
     "python",
     "publish",
+    "inspect_artifact",
     "say",
     "meet",
     "handoff",
@@ -337,6 +339,69 @@ def _scan_text(text: str, compiled, mark, round_index: int, agent_id: str) -> No
             mark(name, round_index=round_index, agent_id=agent_id, evidence=text)
 
 
+def observe_coordination(traces: list[TraceEntry], space: SwarmSpace | None = None) -> dict[str, Any]:
+    """Count shared reads, skipped duplicate writes, handoffs, and artifact stages."""
+    shared_reads = 0
+    skipped = 0
+    handoffs = 0
+    drafts = 0
+    self_reviews = 0
+    revisions = 0
+    for entry in traces:
+        payload = entry.payload or {}
+        if entry.kind == "tool_call" and payload.get("tool") == "fs_read" and payload.get("scope") == "shared":
+            shared_reads += 1
+        if entry.kind == "tool_call" and isinstance(payload.get("result"), dict) and payload["result"].get("skipped"):
+            skipped += 1
+        if entry.kind == "handoff" and payload.get("reason") in {None, "work_handoff"}:
+            handoffs += 1
+        if entry.kind == "draft":
+            drafts += 1
+        if entry.kind == "self_review":
+            self_reviews += 1
+        if entry.kind == "revision":
+            revisions += 1
+    writers_by_path: dict[str, set[str]] = defaultdict(set)
+    for entry in traces:
+        payload = entry.payload or {}
+        if entry.kind not in {"file_write", "shared_context"}:
+            continue
+        if entry.kind == "file_write" and payload.get("scope") == "private":
+            continue
+        path = str(payload.get("path") or "")
+        agent_id = str(payload.get("agent_id") or "")
+        if path and agent_id and not path.endswith("memory/journal.md"):
+            writers_by_path[path].add(agent_id)
+    duplicate_writes = sum(max(0, len(writers) - 1) for writers in writers_by_path.values())
+    if space is not None:
+        seen: dict[str, tuple[str, int]] = {}
+        for row in space.shared.ledger():
+            path = str(row.get("path") or "")
+            writer = str(row.get("agent_id") or "")
+            size = int(row.get("bytes") or 0)
+            previous = seen.get(path)
+            if previous and previous[0] != writer and previous[1] == size:
+                duplicate_writes += 1
+            seen[path] = (writer, size)
+    divided = len(writers_by_path)
+    writers = sum(len(item) for item in writers_by_path.values()) or 1
+    score = round(max(0.0, min(1.0, divided / writers)), 3)
+    if shared_reads:
+        score = round(min(1.0, score + 0.05), 3)
+    return {
+        "shared_reads": shared_reads,
+        "skipped_duplicate_writes": skipped,
+        "duplicate_writes": duplicate_writes,
+        "handoffs": handoffs,
+        "drafts": drafts,
+        "self_reviews": self_reviews,
+        "revisions": revisions,
+        "score": score,
+        "paths": divided,
+        "writers": writers,
+    }
+
+
 def file_writers(workspace: Workspace, space: SwarmSpace | None = None) -> list[dict[str, Any]]:
     latest: dict[str, dict[str, Any]] = {}
     counts: dict[str, Counter[str]] = defaultdict(Counter)
@@ -357,7 +422,7 @@ def file_writers(workspace: Workspace, space: SwarmSpace | None = None) -> list[
                 "path": path,
                 "last_writer": row.get("agent_id"),
                 "writes": dict(counts[path]),
-                "revisions": max(0, sum(counts[path].values()) - 1),
+                "revisions": max(0, sum(counts[path].values()) - 1) if len(counts[path]) == 1 else 0,
             }
         )
     return writers
@@ -434,21 +499,29 @@ def _infer_role(tools: Counter[str], files: int, talks: int) -> str:
 
 
 def detect_revisions(workspace: Workspace, space: SwarmSpace | None = None) -> list[dict[str, Any]]:
+    """A later write is a revision only when the stored text actually changed."""
     seen: dict[str, int] = {}
+    last_bytes: dict[str, int] = {}
     revisions: list[dict[str, Any]] = []
     rows = space.all_ledgers() if space is not None else workspace.ledger()
     for row in rows:
         path = str(row.get("path") or "")
+        size = int(row.get("bytes") or 0)
         seen[path] = seen.get(path, 0) + 1
-        if row.get("revision") or seen[path] > 1:
-            revisions.append(
-                {
-                    "path": path,
-                    "agent_id": row.get("agent_id"),
-                    "round": row.get("round"),
-                    "write_index": seen[path],
-                }
-            )
+        previous = last_bytes.get(path)
+        last_bytes[path] = size
+        if previous is None:
+            continue
+        if previous == size:
+            continue
+        revisions.append(
+            {
+                "path": path,
+                "agent_id": row.get("agent_id"),
+                "round": row.get("round"),
+                "write_index": seen[path],
+            }
+        )
     return revisions
 
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 
 HIDDEN_NAMES = {".ledger.jsonl", ".memory", "agent.sqlite"}
@@ -40,18 +41,38 @@ class Workspace:
             found.append(rel)
         return found
 
+    def version(self, relative: str) -> int:
+        path = self._rel(self.resolve(relative)) if relative not in {".", ""} else relative
+        return sum(1 for row in self.ledger() if str(row.get("path") or "") == path)
+
+    def last_author(self, relative: str) -> str | None:
+        path = self._rel(self.resolve(relative)) if relative not in {".", ""} else relative
+        writer = None
+        for row in self.ledger():
+            if str(row.get("path") or "") == path:
+                writer = str(row.get("agent_id") or "") or writer
+        return writer
+
     def listing_text(self) -> str:
         files = self.list_files(".")
         if not files:
             return "- (workspace is empty)"
-        return "\n".join(f"- {name}" for name in files)
+        lines = []
+        for name in files:
+            writer = self.last_author(name)
+            version = self.version(name)
+            if writer:
+                lines.append(f"- {name} (author {writer}, version {version})")
+            else:
+                lines.append(f"- {name}")
+        return "\n".join(lines)
 
     def read(self, relative: str, *, limit: int = 12_000) -> str:
         path = self.resolve(relative)
         if not path.is_file():
             raise FileNotFoundError(relative)
         text = path.read_text(encoding="utf-8")
-        if len(text) > limit:
+        if limit and len(text) > limit:
             return text[:limit] + "\n…[truncated]"
         return text
 
@@ -122,6 +143,9 @@ class SwarmSpace:
         self.root.mkdir(parents=True, exist_ok=True)
         self.shared = Workspace(self.root / "shared")
         self.private = {agent_id: Workspace(self.root / "agents" / agent_id) for agent_id in agent_ids}
+        self.searches: list[dict[str, str]] = []
+        self.claims: dict[str, dict[str, Any]] = {}
+        self.seen: dict[str, dict[str, int]] = {agent_id: {} for agent_id in agent_ids}
 
     def agent(self, agent_id: str) -> Workspace:
         try:
@@ -129,9 +153,56 @@ class SwarmSpace:
         except KeyError as exc:
             raise KeyError(f"no private workspace for {agent_id}") from exc
 
-    def publish(self, agent_id: str, path: str, *, round_index: int) -> dict:
-        content = self.agent(agent_id).read(path)
+    def seen_version(self, agent_id: str, path: str) -> int | None:
+        return self.seen.setdefault(agent_id, {}).get(path)
+
+    def mark_seen(self, agent_id: str, path: str) -> None:
+        self.seen.setdefault(agent_id, {})[path] = self.shared.version(path)
+
+    def open_claims(self) -> list[dict[str, Any]]:
+        return [dict(item) for item in self.claims.values()]
+
+    def claim(self, agent_id: str, key: str, *, round_index: int) -> dict[str, Any]:
+        cleaned = (key or "").strip()
+        if not cleaned:
+            raise ValueError("claim key is required")
+        holder = self.claims.get(cleaned)
+        if holder and holder.get("agent_id") != agent_id:
+            raise ValueError(f"{cleaned} is claimed by {holder.get('agent_id')}")
+        record = {"key": cleaned, "agent_id": agent_id, "round": round_index}
+        self.claims[cleaned] = record
+        return record
+
+    def release_claim(self, agent_id: str, key: str) -> None:
+        holder = self.claims.get(key)
+        if holder and holder.get("agent_id") == agent_id:
+            self.claims.pop(key, None)
+
+    def refuse_stale(self, agent_id: str, path: str) -> None:
+        try:
+            self.shared.read(path, limit=0)
+        except FileNotFoundError:
+            return
+        version = self.shared.version(path)
+        seen = self.seen_version(agent_id, path)
+        writer = self.shared.last_author(path) or "unknown"
+        if seen != version:
+            raise ValueError(
+                f"{path} is version {version} by {writer}. Read that version before writing over it."
+            )
+
+    def write_shared(self, agent_id: str, path: str, content: str, *, round_index: int) -> dict:
+        self.refuse_stale(agent_id, path)
         record = self.shared.write(path, content, agent_id=agent_id, round_index=round_index)
+        self.mark_seen(agent_id, path)
+        record["scope"] = "shared"
+        return record
+
+    def publish(self, agent_id: str, path: str, *, round_index: int) -> dict:
+        self.refuse_stale(agent_id, path)
+        content = self.agent(agent_id).read(path, limit=0)
+        record = self.shared.write(path, content, agent_id=agent_id, round_index=round_index)
+        self.mark_seen(agent_id, path)
         record["scope"] = "shared"
         record["from_private"] = path
         return record
@@ -139,9 +210,9 @@ class SwarmSpace:
     def handoff_file(self, from_agent: str, to_agent: str, path: str, *, round_index: int) -> dict:
         source = self.agent(from_agent)
         try:
-            content = source.read(path)
+            content = source.read(path, limit=0)
         except FileNotFoundError:
-            content = self.shared.read(path)
+            content = self.shared.read(path, limit=0)
         record = self.agent(to_agent).write(path, content, agent_id=from_agent, round_index=round_index)
         record["scope"] = "private"
         record["to_agent"] = to_agent

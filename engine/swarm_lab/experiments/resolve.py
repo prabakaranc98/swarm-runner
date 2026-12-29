@@ -53,7 +53,7 @@ class StartRunRequest(BaseModel):
     stop_on_consensus: bool | None = None
     vocabulary: list[str] | None = None
     roles: list[str] | None = None
-    max_tokens: int | None = Field(default=None, ge=8, le=1024)
+    max_tokens: int | None = Field(default=None, ge=8, le=4096)
     retry_attempts: int | None = Field(default=None, ge=1, le=8)
     committed_fraction: float | None = Field(default=None, ge=0.0, le=0.49)
     target: str | None = None

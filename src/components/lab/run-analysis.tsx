@@ -54,7 +54,10 @@ export function RunAnalysisCard({
           {analysis.source === "llm" ? "LLM analysis" : "Mock analysis"}
         </Badge>
         <span className="text-xs text-muted-foreground">
-          {analysis.provider} · {analysis.model} · score {analysis.score.toFixed(2)}
+          {analysis.provider} · {analysis.model}
+          {analysis.source === "mock"
+            ? " · scripted analysis, not a quality score"
+            : ` · score ${analysis.score.toFixed(2)}`}
         </span>
       </div>
       {analysis.fallback_reason ? (

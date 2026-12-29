@@ -16,9 +16,13 @@ COMMON_GOAL = (
 TOOLS_HELP = """You have a private workspace, private memory, and tools. The team has a shared context.
 Talk in ordinary language. Ask questions, disagree, propose work, or answer what you heard.
 Start with one private reasoning sentence about what you see and what you will try. Then give the public message or action.
-The reasoning stays private. The team only hears the public message.
-You decide when to meet or pass work. Nobody assigned you a job.
-If you want tools, a meeting, publish, or a handoff, add one JSON object with an actions list. Speech around that object is kept. Memory tools do not use up the work-step budget. Ordinary braces in speech are not actions.
+The reasoning stays private and is stored. The team only hears the public message.
+You decide when to meet, hand work off, claim a piece of work, or pass. Nobody assigned you a job.
+Claim a path before you write it. Read a shared file before you write over it. A write over a version you have not read is refused and names the author.
+After you produce or change the shared artifact, open the rendered result with inspect_artifact, compare it with the shared objective, and either revise it or decide it is good enough. Put that judgment in your private reasoning. Nobody is assigned as the reviewer.
+Search returns web sources when they exist. If only the briefing pack is available, the result says so. Do not treat briefing hits as web results.
+If you want tools, a meeting, publish, a claim, or a handoff, add JSON objects with those actions. Text before the JSON stays private. Memory tools do not use up the work-step budget. Ordinary braces in speech are not actions.
+A silent pass is {"action":"pass"}.
 Private tools (default scope):
 {"action":"tool","tool":"web_search","args":{"query":"AI agents 2026"}}
 {"action":"tool","tool":"fs_write","args":{"path":"notes/research.md","content":"..."}}
@@ -30,10 +34,13 @@ Memory is one markdown file, memory/journal.md. memory_read and memory_write rea
 Shared context:
 {"action":"tool","tool":"fs_read","args":{"path":"slides.md","scope":"shared"}}
 {"action":"tool","tool":"publish","args":{"path":"notes/research.md"}}
+{"action":"tool","tool":"claim","args":{"key":"notes/research.md"}}
 {"action":"tool","tool":"marp_render","args":{"path":"slides.md","scope":"shared"}}
+{"action":"tool","tool":"inspect_artifact","args":{"path":"slides.md"}}
 Meet or hand off:
 {"action":"meet","with":["a001","a003"],"text":"Can we look at the outline together?"}
 {"action":"handoff","to":"a003","path":"notes/research.md","text":"2026 notes are ready if you want them."}
+{"action":"pass"}
 If you only want to talk, just write the message.
 The finished presentation is Marp markdown in the shared workspace: YAML with marp: true, slides split by ---.
 """
@@ -119,19 +126,18 @@ def user_prompt(
     memory_notes: list[str],
     last_tool_result: str | None,
 ) -> str:
-    history = "\n".join(f"- {line}" for line in heard[-config.history_limit :]) or "- (no messages yet)"
-    memory = "\n".join(f"- {note}" for note in memory_notes[-config.memory_limit :]) or "- (empty)"
+    history = "\n".join(f"- {line}" for line in heard) or "- (no new teammate updates)"
+    memory = "\n".join(f"- {note}" for note in memory_notes[-4:]) or "- (empty)"
     tool_block = last_tool_result or "(no tool result yet this turn)"
     return (
         f"Round {round_index} of {config.rounds}.\n"
         f"Prompt condition: {config.prompt_condition}.\n"
         f"{workspace_listing}\n"
-        f"Your memory:\n{memory}\n"
-        f"Recent team messages:\n{history}\n"
+        f"Summarized memory:\n{memory}\n"
+        f"Latest teammate updates:\n{history}\n"
         f"Last tool result:\n{tool_block}\n"
-        "Write private reasoning first, then do your own work, talk with the team, call a meeting, publish, or hand something off. "
-        "You may memory_read and memory_write on this prompt condition. "
-        "Read memory/journal.md before you act, and update that file as the work proceeds."
+        "Write private reasoning first, then claim, read, write, talk, meet, publish, inspect, hand off, or pass. "
+        "You may memory_read and memory_write. Do not repeat a message that added nothing."
     )
 
 
@@ -156,15 +162,15 @@ def blog_user_prompt(
     blog_round: int,
     blog_rounds: int,
 ) -> str:
-    history = "\n".join(f"- {line}" for line in heard[-config.history_limit :]) or "- (no messages yet)"
-    memory = "\n".join(f"- {note}" for note in memory_notes[-config.memory_limit :]) or "- (empty)"
+    history = "\n".join(f"- {line}" for line in heard) or "- (no new teammate updates)"
+    memory = "\n".join(f"- {note}" for note in memory_notes[-4:]) or "- (empty)"
     tool_block = last_tool_result or "(no tool result yet this turn)"
     return (
         f"Blog round {blog_round} of {blog_rounds} (run round {round_index}).\n"
         f"Prompt condition: {config.prompt_condition}.\n"
         f"{workspace_listing}\n"
-        f"Your memory:\n{memory}\n"
-        f"Recent team messages:\n{history}\n"
+        f"Summarized memory:\n{memory}\n"
+        f"Latest teammate updates:\n{history}\n"
         f"Last tool result:\n{tool_block}\n"
         f"Run recap from traces:\n{recap}\n"
         "Write the blog together. Say what each agent did, how the team planned, "
@@ -219,8 +225,8 @@ def revision_messages(
     revision_round: int,
     revision_rounds: int,
 ) -> list[ChatMessage]:
-    history = "\n".join(f"- {line}" for line in heard[-config.history_limit :]) or "- (no messages yet)"
-    memory = "\n".join(f"- {note}" for note in memory_notes[-config.memory_limit :]) or "- (empty)"
+    history = "\n".join(f"- {line}" for line in heard) or "- (no new teammate updates)"
+    memory = "\n".join(f"- {note}" for note in memory_notes[-4:]) or "- (empty)"
     tool_block = last_tool_result or "(no tool result yet this turn)"
     return [
         ChatMessage(role="system", content=system_prompt(agent, config)),
@@ -232,8 +238,8 @@ def revision_messages(
                 f"The mentor is not on the team.\n"
                 f"Critique:\n{critique}\n"
                 f"{workspace_listing}\n"
-                f"Your memory:\n{memory}\n"
-                f"Recent team messages:\n{history}\n"
+                f"Summarized memory:\n{memory}\n"
+                f"Latest teammate updates:\n{history}\n"
                 f"Last tool result:\n{tool_block}\n"
                 "Work together and improve the shared artifact. "
                 "Nobody assigned you a job."

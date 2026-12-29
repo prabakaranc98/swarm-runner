@@ -59,7 +59,8 @@ class OpenAIProvider:
         except Exception as exc:  # noqa: BLE001 - surface provider failures to the API
             raise ProviderError(f"OpenAI request failed: {exc}") from exc
 
-        choice = response.choices[0].message.content or ""
+        message = response.choices[0].message
+        choice = message.content or ""
         usage = response.usage
         latency_ms = (time.perf_counter() - started) * 1000
         return CompletionResult(
@@ -69,4 +70,5 @@ class OpenAIProvider:
             input_tokens=usage.prompt_tokens if usage else 0,
             output_tokens=usage.completion_tokens if usage else 0,
             latency_ms=round(latency_ms, 2),
+            finish_reason=getattr(response.choices[0], "finish_reason", None),
         )

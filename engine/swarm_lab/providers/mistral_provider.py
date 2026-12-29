@@ -72,6 +72,7 @@ class MistralProvider:
             provider="mistral",
             model=getattr(response, "model", None) or chosen_model,
             input_tokens=usage.prompt_tokens if usage else 0,
+            finish_reason=getattr(response.choices[0], "finish_reason", None),
             output_tokens=usage.completion_tokens if usage else 0,
             latency_ms=round(latency_ms, 2),
         )

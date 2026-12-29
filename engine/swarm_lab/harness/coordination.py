@@ -1,0 +1,181 @@
+"""Shared-write rules, claims, and compact turn context for the swarm harness.
+
+Agents can reserve work, must read a shared version before they overwrite it,
+and see author, version, and open claims. These rules are not roles.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from swarm_lab.harness.workspace import SwarmSpace
+
+RENDERED_NAMES = ("deck.html", "view.html")
+ARTIFACT_HINTS = (
+    "slides.md",
+    "deck.md",
+    "presentation.md",
+    "lunchbox.html",
+    "view.html",
+    "design.md",
+    "draft.md",
+    "outcome.md",
+    "circle.md",
+    "ledger.md",
+    "mechanism.md",
+    "blog.md",
+)
+SHORT_GOAL = 280
+
+
+def last_writer(space: SwarmSpace, path: str) -> str | None:
+    writer = None
+    for row in space.shared.ledger():
+        if str(row.get("path") or "") == path:
+            writer = str(row.get("agent_id") or "") or writer
+    return writer
+
+
+def shared_text(space: SwarmSpace, path: str) -> str | None:
+    try:
+        return space.shared.read(path, limit=0)
+    except (FileNotFoundError, KeyError, OSError, ValueError):
+        return None
+
+
+def artifact_paths(extra: tuple[str, ...] | list[str] | None = None) -> tuple[str, ...]:
+    names = list(ARTIFACT_HINTS)
+    for name in extra or ():
+        if name not in names:
+            names.append(name)
+    return tuple(names)
+
+
+def open_claims_text(space: SwarmSpace) -> str:
+    claims = space.open_claims()
+    if not claims:
+        return "- (no open claims)"
+    return "\n".join(
+        f"- {item['key']} claimed by {item['agent_id']}" for item in claims
+    )
+
+
+def latest_teammate_updates(
+    heard: list[str],
+    *,
+    previous: dict[str, str] | None = None,
+) -> tuple[list[str], dict[str, str]]:
+    """Keep the latest line from each teammate, and only those that changed."""
+    latest: dict[str, str] = {}
+    for line in heard:
+        sender, _, _text = str(line).partition(": ")
+        if sender:
+            latest[sender] = str(line)
+    prior = previous or {}
+    changed = [line for sender, line in latest.items() if prior.get(sender) != line]
+    return changed, latest
+
+
+def summarize_memory(notes: list[str], *, limit: int = 4) -> list[str]:
+    cleaned = [str(item).strip() for item in notes if str(item).strip()]
+    kept = [item for item in cleaned if "memory/journal.md" not in item]
+    return kept[-limit:]
+
+
+def short_goal(goal: str) -> str:
+    text = " ".join((goal or "").split())
+    if len(text) <= SHORT_GOAL:
+        return text
+    return text[: SHORT_GOAL - 1].rstrip() + "…"
+
+
+def compact_listing(space: SwarmSpace, agent_id: str, *, goal: str = "") -> str:
+    parts = []
+    if goal:
+        parts.append(f"Goal: {short_goal(goal)}")
+    parts.append("Open claims:")
+    parts.append(open_claims_text(space))
+    parts.append(space.combined_listing(agent_id))
+    return "\n".join(parts)
+
+
+def read_shared_brief(space: SwarmSpace, *, file_limit: int = 8, excerpt: int = 700) -> dict[str, Any]:
+    """Shared listing with author and version. File bodies stay out of the prompt."""
+    files = space.shared.list_files(".")
+    searches = list(getattr(space, "searches", []) or [])[-4:]
+    lines = ["Shared files:"]
+    if not files:
+        lines.append("- (shared context is empty)")
+    for path in files:
+        writer = last_writer(space, path)
+        version = space.shared.version(path)
+        bit = f"- {path} (version {version}"
+        if writer:
+            bit += f", author {writer}"
+        bit += ")"
+        lines.append(bit)
+    if searches:
+        lines.append("Recent shared searches:")
+        for item in searches:
+            lines.append(f"- {item.get('agent_id')}: {item.get('query')}")
+    return {
+        "files": files,
+        "reads": [],
+        "searches": searches,
+        "text": "\n".join(lines),
+        "file_limit": file_limit,
+        "excerpt": excerpt,
+    }
+
+
+def incoming_shared_text(space: SwarmSpace, agent_id: str, tool: str, args: dict[str, Any]) -> str | None:
+    path = str(args.get("path") or "")
+    if tool == "fs_write":
+        return str(args.get("content") or "")
+    if tool == "publish" and path:
+        try:
+            return space.agent(agent_id).read(path, limit=0)
+        except (FileNotFoundError, KeyError, OSError, ValueError):
+            return None
+    return None
+
+
+def duplicate_teammate_write(
+    space: SwarmSpace,
+    agent_id: str,
+    path: str,
+    incoming: str | None,
+) -> dict[str, Any] | None:
+    """Skip a write that would republish a teammate's unchanged file."""
+    if not path or incoming is None:
+        return None
+    existing = shared_text(space, path)
+    if existing is None:
+        return None
+    writer = last_writer(space, path)
+    if writer and writer != agent_id and incoming == existing:
+        return {
+            "skipped": True,
+            "path": path,
+            "reason": f"{path} was already published by {writer}",
+            "read": existing[:400],
+            "writer": writer,
+        }
+    return None
+
+
+def stale_shared_write(space: SwarmSpace, agent_id: str, path: str) -> str | None:
+    """Refuse a shared overwrite of a version this agent has not read."""
+    if not path:
+        return None
+    if shared_text(space, path) is None:
+        return None
+    version = space.shared.version(path)
+    seen = space.seen_version(agent_id, path)
+    writer = last_writer(space, path) or "unknown"
+    if seen != version:
+        return (
+            f"{path} is version {version} by {writer}. "
+            f"Read that version before writing over it."
+        )
+    return None

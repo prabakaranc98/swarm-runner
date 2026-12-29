@@ -11,12 +11,14 @@ export function TeamworkPanel({
   analysis,
   promptCondition,
   live,
+  mock = false,
   trace = [],
 }: {
   observation: TeamworkObservation | null;
   analysis: RunAnalysis | null;
   promptCondition?: string | null;
   live: boolean;
+  mock?: boolean;
   trace?: { kind: string; payload: Record<string, unknown> }[];
 }) {
   const deck = observation?.deck_markdown ?? null;
@@ -222,7 +224,34 @@ export function TeamworkPanel({
         </div>
       </section>
 
-      {quality ? (
+      {observation.coordination ? (
+        <section className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <QualityStat label="Shared reads" value={String(observation.coordination.shared_reads ?? 0)} />
+          <QualityStat label="Duplicate writes" value={String(observation.coordination.duplicate_writes ?? 0)} />
+          <QualityStat label="Skipped duplicate writes" value={String(observation.coordination.skipped_duplicate_writes ?? 0)} />
+          <QualityStat label="Handoffs" value={String(observation.coordination.handoffs ?? 0)} />
+          <QualityStat label="Drafts" value={String(observation.coordination.drafts ?? 0)} />
+          <QualityStat label="Self-reviews" value={String(observation.coordination.self_reviews ?? 0)} />
+          <QualityStat label="Revisions" value={String(observation.coordination.revisions ?? 0)} />
+          <QualityStat
+            label="Coordination score"
+            value={
+              typeof observation.coordination.score === "number"
+                ? observation.coordination.score.toFixed(2)
+                : "—"
+            }
+          />
+        </section>
+      ) : null}
+
+      {quality && mock ? (
+        <p className="text-sm text-muted-foreground">
+          Mock artifact checks only confirm the script produced a file. They are
+          not a quality score.
+        </p>
+      ) : null}
+
+      {quality && !mock ? (
         <section className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <QualityStat label="Deck score" value={quality.score.toFixed(2)} />
           <QualityStat label="Structure" value={quality.structure.toFixed(2)} />

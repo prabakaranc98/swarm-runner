@@ -159,6 +159,21 @@ def test_budget_caps_and_mock_cost() -> None:
     config = _config(budget_tokens=10, budget_usd=1.0)
     budget = Budget(config)
     assert token_cost("mock", 100, 20) == 0.0
+    luna = token_cost("openai", 1_000_000, 1_000_000, "gpt-6-luna")
+    sol = token_cost("openai", 1_000_000, 1_000_000, "gpt-6-sol")
+    assert luna == 0.6
+    assert sol == 12.0
+    assert sol > luna
+    mixed = Budget(_config(budget_tokens=10_000_000, budget_usd=1.0, provider="openai"))
+    sol_call = token_cost("openai", 80_000, 20_000, "gpt-6-sol")
+    assert sol_call > 0.3
+    assert mixed.can_spend(100_000, sol_call)
+    mixed.record(100_000, sol_call, "gpt-6-sol")
+    assert mixed.snapshot().cost_by_model["gpt-6-sol"] == sol_call
+    cheap = token_cost("openai", 80_000, 20_000, "gpt-6-luna")
+    assert mixed.cost_usd + cheap < 1.0
+    assert mixed.can_spend(100_000, token_cost("openai", 200_000, 80_000, "gpt-6-sol")) is False
+    assert mixed.snapshot().exhausted is True
     assert budget.can_spend(6, 0.0)
     budget.record(6, 0.0)
     assert budget.can_spend(6, 0.0) is False

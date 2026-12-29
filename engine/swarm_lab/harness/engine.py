@@ -375,11 +375,11 @@ class SwarmEngine:
                 model = result.model
 
             tokens = input_tokens + output_tokens
-            cost = token_cost(config.provider, input_tokens, output_tokens)
+            cost = token_cost(config.provider, input_tokens, output_tokens, model)
             if not budget.can_spend(tokens, cost):
                 budget_hit = True
                 return None
-            budget.record(tokens, cost)
+            budget.record(tokens, cost, model)
 
             parsed = parse_agent_reply(text, config.vocabulary, agent.stance, config)
             stance, message = parsed.stance, parsed.message

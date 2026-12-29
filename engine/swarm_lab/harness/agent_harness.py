@@ -76,19 +76,18 @@ class AgentHarness:
         )
         self.private: Workspace = self.environment.workspace
         self.last_tool: str | None = None
+        self.last_inspect: dict[str, Any] | None = None
+        self.read_shared_paths: set[str] = set()
         self.store = self.environment.database
         ensure_memory_file(self.private, agent_id)
 
     def memory_notes(self, fallback: list[str]) -> list[str]:
         """Journal plus the short active notes. The journal is the durable store."""
         notes = [item for item in fallback if item]
-        recent = self.store.recent_memory(8)
+        recent = self.store.recent_memory(4)
         if recent:
-            notes.append("Local memory index:\n" + "\n".join(f"- {item}" for item in recent))
-        journal = self.memory_file().strip()
-        if journal:
-            notes.append(f"{MEMORY_FILE}:\n{journal[-1800:]}")
-        return notes
+            notes.append("Recent memory: " + "; ".join(recent[-4:]))
+        return notes[-6:]
 
     def memory_file(self) -> str:
         return read_memory_file(self.private, self.agent_id)

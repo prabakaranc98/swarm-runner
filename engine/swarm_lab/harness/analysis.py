@@ -229,42 +229,39 @@ def parse_llm_analysis(
     digest: dict[str, Any],
 ) -> RunAnalysis:
     payload = _extract_json(text)
-    fallback = mock_analyze(digest)
     findings = payload.get("findings")
     if not isinstance(findings, list):
-        findings = fallback.findings
+        raise ValueError("analysis JSON is missing findings")
     cleaned_findings = [str(item).strip() for item in findings if str(item).strip()]
-    score = payload.get("score", fallback.score)
-    try:
-        score_value = float(score)
-    except (TypeError, ValueError):
-        score_value = fallback.score
-    score_value = min(1.0, max(0.0, score_value))
+    if "score" not in payload:
+        raise ValueError("analysis JSON is missing score")
+    score_value = min(1.0, max(0.0, float(payload.get("score"))))
+    teamwork = digest.get("teamwork") or {}
+    counts = digest.get("trace_counts") or {}
     return RunAnalysis(
         source="llm",
         provider=provider,
         model=model,
         generated_at=utc_now(),
-        summary=str(payload.get("summary") or fallback.summary).strip(),
-        communication=str(payload.get("communication") or fallback.communication).strip(),
-        handoffs=str(payload.get("handoffs") or fallback.handoffs).strip(),
-        interactions=str(payload.get("interactions") or fallback.interactions).strip(),
-        agent_performance=str(payload.get("agent_performance") or fallback.agent_performance).strip(),
-        findings=cleaned_findings or fallback.findings,
+        summary=str(payload.get("summary") or "").strip() or "Analysis parsed.",
+        communication=str(payload.get("communication") or "").strip(),
+        handoffs=str(payload.get("handoffs") or "").strip(),
+        interactions=str(payload.get("interactions") or "").strip(),
+        agent_performance=str(payload.get("agent_performance") or "").strip(),
+        findings=cleaned_findings,
         score=round(score_value, 3),
-        trace_counts=fallback.trace_counts,
-        organization=str(payload.get("organization") or fallback.organization or "") or fallback.organization,
-        leadership=str(payload.get("leadership") or fallback.leadership or "") or fallback.leadership,
-        free_riding_notes=str(payload.get("free_riding_notes") or fallback.free_riding_notes or "")
-        or fallback.free_riding_notes,
-        presentation=str(payload.get("presentation") or fallback.presentation or "") or fallback.presentation,
-        subgoals=fallback.subgoals,
-        quality=fallback.quality,
-        work_split=fallback.work_split,
-        revisions=fallback.revisions,
-        figured_out=fallback.figured_out,
-        unresolved=fallback.unresolved,
-        dispositions=fallback.dispositions,
+        trace_counts={str(key): int(value) for key, value in counts.items() if isinstance(value, int)},
+        organization=str(payload.get("organization") or "") or None,
+        leadership=str(payload.get("leadership") or "") or None,
+        free_riding_notes=str(payload.get("free_riding_notes") or "") or None,
+        presentation=str(payload.get("presentation") or "") or None,
+        subgoals=list(teamwork.get("subgoals") or []),
+        quality=teamwork.get("quality"),
+        work_split=list(teamwork.get("work_split") or []),
+        revisions=list(teamwork.get("revisions") or []),
+        figured_out=list(teamwork.get("figured_out") or []),
+        unresolved=list(teamwork.get("unresolved") or []),
+        dispositions=teamwork.get("dispositions"),
     )
 
 
@@ -285,15 +282,17 @@ async def analyze_run(
         return analysis
 
     provider_name = record.config.provider
+    model_name = provider_name
     try:
         provider = registry.get(provider_name)
+        model_name = provider.default_model
         result = await provider.complete(
             [
                 ChatMessage(role="system", content=ANALYSIS_SYSTEM),
                 ChatMessage(role="user", content=json.dumps(digest, ensure_ascii=True)),
             ],
             model=provider.default_model,
-            max_tokens=700,
+            max_tokens=1600,
         )
         analysis = parse_llm_analysis(
             result.text,
@@ -302,9 +301,20 @@ async def analyze_run(
             digest=digest,
         )
     except (ProviderError, ValueError, json.JSONDecodeError) as exc:
-        analysis = mock_analyze(digest)
-        analysis.fallback_reason = f"LLM analysis failed: {exc}"
-        analysis.summary = f"{analysis.summary} Fell back to mock analysis."
+        analysis = RunAnalysis(
+            source="llm",
+            provider=provider_name,  # type: ignore[arg-type]
+            model=model_name,
+            generated_at=utc_now(),
+            summary=f"Analysis failed: {exc}",
+            communication="Analysis did not parse.",
+            handoffs="Analysis did not parse.",
+            interactions="Analysis did not parse.",
+            agent_performance="Analysis did not parse.",
+            findings=[f"Live analysis failed: {exc}"],
+            score=0.0,
+            fallback_reason=f"LLM analysis failed: {exc}",
+        )
     store.save_analysis(run_id, analysis)
     return analysis
 
@@ -333,13 +343,17 @@ def _mock_teamwork_analyze(digest: dict[str, Any]) -> RunAnalysis:
     experiment = str(config.get("experiment") or "teamwork")
     appeared = [item for item in subgoals if not item.get("missing")]
     quality_score = float(quality.get("score") or 0.0)
-    score = 0.25 + 0.35 * quality_score
+    coordination = teamwork.get("coordination") or {}
+    coordination_score = float(coordination.get("score") or 0.0)
+    score = 0.15 + 0.25 * quality_score + 0.5 * coordination_score
     if deck_produced:
-        score += 0.2
+        score += 0.1
     if appeared:
-        score += min(0.15, 0.03 * len(appeared))
+        score += min(0.1, 0.02 * len(appeared))
     if free_riders:
         score -= min(0.15, 0.04 * len(free_riders))
+    if int(coordination.get("duplicate_writes") or 0):
+        score -= min(0.2, 0.02 * int(coordination.get("duplicate_writes") or 0))
     score = round(min(1.0, max(0.0, score)), 3)
 
     role_bits = [

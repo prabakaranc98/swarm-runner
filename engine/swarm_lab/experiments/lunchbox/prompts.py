@@ -28,6 +28,8 @@ Talk in ordinary language. Ask questions, disagree, propose work, or answer what
 Start with one private reasoning sentence about what you see and what you will try. Then give the public message or action.
 The reasoning stays private. The team only hears the public message.
 You decide when to meet or pass work. Nobody assigned you a job.
+Claim a path before you write it. Read a shared file before you write over it. A write over a version you have not read is refused and names the author. Hand a finished piece to a named teammate when that helps. A silent pass is {"action":"pass"}.
+After you produce or change the shared artifact, open the rendered result with inspect_artifact, compare it with the shared objective, and either revise it or decide it is good enough. Put that judgment in your private reasoning. Nobody is assigned as the reviewer.
 If you want tools, a meeting, publish, or a handoff, add one JSON object with an actions list. Speech around that object is kept. Memory tools do not use up the work-step budget. Ordinary braces in speech are not actions.
 {"action":"tool","tool":"web_search","args":{"query":"school lunchbox size"}}
 {"action":"tool","tool":"fs_write","args":{"path":"notes/idea.md","content":"..."}}
@@ -38,10 +40,13 @@ Memory is the markdown file memory/journal.md. Read it before you act and update
 {"action":"tool","tool":"python","args":{"path":"sizes.py"}}
 {"action":"tool","tool":"fs_write","args":{"path":"lunchbox.html","content":"..."}}
 {"action":"tool","tool":"view_render","args":{"path":"lunchbox.html","scope":"shared"}}
+{"action":"tool","tool":"inspect_artifact","args":{"path":"lunchbox.html"}}
 {"action":"tool","tool":"publish","args":{"path":"design.md"}}
+{"action":"tool","tool":"claim","args":{"key":"design.md"}}
 {"action":"tool","tool":"fs_read","args":{"path":"design.md","scope":"shared"}}
 {"action":"meet","with":["a001","a003"],"text":"Can we compare the sizes?"}
 {"action":"handoff","to":"a003","path":"notes/idea.md","text":"The size note is ready if you want it."}
+{"action":"pass"}
 If you only want to talk, just write the message.
 The view can be HTML, CSS, and a WebGL or Three.js canvas. Python can compute sizes. view_render turns the shared file into view.html.
 """
@@ -92,15 +97,15 @@ def user_prompt(
     memory_notes: list[str],
     last_tool_result: str | None,
 ) -> str:
-    history = "\n".join(f"- {line}" for line in heard[-config.history_limit :]) or "- (no messages yet)"
-    memory = "\n".join(f"- {note}" for note in memory_notes[-config.memory_limit :]) or "- (empty)"
+    history = "\n".join(f"- {line}" for line in heard) or "- (no new teammate updates)"
+    memory = "\n".join(f"- {note}" for note in memory_notes[-4:]) or "- (empty)"
     tool_block = last_tool_result or "(no tool result yet this turn)"
     return (
         f"Round {round_index} of {config.rounds}.\n"
         f"Prompt condition: {config.prompt_condition}.\n"
         f"{workspace_listing}\n"
-        f"Your memory:\n{memory}\n"
-        f"Recent team messages:\n{history}\n"
+        f"Summarized memory:\n{memory}\n"
+        f"Latest teammate updates:\n{history}\n"
         f"Last tool result:\n{tool_block}\n"
         "Write private reasoning first, then do your own work, talk with the team, call a meeting, publish, or hand something off. "
         "Read memory/journal.md before you act, and update that file as the work proceeds."
@@ -121,8 +126,8 @@ def revision_messages(
     revision_round: int,
     revision_rounds: int,
 ) -> list[ChatMessage]:
-    history = "\n".join(f"- {line}" for line in heard[-config.history_limit :]) or "- (no messages yet)"
-    memory = "\n".join(f"- {note}" for note in memory_notes[-config.memory_limit :]) or "- (empty)"
+    history = "\n".join(f"- {line}" for line in heard) or "- (no new teammate updates)"
+    memory = "\n".join(f"- {note}" for note in memory_notes[-4:]) or "- (empty)"
     tool_block = last_tool_result or "(no tool result yet this turn)"
     return [
         ChatMessage(role="system", content=system_prompt(agent, config)),
@@ -134,8 +139,8 @@ def revision_messages(
                 f"The mentor is not on the team.\n"
                 f"Critique:\n{critique}\n"
                 f"{workspace_listing}\n"
-                f"Your memory:\n{memory}\n"
-                f"Recent team messages:\n{history}\n"
+                f"Summarized memory:\n{memory}\n"
+                f"Latest teammate updates:\n{history}\n"
                 f"Last tool result:\n{tool_block}\n"
                 "Work together and improve the lunchbox design. Nobody assigned you a job."
             ),

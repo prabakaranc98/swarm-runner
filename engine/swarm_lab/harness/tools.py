@@ -11,6 +11,9 @@ import httpx
 
 from collections.abc import Callable
 
+from html import unescape
+from urllib.parse import parse_qs, unquote, urlparse
+
 from swarm_lab.harness.marp import render_deck
 from swarm_lab.harness.memory import MEMORY_FILE, read_memory_file, update_memory_file
 from swarm_lab.harness.view import render_view
@@ -127,14 +130,22 @@ def _web_search(
         raise ToolError("query is required")
     source = "none"
     hits: list[dict[str, str]] = []
+    note = ""
     if live_search:
-        hits = _live_search(cleaned)
+        hits = [hit for hit in _live_search(cleaned) if _real_url(str(hit.get("url") or ""))]
         if hits:
             source = "web"
     if not hits and search_fn is not None:
         hits = search_fn(cleaned)
         source = "briefing"
-    return {"query": cleaned, "source": source, "hits": hits}
+        if live_search:
+            note = "Web search returned no usable sources. Only the briefing pack was available."
+        else:
+            note = "Only the briefing pack was available."
+    payload = {"query": cleaned, "source": source, "hits": hits}
+    if note:
+        payload["note"] = note
+    return payload
 
 
 def _live_search(query: str) -> list[dict[str, str]]:
@@ -163,7 +174,7 @@ def _live_search(query: str) -> list[dict[str, str]]:
         title_end = text.find("</a>", title_start)
         if href_at < 0 or title_start < 0 or title_end < 0:
             break
-        href = text[href_at + 5 : index].strip().strip('"').strip("'")
+        href = _clean_search_url(text[href_at + 5 : index].strip().strip('"').strip("'"))
         title = _strip_tags(text[title_start + 1 : title_end])
         snippet_at = text.find('class="result__snippet"', title_end)
         snippet = ""
@@ -172,10 +183,25 @@ def _live_search(query: str) -> list[dict[str, str]]:
             snip_end = text.find("</", snip_start)
             if snip_start > 0 and snip_end > snip_start:
                 snippet = _strip_tags(text[snip_start + 1 : snip_end])
-        if title:
+        if title and href:
             hits.append({"title": title, "snippet": snippet, "url": href[:300]})
         start = title_end + 4
     return hits
+
+
+def _real_url(value: str) -> bool:
+    return value.startswith("http://") or value.startswith("https://")
+
+
+def _clean_search_url(value: str) -> str:
+    href = unescape(value or "").strip()
+    if href.startswith("//"):
+        href = "https:" + href
+    parsed = urlparse(href)
+    query = parse_qs(parsed.query)
+    if "uddg" in query and query["uddg"]:
+        href = unquote(query["uddg"][0])
+    return href if _real_url(href) else ""
 
 
 def _strip_tags(value: str) -> str:
@@ -404,13 +430,36 @@ def list_handler(**kwargs: Any) -> dict[str, Any]:
 
 def read_handler(**kwargs: Any) -> dict[str, Any]:
     path = str(kwargs["args"].get("path") or "")
-    return {"path": path, "content": kwargs["workspace"].read(path)}
+    workspace: Workspace = kwargs["workspace"]
+    space: SwarmSpace = kwargs["space"]
+    content = workspace.read(path)
+    if workspace is space.shared:
+        space.mark_seen(kwargs["agent_id"], path)
+        return {
+            "path": path,
+            "content": content,
+            "author": workspace.last_author(path),
+            "version": workspace.version(path),
+        }
+    return {"path": path, "content": content}
 
 
 def write_handler(**kwargs: Any) -> dict[str, Any]:
-    record = kwargs["workspace"].write(
-        str(kwargs["args"].get("path") or ""),
-        str(kwargs["args"].get("content") or ""),
+    path = str(kwargs["args"].get("path") or "")
+    content = str(kwargs["args"].get("content") or "")
+    workspace: Workspace = kwargs["workspace"]
+    space: SwarmSpace = kwargs["space"]
+    if workspace is space.shared:
+        record = space.write_shared(
+            kwargs["agent_id"],
+            path,
+            content,
+            round_index=kwargs["round_index"],
+        )
+        return {"wrote": record}
+    record = workspace.write(
+        path,
+        content,
         agent_id=kwargs["agent_id"],
         round_index=kwargs["round_index"],
     )
@@ -457,6 +506,76 @@ def publish_handler(**kwargs: Any) -> dict[str, Any]:
     path = str(kwargs["args"].get("path") or "")
     record = kwargs["space"].publish(kwargs["agent_id"], path, round_index=kwargs["round_index"])
     return {"wrote": record, "scope": "shared"}
+
+
+def claim_handler(**kwargs: Any) -> dict[str, Any]:
+    key = str(kwargs["args"].get("key") or kwargs["args"].get("path") or "").strip()
+    record = kwargs["space"].claim(kwargs["agent_id"], key, round_index=kwargs["round_index"])
+    return {"claim": record, "key": record["key"], "holder": record["agent_id"]}
+
+
+def inspect_handler(**kwargs: Any) -> dict[str, Any]:
+    """Open the rendered shared artifact so an agent can compare it with the goal."""
+    from swarm_lab.harness.coordination import ARTIFACT_HINTS, shared_text
+    from swarm_lab.harness.marp import is_marp_markdown, render_deck
+
+    space: SwarmSpace = kwargs["space"]
+    workspace = space.shared
+    requested = str(kwargs["args"].get("path") or "").strip()
+    source_path = requested
+    if not source_path:
+        for name in ARTIFACT_HINTS:
+            if shared_text(space, name) is not None:
+                source_path = name
+                break
+    if not source_path:
+        files = workspace.list_files(".")
+        source_path = next((name for name in files if name.endswith((".md", ".html"))), "")
+    if not source_path:
+        raise ToolError("no shared artifact to inspect")
+    source = workspace.resolve(source_path)
+    if not source.is_file():
+        raise ToolError(f"{source_path} is missing")
+    text = source.read_text(encoding="utf-8")
+    rendered_path = source_path
+    rendered = text
+    if is_marp_markdown(text) or source_path in {"slides.md", "deck.md", "presentation.md"}:
+        render_deck(workspace.root, source)
+        rendered_path = "deck.html"
+        rendered = (workspace.root / "deck.html").read_text(encoding="utf-8")
+    elif source_path.endswith(".html") or source_path == "design.md":
+        html_source = source if source_path.endswith(".html") else workspace.resolve("lunchbox.html")
+        if html_source.is_file():
+            render_view(workspace.root, html_source)
+            rendered_path = "view.html"
+            rendered = (workspace.root / "view.html").read_text(encoding="utf-8")
+    plain = _plain_render(rendered)
+    space.mark_seen(kwargs["agent_id"], source_path)
+    return {
+        "path": source_path,
+        "rendered_path": rendered_path,
+        "source_excerpt": text[:1200],
+        "rendered_excerpt": plain[:1600],
+        "author": workspace.last_author(source_path),
+        "version": workspace.version(source_path),
+        "scope": "shared",
+    }
+
+
+def _plain_render(text: str) -> str:
+    cleaned = text.replace("<", " <")
+    out: list[str] = []
+    skip = False
+    for char in cleaned:
+        if char == "<":
+            skip = True
+            continue
+        if char == ">":
+            skip = False
+            continue
+        if not skip:
+            out.append(char)
+    return " ".join("".join(out).split())
 
 
 def scrubbed_environ() -> dict[str, str]:

@@ -123,7 +123,7 @@ def experiment_defaults(name: ExperimentName) -> dict[str, Any]:
             "prompt_condition": "implicit",
             "rounds": 8,
             "max_message_chars": 800,
-            "max_tokens": 400,
+            "max_tokens": 2048,
             "history_limit": 12,
             "memory_limit": 16,
             "budget_tokens": 400_000,
@@ -139,7 +139,7 @@ def experiment_defaults(name: ExperimentName) -> dict[str, Any]:
             "prompt_condition": "implicit",
             "rounds": 8,
             "max_message_chars": 800,
-            "max_tokens": 400,
+            "max_tokens": 2048,
             "history_limit": 12,
             "memory_limit": 16,
             "budget_tokens": 320_000,
@@ -155,7 +155,7 @@ def experiment_defaults(name: ExperimentName) -> dict[str, Any]:
             "prompt_condition": "implicit",
             "rounds": 6,
             "max_message_chars": 800,
-            "max_tokens": 400,
+            "max_tokens": 2048,
             "history_limit": 12,
             "memory_limit": 16,
             "budget_tokens": 240_000,
@@ -393,7 +393,7 @@ def preset_payload(name: str, n_agents: int) -> dict[str, Any]:
         defaults["n_agents"] = n_agents
         defaults["rounds"] = 8
         defaults["max_message_chars"] = 800
-        defaults["max_tokens"] = 400
+        defaults["max_tokens"] = 2048
     elif n_agents >= 50:
         defaults["model"] = None
         defaults["cheap_model_note"] = (

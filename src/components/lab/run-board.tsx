@@ -61,13 +61,26 @@ export function RunBoard({
     async function load() {
       try {
         const payload = await fetchReplay(runId, "summary");
-        const [tracePage, reasoningPage, memoryPage, toolPage] = await Promise.all([
+        const [tracePage, reasoningPage, memoryPage, toolPage, draftPage, reviewPage, revisionPage, handoffPage] = await Promise.all([
           fetchTrace(runId, { limit: 300 }),
           fetchTrace(runId, { kind: "reasoning", limit: 400 }),
           fetchTrace(runId, { kind: "memory", limit: 400 }),
           fetchTrace(runId, { kind: "tool_call", limit: 800 }),
+          fetchTrace(runId, { kind: "draft", limit: 200 }),
+          fetchTrace(runId, { kind: "self_review", limit: 200 }),
+          fetchTrace(runId, { kind: "revision", limit: 200 }),
+          fetchTrace(runId, { kind: "handoff", limit: 200 }),
         ]);
-        const merged = [...tracePage.trace, ...reasoningPage.trace, ...memoryPage.trace, ...toolPage.trace];
+        const merged = [
+          ...tracePage.trace,
+          ...reasoningPage.trace,
+          ...memoryPage.trace,
+          ...toolPage.trace,
+          ...draftPage.trace,
+          ...reviewPage.trace,
+          ...revisionPage.trace,
+          ...handoffPage.trace,
+        ];
         const seen = new Set<string>();
         const uniqueTrace = merged.filter((entry) => {
           const key = `${entry.run_id}-${entry.seq}`;
@@ -225,6 +238,9 @@ export function RunBoard({
             <Badge variant={live ? "default" : "outline"}>
               {statusLabel(run.status)}
             </Badge>
+            {run.config.provider === "mock" ? (
+              <Badge variant="outline">Scripted run, no model</Badge>
+            ) : null}
             <span className="font-mono text-xs text-muted-foreground">
               {shortRunId(run.id)}
             </span>
@@ -305,9 +321,30 @@ export function RunBoard({
         />
         <Stat
           label="Cost"
-          value={formatUsd(run.metrics?.cost_usd ?? run.budget?.cost_usd ?? 0)}
+          value={
+            (run.budget?.budget_usd ?? run.config.budget_usd) > 0
+              ? `${formatUsd(run.metrics?.cost_usd ?? run.budget?.cost_usd ?? 0)} of ${formatUsd(run.budget?.budget_usd ?? run.config.budget_usd)}`
+              : formatUsd(run.metrics?.cost_usd ?? run.budget?.cost_usd ?? 0)
+          }
         />
       </div>
+
+      {run.config.provider === "mock" ? (
+        <p className="text-xs text-muted-foreground">
+          This run is scripted. No model was called. Mock scores only check that
+          the plumbing ran. They are not evidence of quality.
+        </p>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          Cost is priced by each call&apos;s own model. A dollar cap stops the
+          run only when one is set. The token budget still applies.
+          {run.budget?.cost_by_model && Object.keys(run.budget.cost_by_model).length > 0
+            ? ` ${Object.entries(run.budget.cost_by_model)
+                .map(([model, cost]) => `${model} ${formatUsd(cost)}`)
+                .join(" · ")}`
+            : ""}
+        </p>
+      )}
 
       {run.estimate ? (
         <p className="text-xs text-muted-foreground">
@@ -479,6 +516,7 @@ export function RunBoard({
               analysis={analysis ?? run.analysis ?? replay.analysis ?? null}
               promptCondition={run.config.prompt_condition}
               live={live}
+              mock={run.config.provider === "mock"}
               trace={trace}
             />
           </CardContent>

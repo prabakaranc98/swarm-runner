@@ -3,17 +3,51 @@ from __future__ import annotations
 from swarm_lab.harness.types import BudgetSnapshot, CostEstimate, RunConfig
 from swarm_lab.schemas import ProviderName
 
-# Estimate-only rates used for budget caps, not invoices.
-# Units are USD per token.
+# Standard API rates in USD per token. Caps use these, not invoices.
+# Sources: OpenAI GPT-6 Luna / Sol model pages, Mistral Small pricing.
+MODEL_RATE_CARD: dict[str, tuple[float, float]] = {
+    "mock": (0.0, 0.0),
+    "mock-scripted": (0.0, 0.0),
+    "mock-mentor": (0.0, 0.0),
+    "gpt-6-luna": (0.10 / 1_000_000, 0.50 / 1_000_000),
+    "gpt-6-sol": (2.00 / 1_000_000, 10.00 / 1_000_000),
+    "gpt-6.2-sol": (2.00 / 1_000_000, 10.00 / 1_000_000),
+    "mistral-small-latest": (0.15 / 1_000_000, 0.60 / 1_000_000),
+}
+
+# Fallback only when the call has no model id.
 RATE_CARD: dict[ProviderName, tuple[float, float]] = {
     "mock": (0.0, 0.0),
-    "openai": (0.15 / 1_000_000, 0.60 / 1_000_000),
-    "mistral": (0.10 / 1_000_000, 0.30 / 1_000_000),
+    "openai": MODEL_RATE_CARD["gpt-6-luna"],
+    "mistral": MODEL_RATE_CARD["mistral-small-latest"],
 }
 
 
-def token_cost(provider: ProviderName, input_tokens: int, output_tokens: int) -> float:
-    in_rate, out_rate = RATE_CARD[provider]
+def rates_for(provider: ProviderName | str, model: str | None = None) -> tuple[float, float]:
+    if provider == "mock" or (model or "").startswith("mock"):
+        return (0.0, 0.0)
+    cleaned = (model or "").strip()
+    if cleaned in MODEL_RATE_CARD:
+        return MODEL_RATE_CARD[cleaned]
+    lowered = cleaned.lower()
+    if "sol" in lowered:
+        return MODEL_RATE_CARD["gpt-6-sol"]
+    if "luna" in lowered:
+        return MODEL_RATE_CARD["gpt-6-luna"]
+    if lowered.startswith("mistral"):
+        return MODEL_RATE_CARD["mistral-small-latest"]
+    if provider in RATE_CARD:
+        return RATE_CARD[provider]  # type: ignore[index]
+    return RATE_CARD["openai"]
+
+
+def token_cost(
+    provider: ProviderName | str,
+    input_tokens: int,
+    output_tokens: int,
+    model: str | None = None,
+) -> float:
+    in_rate, out_rate = rates_for(provider, model)
     return round(input_tokens * in_rate + output_tokens * out_rate, 8)
 
 
@@ -23,6 +57,7 @@ class Budget:
         self.budget_usd = config.budget_usd
         self.tokens_used = 0
         self.cost_usd = 0.0
+        self.cost_by_model: dict[str, float] = {}
         self.exhausted = False
         self.reason: str | None = None
 
@@ -33,15 +68,17 @@ class Budget:
             self.exhausted = True
             self.reason = "token budget exhausted"
             return False
-        if self.cost_usd + cost_usd > self.budget_usd + 1e-12:
+        if self.budget_usd > 0 and self.cost_usd + cost_usd > self.budget_usd + 1e-12:
             self.exhausted = True
             self.reason = "cost budget exhausted"
             return False
         return True
 
-    def record(self, tokens: int, cost_usd: float) -> None:
+    def record(self, tokens: int, cost_usd: float, model: str | None = None) -> None:
         self.tokens_used += tokens
         self.cost_usd = round(self.cost_usd + cost_usd, 8)
+        if model:
+            self.cost_by_model[model] = round(self.cost_by_model.get(model, 0.0) + cost_usd, 8)
         if self.tokens_used >= self.budget_tokens:
             self.exhausted = True
             self.reason = self.reason or "token budget exhausted"
@@ -57,6 +94,7 @@ class Budget:
             budget_usd=self.budget_usd,
             exhausted=self.exhausted,
             reason=self.reason,
+            cost_by_model=dict(self.cost_by_model),
         )
 
 
@@ -87,7 +125,7 @@ def estimate_cost(config: RunConfig, model: str) -> CostEstimate:
         calls = config.n_agents * (config.rounds + extra) * 3 + mentor_calls
     tokens_per_call = 120 + config.max_tokens
     estimated_tokens = calls * tokens_per_call
-    estimated_usd = token_cost(config.provider, calls * 120, calls * config.max_tokens)
+    estimated_usd = _estimate_usd(config, model, calls)
     return CostEstimate(
         estimated_calls=calls,
         estimated_tokens=estimated_tokens,
@@ -95,3 +133,23 @@ def estimate_cost(config: RunConfig, model: str) -> CostEstimate:
         provider=config.provider,
         model=model,
     )
+
+
+def _estimate_usd(config: RunConfig, model: str, calls: int) -> float:
+    if config.provider == "mock":
+        return 0.0
+    mix = config.model_mix
+    if mix is None and config.experiment == "capstone_roundup" and config.n_agents == 10:
+        mix = "luna_sol"
+    shares: list[tuple[str, float]]
+    if mix == "luna_sol":
+        shares = [("gpt-6-luna", 0.8), ("gpt-6-sol", 0.2)]
+    elif mix == "luna_sol_mistral":
+        shares = [("gpt-6-luna", 0.7), ("gpt-6-sol", 0.2), ("mistral-small-latest", 0.1)]
+    else:
+        shares = [(model, 1.0)]
+    total = 0.0
+    for name, share in shares:
+        provider = "mistral" if name.startswith("mistral") else config.provider
+        total += token_cost(provider, int(calls * share * 120), int(calls * share * config.max_tokens), name)
+    return round(total, 8)
