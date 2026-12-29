@@ -31,6 +31,26 @@ Opening slide with a sourced 2026 claim.
 Second slide names a 2027 watch item.
 """
 
+COMMENT_FORM = """# Opening title
+<!-- marp: true -->
+<!-- theme: default -->
+
+Opening slide with a sourced 2026 claim.
+
+---
+
+Second slide names a 2027 watch item.
+"""
+
+NO_MARP_DIRECTIVE = """# Opening title
+
+Opening slide with a sourced 2026 claim.
+
+---
+
+Second slide names a 2027 watch item.
+"""
+
 
 def test_mock_decks_remain_structurally_valid() -> None:
     for deck in (SLIDES_DRAFT, SLIDES_REVIEWED, SLIDES_REVISED, VALID):
@@ -38,6 +58,17 @@ def test_mock_decks_remain_structurally_valid() -> None:
         assert report["ok"] is True
         assert report["reason"] is None
         assert report["slide_bodies"] >= 2
+
+
+def test_html_comment_marp_directive_is_accepted_and_missing_directive_is_rejected() -> None:
+    accepted = validate_deck_markdown(COMMENT_FORM)
+    assert accepted["ok"] is True
+    assert accepted["reason"] is None
+    assert accepted["slide_bodies"] >= 2
+    rejected = validate_deck_markdown(NO_MARP_DIRECTIVE)
+    assert rejected["ok"] is False
+    assert rejected["reason"] == "not_marp"
+    assert rejected["detail"]
 
 
 def test_empty_whitespace_placeholder_and_one_character_are_rejected() -> None:

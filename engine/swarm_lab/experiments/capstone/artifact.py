@@ -1,7 +1,8 @@
 """Deterministic structural check for a capstone deck.
 
-This is not a quality score. It accepts ordinary Marp markdown with more than
-one real slide body, and it rejects empty, placeholder, comments-only, and
+This is not a quality score. It accepts ordinary Marp markdown with a marp
+directive in YAML front matter or in an HTML comment, plus more than one real
+slide body, and it rejects empty, placeholder, comments-only, and
 one-character files. One canonical path, version, and digest is selected for
 the gate, mentor, render, and replay.
 """
@@ -31,6 +32,7 @@ _FRONT = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n?", re.DOTALL)
 _SLIDE_BREAK = re.compile(r"(?m)^---\s*$")
 _MARKUP = re.compile(r"[#>*_`~\-]+")
 _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+_MARP_DIRECTIVE = re.compile(r"(?im)^marp\s*:")
 _RECORDED = {"observe", "trace"}
 
 
@@ -40,9 +42,13 @@ def validate_deck_markdown(text: str | None, *, path: str | None = None) -> dict
     if not raw.strip():
         return _reject("empty", path, "The draft is empty or only whitespace.")
     visible = _visible(raw)
-    match = _FRONT.match(raw.lstrip("\ufeff"))
-    if match is not None and re.search(r"(?im)^marp\s*:", match.group(1)):
-        bodies = [part.strip() for part in _SLIDE_BREAK.split(raw.lstrip("\ufeff")[match.end() :])]
+    source = raw.lstrip("\ufeff")
+    match = _FRONT.match(source)
+    has_marp = _has_marp_directive(source, match)
+    slide_source = source[match.end() :] if match is not None else source
+    real: list[str] = []
+    if has_marp:
+        bodies = [part.strip() for part in _SLIDE_BREAK.split(slide_source)]
         real = [body for body in bodies if _real_slide(body)]
         if len(real) < 2:
             if not real and visible.casefold() in PLACEHOLDERS:
@@ -56,7 +62,7 @@ def validate_deck_markdown(text: str | None, *, path: str | None = None) -> dict
         return _reject("placeholder", path, "The draft has no real slide text.")
     if visible.casefold() in PLACEHOLDERS:
         return _reject("placeholder", path, "The draft is only a placeholder.")
-    if match is None or not re.search(r"(?im)^marp\s*:", match.group(1)):
+    if not has_marp:
         return _reject("not_marp", path, "The draft is not normal Marp markdown with a marp directive.")
     return {
         "ok": True,
@@ -182,6 +188,17 @@ def _read_identity(space: Any, name: str) -> dict[str, Any] | None:
         "authored": bool(match and author and author not in _RECORDED),
         "structure": validate_deck_markdown(text, path=name),
     }
+
+
+def _has_marp_directive(source: str, front: re.Match[str] | None) -> bool:
+    """Accept a marp directive in YAML front matter or in an HTML comment."""
+    if front is not None and _MARP_DIRECTIVE.search(front.group(1)):
+        return True
+    for comment in _COMMENT.findall(source):
+        inner = comment[4:-3].strip()
+        if _MARP_DIRECTIVE.search(inner):
+            return True
+    return False
 
 
 def _real_slide(body: str) -> bool:
