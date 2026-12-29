@@ -318,3 +318,38 @@ async def test_real_request_contract_and_no_redirect_retry(provider, model, outp
     assert payload[output_param] == 64 and payload["model"] == model
     assert payload["messages"] == [p.model_dump() for p in PROMPT]
     assert payload["n"] == 1 and not payload["stream"]
+    if provider == "openai":
+        assert payload["service_tier"] == "default"
+    else:
+        assert "service_tier" not in payload
+
+
+@pytest.mark.asyncio
+async def test_openai_fast_tier_response_is_not_accepted(monkeypatch):
+    import json
+
+    def handle(request):
+        payload = json.loads(request.content)
+        assert payload["service_tier"] == "default"
+        return httpx.Response(
+            200,
+            headers={"x-request-id": "req-tier"},
+            json={
+                "id": "chatcmpl-tier",
+                "model": "gpt-4o-2024-08-06",
+                "service_tier": "priority",
+                "usage": {"prompt_tokens": 4, "completion_tokens": 2, "total_tokens": 6},
+                "choices": [{"finish_reason": "stop", "message": {"content": "ok"}}],
+            },
+        )
+
+    monkeypatch.setattr(
+        bounded.httpx,
+        "AsyncHTTPTransport",
+        lambda *, retries: httpx.MockTransport(handle),
+    )
+    reply = await bounded.chat_once(
+        "openai", "fake", PROMPT, model="gpt-4o-2024-08-06", max_tokens=64,
+    )
+    assert reply.completion is None
+    assert reply.usage == (4, 2)

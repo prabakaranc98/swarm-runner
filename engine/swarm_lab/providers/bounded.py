@@ -72,7 +72,11 @@ async def chat_once(
         "stream": False,
         "max_completion_tokens" if openai else "max_tokens": max_tokens,
     }
-    if not openai:
+    if openai:
+        # Pin Standard processing. Omitting this uses project "auto", which can
+        # follow a Fast project setting and leave the Standard dollar ceiling.
+        payload["service_tier"] = "default"
+    else:
         payload["reasoning_effort"] = "none"
     try:
         # No SDK retries, redirects, environment proxies, or alternate host.
@@ -98,6 +102,9 @@ async def chat_once(
     actual_model = body.get("model")
     actual_model = actual_model if isinstance(actual_model, str) else None
     usage = _usage(body.get("usage"))
+    reported_tier = body.get("service_tier")
+    if provider == "openai" and reported_tier not in {None, "default"}:
+        return AttemptReply(actual_model, usage, request_id, None)
     completion = None
     choices = body.get("choices")
     if response.is_success and isinstance(choices, list) and len(choices) == 1 and isinstance(choices[0], dict):

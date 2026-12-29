@@ -46,6 +46,7 @@ def test_openai_review_preset_dry_run_separates_bound_from_throughput() -> None:
     assert report["cost"]["conservative_max_usd"] == 4.0
     assert report["config"]["purpose"] == "work"
     assert report["config"]["budget_usd"] == 4.0
+    assert "Standard rate" in report["cost"]["note"]
 
 
 def test_mistral_review_preset_keeps_the_same_phases() -> None:
@@ -59,6 +60,7 @@ def test_mistral_review_preset_keeps_the_same_phases() -> None:
     assert report["modeled_throughput"]["ordinary_fits_token_cap"] is True
     assert report["cost"]["conservative_max_usd"] == 0.24
     assert report["config"]["budget_usd"] == 0.24
+    assert "pay-as-you-go" in report["cost"]["note"]
 
 
 def test_oversized_custom_note_is_rejected_without_shortening() -> None:

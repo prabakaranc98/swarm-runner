@@ -128,7 +128,12 @@ def dry_run(payload: dict[str, Any]) -> dict[str, Any]:
             "budget_usd": config.budget_usd,
             "note": (
                 "Conservative max bills every token in the 400,000 hard cap at the output rate. "
-                "budget_usd 0 would disable the dollar cap; this preset sets the dollar cap to that maximum."
+                + (
+                    "The OpenAI request pins service_tier default, so this ceiling is the Standard rate. "
+                    if config.provider == "openai"
+                    else "Mistral Small 4 has no OpenAI-style service tier; this ceiling uses the posted pay-as-you-go rate. "
+                )
+                + "budget_usd 0 would disable the dollar cap; this preset sets the dollar cap to that maximum."
             ),
         },
         "started": False,
