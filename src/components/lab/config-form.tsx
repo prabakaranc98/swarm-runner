@@ -334,7 +334,7 @@ export function ConfigForm({
               />
               {strictCapstone ? (
                 <p className="text-xs text-muted-foreground">
-                  Live capstone is limited to 400,000 tokens and requires a verified model snapshot. Luna/Sol mixes are unavailable.
+                  Live capstone is limited to 1,000,000 tokens and requires a verified model snapshot. Luna/Sol mixes are unavailable.
                 </p>
               ) : null}
             </Field>

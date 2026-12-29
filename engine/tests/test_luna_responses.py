@@ -90,8 +90,10 @@ def test_luna_requires_both_opt_ins_and_keeps_cap_and_chat_allowlist(tmp_path, m
 
     _transport(monkeypatch, no_dispatch)
     assert strict_context_bound("openai", MODEL, 64) is None
-    with pytest.raises(ValueError, match="400,000"):
-        _config(budget_tokens=400_001)
+    assert _config(budget_tokens=400_001).budget_tokens == 400_001
+    assert _config(budget_tokens=1_000_000).budget_tokens == 1_000_000
+    with pytest.raises(ValueError, match="1,000,000"):
+        _config(budget_tokens=1_000_001)
     with pytest.raises(ValueError, match="only supported for live capstone"):
         _config(provider="mock")
 

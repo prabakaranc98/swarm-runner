@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from swarm_lab.harness.types import CAPSTONE_TOKEN_CAP, SCALE_PRESETS, ExperimentName
+from swarm_lab.harness.types import CAPSTONE_DEFAULT_BUDGET_TOKENS, SCALE_PRESETS, ExperimentName
 
 NAMING_POOL = (
     "nira",
@@ -126,7 +126,7 @@ def experiment_defaults(name: ExperimentName) -> dict[str, Any]:
             "max_tokens": 2048,
             "history_limit": 12,
             "memory_limit": 16,
-            "budget_tokens": CAPSTONE_TOKEN_CAP,
+            "budget_tokens": CAPSTONE_DEFAULT_BUDGET_TOKENS,
             "budget_usd": 4.0,
             "speak_policy": "all",
         }

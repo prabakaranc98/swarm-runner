@@ -89,7 +89,8 @@ TraceKind = Literal[
 ]
 AnalysisSource = Literal["llm", "mock", "local"]
 
-CAPSTONE_TOKEN_CAP = 400_000
+CAPSTONE_TOKEN_CAP = 1_000_000
+CAPSTONE_DEFAULT_BUDGET_TOKENS = 400_000
 
 DEFAULT_VOCABULARY = ("amber", "cobalt", "dax", "ember", "flint")
 

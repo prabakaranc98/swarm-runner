@@ -265,7 +265,17 @@ def test_http_api_rejects_high_cap_and_unverified_mix_without_dispatch(tmp_path,
     monkeypatch.setattr(main, "_manager", lambda: m)
     client = TestClient(main.app)
     config = _config().model_dump()
-    assert client.post("/runs", json={**config, "budget_tokens": 400_001}).status_code == 400
+    accepted = client.post("/runs/estimate", json={**config, "budget_tokens": 400_001})
+    assert accepted.status_code == 200
+    assert accepted.json()["config"]["budget_tokens"] == 400_001
+    assert Budget(_config(budget_tokens=400_001)).budget_tokens == 400_001
+    million = client.post("/runs/estimate", json={**config, "budget_tokens": 1_000_000})
+    assert million.status_code == 200
+    assert million.json()["config"]["budget_tokens"] == 1_000_000
+    assert Budget(_config(budget_tokens=1_000_000)).budget_tokens == 1_000_000
+    rejected = client.post("/runs", json={**config, "budget_tokens": 1_000_001})
+    assert rejected.status_code == 400
+    assert "1,000,000" in rejected.json()["detail"]
     config.update(n_agents=10, preset=None, model_mix="luna_sol")
     estimate = client.post("/runs/estimate", json=config).json()
     assert not estimate["provider_ready"] and "No verified" in estimate["reason"]
