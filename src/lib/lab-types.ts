@@ -138,6 +138,33 @@ export type RunRecord = {
   estimate: CostEstimate | null;
   error: string | null;
   notes: string;
+  analysis: RunAnalysis | null;
+};
+
+export type TraceKind = "communication" | "handoff" | "interaction";
+
+export type TraceEntry = {
+  seq: number;
+  run_id: string;
+  ts: string;
+  kind: TraceKind;
+  payload: Record<string, unknown>;
+};
+
+export type RunAnalysis = {
+  source: "llm" | "mock";
+  provider: ProviderName;
+  model: string;
+  generated_at: string;
+  summary: string;
+  communication: string;
+  handoffs: string;
+  interactions: string;
+  agent_performance: string;
+  findings: string[];
+  score: number;
+  trace_counts: Record<string, number>;
+  fallback_reason: string | null;
 };
 
 export type AgentState = {
@@ -176,6 +203,8 @@ export type ReplayPayload = {
   events: unknown[];
   messages: SwarmMessage[];
   metrics: RunMetrics | null;
+  trace: TraceEntry[];
+  analysis: RunAnalysis | null;
 };
 
 export type EstimateResponse = {

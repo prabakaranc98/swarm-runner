@@ -3,6 +3,7 @@ import type {
   ExperimentCatalog,
   LabStatus,
   ReplayPayload,
+  RunAnalysis,
   RunRecord,
   StartRunPayload,
 } from "@/lib/lab-types";
@@ -112,5 +113,19 @@ export function saveRunNotes(runId: string, notes: string): Promise<RunRecord> {
   return request<RunRecord>(`/runs/${encodeURIComponent(runId)}/notes`, {
     method: "POST",
     body: JSON.stringify({ notes }),
+  });
+}
+
+export function fetchRunAnalysis(
+  runId: string,
+): Promise<{ run_id: string; status: string; analysis: RunAnalysis | null }> {
+  return request(`/runs/${encodeURIComponent(runId)}/analysis`);
+}
+
+export function analyzeRun(
+  runId: string,
+): Promise<{ run_id: string; analysis: RunAnalysis }> {
+  return request(`/runs/${encodeURIComponent(runId)}/analyze`, {
+    method: "POST",
   });
 }

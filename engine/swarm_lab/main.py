@@ -179,6 +179,40 @@ async def replay_run(run_id: str) -> dict:
         raise HTTPException(status_code=404, detail="Run not found") from exc
 
 
+@app.get("/runs/{run_id}/trace")
+async def run_trace(run_id: str) -> dict:
+    try:
+        return _manager().trace(run_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Run not found") from exc
+
+
+@app.get("/runs/{run_id}/analysis")
+async def run_analysis(run_id: str) -> dict:
+    record = _manager().get(run_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    if record.status in {"queued", "running", "stopping"}:
+        return {"run_id": run_id, "status": record.status, "analysis": None}
+    try:
+        analysis = await _manager().analyze(run_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"run_id": run_id, "status": record.status, "analysis": analysis.model_dump()}
+
+
+@app.post("/runs/{run_id}/analyze")
+async def analyze_existing_run(run_id: str, request: Request) -> dict:
+    _refuse_cross_site(request)
+    if _manager().get(run_id) is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    try:
+        analysis = await _manager().analyze(run_id, force=True)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"run_id": run_id, "analysis": analysis.model_dump()}
+
+
 @app.post("/runs/{run_id}/notes")
 async def save_run_notes(run_id: str, payload: NotesRequest, request: Request) -> dict:
     _refuse_cross_site(request)

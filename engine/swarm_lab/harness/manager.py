@@ -6,10 +6,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from swarm_lab.config import Settings, get_settings
+from swarm_lab.harness.analysis import analyze_run
 from swarm_lab.harness.budget import estimate_cost
 from swarm_lab.harness.engine import SwarmEngine
 from swarm_lab.harness.store import RunStore
-from swarm_lab.harness.types import RunConfig, RunRecord
+from swarm_lab.harness.types import RunAnalysis, RunConfig, RunRecord
 from swarm_lab.providers.base import ProviderError
 from swarm_lab.providers.registry import ProviderRegistry
 
@@ -73,6 +74,7 @@ class RunManager:
         self.store.update_run(run_id, status="running", started_at=utc_now())
         try:
             await self.engine.run(run_id, config, should_stop=stop_flag.is_set)
+            await self._analyze_quietly(run_id)
         except ProviderError as exc:
             self.store.update_run(
                 run_id,
@@ -81,6 +83,7 @@ class RunManager:
                 stop_reason="provider_error",
                 error=str(exc),
             )
+            await self._analyze_quietly(run_id)
         except Exception as exc:  # noqa: BLE001
             current = self.store.get_run(run_id)
             if current and current.status != "failed":
@@ -91,6 +94,7 @@ class RunManager:
                     stop_reason="error",
                     error=str(exc),
                 )
+            await self._analyze_quietly(run_id)
         finally:
             self._tasks.pop(run_id, None)
 
@@ -155,10 +159,41 @@ class RunManager:
             raise KeyError(run_id)
         return updated
 
+    async def analyze(self, run_id: str, *, force: bool = False) -> RunAnalysis:
+        record = self.store.get_run(run_id)
+        if record is None:
+            raise KeyError(run_id)
+        if record.status in {"queued", "running", "stopping"}:
+            raise ValueError("analysis is available after the run finishes")
+        if record.analysis is not None and not force:
+            return record.analysis
+        return await analyze_run(self.store, self.registry, run_id)
+
+    async def _analyze_quietly(self, run_id: str) -> None:
+        try:
+            await self.analyze(run_id, force=True)
+        except Exception:  # noqa: BLE001 - analysis must not hide the run result
+            return
+
+    def trace(self, run_id: str) -> dict:
+        record = self.store.get_run(run_id)
+        if record is None:
+            raise KeyError(run_id)
+        traces = self.store.list_traces(run_id)
+        counts = {"communication": 0, "handoff": 0, "interaction": 0}
+        for entry in traces:
+            counts[entry.kind] = counts.get(entry.kind, 0) + 1
+        return {
+            "run_id": run_id,
+            "counts": counts,
+            "trace": [entry.model_dump() for entry in traces],
+        }
+
     def replay(self, run_id: str) -> dict:
         record = self.store.get_run(run_id)
         if record is None:
             raise KeyError(run_id)
+        traces = self.store.list_traces(run_id)
         return {
             "run": record.model_dump(),
             "agents": [agent.model_dump() for agent in self.store.latest_snapshot(run_id)],
@@ -166,6 +201,8 @@ class RunManager:
             "events": [event.model_dump() for event in self.store.list_events(run_id)],
             "messages": [message.model_dump() for message in self.store.list_messages(run_id)],
             "metrics": record.metrics.model_dump() if record.metrics else None,
+            "trace": [entry.model_dump() for entry in traces],
+            "analysis": record.analysis.model_dump() if record.analysis else None,
         }
 
 

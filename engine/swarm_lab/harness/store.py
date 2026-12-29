@@ -10,12 +10,14 @@ from swarm_lab.harness.types import (
     AgentState,
     BudgetSnapshot,
     CostEstimate,
+    RunAnalysis,
     RunConfig,
     RunMetrics,
     RunRecord,
     RunStatus,
     SwarmEvent,
     SwarmMessage,
+    TraceEntry,
 )
 
 
@@ -48,7 +50,8 @@ class RunStore:
                     budget_json TEXT,
                     estimate_json TEXT,
                     error TEXT,
-                    notes TEXT NOT NULL DEFAULT ''
+                    notes TEXT NOT NULL DEFAULT '',
+                    analysis_json TEXT
                 );
                 CREATE TABLE IF NOT EXISTS events (
                     run_id TEXT NOT NULL,
@@ -77,9 +80,18 @@ class RunStore:
                     agents_json TEXT NOT NULL,
                     PRIMARY KEY (run_id, round)
                 );
+                CREATE TABLE IF NOT EXISTS traces (
+                    run_id TEXT NOT NULL,
+                    seq INTEGER NOT NULL,
+                    ts TEXT NOT NULL,
+                    kind TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    PRIMARY KEY (run_id, seq)
+                );
                 """
             )
             self._ensure_column("runs", "notes", "TEXT NOT NULL DEFAULT ''")
+            self._ensure_column("runs", "analysis_json", "TEXT")
             self._conn.commit()
 
     def _ensure_column(self, table: str, column: str, ddl: str) -> None:
@@ -94,8 +106,9 @@ class RunStore:
                 """
                 INSERT INTO runs (
                     id, status, config_json, created_at, started_at, finished_at,
-                    stop_reason, metrics_json, budget_json, estimate_json, error, notes
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    stop_reason, metrics_json, budget_json, estimate_json, error, notes,
+                    analysis_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     record.id,
@@ -110,6 +123,7 @@ class RunStore:
                     record.estimate.model_dump_json() if record.estimate else None,
                     record.error,
                     record.notes,
+                    record.analysis.model_dump_json() if record.analysis else None,
                 ),
             )
             self._conn.commit()
@@ -126,6 +140,7 @@ class RunStore:
         budget: BudgetSnapshot | None = None,
         error: str | None = None,
         notes: str | None = None,
+        analysis: RunAnalysis | None = None,
     ) -> None:
         fields: list[str] = []
         values: list[Any] = []
@@ -138,6 +153,7 @@ class RunStore:
             "budget_json": budget.model_dump_json() if budget else None,
             "error": error,
             "notes": notes,
+            "analysis_json": analysis.model_dump_json() if analysis else None,
         }
         for column, value in mapping.items():
             if value is not None:
@@ -289,6 +305,55 @@ class RunStore:
             return []
         return [AgentState.model_validate(item) for item in json.loads(row["agents_json"])]
 
+    def append_trace(self, entry: TraceEntry) -> None:
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO traces (run_id, seq, ts, kind, payload_json)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    entry.run_id,
+                    entry.seq,
+                    entry.ts,
+                    entry.kind,
+                    json.dumps(entry.payload),
+                ),
+            )
+            self._conn.commit()
+
+    def next_trace_seq(self, run_id: str) -> int:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT COALESCE(MAX(seq), 0) AS seq FROM traces WHERE run_id = ?",
+                (run_id,),
+            ).fetchone()
+        return int(row["seq"]) + 1
+
+    def list_traces(self, run_id: str) -> list[TraceEntry]:
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT * FROM traces
+                WHERE run_id = ?
+                ORDER BY seq ASC
+                """,
+                (run_id,),
+            ).fetchall()
+        return [
+            TraceEntry(
+                seq=row["seq"],
+                run_id=row["run_id"],
+                ts=row["ts"],
+                kind=row["kind"],
+                payload=json.loads(row["payload_json"]),
+            )
+            for row in rows
+        ]
+
+    def save_analysis(self, run_id: str, analysis: RunAnalysis) -> None:
+        self.update_run(run_id, analysis=analysis)
+
     def snapshots(self, run_id: str) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute(
@@ -318,4 +383,9 @@ class RunStore:
             estimate=CostEstimate.model_validate_json(row["estimate_json"]) if row["estimate_json"] else None,
             error=row["error"],
             notes=row["notes"] if "notes" in row.keys() and row["notes"] is not None else "",
+            analysis=(
+                RunAnalysis.model_validate_json(row["analysis_json"])
+                if "analysis_json" in row.keys() and row["analysis_json"]
+                else None
+            ),
         )

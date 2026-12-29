@@ -17,8 +17,10 @@ import { CommGraph } from "@/components/lab/comm-graph";
 import { MessageStream } from "@/components/lab/message-stream";
 import { MetricCharts } from "@/components/lab/metric-charts";
 import { NotesField } from "@/components/lab/notes-field";
+import { RunAnalysisCard } from "@/components/lab/run-analysis";
+import { RunTrace } from "@/components/lab/run-trace";
 import { EmptyState, ErrorState, LoadingState } from "@/components/lab/states";
-import { fetchReplay, stopRun } from "@/lib/lab-api";
+import { analyzeRun, fetchReplay, fetchRunAnalysis, stopRun } from "@/lib/lab-api";
 import {
   experimentLabel,
   formatUsd,
@@ -29,7 +31,7 @@ import {
   statusLabel,
   TOPOLOGY_LABELS,
 } from "@/lib/lab-format";
-import type { AgentState, ReplayPayload } from "@/lib/lab-types";
+import type { AgentState, ReplayPayload, RunAnalysis } from "@/lib/lab-types";
 
 export function RunBoard({
   runId,
@@ -45,6 +47,9 @@ export function RunBoard({
   const [followLive, setFollowLive] = useState(true);
   const [selectedAgent, setSelectedAgent] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
+  const [analysis, setAnalysis] = useState<RunAnalysis | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,10 +64,40 @@ export function RunBoard({
         setReplay(payload);
         setError(null);
         setLoading(false);
+        if (payload.analysis) {
+          setAnalysis(payload.analysis);
+          setAnalysisError(null);
+          setAnalyzing(false);
+        } else if (payload.run.analysis) {
+          setAnalysis(payload.run.analysis);
+          setAnalysisError(null);
+          setAnalyzing(false);
+        }
         const latest = payload.snapshots.at(-1)?.round ?? 0;
         setRound((current) => (followLive ? latest : Math.min(current, latest)));
-        if (isLiveStatus(payload.run.status)) {
-          timer = window.setTimeout(load, 400);
+        const live = isLiveStatus(payload.run.status);
+        const waitingForAnalysis =
+          !live && !(payload.analysis ?? payload.run.analysis);
+        if (live || waitingForAnalysis) {
+          if (waitingForAnalysis) {
+            setAnalyzing(true);
+            try {
+              const result = await fetchRunAnalysis(runId);
+              if (!cancelled && result.analysis) {
+                setAnalysis(result.analysis);
+                setAnalyzing(false);
+                setAnalysisError(null);
+              }
+            } catch (err) {
+              if (!cancelled) {
+                setAnalysisError(
+                  err instanceof Error ? err.message : "Could not analyze this run.",
+                );
+                setAnalyzing(false);
+              }
+            }
+          }
+          timer = window.setTimeout(load, live ? 400 : 700);
         }
       } catch (err) {
         if (!cancelled) {
@@ -110,6 +145,21 @@ export function RunBoard({
       setError(err instanceof Error ? err.message : "Could not stop the run.");
     } finally {
       setStopping(false);
+    }
+  }
+
+  async function handleAnalyze() {
+    setAnalyzing(true);
+    setAnalysisError(null);
+    try {
+      const result = await analyzeRun(runId);
+      setAnalysis(result.analysis);
+    } catch (err) {
+      setAnalysisError(
+        err instanceof Error ? err.message : "Could not analyze this run.",
+      );
+    } finally {
+      setAnalyzing(false);
     }
   }
 
@@ -330,6 +380,43 @@ export function RunBoard({
           />
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Trace</CardTitle>
+          <CardDescription>
+            Communications, handoffs, and interactions recorded for this run
+            through round {round}.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <RunTrace trace={replay.trace ?? []} round={round} />
+        </CardContent>
+      </Card>
+
+      {!compact ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Analysis</CardTitle>
+            <CardDescription>
+              How the agents communicated, handed work off, and changed stance.
+              Uses the configured LLM when a key is present, otherwise a
+              deterministic mock analysis.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <RunAnalysisCard
+              analysis={analysis ?? run.analysis ?? replay.analysis ?? null}
+              live={live}
+              analyzing={analyzing}
+              error={analysisError}
+              onRetry={live ? undefined : () => void handleAnalyze()}
+            />
+          </CardContent>
+        </Card>
+      ) : analysis || run.analysis ? (
+        <p className="text-sm">{(analysis ?? run.analysis)?.summary}</p>
+      ) : null}
 
       <Card>
         <CardHeader>

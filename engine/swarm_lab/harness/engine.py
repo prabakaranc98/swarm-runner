@@ -20,6 +20,12 @@ from swarm_lab.harness.policy import (
 )
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.topologies import neighbor_map, speakers_for_round
+from swarm_lab.harness.trace import (
+    TraceLog,
+    record_deliveries,
+    record_round_handoffs,
+    record_stance_changes,
+)
 from swarm_lab.harness.types import (
     AgentState,
     RunConfig,
@@ -55,6 +61,8 @@ class SwarmEngine:
         )
         budget = Budget(config)
         seq = self.store.next_seq(run_id)
+        trace = TraceLog(self.store, run_id)
+        previous_speakers: list[str] = []
         consensus_time: int | None = 0 if consensus_reached(agents, config) else None
         rounds_completed = 0
         stop_reason = "rounds_completed"
@@ -97,6 +105,15 @@ class SwarmEngine:
                 neighbors = neighbor_map(config, round_index)
                 speakers = speakers_for_round(config, round_index)
                 heard = bus.snapshot_inboxes(limit=config.history_limit)
+                stances_before = {agent.id: agent.stance for agent in agents}
+                record_round_handoffs(
+                    trace,
+                    config=config,
+                    round_index=round_index,
+                    speakers=speakers,
+                    previous_speakers=previous_speakers,
+                )
+                previous_speakers = list(speakers)
                 seq = self._event(
                     run_id,
                     seq,
@@ -134,6 +151,12 @@ class SwarmEngine:
                 for item in replies["messages"]:
                     delivered = bus.publish(item)
                     self.store.append_message(item)
+                    record_deliveries(
+                        trace,
+                        message=item,
+                        recipients=delivered,
+                        agents=agent_index,
+                    )
                     seq = self._event(
                         run_id,
                         seq,
@@ -168,6 +191,13 @@ class SwarmEngine:
                     )
 
                 inbox_now = bus.snapshot_inboxes(limit=config.history_limit)
+                record_stance_changes(
+                    trace,
+                    round_index=round_index,
+                    agents=agents,
+                    stances_before=stances_before,
+                    heard=inbox_now,
+                )
                 for agent in agents:
                     heard_msgs = inbox_now[agent.id]
                     if heard_msgs:

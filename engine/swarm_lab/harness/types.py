@@ -45,6 +45,8 @@ EventKind = Literal[
     "run_finished",
     "run_failed",
 ]
+TraceKind = Literal["communication", "handoff", "interaction"]
+AnalysisSource = Literal["llm", "mock"]
 
 DEFAULT_VOCABULARY = ("amber", "cobalt", "dax", "ember", "flint")
 
@@ -109,6 +111,30 @@ class SwarmEvent(BaseModel):
     payload: dict[str, Any] = Field(default_factory=dict)
 
 
+class TraceEntry(BaseModel):
+    seq: int
+    run_id: str
+    ts: str
+    kind: TraceKind
+    payload: dict[str, Any] = Field(default_factory=dict)
+
+
+class RunAnalysis(BaseModel):
+    source: AnalysisSource
+    provider: ProviderName
+    model: str
+    generated_at: str
+    summary: str
+    communication: str
+    handoffs: str
+    interactions: str
+    agent_performance: str
+    findings: list[str] = Field(default_factory=list)
+    score: float = Field(ge=0.0, le=1.0)
+    trace_counts: dict[str, int] = Field(default_factory=dict)
+    fallback_reason: str | None = None
+
+
 class RunMetrics(BaseModel):
     consensus_time: int | None = None
     convention_winner: str | None = None
@@ -153,3 +179,4 @@ class RunRecord(BaseModel):
     estimate: CostEstimate | None = None
     error: str | None = None
     notes: str = ""
+    analysis: RunAnalysis | None = None

@@ -14,6 +14,8 @@ Keep API keys on your machine. Copy `.env.example` to `.env` and fill keys there
 - See estimated cost before a live run starts
 - Watch a live run: agent grid, message stream, communication graph, and metric charts
 - Replay a finished run and scrub rounds
+- Read the run trace of communications, handoffs, and interactions
+- Read an analysis of how the agents did, on the run page
 - Compare two runs side by side
 - Save a short “what we saw” note with a run
 - Run everything in mock mode with no API keys
@@ -25,6 +27,8 @@ The harness can:
 - Score individual, shared, or competing incentives
 - Cap message length, truncate history, limit concurrency, and enforce token/cost budgets
 - Log prompts, replies, senders, recipients, tokens, latency, and cost to SQLite
+- Store a run trace of communications, handoffs, and interactions
+- Analyze a finished run with the configured LLM when a key is present, or with a deterministic mock analysis when no key is present
 - Replay a finished or stopped run from that event log
 
 The starter experiments are:
@@ -48,7 +52,7 @@ Clone the repository, check out this branch, then set up the engine and UI:
 ```bash
 git clone <repository-url>
 cd <repository>
-git checkout cursor/verify-and-docs-6284
+git checkout cursor/swarm-trace-analysis-a896
 
 cp .env.example .env
 
@@ -74,7 +78,9 @@ npm run dev
 
 Open [http://127.0.0.1:4317](http://127.0.0.1:4317). The lab UI talks to the engine through the Next.js rewrite of `/engine/*` (engine default `http://127.0.0.1:8765`).
 
-A typical mock session: pick an experiment and population, start the run, watch the live board, scrub the replay slider, save a “what we saw” note, start a second condition, then compare the two runs.
+A typical mock session: pick an experiment and population, start the run, watch the live board, scrub the replay slider, open the finished run page to read the trace and analysis, save a “what we saw” note, start a second condition, then compare the two runs.
+
+To open the analysis: start or pick a run, wait until it finishes, then stay on `/runs/<id>`. The Analysis card sits under the trace. Mock mode fills that card with a deterministic write-up. With `OPENAI_API_KEY` or `MISTRAL_API_KEY` in `.env`, the engine asks that provider to analyze the same trace.
 
 ## Add keys
 
@@ -123,7 +129,10 @@ curl -s http://127.0.0.1:8765/runs \
 - `POST /runs/{id}/stop` — request a stop
 - `POST /runs/{id}/notes` — save a short “what we saw” note
 - `GET /runs/{id}/events` — event log
-- `GET /runs/{id}/replay` — full replay payload from SQLite
+- `GET /runs/{id}/trace` — communications, handoffs, and interactions
+- `GET /runs/{id}/analysis` — stored analysis, generated on demand if the run has finished
+- `POST /runs/{id}/analyze` — re-run analysis for a finished run
+- `GET /runs/{id}/replay` — full replay payload from SQLite, including trace and analysis
 
 Other experiment ids: `majority`, `public_goods`, `competing_incentives`. Useful extras: `committed_fraction` on majority, `incentive` of `shared` or `individual` on public goods, and `topology` of `ring` (neighbor-only) or `fully_connected` (global) on competing incentives.
 
