@@ -272,6 +272,9 @@ class RunManager:
             agents=agents,
             space=space,
         )
+        annotate = getattr(plugin, "annotate_observation", None)
+        if callable(annotate):
+            annotate(space, fresh)
         payload = dict(stored or {})
         payload.update(fresh)
         follow_up = getattr(plugin, "follow_up", None)

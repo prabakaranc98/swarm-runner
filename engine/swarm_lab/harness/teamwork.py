@@ -64,8 +64,27 @@ MAX_TOOL_STEPS = 12
 MEMORY_TOOLS = {"memory_read", "memory_write"}
 
 
-def _required_artifact_present(space: SwarmSpace, names: tuple[str, ...]) -> bool:
+def _required_artifact_report(plugin: TeamworkPlugin, space: SwarmSpace, names: tuple[str, ...]) -> dict:
+    """Ask the experiment whether its required artifact is present. Default is any nonblank file."""
+    reporter = getattr(plugin, "required_artifact_report", None)
+    if callable(reporter):
+        report = reporter(space)
+        if isinstance(report, dict) and "ok" in report:
+            return report
+    for name in names:
+        try:
+            text = space.shared.read(name, limit=0)
+        except (FileNotFoundError, KeyError, OSError, ValueError):
+            continue
+        if str(text or "").strip():
+            return {"ok": True, "reason": None, "detail": None, "path": name}
+    return {"ok": False, "reason": "missing", "detail": "No required draft file is present.", "path": None}
+
+
+def _required_artifact_present(space: SwarmSpace, names: tuple[str, ...], plugin: TeamworkPlugin | None = None) -> bool:
     """A finished run needs one of the experiment's required artifacts. Optional files do not count."""
+    if plugin is not None:
+        return bool(_required_artifact_report(plugin, space, names).get("ok"))
     for name in names:
         try:
             text = space.shared.read(name, limit=0)
@@ -74,6 +93,12 @@ def _required_artifact_present(space: SwarmSpace, names: tuple[str, ...]) -> boo
         if str(text or "").strip():
             return True
     return False
+
+
+def _annotate_plugin_observation(plugin: TeamworkPlugin, space: SwarmSpace, observation: dict) -> None:
+    annotate = getattr(plugin, "annotate_observation", None)
+    if callable(annotate):
+        annotate(space, observation)
 
 
 def _last_shared_writer(space: SwarmSpace, path: str) -> str | None:
@@ -394,26 +419,31 @@ class TeamworkEngine:
 
             follow_up = getattr(plugin, "follow_up", None)
             required_now = tuple(plugin.observation.artifact_names)
+            artifact_now = _required_artifact_report(plugin, space, required_now) if required_now else {"ok": True}
             if (
                 status == "completed"
                 and not should_stop()
                 and not budget.exhausted
                 and required_now
-                and not _required_artifact_present(space, required_now)
+                and not artifact_now.get("ok")
                 and (follow_up is not None or (getattr(plugin, "mentor", None) is not None and config.mentor_enabled))
             ):
                 missing = ", ".join(required_now)
+                invalid = artifact_now.get("reason") not in {None, "missing"}
+                skip_reason = "required_artifact_invalid" if invalid else "required_artifact_missing"
+                detail = artifact_now.get("detail") or f"Required artifact missing: {missing}."
                 skip_payload = {
-                    "reason": "required_artifact_missing",
+                    "reason": skip_reason,
+                    "artifact_reason": artifact_now.get("reason"),
                     "missing": list(required_now),
                     "skipped": ["blog", "mentor", "mentor_revision"] if follow_up is not None else ["mentor", "mentor_revision"],
                     "after_round": rounds_completed,
-                    "error": f"Required artifact missing: {missing}. Downstream blog and critique calls were skipped.",
+                    "error": f"{detail} Required: {missing}. Downstream blog and critique calls were skipped.",
                 }
                 trace.add("downstream_skipped", skip_payload)
                 seq = self._event(run_id, seq, "downstream_skipped", payload=skip_payload)
                 status = "failed"
-                stop_reason = "required_artifact_missing"
+                stop_reason = skip_reason
                 self.store.update_run(
                     run_id,
                     error=skip_payload["error"],
@@ -432,6 +462,7 @@ class TeamworkEngine:
                     agents=agents,
                     space=space,
                 )
+                _annotate_plugin_observation(plugin, space, deck_observation)
                 recap_full = build_run_recap(
                     observation=deck_observation,
                     traces=self.store.list_traces(run_id),
@@ -726,13 +757,16 @@ class TeamworkEngine:
             stop_reason = budget.reason or "token budget exhausted"
 
         required = tuple(plugin.observation.artifact_names)
-        if status == "completed" and required and not _required_artifact_present(space, required):
+        artifact_final = _required_artifact_report(plugin, space, required) if required else {"ok": True}
+        if status == "completed" and required and not artifact_final.get("ok"):
             status = "failed"
-            stop_reason = "required_artifact_missing"
+            invalid = artifact_final.get("reason") not in {None, "missing"}
+            stop_reason = "required_artifact_invalid" if invalid else "required_artifact_missing"
             missing = ", ".join(required)
+            detail = artifact_final.get("detail") or f"Required artifact missing: {missing}."
             self.store.update_run(
                 run_id,
-                error=f"Required artifact missing: {missing}. The run did not write one.",
+                error=f"{detail} Required: {missing}. The run did not finish with a required draft.",
             )
 
         traces = self.store.list_traces(run_id)
@@ -744,6 +778,7 @@ class TeamworkEngine:
             agents=agents,
             space=space,
         )
+        _annotate_plugin_observation(plugin, space, observation)
         observation["tool_kit"] = list(kit.names())
         observation["execution"] = PARALLEL_EXECUTION
         observation["environments"] = swarm.environments()

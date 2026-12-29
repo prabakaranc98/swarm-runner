@@ -12,7 +12,7 @@ from swarm_lab.providers.bounded import AttemptReply
 from swarm_lab.providers.registry import ProviderRegistry
 from swarm_lab.schemas import CompletionResult
 
-SLIDES = "---\nmarp: true\n---\n\n# Linked draft\n"
+SLIDES = "---\nmarp: true\n---\n\n# Linked draft\n\nThe first slide keeps a sourced 2026 claim.\n\n---\n\n# Outlook\n\nThe second slide names a 2027 watch item.\n"
 
 
 class _Linked:

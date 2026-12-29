@@ -72,7 +72,7 @@ class _DeckThenTalk(_Talk):
         if "slides.md" not in blob or "Missing from shared context" in blob:
             text = (
                 'Write the deck.\n{"action":"tool","tool":"fs_write","args":'
-                '{"path":"slides.md","scope":"shared","content":"---\\nmarp: true\\n---\\n\\n# Draft\\n"}}'
+                '{"path":"slides.md","scope":"shared","content":"---\\nmarp: true\\n---\\n\\n# Opening\\n\\nStudents need a sourced 2026 briefing.\\n\\n---\\n\\n# Outlook\\n\\nResearchers should watch 2027 evaluation claims.\\n"}}'
             )
         else:
             text = "ok"

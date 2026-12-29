@@ -15,7 +15,7 @@ from swarm_lab.providers.registry import ProviderRegistry
 from swarm_lab.schemas import CompletionResult
 
 BLOG = "# What the team decided\n\nKeep confirmed findings apart from watch items.\n"
-SLIDES = "---\nmarp: true\n---\n\n# Integrated draft\n"
+SLIDES = "---\nmarp: true\n---\n\n# Integrated draft\n\nThe first slide keeps a sourced 2026 claim.\n\n---\n\n# Outlook\n\nThe second slide names a 2027 watch item.\n"
 
 
 def tool(name, **args):
