@@ -143,7 +143,7 @@ export function ConfigForm({
       prompt_condition: teamwork ? form.promptCondition : undefined,
       purpose: form.purpose,
       model_mix:
-        form.experiment === "capstone_roundup" && form.modelMix ? form.modelMix : undefined,
+        teamwork && form.nAgents === 10 && form.modelMix ? form.modelMix : undefined,
       mentor_enabled: teamwork ? form.mentorEnabled : undefined,
       lead_id: teamwork && form.leadId ? form.leadId : undefined,
       secondary_incentives:

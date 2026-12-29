@@ -100,6 +100,7 @@ async def harness_info() -> dict:
             "public_goods",
             "competing_incentives",
             "capstone_roundup",
+            "lunchbox_design",
             "open_collective",
             "social_meetup",
             "market_exchange",
@@ -177,9 +178,9 @@ async def run_events(run_id: str, after: int = 0) -> dict:
 
 
 @app.get("/runs/{run_id}/replay")
-async def replay_run(run_id: str) -> dict:
+async def replay_run(run_id: str, view: str = "full") -> dict:
     try:
-        return _manager().replay(run_id)
+        return _manager().replay(run_id, view=view)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Run not found") from exc
 
@@ -201,9 +202,9 @@ async def run_capstone(run_id: str) -> dict:
 
 
 @app.get("/runs/{run_id}/trace")
-async def run_trace(run_id: str) -> dict:
+async def run_trace(run_id: str, kind: str | None = None, limit: int | None = None, offset: int = 0) -> dict:
     try:
-        return _manager().trace(run_id)
+        return _manager().trace(run_id, kind=kind, limit=limit, offset=offset)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Run not found") from exc
 

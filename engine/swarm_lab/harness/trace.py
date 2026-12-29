@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.types import AgentState, RunConfig, SwarmMessage, TraceEntry, TraceKind
 
+HEAR_SAMPLE = 8
+
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -46,6 +48,45 @@ class TraceLog:
                 "tokens": message.tokens,
                 "latency_ms": message.latency_ms,
                 "cost_usd": message.cost_usd,
+            },
+        )
+
+    def hear_delivery(
+        self,
+        *,
+        round_index: int,
+        sender: str,
+        recipients: list[str],
+        text: str,
+        stance: str | None,
+        recipient_stance: str = "",
+    ) -> None:
+        """Record who heard a message. Large broadcasts keep a sample, not one row per listener."""
+        if len(recipients) <= HEAR_SAMPLE:
+            for recipient in recipients:
+                self.hear(
+                    round_index=round_index,
+                    sender=sender,
+                    recipient=recipient,
+                    text=text,
+                    stance=stance,
+                    recipient_stance=recipient_stance,
+                )
+            return
+        self.add(
+            "interaction",
+            {
+                "round": round_index,
+                "kind": "hear",
+                "sender": sender,
+                "recipient": recipients[0] if recipients else "",
+                "recipients": list(recipients[:HEAR_SAMPLE]),
+                "recipient_count": len(recipients),
+                "sampled": True,
+                "text": text,
+                "stance": stance,
+                "recipient_stance": recipient_stance,
+                "influenced": False,
             },
         )
 
@@ -191,16 +232,16 @@ def record_deliveries(
             recipients=recipients,
             text=message.text,
         )
-    for recipient in recipients:
-        listener = agents.get(recipient)
-        trace.hear(
-            round_index=message.round,
-            sender=message.sender,
-            recipient=recipient,
-            text=message.text,
-            stance=message.stance,
-            recipient_stance=listener.stance if listener else "",
-        )
+    sample = recipients[0] if recipients else ""
+    listener = agents.get(sample) if sample else None
+    trace.hear_delivery(
+        round_index=message.round,
+        sender=message.sender,
+        recipients=recipients,
+        text=message.text,
+        stance=message.stance,
+        recipient_stance=listener.stance if listener else "",
+    )
 
 
 def record_stance_changes(

@@ -85,8 +85,26 @@ export function fetchRun(runId: string): Promise<RunRecord> {
   return request<RunRecord>(`/runs/${runId}`);
 }
 
-export function fetchReplay(runId: string): Promise<ReplayPayload> {
-  return request<ReplayPayload>(`/runs/${runId}/replay`);
+export function fetchReplay(runId: string, view: "full" | "summary" = "summary"): Promise<ReplayPayload> {
+  return request<ReplayPayload>(`/runs/${runId}/replay?view=${view}`);
+}
+
+export function fetchTrace(
+  runId: string,
+  options: { kind?: string; limit?: number; offset?: number } = {},
+): Promise<{ run_id: string; counts: Record<string, number>; trace: ReplayPayload["trace"] }> {
+  const params = new URLSearchParams();
+  if (options.kind) {
+    params.set("kind", options.kind);
+  }
+  if (options.limit) {
+    params.set("limit", String(options.limit));
+  }
+  if (options.offset) {
+    params.set("offset", String(options.offset));
+  }
+  const query = params.toString();
+  return request(`/runs/${encodeURIComponent(runId)}/trace${query ? `?${query}` : ""}`);
 }
 
 export function estimateRun(payload: StartRunPayload): Promise<EstimateResponse> {

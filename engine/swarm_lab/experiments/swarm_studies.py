@@ -12,7 +12,7 @@ from swarm_lab.schemas import ChatMessage
 TOOLS_HELP = """You have a private workspace, private memory, and tools. The team has a shared context.
 Talk in ordinary language. Ask questions, disagree, propose work, or answer what you heard.
 You decide when to meet or pass work. Nobody assigned you a job.
-If you want a tool, meeting, publish, or handoff, add one JSON object anywhere in the reply.
+If you want tools, a meeting, publish, or a handoff, add one JSON object with an actions list. Memory is memory/journal.md. Read it before you act and update it as the work proceeds. Ordinary braces in speech are not actions.
 {"action":"tool","tool":"web_search","args":{"query":"..."}}
 {"action":"tool","tool":"fs_write","args":{"path":"notes/idea.md","content":"..."}}
 {"action":"tool","tool":"publish","args":{"path":"notes/idea.md"}}
@@ -56,7 +56,7 @@ class SwarmStudyPlugin:
                     id=agent_id(index),
                     role="teammate",
                     private_goal="shared team goal",
-                    incentive="shared",
+                    incentive=config.incentive,
                     stance="ready",
                     memory=[f"shared goal: {self.common_goal}"],
                 )
@@ -64,7 +64,6 @@ class SwarmStudyPlugin:
         return agents
 
     def style_prompt(self, agent: AgentState, config: RunConfig) -> str:
-        voice = self.spec.voices[int(agent.id.lstrip("a") or 0) % len(self.spec.voices)]
         if config.prompt_condition == "explicit":
             condition = (
                 "Coordinate with the other agents and divide the work. "
@@ -75,10 +74,16 @@ class SwarmStudyPlugin:
                 "The shared context and the other agents are there if you need them. "
                 "A finished team result is more useful than a private note."
             )
+        own = ""
+        if agent.private_goal and agent.private_goal != "shared team goal":
+            own = (
+                f"\nYour own goal: {agent.private_goal}. "
+                "It does not replace the shared objective. You still interact with the team."
+            )
         return (
-            f"You are {agent.id}, one of {config.n_agents} teammates. {voice}\n"
-            f"Shared goal: {self.common_goal}\n"
-            f"{condition}"
+            f"You are {agent.id}, one of {config.n_agents} teammates.\n"
+            f"Shared objective: {self.common_goal}\n"
+            f"{condition}{own}"
         )
 
     def system_prompt(self, agent: AgentState, config: RunConfig) -> str:
@@ -122,6 +127,7 @@ class SwarmStudyPlugin:
         idx = agent_index % max(n, 1)
         agent = f"a{idx:03d}"
         artifact = self.spec.artifact
+        explicit = config.prompt_condition == "explicit"
         if round_index == 1:
             if idx == 0:
                 others = [f"a{i:03d}" for i in range(1, min(n, 4))]
@@ -137,8 +143,10 @@ class SwarmStudyPlugin:
                     {"action": "tool", "tool": "web_search", "args": {"query": self.common_goal}},
                     {"action": "say", "text": "I am looking up background before I write anything."},
                 ]
+            if explicit:
+                return [{"action": "say", "text": "I will take a remaining piece once we divide the work."}]
             return [{"action": "say", "text": "I am here. I will pick up whatever is still open."}]
-        if round_index == 2:
+        if round_index == 2 and explicit:
             path = f"notes/{agent}.md"
             return [
                 {
@@ -156,6 +164,20 @@ class SwarmStudyPlugin:
                     "path": path,
                     "text": f"My note is in {path} if it helps.",
                 },
+            ]
+        if round_index == 2 and not explicit and idx == 0:
+            path = f"notes/{agent}.md"
+            return [
+                {
+                    "action": "tool",
+                    "tool": "fs_write",
+                    "args": {
+                        "path": path,
+                        "content": f"# {agent}\n\nPrivate note for: {self.common_goal}\n",
+                    },
+                },
+                {"action": "tool", "tool": "publish", "args": {"path": path}},
+                {"action": "say", "text": f"I published {path} without waiting for a meeting."},
             ]
         if round_index == 3 and idx == 0:
             return [

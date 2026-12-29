@@ -13,6 +13,9 @@ from typing import Any
 from swarm_lab.experiments.plugin import TeamworkPlugin
 from swarm_lab.experiments.registry import get_teamwork_plugin
 from swarm_lab.harness.agent_harness import AgentHarness
+from swarm_lab.harness.primitives import PARALLEL_EXECUTION
+from swarm_lab.harness.swarm_harness import SwarmHarness
+from swarm_lab.harness.layout import storage_layout
 from swarm_lab.harness.budget import Budget, token_cost
 from swarm_lab.harness.memory import MEMORY_FILE, consolidate_memory, note_memory
 from swarm_lab.harness.models import (
@@ -35,7 +38,7 @@ from swarm_lab.harness.observe import detect_revisions, observe_teamwork, score_
 from swarm_lab.harness.policy import complete_with_backoff, truncate
 from swarm_lab.harness.recap import blog_from_trace, build_run_recap
 from swarm_lab.harness.store import RunStore
-from swarm_lab.harness.tools import run_agent_tool
+from swarm_lab.harness.tools import run_agent_tool  # noqa: F401 - tests and older callers
 from swarm_lab.harness.topologies import neighbor_map
 from swarm_lab.harness.trace import TraceLog
 from swarm_lab.harness.types import AgentState, RunConfig, RunMetrics, SwarmEvent, SwarmMessage
@@ -44,7 +47,8 @@ from swarm_lab.providers.base import ChatProvider, ProviderError
 from swarm_lab.providers.registry import ProviderRegistry
 
 JSON_FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
-MAX_TOOL_STEPS = 4
+MAX_TOOL_STEPS = 12
+MEMORY_TOOLS = {"memory_read", "memory_write"}
 
 
 def utc_now() -> str:
@@ -101,7 +105,9 @@ class TeamworkEngine:
             _initial_for(plugin, agent, config, prompts[agent.id]) for agent in agents
         ]
         space = SwarmSpace(self.workspace_root / run_id, [agent.id for agent in agents])
-        harnesses = {agent.id: AgentHarness(agent.id, space) for agent in agents}
+        swarm = SwarmHarness(space, agents, config, plugin)
+        kit = swarm.kit
+        harnesses = swarm.harnesses
         budget = Budget(config)
         seq = self.store.next_seq(run_id)
         trace = TraceLog(self.store, run_id)
@@ -144,6 +150,9 @@ class TeamworkEngine:
                 "system_prompts": prompts,
                 "initial_dispositions": initial_dispositions,
                 "parallel": True,
+                "execution": PARALLEL_EXECUTION,
+                "tool_kit": list(kit.names()),
+                "environments": swarm.environments(),
                 "purpose": config.purpose,
                 "mentor": bool(getattr(plugin, "mentor", None)),
                 "agent_models": assigned,
@@ -152,6 +161,7 @@ class TeamworkEngine:
                 "mentor_enabled": config.mentor_enabled,
                 "lead_id": config.lead_id,
                 "secondary_incentives": config.secondary_incentives or {},
+                "storage": storage_layout(space.root, [agent.id for agent in agents], self.store.path),
             },
         )
 
@@ -178,9 +188,13 @@ class TeamworkEngine:
                 )
                 seq_box = {"seq": seq}
 
+                speakers = set(_speakers(config, agents, round_index))
+
                 async def run_one(agent: AgentState) -> None:
+                    if agent.id not in speakers:
+                        return
                     async with turn_slots:
-                        await self._agent_turn(
+                        await self._timed_turn(
                             run_id=run_id,
                             config=config,
                             plugin=plugin,
@@ -314,7 +328,7 @@ class TeamworkEngine:
 
                     async def run_follow(agent: AgentState) -> None:
                         async with turn_slots:
-                            await self._agent_turn(
+                            await self._timed_turn(
                             run_id=run_id,
                             config=config,
                             plugin=plugin,
@@ -455,7 +469,7 @@ class TeamworkEngine:
 
                         async def run_revision(agent: AgentState) -> None:
                             async with turn_slots:
-                                await self._agent_turn(
+                                await self._timed_turn(
                                 run_id=run_id,
                                 config=config,
                                 plugin=plugin,
@@ -568,6 +582,9 @@ class TeamworkEngine:
             agents=agents,
             space=space,
         )
+        observation["tool_kit"] = list(kit.names())
+        observation["execution"] = PARALLEL_EXECUTION
+        observation["environments"] = swarm.environments()
         observation["experiment"] = plugin.id
         observation["common_goal"] = plugin.common_goal
         observation["prompt_condition"] = config.prompt_condition
@@ -700,6 +717,33 @@ class TeamworkEngine:
         )
         return status, metrics
 
+    async def _timed_turn(self, **kwargs: Any) -> None:
+        started = time.perf_counter()
+        try:
+            await self._agent_turn(**kwargs)
+        finally:
+            duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            agent = kwargs["agent"]
+            trace = kwargs["trace"]
+            locks = kwargs["locks"]
+            seq_box = kwargs["seq_box"]
+            async with locks["seq"]:
+                trace.add(
+                    "work_time",
+                    {
+                        "round": kwargs["round_index"],
+                        "agent_id": agent.id,
+                        "duration_ms": duration_ms,
+                    },
+                )
+                seq_box["seq"] = self._event(
+                    kwargs["run_id"],
+                    seq_box["seq"],
+                    "work_time",
+                    agent_id=agent.id,
+                    payload={"round": kwargs["round_index"], "duration_ms": duration_ms},
+                )
+
     async def _agent_turn(
         self,
         *,
@@ -819,7 +863,7 @@ class TeamworkEngine:
                     outcomes.append(outcome)
                     if action.get("action") in {"say", "meet", "handoff"}:
                         public = str(action.get("text") or public)
-                self._store_reasoning(
+                await self._store_reasoning(
                     run_id=run_id,
                     seq_box=seq_box,
                     locks=locks,
@@ -837,7 +881,10 @@ class TeamworkEngine:
             return
 
         tool_result = harness.last_tool
-        for _step in range(MAX_TOOL_STEPS):
+        work_used = 0
+        for _step in range(MAX_TOOL_STEPS + 4):
+            if work_used >= MAX_TOOL_STEPS:
+                break
             if should_stop() or budget.exhausted:
                 return
             async with locks["inbox"]:
@@ -927,43 +974,38 @@ class TeamworkEngine:
                         "reasoning": parse_action(result.text).get("reasoning"),
                     },
                 )
-            action = parse_action(result.text)
-            outcome = await self._apply_action(
-                run_id=run_id,
-                config=config,
-                plugin=plugin,
-                agent=agent,
-                agents=agents,
-                round_index=round_index,
-                space=space,
-                harness=harness,
-                inbox=inbox,
-                messages=messages,
-                trace=trace,
-                action=action,
-                seq_box=seq_box,
-                locks=locks,
-                tokens=tokens,
-                cost=cost,
-                latency_ms=result.latency_ms,
-            )
-            self._store_reasoning(
-                run_id=run_id,
-                seq_box=seq_box,
-                locks=locks,
-                trace=trace,
-                agent=agent,
-                round_index=round_index,
-                prompt=prompt[-1].content if prompt else "",
-                reasoning=str(action.get("reasoning") or ""),
-                reply=result.text,
-                intent=[action],
-                outcome=[outcome],
-                public_message=str(action.get("speech") or action.get("text") or ""),
-                config=config,
-            )
-            speech = str(action.get("speech") or "").strip()
-            if action.get("action") == "tool" and speech:
+            turn = parse_turn(result.text)
+            actions = list(turn.get("actions") or [])
+            outcomes = []
+            public = ""
+            work_tools = 0
+            for action in actions:
+                outcome = await self._apply_action(
+                    run_id=run_id,
+                    config=config,
+                    plugin=plugin,
+                    agent=agent,
+                    agents=agents,
+                    round_index=round_index,
+                    space=space,
+                    harness=harness,
+                    inbox=inbox,
+                    messages=messages,
+                    trace=trace,
+                    action=action,
+                    seq_box=seq_box,
+                    locks=locks,
+                    tokens=tokens,
+                    cost=cost,
+                    latency_ms=result.latency_ms,
+                )
+                outcomes.append(outcome)
+                if action.get("action") in {"say", "meet", "handoff"}:
+                    public = str(action.get("text") or public)
+                if action.get("action") == "tool" and str(action.get("tool") or "") not in MEMORY_TOOLS:
+                    work_tools += 1
+            speech = str(turn.get("speech") or "").strip()
+            if speech and not public:
                 await self._apply_action(
                     run_id=run_id,
                     config=config,
@@ -983,13 +1025,29 @@ class TeamworkEngine:
                     cost=0.0,
                     latency_ms=result.latency_ms,
                 )
-            if action.get("action") != "tool":
+                public = speech
+            await self._store_reasoning(
+                run_id=run_id,
+                seq_box=seq_box,
+                locks=locks,
+                trace=trace,
+                agent=agent,
+                round_index=round_index,
+                prompt=prompt[-1].content if prompt else "",
+                reasoning=str(turn.get("reasoning") or ""),
+                reply=result.text,
+                intent=actions,
+                outcome=outcomes,
+                public_message=public,
+                config=config,
+            )
+            if not any(action.get("action") == "tool" for action in actions):
                 break
+            work_used += work_tools
             tool_result = harness.last_tool
-            memory_notes = [
-                *harness.memory_notes(agent.memory),
-                f"{MEMORY_FILE}:\n{harness.memory_file()[-1800:]}",
-            ]
+            memory_notes = harness.memory_notes(agent.memory)
+            if work_used >= MAX_TOOL_STEPS:
+                break
 
     async def _apply_action(
         self,
@@ -1018,10 +1076,9 @@ class TeamworkEngine:
             args = action.get("args") if isinstance(action.get("args"), dict) else {}
             scope = str(args.get("scope") or ("shared" if tool == "publish" else "private"))
             lock = locks["space"] if scope == "shared" or tool == "publish" else None
+            started_tool = time.perf_counter()
             if lock is None:
-                outcome = run_agent_tool(
-                    space,
-                    agent_id=agent.id,
+                outcome = await harness.run_tool(
                     round_index=round_index,
                     tool=tool,
                     args=args,
@@ -1030,15 +1087,14 @@ class TeamworkEngine:
                 )
             else:
                 async with lock:
-                    outcome = run_agent_tool(
-                        space,
-                        agent_id=agent.id,
+                    outcome = await harness.run_tool(
                         round_index=round_index,
                         tool=tool,
                         args=args,
                         live_search=config.provider != "mock",
                         search_fn=plugin.search,
                     )
+            tool_latency_ms = round((time.perf_counter() - started_tool) * 1000, 2)
             wrote_path = ""
             result = outcome.get("result") if isinstance(outcome.get("result"), dict) else {}
             if isinstance(result.get("wrote"), dict):
@@ -1048,6 +1104,8 @@ class TeamworkEngine:
                 harness.last_tool = json.dumps({"tool": tool, **outcome})[:1500]
             if outcome.get("ok"):
                 harness.remember(f"{tool} {wrote_path or args.get('path') or args.get('key') or ''}".strip(), round_index)
+                if wrote_path:
+                    harness.note_file(wrote_path, round_index=round_index, size=int((result.get("wrote") or {}).get("bytes") or 0))
             note_memory(
                 agent,
                 f"round {round_index}: tried {tool}; {'ok' if outcome.get('ok') else 'failed'}",
@@ -1066,6 +1124,7 @@ class TeamworkEngine:
                         "ok": outcome.get("ok"),
                         "error": outcome.get("error"),
                         "result": _trim_result(outcome.get("result")),
+                        "latency_ms": tool_latency_ms,
                     },
                 )
                 seq_box["seq"] = self._event(
@@ -1076,6 +1135,27 @@ class TeamworkEngine:
                     payload={"round": round_index, "tool": tool, "ok": outcome.get("ok"), "scope": scope},
                 )
                 wrote = (outcome.get("result") or {}).get("wrote") if outcome.get("ok") else None
+                if tool == "memory_write" and outcome.get("ok"):
+                    trace.add(
+                        "file_write",
+                        {
+                            "round": round_index,
+                            "agent_id": agent.id,
+                            "path": MEMORY_FILE,
+                            "scope": "private",
+                            "revision": True,
+                            "bytes": (wrote or {}).get("bytes"),
+                        },
+                    )
+                    trace.add(
+                        "private_work",
+                        {
+                            "round": round_index,
+                            "agent_id": agent.id,
+                            "path": MEMORY_FILE,
+                            "revision": True,
+                        },
+                    )
                 if tool in {"fs_write", "publish"} and wrote:
                     work_kind = "shared_context" if scope == "shared" or tool == "publish" else "private_work"
                     trace.add(
@@ -1233,6 +1313,14 @@ class TeamworkEngine:
                         "text": text,
                     },
                 )
+                self.store.append_handoff(
+                    run_id=run_id,
+                    round_index=round_index,
+                    from_agent=agent.id,
+                    to_agent=target,
+                    path=path or None,
+                    text=text,
+                )
         return {
             "tried": {"action": kind, "to": target or None, "text": text},
             "ok": bool(recipients),
@@ -1281,15 +1369,13 @@ class TeamworkEngine:
         note_memory(agent, f"round {round_index}: said {text}", config.memory_limit)
         async with locks["seq"]:
             trace.communication(message, recipients)
-            for recipient in recipients:
-                trace.hear(
-                    round_index=round_index,
-                    sender=agent.id,
-                    recipient=recipient,
-                    text=text,
-                    stance=agent.stance,
-                    recipient_stance="",
-                )
+            trace.hear_delivery(
+                round_index=round_index,
+                sender=agent.id,
+                recipients=recipients,
+                text=text,
+                stance=agent.stance,
+            )
             seq_box["seq"] = self._event(
                 run_id,
                 seq_box["seq"],
@@ -1408,9 +1494,10 @@ class TeamworkEngine:
             "memory_file": harness.memory_file(),
             "neighbors": neighbor_map(config, round_index).get(agent.id) or [],
             "model": agent.model,
+            "private_goal": agent.private_goal,
         }
 
-    def _store_reasoning(
+    async def _store_reasoning(
         self,
         *,
         run_id: str,
@@ -1444,14 +1531,14 @@ class TeamworkEngine:
             f"round {round_index}: intended {reasoning[:140]}",
             config.memory_limit,
         )
-        # Event write is best-effort ordered by the caller holding no lock here.
-        seq_box["seq"] = self._event(
-            run_id,
-            seq_box["seq"],
-            "reasoning",
-            agent_id=agent.id,
-            payload=payload,
-        )
+        async with locks["seq"]:
+            seq_box["seq"] = self._event(
+                run_id,
+                seq_box["seq"],
+                "reasoning",
+                agent_id=agent.id,
+                payload=payload,
+            )
 
     def _consolidate_round(
         self,
@@ -1472,10 +1559,6 @@ class TeamworkEngine:
                 config.memory_limit,
                 round_index=round_index,
                 phase=phase,
-            )
-            harnesses[agent.id].private.memory_save(
-                agent.id,
-                {"summary": summary["summary"], "memory": " | ".join(agent.memory)},
             )
             harnesses[agent.id].remember(summary["summary"], round_index)
             memory_log.append(summary)
@@ -1580,26 +1663,13 @@ def _normalize_plan(plan: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
-def parse_action(text: str) -> dict[str, Any]:
-    cleaned = text.strip()
-    payload: dict[str, Any] | None = None
-    fenced = JSON_FENCE.search(cleaned)
-    candidate = fenced.group(1).strip() if fenced else cleaned
-    try:
-        loaded = json.loads(candidate)
-        if isinstance(loaded, dict) and loaded.get("action"):
-            payload = loaded
-    except json.JSONDecodeError:
-        start = cleaned.find("{")
-        end = cleaned.rfind("}")
-        if start >= 0 and end > start:
-            try:
-                loaded = json.loads(cleaned[start : end + 1])
-                if isinstance(loaded, dict) and loaded.get("action"):
-                    payload = loaded
-            except json.JSONDecodeError:
-                payload = None
-    spoken = _spoken_around_action(text)
+def parse_turn(text: str) -> dict[str, Any]:
+    """Read a live reply as reasoning plus one or more actions.
+
+    Ordinary braces stay in the speech. Only a JSON object with action or actions is a tool turn.
+    """
+    payload = _action_payload(text)
+    spoken = _spoken_around_action(text, payload is not None)
     reasoning = ""
     if payload and payload.get("reasoning"):
         reasoning = str(payload.get("reasoning") or "")
@@ -1607,24 +1677,71 @@ def parse_action(text: str) -> dict[str, Any]:
         first, _, rest = spoken.partition("\n")
         reasoning = first.split(":", 1)[-1].strip()
         spoken = rest.strip()
-    if payload is None:
-        return {"action": "say", "text": spoken or text.strip(), "reasoning": reasoning}
-    payload = dict(payload)
-    payload["reasoning"] = reasoning or str(payload.get("reasoning") or "")
-    if spoken:
-        payload["speech"] = spoken
-        if payload.get("action") == "say" and not str(payload.get("text") or "").strip():
-            payload["text"] = spoken
-    return payload
+    actions: list[dict[str, Any]] = []
+    if payload and isinstance(payload.get("actions"), list):
+        actions = [item for item in payload["actions"] if isinstance(item, dict) and item.get("action")]
+    elif payload and payload.get("action"):
+        actions = [dict(payload)]
+    if not actions:
+        actions = [{"action": "say", "text": spoken or text.strip()}]
+    return {"reasoning": reasoning, "speech": spoken, "actions": actions}
 
 
-def _spoken_around_action(text: str) -> str:
+def parse_action(text: str) -> dict[str, Any]:
+    turn = parse_turn(text)
+    action = dict(turn["actions"][0])
+    action["reasoning"] = turn.get("reasoning") or ""
+    if turn.get("speech"):
+        action["speech"] = turn["speech"]
+    return action
+
+
+def _action_payload(text: str) -> dict[str, Any] | None:
+    cleaned = text.strip()
+    fenced = JSON_FENCE.search(cleaned)
+    candidate = fenced.group(1).strip() if fenced else cleaned
+    loaded = _load_action_object(candidate)
+    if loaded is not None:
+        return loaded
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start >= 0 and end > start:
+        return _load_action_object(cleaned[start : end + 1])
+    return None
+
+
+def _load_action_object(candidate: str) -> dict[str, Any] | None:
+    try:
+        loaded = json.loads(candidate)
+    except json.JSONDecodeError:
+        return None
+    if isinstance(loaded, dict) and (loaded.get("action") or isinstance(loaded.get("actions"), list)):
+        return loaded
+    return None
+
+
+def _spoken_around_action(text: str, strip_action: bool) -> str:
     spoken = JSON_FENCE.sub("", text).strip()
+    if not strip_action:
+        return spoken
     start = spoken.find("{")
     end = spoken.rfind("}")
     if start >= 0 and end > start:
         spoken = (spoken[:start] + spoken[end + 1 :]).strip()
     return spoken
+
+
+def _speakers(config: RunConfig, agents: list[AgentState], round_index: int) -> list[str]:
+    if not agents:
+        return []
+    if config.speak_policy == "round_robin":
+        return [agents[(round_index - 1) % len(agents)].id]
+    if config.speak_policy == "random_subset":
+        count = max(1, len(agents) // 3)
+        start = (round_index - 1) % len(agents)
+        ordered = agents[start:] + agents[:start]
+        return [agent.id for agent in ordered[:count]]
+    return [agent.id for agent in agents]
 
 
 def teamwork_metrics(
@@ -1666,8 +1783,8 @@ def _apply_observed_activity(agents: list[AgentState], observation: dict[str, An
 def _trim_args(args: dict[str, Any]) -> dict[str, Any]:
     trimmed = dict(args)
     content = trimmed.get("content")
-    if isinstance(content, str) and len(content) > 240:
-        trimmed["content"] = content[:237] + "..."
+    if isinstance(content, str) and len(content) > 800:
+        trimmed["content"] = content[:797] + "..."
     return trimmed
 
 
@@ -1676,11 +1793,14 @@ def _trim_result(result: Any) -> Any:
         return result
     trimmed = dict(result)
     content = trimmed.get("content")
-    if isinstance(content, str) and len(content) > 240:
-        trimmed["content"] = content[:237] + "..."
+    if isinstance(content, str) and len(content) > 800:
+        trimmed["content"] = content[:797] + "..."
     stdout = trimmed.get("stdout")
-    if isinstance(stdout, str) and len(stdout) > 240:
-        trimmed["stdout"] = stdout[:237] + "..."
+    if isinstance(stdout, str) and len(stdout) > 800:
+        trimmed["stdout"] = stdout[:797] + "..."
+    memory = trimmed.get("memory")
+    if isinstance(memory, str) and len(memory) > 800:
+        trimmed["memory"] = memory[-800:]
     return trimmed
 
 

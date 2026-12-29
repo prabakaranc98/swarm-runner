@@ -8,7 +8,6 @@ from swarm_lab.experiments.capstone.prompts import (
     blog_messages,
     build_messages,
     revision_messages,
-    style_prompt,
     system_prompt,
     user_prompt,
 )
@@ -73,7 +72,7 @@ class CapstonePlugin:
                     id=agent_id(index),
                     role="teammate",
                     private_goal="shared team goal",
-                    incentive="shared",
+                    incentive=config.incentive,
                     stance="ready",
                     memory=[f"shared goal: {self.common_goal}"],
                 )
@@ -143,9 +142,9 @@ class CapstonePlugin:
         config: RunConfig,
         system_prompt: str,
     ) -> dict:
-        # Score the voice and condition. Shared tool instructions mention slides
-        # and would otherwise give every agent the same starting taste.
-        excerpt = style_prompt(agent, config) if system_prompt else system_prompt
+        # The shared objective is the same for every agent, so it should not
+        # set a starting taste. Later work can still move taste.
+        excerpt = f"You are {agent.id}, one of {config.n_agents} teammates."
         return initial_disposition(
             agent=agent,
             config=config,

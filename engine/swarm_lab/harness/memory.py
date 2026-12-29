@@ -6,6 +6,7 @@ from swarm_lab.harness.types import AgentState
 from swarm_lab.harness.workspace import Workspace
 
 MEMORY_FILE = "memory/journal.md"
+JOURNAL_LIMIT = 6000
 
 ROUTINE = (
     "said still here",
@@ -49,9 +50,22 @@ def update_memory_file(
     line = f"- Round {round_index}: {cleaned}"
     if current.endswith(line):
         return current + "\n"
-    updated = current + "\n" + line + "\n"
+    updated = _compact_journal(current + "\n" + line + "\n")
     workspace.write(MEMORY_FILE, updated, agent_id=agent_id, round_index=round_index)
     return updated
+
+
+def _compact_journal(text: str) -> str:
+    """Keep the journal readable. Older lines collapse into one summary."""
+    if len(text) <= JOURNAL_LIMIT:
+        return text if text.endswith("\n") else text + "\n"
+    lines = text.splitlines()
+    header = [line for line in lines if not line.startswith("- Round ")][:8]
+    notes = [line for line in lines if line.startswith("- Round ")]
+    kept = notes[-40:]
+    dropped = max(0, len(notes) - len(kept))
+    summary = f"- Round summary: compressed {dropped} older notes."
+    return "\n".join([*header, "", "## Earlier", summary, "", "## Journal", *kept, ""])
 
 
 def note_memory(agent: AgentState, note: str, limit: int) -> None:

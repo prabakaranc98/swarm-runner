@@ -14,6 +14,7 @@ export const EXPERIMENT_LABELS: Record<ExperimentId | "generic", string> = {
   public_goods: "Public goods",
   competing_incentives: "Competing incentives",
   capstone_roundup: "AI 2026–2027 capstone",
+  lunchbox_design: "School lunchbox design",
   open_collective: "Open collective goal",
   social_meetup: "Social meetup",
   market_exchange: "Market exchange",

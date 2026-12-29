@@ -83,7 +83,11 @@ def build_digest(
             "meeting": sum(1 for entry in traces if entry.kind == "meeting"),
             "private_work": sum(1 for entry in traces if entry.kind == "private_work"),
             "shared_context": sum(1 for entry in traces if entry.kind == "shared_context"),
+            "reasoning": sum(1 for entry in traces if entry.kind == "reasoning"),
+            "memory": sum(1 for entry in traces if entry.kind == "memory"),
         },
+        "tool_use": (teamwork or {}).get("tool_use"),
+        "memory_files": len((teamwork or {}).get("memory_files") or []),
         "teamwork": _trim_teamwork(teamwork) if teamwork else None,
         "communications_sample": sample_comms,
         "handoffs_sample": sample_handoffs,
@@ -275,12 +279,12 @@ async def analyze_run(
     traces = store.list_traces(run_id)
     agents = [agent.model_dump() for agent in store.latest_snapshot(run_id)]
     digest = build_digest(record, traces, agents, record.metrics, store.get_teamwork(run_id))
-    if registry.mock_mode():
+    if record.config.provider == "mock" or registry.mock_mode():
         analysis = mock_analyze(digest)
         store.save_analysis(run_id, analysis)
         return analysis
 
-    provider_name = registry.default_provider()
+    provider_name = record.config.provider
     try:
         provider = registry.get(provider_name)
         result = await provider.complete(
@@ -316,6 +320,9 @@ def _mock_teamwork_analyze(digest: dict[str, Any]) -> RunAnalysis:
     interactions = int(counts.get("interaction") or 0)
     tools = int(counts.get("tool_call") or 0)
     files = int(counts.get("file_write") or 0)
+    reasoning = int(counts.get("reasoning") or 0)
+    memory = int(counts.get("memory") or 0)
+    tool_use = teamwork.get("tool_use") or digest.get("tool_use") or {}
     quality = teamwork.get("quality") or {}
     work_split = teamwork.get("work_split") or []
     subgoals = teamwork.get("subgoals") or []
@@ -371,7 +378,7 @@ def _mock_teamwork_analyze(digest: dict[str, Any]) -> RunAnalysis:
     dispositions = teamwork.get("dispositions") or {}
     findings = [
         f"{n_agents} agents ran the {experiment} teamwork study under the {condition} prompt.",
-        f"Trace stored {comms} messages, {tools} tool calls, and {files} file writes.",
+        f"Trace stored {comms} messages, {tools} tool calls, {files} file writes, {reasoning} reasoning rows, and {memory} memory summaries.",
         leadership,
         free_riding_notes,
         presentation,
@@ -391,6 +398,16 @@ def _mock_teamwork_analyze(digest: dict[str, Any]) -> RunAnalysis:
         findings.append(str(model_follow["notes"]))
     if teamwork.get("model_note"):
         findings.append(str(teamwork["model_note"]))
+    if tool_use.get("used") or tool_use.get("unused"):
+        findings.append(
+            "Tools used: "
+            + (", ".join(tool_use.get("used") or []) or "none")
+            + ". Unused primitives: "
+            + (", ".join(tool_use.get("unused") or []) or "none")
+            + "."
+        )
+    if digest.get("memory_files"):
+        findings.append(f"{digest.get('memory_files')} agents kept a markdown memory file.")
     for item in appeared:
         findings.append(
             f"Subgoal {item.get('subgoal')} first appeared in round {item.get('first_round')} via {item.get('started_by')}."
@@ -430,6 +447,8 @@ def _mock_teamwork_analyze(digest: dict[str, Any]) -> RunAnalysis:
             "influenced": int(counts.get("influenced") or 0),
             "tool_call": tools,
             "file_write": files,
+            "reasoning": reasoning,
+            "memory": memory,
         },
         organization=organization,
         leadership=leadership,

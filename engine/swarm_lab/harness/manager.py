@@ -30,7 +30,11 @@ class RunManager:
     ) -> None:
         self.store = RunStore(db_path)
         self.registry = registry
-        workspace_root = str(Path(db_path).resolve().parent / "workspaces")
+        settings = get_settings()
+        configured = Path(settings.swarm_workspace_path)
+        workspace_root = str(configured if configured.is_absolute() else Path(db_path).resolve().parent / "workspaces")
+        if Path(db_path).resolve().parent != Path(settings.swarm_db_path).resolve().parent:
+            workspace_root = str(Path(db_path).resolve().parent / "workspaces")
         self.engine = SwarmEngine(self.store, registry, workspace_root=workspace_root)
         self.workspace_root = Path(workspace_root)
         self._tasks: dict[str, asyncio.Task] = {}
@@ -181,42 +185,48 @@ class RunManager:
         except Exception:  # noqa: BLE001 - analysis must not hide the run result
             return
 
-    def trace(self, run_id: str) -> dict:
+    def trace(
+        self,
+        run_id: str,
+        *,
+        kind: str | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> dict:
         record = self.store.get_run(run_id)
         if record is None:
             raise KeyError(run_id)
-        traces = self.store.list_traces(run_id)
-        counts = {
-            "communication": 0,
-            "handoff": 0,
-            "interaction": 0,
-            "tool_call": 0,
-            "file_write": 0,
-        }
-        for entry in traces:
-            counts[entry.kind] = counts.get(entry.kind, 0) + 1
+        traces = self.store.list_traces(run_id, kind=kind, limit=limit, offset=offset)
         return {
             "run_id": run_id,
-            "counts": counts,
+            "counts": self.store.trace_counts(run_id),
             "trace": [entry.model_dump() for entry in traces],
+            "kind": kind,
+            "limit": limit,
+            "offset": offset,
         }
 
-    def replay(self, run_id: str) -> dict:
+    def replay(self, run_id: str, *, view: str = "full") -> dict:
         record = self.store.get_run(run_id)
         if record is None:
             raise KeyError(run_id)
-        traces = self.store.list_traces(run_id)
+        summary = view == "summary"
+        traces = [] if summary else self.store.list_traces(run_id)
+        events = [] if summary else [event.model_dump() for event in self.store.list_events(run_id)]
+        teamwork = self._teamwork_view(run_id)
         return {
             "run": record.model_dump(),
             "agents": [agent.model_dump() for agent in self.store.latest_snapshot(run_id)],
             "snapshots": self.store.snapshots(run_id),
-            "events": [event.model_dump() for event in self.store.list_events(run_id)],
+            "events": events,
             "messages": [message.model_dump() for message in self.store.list_messages(run_id)],
             "metrics": record.metrics.model_dump() if record.metrics else None,
             "trace": [entry.model_dump() for entry in traces],
+            "trace_counts": self.store.trace_counts(run_id),
             "analysis": record.analysis.model_dump() if record.analysis else None,
-            "teamwork": self._teamwork_view(run_id),
-            "capstone": self._teamwork_view(run_id),
+            "teamwork": teamwork,
+            "capstone": teamwork,
+            "view": "summary" if summary else "full",
         }
 
     def teamwork(self, run_id: str) -> dict:
@@ -226,13 +236,15 @@ class RunManager:
         payload = self._teamwork_view(run_id)
         return {"run_id": run_id, "teamwork": payload, "capstone": payload}
 
-    def _teamwork_view(self, run_id: str) -> dict | None:
+    def _teamwork_view(self, run_id: str, *, refresh: bool = True) -> dict | None:
         """Refresh observation from traces so the run page can show slides, tools, and a factual blog."""
         from swarm_lab.experiments.registry import get_teamwork_plugin, is_teamwork_experiment
 
         stored = self.store.get_teamwork(run_id)
         record = self.store.get_run(run_id)
         if record is None or not is_teamwork_experiment(record.config.experiment):
+            return stored
+        if not refresh:
             return stored
         agents = self.store.latest_snapshot(run_id)
         if not agents:
@@ -293,9 +305,29 @@ class RunManager:
             "common_goal",
             "experiment",
             "harness",
+            "tool_kit",
+            "execution",
+            "environments",
         ):
             if stored and key in stored and key not in fresh:
                 payload[key] = stored[key]
+        from swarm_lab.harness.kit import AGENT_ENVIRONMENT, PARALLEL_EXECUTION, kit_for, permissions_for
+
+        kit = kit_for(plugin)
+        payload["tool_kit"] = list(payload.get("tool_kit") or kit.names())
+        payload["execution"] = payload.get("execution") or PARALLEL_EXECUTION
+        if not payload.get("environments"):
+            payload["environments"] = {
+                agent.id: {
+                    "agent_id": agent.id,
+                    "parts": list(AGENT_ENVIRONMENT),
+                    "workspace": str(space.agent(agent.id).root),
+                    "database": str(space.agent(agent.id).root / "agent.sqlite"),
+                    "memory": "memory/journal.md",
+                    "permissions": sorted(permissions_for(record.config, agent.id, kit)),
+                }
+                for agent in agents
+            }
         return payload
 
     def capstone(self, run_id: str) -> dict:

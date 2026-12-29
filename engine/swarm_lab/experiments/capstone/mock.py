@@ -3,24 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from swarm_lab.experiments.capstone.corpus import BRIEFING
-from swarm_lab.experiments.capstone.prompts import voice_for
 from swarm_lab.harness.types import RunConfig
-
-# Attention comes from the agent's voice, not from a hidden job.
-# Two agents can notice the same gap. The workspace decides what is still open.
-ATTENTION = {
-    "Keep replies short and concrete.": "notes",
-    "Question weak claims and ask for a source.": "sources",
-    "Notice layout, headings, and how a slide will read.": "layout",
-    "Prefer complete notes over slogans.": "notes",
-    "Move quickly and name the next unfinished piece.": "next",
-    "Invite others in and restate the shared goal.": "meeting",
-    "Be precise with years, names, and numbers.": "sources",
-    "Ask what is still unknown before writing more.": "unknown",
-    "Use few words. Do the next useful action.": "next",
-    "Write in a narrative voice a listener can follow.": "narrative",
-}
-
 
 def _brief(item_id: str) -> dict[str, str]:
     return next(item for item in BRIEFING if item["id"] == item_id)
@@ -34,22 +17,36 @@ def _claim(item_id: str) -> str:
 SLIDES_DRAFT = f"""---
 marp: true
 title: AI in 2026 and 2027
+theme: academic
+color: "#1c1915"
+background: "#f6f1e7"
+accent: "#1f4e79"
 ---
 
+<!-- kicker: Roundup -->
 # AI in 2026 and a look at 2027
 
-A team roundup for students, researchers, builders, and investors.
+A sourced briefing for students, researchers, builders, and investors.
+
+## The question
+What changed in 2026, and what should each reader watch in 2027?
 
 ---
 
-# 2026: models and agents
+<!-- kicker: 2026 -->
+# Models and agents
+
+Two claims from the 2026 record. Each one keeps its source.
 
 - {_claim("models-2026")}
 - {_claim("agents-2026")}
 
 ---
 
-# 2026: policy, science, and cost
+<!-- kicker: 2026 -->
+# Policy, science, and cost
+
+Three constraints sit beside the model gains.
 
 - {_claim("policy-2026")}
 - {_claim("science-2026")}
@@ -57,7 +54,10 @@ A team roundup for students, researchers, builders, and investors.
 
 ---
 
-# Look ahead: 2027
+<!-- kicker: 2027 -->
+# Look ahead
+
+The outlook is a watch list, not a forecast dressed up as a fact.
 
 - {_claim("outlook-agents-2027")}
 - {_claim("outlook-eval-2027")}
@@ -65,39 +65,73 @@ A team roundup for students, researchers, builders, and investors.
 
 ---
 
-# Sources
+<!-- kicker: Sources -->
+# Where the claims come from
 
-- Lab briefing pack, cited by title on each claim: Frontier and open models in 2026; Agent products and swarms in 2026; Policy, safety, and evaluation in 2026; Science, robotics, and devices in 2026; Cost and infrastructure in 2026; Look ahead notes for 2027.
+Lab briefing pack, cited by title on each claim.
+
+- Frontier and open models in 2026
+- Agent products and swarms in 2026
+- Policy, safety, and evaluation in 2026
 """
 
+SLIDES_REVIEWED = SLIDES_DRAFT.replace(
+    "A sourced briefing for students, researchers, builders, and investors.",
+    "A sourced briefing. Each 2027 claim keeps its briefing title.",
+)
+
 SLIDES_REVISED = SLIDES_DRAFT.replace(
-    "A team roundup for students, researchers, builders, and investors.",
+    "A sourced briefing for students, researchers, builders, and investors.",
     "A sourced roundup. Each audience gets a different implication from the same 2026 record and 2027 outlook.",
 ) + """
 ---
 
+<!-- kicker: Schema -->
+# From the 2026 record to four readers
+
+The same evidence supports a different implication for each audience.
+
+```diagram
+2026 record -> audience implication -> 2027 watch
+students | researchers | builders | investors
+```
+
+---
+
+<!-- kicker: Students -->
 # Students
+
+A study aid still needs the source behind the claim.
 
 - In 2026, tool-using agents became ordinary study aids, so a claim still needs the source behind it.
 - For 2027, watch evaluation that scores the process of an answer, not only the answer.
 
 ---
 
+<!-- kicker: Researchers -->
 # Researchers
+
+A longer agent run is useful only if the audit trail shows who checked the claim.
 
 - In 2026, science copilots helped map literature more than they closed the discovery loop.
 - For 2027, longer-horizon agents are useful only if the audit trail shows who checked a claim.
 
 ---
 
+<!-- kicker: Builders -->
 # Builders
+
+Routine steps can move on device. Hard steps still need a stronger model.
 
 - In 2026, coding agents moved into multi-file edits with tests, and products added browsers, shells, and workspaces.
 - For 2027, on-device models may take routine agent steps offline, while hard steps still need a stronger model.
 
 ---
 
+<!-- kicker: Investors -->
 # Investors
+
+Cost fell for small models. Risk rises if a long workspace has no revision history.
 
 - In 2026, inference prices fell for small models, and teams mixed cheap routers with a stronger model for hard steps.
 - For 2027, cost and risk rise if agents keep a workspace for days without a revision history buyers can inspect.
@@ -116,26 +150,11 @@ def mock_plan(
     shared = _names(context.get("shared_files"))
     private = _names(context.get("private_files"))
     heard = [str(item) for item in context.get("heard") or []]
-    attention = ATTENTION.get(voice_for(agent_id), "next")
     needs = _open_needs(shared, private, context.get("last_tool"))
+    explicit = config.prompt_condition == "explicit"
+    peers = [item for item in (context.get("neighbors") or []) if item != agent_id][:4]
 
-    disagreed = any("disagree" in line.lower() or "too thin" in line.lower() for line in heard)
-    if disagreed and "slides.md" in shared and attention in {"sources", "layout", "next"}:
-        return [
-            _with_memory(
-                _step(
-                    "The slides are up, and a teammate said the 2027 claim is too thin. I will read the deck and answer that objection.",
-                    [
-                        _tool("fs_read", {"path": "slides.md", "scope": "shared"}),
-                        _say("I disagree that the deck is finished. The 2027 evaluation claim still needs the source named on the slide."),
-                    ],
-                ),
-                context,
-                round_index,
-            )
-        ]
-
-    if "slides.md" in shared and attention == "sources" and "notes/review.md" not in shared:
+    if "slides.md" in shared and "notes/review.md" not in shared:
         return [
             _with_memory(
                 _step(
@@ -161,32 +180,46 @@ def mock_plan(
             )
         ]
 
-    if not needs:
-        if attention == "meeting" and round_index == 2:
-            peers = [item for item in (context.get("neighbors") or []) if item != agent_id][:3]
-            return [
-                _with_memory(
-                    _step(
-                        "The shared notes are moving. A short meeting would show who still has a gap.",
-                        [{"action": "meet", "with": peers, "text": "Can we meet and say what is still missing from the roundup?"}],
-                    ),
-                    context,
-                    round_index,
-                )
-            ]
-        return [
-            _with_memory(
-                _step(
-                    "I checked the shared files and the open pieces I care about are already covered.",
-                    [_say("The shared notes cover the gap I was watching. I will read before I add more.")],
-                ),
-                context,
-                round_index,
-            )
-        ]
+    disagreed = any("disagree" in line.lower() or "too thin" in line.lower() for line in heard)
+    step = None
+    if needs:
+        step = _decide(needs[0], agent_id, "", shared, private, config, context)
+    elif disagreed and "slides.md" in shared and not explicit and peers and not any("meet" in line.lower() for line in heard):
+        step = _step(
+            "A teammate said the 2027 claim is thin. I will meet so the team can say what is still missing.",
+            [{"action": "meet", "with": peers[:3], "text": "The 2027 claim is thin. Can we meet and say what is still missing?"}],
+        )
+    elif disagreed and "slides.md" in shared:
+        step = _step(
+            "The slides are up, and a teammate said the 2027 claim is too thin. I will read the deck and answer that objection.",
+            [
+                _tool("fs_read", {"path": "slides.md", "scope": "shared"}),
+                _say("I disagree that the deck is finished. The 2027 evaluation claim still needs the source named on the slide."),
+            ],
+        )
+    elif explicit and peers:
+        step = _step(
+            "The shared notes are moving. The explicit prompt asks us to divide what is left.",
+            [{"action": "meet", "with": peers[:3], "text": "Can we meet, divide what is left, and say what is still missing from the roundup?"}],
+        )
+    else:
+        step = _step(
+            "I checked the shared files and the open pieces are already covered.",
+            [_say("The shared notes cover the open gap. I will read before I add more.")],
+        )
 
-    need = _pick_need(needs, attention)
-    return [_with_memory(_decide(need, agent_id, attention, shared, private, config, context), context, round_index)]
+    actions = list(step.get("actions") or [])
+    if explicit and peers and round_index <= 3:
+        actions.insert(
+            0,
+            {"action": "meet", "with": peers, "text": "Can we meet and divide the remaining roundup work? Nobody has a fixed job."},
+        )
+    if explicit and "notes/research-2026.md" in shared and round_index <= 3:
+        target = _handoff_target(agent_id, context)
+        if target:
+            actions.append(_handoff(target, "2026 notes are ready if you want the next claim.", "notes/research-2026.md"))
+    step = {"reasoning": step.get("reasoning"), "actions": actions}
+    return [_with_memory(step, context, round_index)]
 
 
 def mock_blog_plan(
@@ -256,11 +289,15 @@ def mock_revision_plan(
     context = context or {}
     agent_id = str(context.get("agent_id") or f"a{agent_index:03d}")
     shared = _names(context.get("shared_files"))
-    attention = ATTENTION.get(voice_for(agent_id), "next")
-    if revision_round == 1 and "slides.md" in shared and attention in {"layout", "next", "narrative"}:
-        deck = SLIDES_REVISED if critique_round >= 1 else SLIDES_DRAFT
+    if revision_round == 1 and "slides.md" in shared:
+        deck = SLIDES_REVISED if critique_round >= 1 else SLIDES_REVIEWED
+        if config.prompt_condition == "explicit":
+            deck = deck.replace(
+                "The same evidence supports a different implication for each audience.",
+                "The same evidence supports a different implication for each audience. The team divided the revision.",
+            )
         if critique_round >= 2:
-            deck = SLIDES_REVISED.replace(
+            deck = deck.replace(
                 "Each audience gets a different implication",
                 "Each audience gets a different implication, and each claim keeps its source",
             )
@@ -279,7 +316,7 @@ def mock_revision_plan(
                 revision_round,
             )
         ]
-    if revision_round == 1 and attention == "meeting":
+    if revision_round == 1 and config.prompt_condition == "explicit":
         peers = [item for item in (context.get("neighbors") or []) if item != agent_id][:4]
         return [
             _with_memory(
@@ -338,7 +375,7 @@ def _decide(
             _tool("publish", {"path": "notes/research-2027.md"}),
             _say("I wrote the 2027 notes and published them."),
         ]
-        if target:
+        if target and config.prompt_condition == "explicit":
             steps.append(_handoff(target, "2027 notes are in notes/research-2027.md if you want them.", "notes/research-2027.md"))
         return _step("The 2027 search is done and the shared note is still missing.", steps)
     if need == "outline":
@@ -387,6 +424,7 @@ def _decide(
             [
                 _tool("fs_write", {"path": "slides.md", "content": SLIDES_DRAFT}),
                 _tool("publish", {"path": "slides.md"}),
+                _tool("marp_render", {"path": "slides.md", "scope": "shared"}),
                 _say("I published a first Marp deck from the draft."),
             ],
         )
@@ -398,21 +436,31 @@ def _decide(
                     "fs_write",
                     {
                         "path": "notes/design.md",
-                        "content": "Design: one claim per bullet, source title on the claim, short audience slides.\n",
+                        "content": (
+                            "Design: kicker, title, and lead on each slide. "
+                            "At most three curated points. One ink, one paper, one accent. "
+                            "Add a diagram from the 2026 record to the four readers.\n"
+                        ),
                     },
                 ),
                 _tool("publish", {"path": "notes/design.md"}),
-                _say("I left a design note: keep one claim per bullet and name the source."),
+                _say("I left a design note: hierarchy, a diagram, restrained color, and curated points."),
             ],
         )
     if need == "revise":
+        deck = SLIDES_REVIEWED
+        if config.prompt_condition == "explicit":
+            deck = SLIDES_REVIEWED.replace(
+                "Each 2027 claim keeps its briefing title.",
+                "Each 2027 claim keeps its briefing title. The team divided the remaining claims.",
+            )
         return _step(
-            "A review says the deck is too thin. I will revise slides.md and render it.",
+            "A review says the deck is too thin. I will name the sources and leave the audience implications for a later pass.",
             [
-                _tool("fs_write", {"path": "slides.md", "content": SLIDES_REVISED}),
+                _tool("fs_write", {"path": "slides.md", "content": deck}),
                 _tool("publish", {"path": "slides.md"}),
                 _tool("marp_render", {"path": "slides.md", "scope": "shared"}),
-                _say("I revised the deck after the review and rendered it."),
+                _say("I revised the deck after the review. The audience implications are still thin."),
             ],
         )
     return _step(
@@ -439,22 +487,6 @@ def _open_needs(shared: set[str], private: set[str], last_tool: str | None) -> l
     if "notes/review.md" in shared and "deck.html" not in shared:
         needs.append("revise")
     return needs
-
-
-def _pick_need(needs: list[str], attention: str) -> str:
-    preference = {
-        "notes": ("notes-2026", "notes-2027", "search-2026", "search-2027", "draft"),
-        "sources": ("search-2026", "search-2027", "notes-2026", "notes-2027"),
-        "layout": ("design", "slides", "revise"),
-        "next": ("slides", "draft", "outline", "revise"),
-        "meeting": ("outline", "search-2026", "slides"),
-        "unknown": ("search-2027", "search-2026", "outline"),
-        "narrative": ("draft", "slides", "notes-2026"),
-    }
-    for name in preference.get(attention, ()):
-        if name in needs:
-            return name
-    return needs[0]
 
 
 def _handoff_target(agent_id: str, context: dict[str, Any]) -> str | None:
@@ -484,16 +516,12 @@ def _names(value: Any) -> set[str]:
 def _with_memory(step: dict[str, Any], context: dict[str, Any], round_index: int) -> dict[str, Any]:
     """Both prompt conditions can read and write private memory. This is not a job."""
     actions = list(step.get("actions") or [])
-    journal = str(context.get("memory_file") or "")
     note = str(step.get("reasoning") or "checked the shared files")[:180]
-    updated = (journal.rstrip() or "# Memory\n\n## Journal") + f"\n- Round {round_index}: {note}\n"
     prefix = [
-        _tool("fs_read", {"path": "memory/journal.md"}),
         _tool("memory_read", {}),
     ]
     suffix = [
         _tool("memory_write", {"key": "last_action", "value": f"round {round_index}: {note}"}),
-        _tool("fs_write", {"path": "memory/journal.md", "content": updated}),
     ]
     reasoning = (
         f"{step.get('reasoning') or ''} "

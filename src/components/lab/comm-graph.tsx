@@ -84,6 +84,11 @@ export function CommGraph({
                 {agent.id} · {agent.stance}
               </title>
             </circle>
+            {agents.length <= 20 ? (
+              <text x={point.x} y={point.y - nodeR - 3} textAnchor="middle" className="fill-foreground text-[9px]">
+                {agent.id}
+              </text>
+            ) : null}
           </g>
         );
       })}

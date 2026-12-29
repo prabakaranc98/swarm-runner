@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import shlex
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -11,11 +12,13 @@ import httpx
 from collections.abc import Callable
 
 from swarm_lab.harness.marp import render_deck
+from swarm_lab.harness.memory import MEMORY_FILE, read_memory_file, update_memory_file
+from swarm_lab.harness.view import render_view
 from swarm_lab.harness.workspace import SwarmSpace, Workspace
 
 SearchFn = Callable[[str], list[dict[str, str]]]
 
-ALLOWED_BASH = {
+DEFAULT_BASH = {
     "ls",
     "cat",
     "head",
@@ -47,43 +50,24 @@ def run_tool(
     args: dict[str, Any],
     live_search: bool,
     search_fn: SearchFn | None = None,
+    kit: Any = None,
+    permissions: frozenset[str] | None = None,
 ) -> dict[str, Any]:
-    name = (tool or "").strip()
-    try:
-        if name == "web_search":
-            result = _web_search(
-                str(args.get("query") or ""),
-                live_search=live_search,
-                search_fn=search_fn,
-            )
-        elif name == "fs_list":
-            result = {"files": workspace.list_files(str(args.get("path") or "."))}
-        elif name == "fs_read":
-            path = str(args.get("path") or "")
-            result = {"path": path, "content": workspace.read(path)}
-        elif name == "fs_write":
-            record = workspace.write(
-                str(args.get("path") or ""),
-                str(args.get("content") or ""),
-                agent_id=agent_id,
-                round_index=round_index,
-            )
-            result = {"wrote": record}
-        elif name == "bash":
-            result = _bash(workspace, str(args.get("command") or ""))
-        elif name == "memory_write":
-            result = _memory_write(workspace, agent_id, args)
-        elif name == "memory_read":
-            result = _memory_read(workspace, agent_id, args)
-        elif name == "marp_render":
-            result = _marp(workspace, str(args.get("path") or "slides.md"), agent_id, round_index)
-        elif name == "publish":
-            raise ToolError("publish needs the swarm space")
-        else:
-            raise ToolError(f"unknown tool: {name}")
-        return {"ok": True, "tool": name, "result": result}
-    except (ToolError, ValueError, FileNotFoundError, OSError) as exc:
-        return {"ok": False, "tool": name, "error": str(exc)}
+    from swarm_lab.harness.kit import default_kit
+
+    active = kit or default_kit()
+    space = _space_for(workspace, agent_id)
+    return active.run(
+        (tool or "").strip(),
+        space=space,
+        workspace=workspace,
+        agent_id=agent_id,
+        round_index=round_index,
+        args=args,
+        live_search=live_search,
+        search_fn=search_fn,
+        permissions=permissions,
+    )
 
 
 def run_agent_tool(
@@ -95,41 +79,41 @@ def run_agent_tool(
     args: dict[str, Any],
     live_search: bool,
     search_fn: SearchFn | None = None,
+    kit: Any = None,
+    permissions: frozenset[str] | None = None,
 ) -> dict[str, Any]:
+    from swarm_lab.harness.kit import default_kit
+
     name = (tool or "").strip()
-    scope = str(args.get("scope") or "private").strip().lower()
+    scope = str(args.get("scope") or ("shared" if name == "publish" else "private")).strip().lower()
     if scope not in {"private", "shared"}:
         return {"ok": False, "tool": name, "error": "scope must be private or shared"}
     workspace = space.shared if scope == "shared" else space.agent(agent_id)
-    if name == "publish":
-        try:
-            path = str(args.get("path") or "")
-            record = space.publish(agent_id, path, round_index=round_index)
-            return {"ok": True, "tool": name, "result": {"wrote": record, "scope": "shared"}}
-        except (ValueError, FileNotFoundError, OSError) as exc:
-            return {"ok": False, "tool": name, "error": str(exc)}
-    if name in {"fs_list", "fs_read", "fs_write", "bash", "marp_render"}:
-        outcome = run_tool(
-            workspace,
-            agent_id=agent_id,
-            round_index=round_index,
-            tool=name,
-            args=args,
-            live_search=live_search,
-            search_fn=search_fn,
-        )
-        if outcome.get("ok") and isinstance(outcome.get("result"), dict):
-            outcome["result"]["scope"] = scope
-        return outcome
-    return run_tool(
-        space.agent(agent_id),
+    active = kit or default_kit()
+    spec = active.get(name)
+    if spec is not None and spec.scope not in {"either", scope} and name != "publish":
+        return {"ok": False, "tool": name, "error": f"{name} cannot use {scope} scope"}
+    outcome = active.run(
+        name,
+        space=space,
+        workspace=workspace,
         agent_id=agent_id,
         round_index=round_index,
-        tool=name,
         args=args,
         live_search=live_search,
         search_fn=search_fn,
+        permissions=permissions,
     )
+    if outcome.get("ok") and isinstance(outcome.get("result"), dict) and name != "publish":
+        outcome["result"]["scope"] = scope
+    return outcome
+
+
+def _space_for(workspace: Workspace, agent_id: str) -> SwarmSpace:
+    parent = workspace.root.parent
+    if parent.name == "agents":
+        return SwarmSpace(parent.parent, [agent_id])
+    return SwarmSpace(workspace.root, [agent_id])
 
 
 def _web_search(
@@ -209,7 +193,7 @@ def _strip_tags(value: str) -> str:
     return " ".join("".join(out).split())
 
 
-def _bash(workspace: Workspace, command: str) -> dict[str, Any]:
+def _bash(workspace: Workspace, command: str, allowed: set[str] | None = None) -> dict[str, Any]:
     cleaned = command.strip()
     if not cleaned:
         raise ToolError("command is required")
@@ -228,7 +212,8 @@ def _bash(workspace: Workspace, command: str) -> dict[str, Any]:
         if not argv:
             raise ToolError("empty command")
         binary = Path(argv[0]).name
-        if binary not in ALLOWED_BASH:
+        allowed_commands = allowed if allowed is not None else set(DEFAULT_BASH)
+        if binary not in allowed_commands:
             raise ToolError(f"command not allowed: {binary}")
         if binary == "marp":
             return _marp_from_bash(workspace, argv)
@@ -329,22 +314,149 @@ def _marp(workspace: Workspace, relative: str, agent_id: str, round_index: int) 
     return rendered
 
 
+def _view(workspace: Workspace, relative: str, agent_id: str, round_index: int) -> dict[str, Any]:
+    path = workspace.resolve(relative)
+    if not path.is_file():
+        raise ToolError(f"{relative} is missing")
+    rendered = render_view(workspace.root, path)
+    html_path = workspace.root / "view.html"
+    if html_path.is_file():
+        workspace.write(
+            "view.html",
+            html_path.read_text(encoding="utf-8"),
+            agent_id=agent_id,
+            round_index=round_index,
+        )
+    return rendered
+
+
+def _python(workspace: Workspace, args: dict[str, Any]) -> dict[str, Any]:
+    script = str(args.get("path") or args.get("script") or "").strip()
+    if not script:
+        raise ToolError("path is required")
+    path = workspace.resolve(script)
+    if path.suffix != ".py" or not path.is_file():
+        raise ToolError("python runs a .py file inside the workspace")
+    extra = args.get("args") or []
+    if isinstance(extra, str):
+        extra = [extra]
+    if not isinstance(extra, list) or any(not isinstance(item, str) for item in extra):
+        raise ToolError("args must be a list of strings")
+    if any(".." in item or item.startswith("/") for item in extra):
+        raise ToolError("python args must stay inside the workspace")
+    env = {
+        "PATH": "/usr/bin:/bin",
+        "HOME": str(workspace.root),
+        "LANG": "C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+    try:
+        completed = subprocess.run(
+            [sys.executable, str(path), *extra],
+            cwd=workspace.root,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=4,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ToolError("python timed out") from exc
+    return {
+        "path": script,
+        "exit_code": completed.returncode,
+        "stdout": (completed.stdout or "")[:MAX_OUTPUT],
+        "stderr": (completed.stderr or "")[:800],
+    }
+
+
 def _memory_write(workspace: Workspace, agent_id: str, args: dict[str, Any]) -> dict[str, Any]:
     key = str(args.get("key") or "").strip()
-    if not key:
-        raise ToolError("key is required")
-    data = workspace.memory_load(agent_id)
-    data[key] = str(args.get("value") or "")
-    workspace.memory_save(agent_id, data)
-    return {"key": key, "stored": True}
+    value = str(args.get("value") or args.get("note") or "").strip()
+    if not key and not value:
+        raise ToolError("key or value is required")
+    note = f"{key}: {value}" if key and value else (value or key)
+    updated = update_memory_file(workspace, agent_id, note, round_index=int(args.get("round") or 0))
+    return {"key": key or "note", "stored": True, "path": MEMORY_FILE, "wrote": {"path": MEMORY_FILE, "revision": True, "bytes": len(updated)}}
 
 
 def _memory_read(workspace: Workspace, agent_id: str, args: dict[str, Any]) -> dict[str, Any]:
-    data = workspace.memory_load(agent_id)
+    text = read_memory_file(workspace, agent_id)
     key = str(args.get("key") or "").strip()
     if key:
-        return {"key": key, "value": data.get(key)}
-    return {"memory": data}
+        match = next((line for line in reversed(text.splitlines()) if key.lower() in line.lower()), None)
+        return {"key": key, "value": match, "path": MEMORY_FILE}
+    return {"memory": text, "path": MEMORY_FILE}
+
+
+def search_handler(**kwargs: Any) -> dict[str, Any]:
+    return _web_search(
+        str(kwargs["args"].get("query") or ""),
+        live_search=bool(kwargs["live_search"]),
+        search_fn=kwargs.get("search_fn"),
+    )
+
+
+def list_handler(**kwargs: Any) -> dict[str, Any]:
+    workspace: Workspace = kwargs["workspace"]
+    return {"files": workspace.list_files(str(kwargs["args"].get("path") or "."))}
+
+
+def read_handler(**kwargs: Any) -> dict[str, Any]:
+    path = str(kwargs["args"].get("path") or "")
+    return {"path": path, "content": kwargs["workspace"].read(path)}
+
+
+def write_handler(**kwargs: Any) -> dict[str, Any]:
+    record = kwargs["workspace"].write(
+        str(kwargs["args"].get("path") or ""),
+        str(kwargs["args"].get("content") or ""),
+        agent_id=kwargs["agent_id"],
+        round_index=kwargs["round_index"],
+    )
+    return {"wrote": record}
+
+
+def bash_handler(**kwargs: Any) -> dict[str, Any]:
+    scripts = kwargs.get("scripts")
+    allowed = set(scripts.commands) if scripts is not None else set(DEFAULT_BASH)
+    return _bash(kwargs["workspace"], str(kwargs["args"].get("command") or ""), allowed)
+
+
+def memory_read_handler(**kwargs: Any) -> dict[str, Any]:
+    return _memory_read(kwargs["workspace"], kwargs["agent_id"], kwargs["args"])
+
+
+def memory_write_handler(**kwargs: Any) -> dict[str, Any]:
+    return _memory_write(kwargs["workspace"], kwargs["agent_id"], kwargs["args"])
+
+
+def marp_handler(**kwargs: Any) -> dict[str, Any]:
+    return _marp(
+        kwargs["workspace"],
+        str(kwargs["args"].get("path") or "slides.md"),
+        kwargs["agent_id"],
+        kwargs["round_index"],
+    )
+
+
+def view_handler(**kwargs: Any) -> dict[str, Any]:
+    return _view(
+        kwargs["workspace"],
+        str(kwargs["args"].get("path") or "lunchbox.html"),
+        kwargs["agent_id"],
+        kwargs["round_index"],
+    )
+
+
+def python_handler(**kwargs: Any) -> dict[str, Any]:
+    return _python(kwargs["workspace"], kwargs["args"])
+
+
+def publish_handler(**kwargs: Any) -> dict[str, Any]:
+    path = str(kwargs["args"].get("path") or "")
+    record = kwargs["space"].publish(kwargs["agent_id"], path, round_index=kwargs["round_index"])
+    return {"wrote": record, "scope": "shared"}
 
 
 def scrubbed_environ() -> dict[str, str]:

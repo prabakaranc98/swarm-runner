@@ -14,7 +14,7 @@ export function MessageStream({
   }
 
   return (
-    <ScrollArea className="h-72 rounded-lg border">
+    <ScrollArea className="h-96 rounded-lg border">
       <ol className="flex flex-col gap-2 p-3">
         {messages.map((message) => (
           <li key={message.id} className="rounded-md bg-muted/50 px-2.5 py-2">

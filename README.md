@@ -24,7 +24,35 @@ Keep API keys on your machine. Copy `.env.example` to `.env` and fill keys there
 
 The swarm runner is general. A study can be knowledge work, a social situation, a market, a mechanism-design game, or an open-ended goal. The point is to watch agents interact and see what emerges.
 
+The code is layered. Primitives feed the agent harness. The agent harness feeds the swarm.
+
+- Primitives: tools, filesystem, bash and script interpreters, markdown memory, and the per-agent database.
+- Agent harness: one agent's environment and the only caller of those primitives.
+- Swarm: shared goal, shared context, messages, meetings, and handoffs. It runs the agent harnesses in parallel.
+
+MCP is a later adapter on the primitive layer. The runner does not require MCP.
+
 Each agent has its own harness: private memory, a private workspace, tools, and its own work. Agents run in parallel, so one can be designing while another tests.
+
+The run page shows a work graph of who did what, a communication graph over time, and how long each agent worked.
+
+## Agent environment and parallel execution
+
+Each agent's working environment is its own workspace, private database, markdown memory, and tool permissions.
+
+Agents run at the same time in those environments. They interact only through shared context, messages, meetings, and handoffs.
+
+Tools, filesystem actions, and bash or script interpreters are a pluggable kit. A new experiment registers tools on that kit. The runner does not keep a fixed tool list. Empty tool permissions mean the agent may use every tool on the kit. A named list limits that agent to those tools.
+
+## Storage layout
+
+The runner uses ordinary storage, not a special intuition module.
+
+- Per-agent store: `agents/<id>/agent.sqlite`, plus markdown `memory/journal.md` and `notes/`.
+- Shared log: the lab SQLite database holds run state, messages, traces, and handoffs.
+- Artifact storage: `shared/` holds the deck, blog, design view, and other published files.
+
+A new experiment reuses the same three stores.
 
 The swarm harness is the shared layer: common goal, shared context, messages, meetings, and handoffs of work and thoughts. Agents decide themselves when to meet or pass work. Subgoals and behavior can emerge or change. Roles are not assigned in advance.
 
@@ -36,7 +64,7 @@ A mentor agent is not on the team. It reviews the deck and blog and gives hard f
 
 Each agent stores private reasoning, the action it tried, and what happened. Memory is summarized over time, including a quiet consolidation pass between stretches of work. The default capstone mix assigns `gpt-6-luna` to 8 agents and `gpt-6-sol` to 2. That assignment is a model, not a role. Mock mode records the same model ids and still runs with no keys. Mistral stays optional for a later mixed run.
 
-The run page shows the Marp deck as slides, and the message stream stays visible while you scrub. Deck quality scores slide structure and design as well as content. The stored blog is written from the traces, including how many messages each agent sent. The run page also shows each agent’s tool calls: which tool, which round, and what it did, plus harness primitives that nobody used. Mock agents read and write private memory on both the implicit and the explicit prompt. Each agent also keeps a markdown file, memory/journal.md, beyond the short active memory. Agents read that file before acting and update it as the work proceeds. The run page shows those files. A teamwork run can set the model mix, mentor on or off, an optional lead, per-agent goals or behavior, and a side incentive for one or two agents.
+The run page shows the Marp deck as slides, and the message stream stays visible while you scrub. The shared objective states the audience, the factual standard, the quality bar, and what the finished presentation must do. Deck quality scores whether that artifact is a designed presentation. A mentor critique that changes the deck changes the score. Mock agents also respond to the prompt condition, so implicit and explicit runs do not produce the same collaboration or the same deck. The stored blog is written from the traces, including how many messages each agent sent. The run page also shows each agent’s tool calls: which tool, which round, and what it did, plus harness primitives that nobody used. Mock agents read and write private memory on both the implicit and the explicit prompt. Each agent also keeps a markdown file, memory/journal.md, beyond the short active memory. Agents read that file before acting and update it as the work proceeds. The run page shows those files. A teamwork run can set the model mix, mentor on or off, an optional lead, per-agent goals or behavior, and a side incentive for one or two agents.
 
 ## Two uses
 
@@ -75,11 +103,12 @@ The starter experiments are:
 
 The swarm runner studies are:
 
-5. **AI 2026–2027 capstone** — ten agents share one goal: an AI 2026 roundup and a look ahead at AI in 2027, ending in a presentation. No roles are assigned. Implicit prompts hint at coordination. Explicit prompts ask the team to coordinate, divide work, and deliver a deck. Neither condition says who researches, writes, reviews, or builds slides. After the deck, the same agents write a team blog.
-6. **Open collective goal** — the shared goal can change; watch what result the team decides to make.
-7. **Social meetup** — a social situation: talk, optional meetings, and a shared account of the conversation.
-8. **Market exchange** — offers, private notes, and a shared ledger.
-9. **Mechanism design vote** — agents propose a decision rule and write up what they settled on.
+5. **AI 2026–2027 capstone** — ten agents share one objective: an AI 2026 roundup and a look ahead at AI in 2027, ending in a presentation for students, researchers, builders, and investors. Prompts state the audience, the factual standard, the quality bar, and what the finished artifact must do. They do not assign roles or a personality. After the deck, the same agents write a team blog.
+6. **School lunchbox design** — eight agents design a new lunchbox for school kids. Each agent may keep its own goal and still interact. Tools include Python, HTML/CSS, and a WebGL wireframe view. No roles are assigned.
+7. **Open collective goal** — the shared goal can change; watch what result the team decides to make.
+8. **Social meetup** — a social situation: talk, optional meetings, and a shared account of the conversation.
+9. **Market exchange** — offers, private notes, and a shared ledger.
+10. **Mechanism design vote** — agents propose a decision rule and write up what they settled on.
 
 Scale presets are 3, 8, 20, 50, and 100 agents. Presets of 50 and 100 default to short messages, truncated history, cheap models (`gpt-6-luna`, `mistral-small-latest`), and a hard token/USD budget. The capstone defaults to 10 teammates.
 
@@ -107,10 +136,10 @@ npm install
 
 Leave the key fields in `.env` blank to stay in mock mode.
 
-Start the API on port 8765 (from the repo root):
+Start the API on port 8765 (from the repo root). Watch only the engine package so a run that writes Python files does not restart the server:
 
 ```bash
-engine/.venv/bin/uvicorn swarm_lab.main:app --app-dir engine --host 127.0.0.1 --port 8765 --reload
+engine/.venv/bin/uvicorn swarm_lab.main:app --app-dir engine --host 127.0.0.1 --port 8765 --reload --reload-dir engine/swarm_lab
 ```
 
 Start the UI on port 4317 in a second terminal:

@@ -13,15 +13,15 @@ import {
 } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
 import { AgentGrid } from "@/components/lab/agent-grid";
-import { CommGraph } from "@/components/lab/comm-graph";
 import { MessageStream } from "@/components/lab/message-stream";
 import { MetricCharts } from "@/components/lab/metric-charts";
+import { ObservabilityPanel } from "@/components/lab/observability";
 import { NotesField } from "@/components/lab/notes-field";
 import { RunAnalysisCard } from "@/components/lab/run-analysis";
 import { RunTrace } from "@/components/lab/run-trace";
 import { TeamworkPanel } from "@/components/lab/teamwork-panel";
 import { EmptyState, ErrorState, LoadingState } from "@/components/lab/states";
-import { analyzeRun, fetchReplay, fetchRunAnalysis, stopRun } from "@/lib/lab-api";
+import { analyzeRun, fetchReplay, fetchRunAnalysis, fetchTrace, stopRun } from "@/lib/lab-api";
 import {
   experimentLabel,
   formatUsd,
@@ -51,6 +51,8 @@ export function RunBoard({
   const [analysis, setAnalysis] = useState<RunAnalysis | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [trace, setTrace] = useState<ReplayPayload["trace"]>([]);
+  const [traceCounts, setTraceCounts] = useState<Record<string, number>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -58,11 +60,29 @@ export function RunBoard({
 
     async function load() {
       try {
-        const payload = await fetchReplay(runId);
+        const payload = await fetchReplay(runId, "summary");
+        const [tracePage, reasoningPage, memoryPage, toolPage] = await Promise.all([
+          fetchTrace(runId, { limit: 300 }),
+          fetchTrace(runId, { kind: "reasoning", limit: 400 }),
+          fetchTrace(runId, { kind: "memory", limit: 400 }),
+          fetchTrace(runId, { kind: "tool_call", limit: 800 }),
+        ]);
+        const merged = [...tracePage.trace, ...reasoningPage.trace, ...memoryPage.trace, ...toolPage.trace];
+        const seen = new Set<string>();
+        const uniqueTrace = merged.filter((entry) => {
+          const key = `${entry.run_id}-${entry.seq}`;
+          if (seen.has(key)) {
+            return false;
+          }
+          seen.add(key);
+          return true;
+        });
         if (cancelled) {
           return;
         }
         setReplay(payload);
+        setTrace(uniqueTrace);
+        setTraceCounts(tracePage.counts);
         setError(null);
         setLoading(false);
         if (payload.analysis) {
@@ -98,7 +118,7 @@ export function RunBoard({
               }
             }
           }
-          timer = window.setTimeout(load, live ? 400 : 700);
+          timer = window.setTimeout(load, live ? 1200 : 700);
         }
       } catch (err) {
         if (!cancelled) {
@@ -132,7 +152,7 @@ export function RunBoard({
     if (!replay) {
       return [];
     }
-    return replay.messages.filter((message) => message.round <= round);
+    return replay.messages;
   }, [replay, round]);
 
   const roundMessages = visibleMessages.filter((message) => message.round === round);
@@ -370,7 +390,7 @@ export function RunBoard({
                 </p>
                 <p className="mt-2 text-xs font-medium">Private reasoning this round</p>
                 <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
-                  {agentReasoning(replay.trace ?? [], selected.id, round).map((item, index) => (
+                  {agentReasoning(trace, selected.id, round).map((item, index) => (
                     <li key={`${selected.id}-reason-${round}-${index}`}>{item}</li>
                   ))}
                 </ul>
@@ -382,7 +402,7 @@ export function RunBoard({
                 </ul>
                 <p className="mt-2 text-xs font-medium">Tool use</p>
                 <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
-                  {agentTools(replay.trace ?? [], selected.id, round).map((item, index) => (
+                  {agentTools(trace, selected.id, round).map((item, index) => (
                     <li key={`${selected.id}-tool-${index}`}>{item}</li>
                   ))}
                 </ul>
@@ -393,7 +413,7 @@ export function RunBoard({
                 </pre>
                 <p className="mt-2 text-xs font-medium">Memory summaries</p>
                 <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
-                  {agentSummaries(replay.trace ?? [], selected.id, round).map((item, index) => (
+                  {agentSummaries(trace, selected.id, round).map((item, index) => (
                     <li key={`${selected.id}-summary-${index}`}>{item}</li>
                   ))}
                 </ul>
@@ -404,14 +424,18 @@ export function RunBoard({
 
         <Card>
           <CardHeader>
-            <CardTitle>Communication graph</CardTitle>
+            <CardTitle>Observability</CardTitle>
             <CardDescription>
-              Edges are messages from the selected round
-              {round === 0 ? " (setup has no talk yet)" : ""}.
+              Who did what, how talk moved over time, and how long each agent worked.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <CommGraph agents={snapshotAgents} messages={roundMessages} />
+            <ObservabilityPanel
+              agents={snapshotAgents}
+              messages={visibleMessages}
+              round={round}
+              observation={replay.teamwork ?? replay.capstone ?? null}
+            />
           </CardContent>
         </Card>
       </div>
@@ -420,15 +444,13 @@ export function RunBoard({
         <CardHeader>
           <CardTitle>Message stream</CardTitle>
           <CardDescription>
-            {round === 0
-              ? "Setup has no talk yet."
-              : `${roundMessages.length} messages in round ${round}. ${visibleMessages.length} through this round.`}
+            {`${replay.messages.length} messages in the full stream. ${roundMessages.length} in round ${round}.`}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <MessageStream
-            messages={round === 0 ? [] : visibleMessages}
-            emptyLabel="No messages yet. Scrub to a speaking round."
+            messages={replay.messages}
+            emptyLabel="No messages yet."
           />
         </CardContent>
       </Card>
@@ -436,6 +458,7 @@ export function RunBoard({
       {replay.teamwork ||
       [
         "capstone_roundup",
+        "lunchbox_design",
         "open_collective",
         "social_meetup",
         "market_exchange",
@@ -456,7 +479,7 @@ export function RunBoard({
               analysis={analysis ?? run.analysis ?? replay.analysis ?? null}
               promptCondition={run.config.prompt_condition}
               live={live}
-              trace={replay.trace ?? []}
+              trace={trace}
             />
           </CardContent>
         </Card>
@@ -471,7 +494,7 @@ export function RunBoard({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <RunTrace trace={replay.trace ?? []} round={round} />
+          <RunTrace trace={trace} round={round} counts={traceCounts} />
         </CardContent>
       </Card>
 

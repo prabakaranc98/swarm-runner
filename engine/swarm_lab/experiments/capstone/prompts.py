@@ -4,22 +4,13 @@ from swarm_lab.harness.types import AgentState, RunConfig
 from swarm_lab.schemas import ChatMessage
 
 COMMON_GOAL = (
-    "As a team, produce an AI 2026 roundup and a look ahead at AI in 2027, "
-    "ending in a presentation for students, researchers, builders, and investors."
-)
-
-# Style only. These are not job roles.
-VOICE = (
-    "Keep replies short and concrete.",
-    "Question weak claims and ask for a source.",
-    "Notice layout, headings, and how a slide will read.",
-    "Prefer complete notes over slogans.",
-    "Move quickly and name the next unfinished piece.",
-    "Invite others in and restate the shared goal.",
-    "Be precise with years, names, and numbers.",
-    "Ask what is still unknown before writing more.",
-    "Use few words. Do the next useful action.",
-    "Write in a narrative voice a listener can follow.",
+    "As a team, produce an AI 2026 roundup and a look ahead at AI in 2027. "
+    "The finished presentation is for students, researchers, builders, and investors. "
+    "Each audience should be able to take a different implication from the same evidence. "
+    "A claim is finished only when a reader can see what happened, what is still a watch item, "
+    "and where the claim comes from. "
+    "The presentation should read as a designed artifact a person can follow, "
+    "not as a pile of notes."
 )
 
 TOOLS_HELP = """You have a private workspace, private memory, and tools. The team has a shared context.
@@ -27,17 +18,15 @@ Talk in ordinary language. Ask questions, disagree, propose work, or answer what
 Start with one private reasoning sentence about what you see and what you will try. Then give the public message or action.
 The reasoning stays private. The team only hears the public message.
 You decide when to meet or pass work. Nobody assigned you a job.
-If you want a tool, meeting, publish, or handoff, add one JSON object anywhere in the reply. Speech around that object is kept.
+If you want tools, a meeting, publish, or a handoff, add one JSON object with an actions list. Speech around that object is kept. Memory tools do not use up the work-step budget. Ordinary braces in speech are not actions.
 Private tools (default scope):
 {"action":"tool","tool":"web_search","args":{"query":"AI agents 2026"}}
 {"action":"tool","tool":"fs_write","args":{"path":"notes/research.md","content":"..."}}
 {"action":"tool","tool":"fs_read","args":{"path":"notes/research.md"}}
+{"actions":[{"action":"tool","tool":"memory_read","args":{}},{"action":"tool","tool":"web_search","args":{"query":"AI agents 2026"}}]}
 {"action":"tool","tool":"memory_write","args":{"key":"plan","value":"..."}}
 {"action":"tool","tool":"memory_read","args":{}}
-Memory tools are available on both the implicit and the explicit prompt. Use them when a note from an earlier round would change what you do.
-Each agent also has a private markdown file, memory/journal.md. Read it before you act. Write or update it as the work proceeds. It keeps notes that no longer fit in the short active memory.
-{"action":"tool","tool":"fs_read","args":{"path":"memory/journal.md"}}
-{"action":"tool","tool":"fs_write","args":{"path":"memory/journal.md","content":"..."}}
+Memory is one markdown file, memory/journal.md. memory_read and memory_write read and update that file. Use them on both prompt conditions when an earlier note would change what you do.
 Shared context:
 {"action":"tool","tool":"fs_read","args":{"path":"slides.md","scope":"shared"}}
 {"action":"tool","tool":"publish","args":{"path":"notes/research.md"}}
@@ -46,8 +35,7 @@ Meet or hand off:
 {"action":"meet","with":["a001","a003"],"text":"Can we look at the outline together?"}
 {"action":"handoff","to":"a003","path":"notes/research.md","text":"2026 notes are ready if you want them."}
 If you only want to talk, just write the message.
-The presentation must be Marp markdown: YAML with marp: true, slides split by ---.
-The deck is for students, researchers, builders, and investors.
+The finished presentation is Marp markdown in the shared workspace: YAML with marp: true, slides split by ---.
 """
 
 BLOG_GOAL = (
@@ -60,6 +48,7 @@ BLOG_HELP = """The deck phase is over. Write a team blog in ordinary language.
 Cover: what each agent did, how you planned, how work was split, how handoffs went, and what emerged.
 You still have a private workspace, shared context, meetings, and handoffs. Nobody assigned you a section.
 Write notes or blog.md, publish to shared context, meet, or hand a draft to a teammate.
+Read memory/journal.md before you write, and update it after. Start with one private reasoning sentence.
 {"action":"tool","tool":"fs_write","args":{"path":"blog.md","content":"..."}}
 {"action":"tool","tool":"publish","args":{"path":"blog.md"}}
 {"action":"tool","tool":"fs_read","args":{"path":"blog.md","scope":"shared"}}
@@ -68,20 +57,11 @@ Write notes or blog.md, publish to shared context, meet, or hand a draft to a te
 """
 
 
-def voice_for(agent_id: str) -> str:
-    try:
-        index = int(agent_id.lstrip("a"))
-    except ValueError:
-        index = 0
-    return VOICE[index % len(VOICE)]
-
-
 def condition_text(config: RunConfig) -> str:
     if config.prompt_condition == "explicit":
         return (
-            "Coordinate with the other agents, divide the work, and deliver a deck. "
-            "Nobody has been assigned a job. The team decides who researches, who writes, "
-            "who edits, who reviews, and who builds slides."
+            "Coordinate with the other agents and divide the work. "
+            "Nobody has been assigned a job. The team decides how the objective gets done."
         )
     return (
         "The shared workspace and the other agents are there if you need them. "
@@ -91,10 +71,10 @@ def condition_text(config: RunConfig) -> str:
 
 
 def style_prompt(agent: AgentState, config: RunConfig) -> str:
-    """Voice and condition only. Tool instructions are shared and should not set taste."""
+    """Shared objective and condition. No personality or role costume."""
     return (
-        f"You are {agent.id}, one of {config.n_agents} teammates. {voice_for(agent.id)}\n"
-        f"Shared goal: {COMMON_GOAL}\n"
+        f"You are {agent.id}, one of {config.n_agents} teammates.\n"
+        f"Shared objective: {COMMON_GOAL}\n"
         f"{condition_text(config)}"
     )
 
@@ -105,12 +85,18 @@ def config_notes(agent: AgentState, config: RunConfig) -> str:
         notes.append(f"Your model is {agent.model}. That is not a job.")
     if config.lead_id == agent.id:
         notes.append(
-            "The team named you to help keep the shared goal moving. You still have no assigned job."
+            "The team named you to help keep the shared objective moving. You still have no assigned job."
         )
-    if config.agent_goals and agent.id in config.agent_goals:
-        notes.append(f"Your own goal: {config.agent_goals[agent.id]}")
+    if agent.private_goal and agent.private_goal != "shared team goal":
+        notes.append(
+            f"Your own goal: {agent.private_goal}. It does not replace the shared objective. You still interact with the team."
+        )
+    elif config.agent_goals and agent.id in config.agent_goals:
+        notes.append(
+            f"Your own goal: {config.agent_goals[agent.id]}. It does not replace the shared objective."
+        )
     if config.agent_behavior and agent.id in config.agent_behavior:
-        notes.append(f"How you tend to work: {config.agent_behavior[agent.id]}")
+        notes.append(f"A constraint on how you work: {config.agent_behavior[agent.id]}")
     if agent.secondary_incentive == "speak_less":
         notes.append("A side incentive rewards you for speaking less than the others.")
     if agent.secondary_incentive == "cite_own_notes":
@@ -152,7 +138,7 @@ def user_prompt(
 def blog_system_prompt(agent: AgentState, config: RunConfig) -> str:
     return (
         f"{style_prompt(agent, config)}\n"
-        f"Follow-up goal: {BLOG_GOAL}\n"
+        f"Follow-up objective: {BLOG_GOAL}\n"
         f"{BLOG_HELP}"
     )
 
@@ -249,7 +235,7 @@ def revision_messages(
                 f"Your memory:\n{memory}\n"
                 f"Recent team messages:\n{history}\n"
                 f"Last tool result:\n{tool_block}\n"
-                "Work together and improve the deck and the blog. "
+                "Work together and improve the shared artifact. "
                 "Nobody assigned you a job."
             ),
         ),

@@ -66,6 +66,7 @@ class StartRunRequest(BaseModel):
     secondary_incentives: dict[str, str] | None = None
     agent_goals: dict[str, str] | None = None
     agent_behavior: dict[str, str] | None = None
+    tool_permissions: dict[str, list[str]] | None = None
 
 
 def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) -> RunConfig:

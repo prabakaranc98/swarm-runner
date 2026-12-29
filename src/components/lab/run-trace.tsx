@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { EmptyState } from "@/components/lab/states";
 import type { TraceEntry } from "@/lib/lab-types";
@@ -16,16 +17,23 @@ const KIND_LABELS: Record<TraceEntry["kind"], string> = {
   mentor_critique: "Mentor critique",
   reasoning: "Reasoning",
   memory: "Memory",
+  work_time: "Work time",
 };
 
 export function RunTrace({
   trace,
   round,
+  counts,
 }: {
   trace: TraceEntry[];
   round: number;
+  counts?: Record<string, number>;
 }) {
+  const [kind, setKind] = useState<string>("all");
   const visible = trace.filter((entry) => {
+    if (kind !== "all" && entry.kind !== kind) {
+      return false;
+    }
     const entryRound = entry.payload.round;
     if (typeof entryRound !== "number") {
       return round === 0;
@@ -35,16 +43,18 @@ export function RunTrace({
     }
     return entryRound === round;
   });
-  const counts = {
-    communication: visible.filter((entry) => entry.kind === "communication").length,
-    handoff: visible.filter((entry) => entry.kind === "handoff").length,
-    interaction: visible.filter((entry) => entry.kind === "interaction").length,
-    tool_call: visible.filter((entry) => entry.kind === "tool_call").length,
-    file_write: visible.filter((entry) => entry.kind === "file_write").length,
-    meeting: visible.filter((entry) => entry.kind === "meeting").length,
-    private_work: visible.filter((entry) => entry.kind === "private_work").length,
-    shared_context: visible.filter((entry) => entry.kind === "shared_context").length,
-    mentor_critique: visible.filter((entry) => entry.kind === "mentor_critique").length,
+  const shown = {
+    communication: counts?.communication ?? trace.filter((entry) => entry.kind === "communication").length,
+    handoff: counts?.handoff ?? trace.filter((entry) => entry.kind === "handoff").length,
+    interaction: counts?.interaction ?? trace.filter((entry) => entry.kind === "interaction").length,
+    tool_call: counts?.tool_call ?? trace.filter((entry) => entry.kind === "tool_call").length,
+    file_write: counts?.file_write ?? trace.filter((entry) => entry.kind === "file_write").length,
+    meeting: counts?.meeting ?? trace.filter((entry) => entry.kind === "meeting").length,
+    private_work: counts?.private_work ?? trace.filter((entry) => entry.kind === "private_work").length,
+    shared_context: counts?.shared_context ?? trace.filter((entry) => entry.kind === "shared_context").length,
+    mentor_critique: counts?.mentor_critique ?? trace.filter((entry) => entry.kind === "mentor_critique").length,
+    reasoning: counts?.reasoning ?? trace.filter((entry) => entry.kind === "reasoning").length,
+    memory: counts?.memory ?? trace.filter((entry) => entry.kind === "memory").length,
   };
 
   if (trace.length === 0) {
@@ -59,18 +69,35 @@ export function RunTrace({
   return (
     <div className="flex flex-col gap-3">
       <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
-        <Count label="Communications" value={counts.communication} />
-        <Count label="Handoffs" value={counts.handoff} />
-        <Count label="Interactions" value={counts.interaction} />
-        <Count label="Tool calls" value={counts.tool_call} />
-        <Count label="File writes" value={counts.file_write} />
-        <Count label="Meetings" value={counts.meeting} />
-        <Count label="Private work" value={counts.private_work} />
-        <Count label="Shared context" value={counts.shared_context} />
-        <Count label="Mentor critiques" value={counts.mentor_critique} />
+        <Count label="Communications" value={shown.communication} />
+        <Count label="Handoffs" value={shown.handoff} />
+        <Count label="Interactions" value={shown.interaction} />
+        <Count label="Tool calls" value={shown.tool_call} />
+        <Count label="File writes" value={shown.file_write} />
+        <Count label="Meetings" value={shown.meeting} />
+        <Count label="Private work" value={shown.private_work} />
+        <Count label="Shared context" value={shown.shared_context} />
+        <Count label="Mentor critiques" value={shown.mentor_critique} />
+        <Count label="Reasoning" value={shown.reasoning} />
+        <Count label="Memory" value={shown.memory} />
       </div>
+      <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        Kind
+        <select
+          className="rounded-md border bg-background px-2 py-1 text-foreground"
+          value={kind}
+          onChange={(event) => setKind(event.target.value)}
+        >
+          <option value="all">All kinds</option>
+          {Object.entries(KIND_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
       <p className="text-xs text-muted-foreground">
-        {visible.length} trace entries. Messages stay visible through round {round}; other entries are for this round.
+        {visible.length} trace entries on this page. Messages stay visible through round {round}; other entries are for this round.
       </p>
       <ScrollArea className="h-72 rounded-lg border">
         <ol className="flex flex-col gap-2 p-3">

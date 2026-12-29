@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -92,6 +93,18 @@ class RunStore:
                     run_id TEXT PRIMARY KEY,
                     payload_json TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS handoffs (
+                    id TEXT PRIMARY KEY,
+                    run_id TEXT NOT NULL,
+                    round INTEGER NOT NULL,
+                    from_agent TEXT NOT NULL,
+                    to_agent TEXT,
+                    path TEXT,
+                    text TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS traces_run_kind ON traces (run_id, kind);
+                CREATE INDEX IF NOT EXISTS messages_run_round ON messages (run_id, round);
+                CREATE INDEX IF NOT EXISTS handoffs_run_round ON handoffs (run_id, round);
                 """
             )
             self._ensure_column("runs", "notes", "TEXT NOT NULL DEFAULT ''")
@@ -236,6 +249,34 @@ class RunStore:
             for row in rows
         ]
 
+    def append_handoff(
+        self,
+        *,
+        run_id: str,
+        round_index: int,
+        from_agent: str,
+        to_agent: str | None,
+        path: str | None,
+        text: str,
+    ) -> None:
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO handoffs (id, run_id, round, from_agent, to_agent, path, text)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (uuid.uuid4().hex, run_id, round_index, from_agent, to_agent, path, text),
+            )
+            self._conn.commit()
+
+    def list_handoffs(self, run_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM handoffs WHERE run_id = ? ORDER BY round ASC",
+                (run_id,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def append_message(self, message: SwarmMessage) -> None:
         with self._lock:
             self._conn.execute(
@@ -334,16 +375,25 @@ class RunStore:
             ).fetchone()
         return int(row["seq"]) + 1
 
-    def list_traces(self, run_id: str) -> list[TraceEntry]:
+    def list_traces(
+        self,
+        run_id: str,
+        *,
+        kind: str | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[TraceEntry]:
+        query = "SELECT * FROM traces WHERE run_id = ?"
+        params: list[Any] = [run_id]
+        if kind:
+            query += " AND kind = ?"
+            params.append(kind)
+        query += " ORDER BY seq ASC"
+        if limit is not None:
+            query += " LIMIT ? OFFSET ?"
+            params.extend([max(1, limit), max(0, offset)])
         with self._lock:
-            rows = self._conn.execute(
-                """
-                SELECT * FROM traces
-                WHERE run_id = ?
-                ORDER BY seq ASC
-                """,
-                (run_id,),
-            ).fetchall()
+            rows = self._conn.execute(query, params).fetchall()
         return [
             TraceEntry(
                 seq=row["seq"],
@@ -354,6 +404,14 @@ class RunStore:
             )
             for row in rows
         ]
+
+    def trace_counts(self, run_id: str) -> dict[str, int]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT kind, COUNT(*) AS n FROM traces WHERE run_id = ? GROUP BY kind",
+                (run_id,),
+            ).fetchall()
+        return {str(row["kind"]): int(row["n"]) for row in rows}
 
     def save_analysis(self, run_id: str, analysis: RunAnalysis) -> None:
         self.update_run(run_id, analysis=analysis)

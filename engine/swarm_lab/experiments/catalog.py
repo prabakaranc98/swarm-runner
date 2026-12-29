@@ -28,6 +28,7 @@ EXPERIMENT_IDS: tuple[ExperimentName, ...] = (
     "public_goods",
     "competing_incentives",
     "capstone_roundup",
+    "lunchbox_design",
     "open_collective",
     "social_meetup",
     "market_exchange",
@@ -127,6 +128,22 @@ def experiment_defaults(name: ExperimentName) -> dict[str, Any]:
             "memory_limit": 16,
             "budget_tokens": 400_000,
             "budget_usd": 4.0,
+            "speak_policy": "all",
+        }
+    if name == "lunchbox_design":
+        return {
+            "topology": "broadcast_board",
+            "incentive": "shared",
+            "stop_on_consensus": False,
+            "committed_fraction": 0.0,
+            "prompt_condition": "implicit",
+            "rounds": 8,
+            "max_message_chars": 800,
+            "max_tokens": 400,
+            "history_limit": 12,
+            "memory_limit": 16,
+            "budget_tokens": 320_000,
+            "budget_usd": 3.0,
             "speak_policy": "all",
         }
     if name in {"open_collective", "social_meetup", "market_exchange", "mechanism_vote"}:
@@ -243,6 +260,30 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
             "n_agents": "Default 10. Agents start as teammates.",
         },
         "default_n_agents": 10,
+        "prompt_conditions": ["implicit", "explicit"],
+        "runner": "teamwork",
+        "kind": "knowledge_work",
+    },
+    "lunchbox_design": {
+        "id": "lunchbox_design",
+        "name": "School lunchbox design",
+        "summary": (
+            "Eight agents design a new lunchbox for school kids. "
+            "No roles are assigned. Each agent may keep its own goal and still interact. "
+            "The finished artifact is a design note and a 3D or wireframe view."
+        ),
+        "watch": [
+            "whether a shared lunchbox design appears",
+            "own goals versus the shared objective",
+            "use of Python, HTML, and the wireframe view",
+            "meetings, disagreement, and handoffs",
+        ],
+        "defaults": experiment_defaults("lunchbox_design"),
+        "parameters": {
+            "prompt_condition": "implicit or explicit coordination. Neither assigns jobs.",
+            "n_agents": "Default 8. Agents start as teammates with their own goals.",
+        },
+        "default_n_agents": 8,
         "prompt_conditions": ["implicit", "explicit"],
         "runner": "teamwork",
         "kind": "knowledge_work",

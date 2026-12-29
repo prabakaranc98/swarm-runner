@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 from typing import Any
 
 from swarm_lab.experiments.plugin import ObservationSpec
+from swarm_lab.harness.activity import observe_activity
 from swarm_lab.harness.marp import is_marp_markdown, split_slides
 from swarm_lab.harness.workspace import SwarmSpace, Workspace
 from swarm_lab.harness.types import AgentState, SwarmMessage, TraceEntry
@@ -28,6 +29,24 @@ def observe_teamwork(
     work_split = infer_work_split(agents, traces, messages)
     revisions = detect_revisions(workspace, space=space)
     deck = workspace.artifact(spec.artifact_names)
+    view_html = None
+    deck_html = None
+    if spec.artifact_kind == "view":
+        source = workspace.artifact(("lunchbox.html",))
+        if source:
+            from swarm_lab.harness.view import render_view
+
+            render_view(workspace.root, workspace.resolve("lunchbox.html"))
+        view_html = workspace.artifact(("view.html", "lunchbox.html"))
+        if view_html:
+            deck = view_html
+    else:
+        deck_html = workspace.artifact(("deck.html",))
+        if deck and not deck_html:
+            from swarm_lab.harness.marp import render_html
+
+            deck_html = render_html(deck)
+            workspace.write("deck.html", deck_html, agent_id="observe", round_index=0)
     quality = score_artifact(spec, deck, revisions, traces, messages)
     figured, unresolved = figured_vs_unresolved(spec, subgoals, quality, deck, revisions)
     leaders = [row["agent_id"] for row in work_split if row.get("lead")]
@@ -42,7 +61,10 @@ def observe_teamwork(
         "leaders": leaders,
         "free_riders": free_riders,
         "deck_markdown": deck,
-        "deck_produced": bool(deck),
+        "deck_html": deck_html,
+        "deck_produced": bool(deck or deck_html),
+        "view_html": view_html,
+        "artifact_kind": spec.artifact_kind,
         "files": space.all_files() if space else workspace.list_files("."),
         "writers": writers,
         "meetings": [
@@ -54,10 +76,38 @@ def observe_teamwork(
         "shared_context": [
             entry.payload for entry in traces if entry.kind == "shared_context"
         ],
-        "slide_count": len(split_slides(deck)) if deck else 0,
+        "slide_count": 0 if spec.artifact_kind == "view" else (len(split_slides(deck)) if deck else 0),
         "coverage_terms": list(spec.coverage_terms),
         "tool_use": observe_tool_use(agents, traces, messages),
         "memory_files": _memory_files(space, agents),
+        "storage": _storage_view(space, agents),
+        **observe_activity(agents, traces, messages),
+    }
+
+
+def _storage_view(space: SwarmSpace | None, agents: list[AgentState]) -> dict[str, Any]:
+    if space is None:
+        return {}
+    rows = []
+    for agent in agents:
+        root = space.agent(agent.id).root
+        rows.append(
+            {
+                "agent_id": agent.id,
+                "database": "agent.sqlite" if (root / "agent.sqlite").is_file() else None,
+                "memory": "memory/journal.md" if (root / "memory" / "journal.md").is_file() else None,
+                "notes": [path for path in space.agent(agent.id).list_files("notes")],
+            }
+        )
+    artifacts = [
+        path
+        for path in space.shared.list_files(".")
+        if path.endswith((".md", ".html", ".py"))
+    ]
+    return {
+        "shared_artifacts": artifacts,
+        "agents": rows,
+        "references": ["per-agent store", "shared log", "artifact storage"],
     }
 
 
@@ -74,6 +124,12 @@ def _memory_files(space: SwarmSpace | None, agents: list[AgentState]) -> list[di
     return rows
 
 
+def _default_primitives() -> tuple[str, ...]:
+    from swarm_lab.harness.kit import INTERACTION_PRIMITIVES, default_kit
+
+    return (*default_kit().names(), *INTERACTION_PRIMITIVES)
+
+
 HARNESS_PRIMITIVES = (
     "web_search",
     "fs_list",
@@ -83,6 +139,8 @@ HARNESS_PRIMITIVES = (
     "memory_write",
     "memory_read",
     "marp_render",
+    "view_render",
+    "python",
     "publish",
     "say",
     "meet",
@@ -147,7 +205,8 @@ def observe_tool_use(
             ok=True,
             did=message.text,
         )
-    unused = [name for name in HARNESS_PRIMITIVES if name not in used]
+    primitives = tuple(dict.fromkeys([*_default_primitives(), *HARNESS_PRIMITIVES, *sorted(used)]))
+    unused = [name for name in primitives if name not in used]
     rows = []
     for agent in agents:
         row = by_agent[agent.id]
@@ -156,11 +215,11 @@ def observe_tool_use(
             if call["tool"] not in agent_used:
                 agent_used.append(call["tool"])
         row["used"] = agent_used
-        row["unused"] = [name for name in HARNESS_PRIMITIVES if name not in agent_used]
+        row["unused"] = [name for name in primitives if name not in agent_used]
         rows.append(row)
     return {
-        "primitives": list(HARNESS_PRIMITIVES),
-        "used": [name for name in HARNESS_PRIMITIVES if name in used],
+        "primitives": list(primitives),
+        "used": [name for name in primitives if name in used],
         "unused": unused,
         "agents": rows,
     }
@@ -317,6 +376,9 @@ def infer_work_split(
         if entry.kind == "tool_call" and agent_id:
             tool_counts[agent_id][str(entry.payload.get("tool") or "tool")] += 1
         if entry.kind == "file_write" and agent_id:
+            path = str(entry.payload.get("path") or "")
+            if path.endswith("memory/journal.md") or path == "memory/journal.md":
+                continue
             file_counts[agent_id] += 1
     for message in messages:
         message_counts[message.sender] += 1
@@ -409,6 +471,8 @@ def score_artifact(
             "score": 0.0,
             "notes": "No presentation or deliverable file was written.",
         }
+    if spec.artifact_kind == "view":
+        return _score_view(spec, deck, revisions, traces, messages)
     slides = split_slides(deck)
     lower = deck.lower()
     structure = 0.0
@@ -421,7 +485,7 @@ def score_artifact(
     if re.search(r"^#\s+", deck, re.M):
         structure += 0.3
     for term in spec.coverage_terms:
-        coverage[term] = 1.0 if term.lower() in lower else 0.0
+        coverage[term] = _coverage_hit(deck, term)
     headings = len(re.findall(r"^#{1,3}\s+", deck, re.M))
     bullet_lines = re.findall(r"^\s*[-*]\s+(.+)$", deck, re.M)
     bullets = len(bullet_lines)
@@ -434,7 +498,11 @@ def score_artifact(
         clarity += 0.15
     substance = _substance_score(deck, bullet_lines, spec)
     source_quality = _source_quality(deck, spec)
-    design = _design_score(slides)
+    design = _design_score(slides, deck)
+    diagram = 1.0 if _has_diagram(deck) else 0.0
+    hierarchy = _hierarchy_score(slides)
+    color = _color_score(deck)
+    curated = _curated_score(slides)
     review_re = re.compile("|".join(re.escape(term) for term in spec.review_terms), re.I)
     reviewed = any(review_re.search(message.text) for message in messages) or any(
         entry.kind == "file_write" and "review" in str(entry.payload.get("path") or "").lower()
@@ -446,14 +514,18 @@ def score_artifact(
         sum(coverage.values()) / len(coverage) if coverage else 1.0
     )
     score = (
-        0.12 * min(structure, 1.0)
-        + 0.12 * coverage_score
-        + 0.08 * min(clarity, 1.0)
-        + 0.18 * design
-        + 0.28 * substance
-        + 0.12 * source_quality
-        + 0.05 * (1.0 if reviewed else 0.0)
-        + 0.05 * (1.0 if revised else 0.0)
+        0.10 * min(structure, 1.0)
+        + 0.10 * coverage_score
+        + 0.06 * min(clarity, 1.0)
+        + 0.10 * design
+        + 0.08 * diagram
+        + 0.06 * hierarchy
+        + 0.04 * color
+        + 0.06 * curated
+        + 0.22 * substance
+        + 0.10 * source_quality
+        + 0.04 * (1.0 if reviewed else 0.0)
+        + 0.04 * (1.0 if revised else 0.0)
     )
     coverage_notes = ", ".join(
         f"{term} {'yes' if coverage[term] else 'no'}" for term in spec.coverage_terms
@@ -461,6 +533,8 @@ def score_artifact(
     notes = (
         f"{len(slides)} slides. Coverage: {coverage_notes}. "
         f"Substance {substance:.2f}. Sources {source_quality:.2f}. Design {design:.2f}. "
+        f"Diagram {'yes' if diagram else 'no'}. Hierarchy {hierarchy:.2f}. "
+        f"Color {color:.2f}. Curated {curated:.2f}. "
         f"Review {'seen' if reviewed else 'not seen'}. "
         f"Revision {'seen' if revised else 'not seen'}."
     )
@@ -472,6 +546,10 @@ def score_artifact(
         "substance": round(substance, 3),
         "source_quality": round(source_quality, 3),
         "design": round(design, 3),
+        "diagram": round(diagram, 3),
+        "hierarchy": round(hierarchy, 3),
+        "color": round(color, 3),
+        "curated": round(curated, 3),
         "reviewed": reviewed,
         "revised": revised,
         "score": round(min(score, 1.0), 3),
@@ -506,6 +584,18 @@ def figured_vs_unresolved(
         figured.append("A presentation or deliverable file was produced.")
     else:
         unresolved.append("No presentation was produced.")
+    if spec.artifact_kind == "view":
+        if quality.get("produced") and not quality.get("diagram"):
+            unresolved.append("The design has no 3D or wireframe view.")
+        elif quality.get("diagram"):
+            figured.append("The design includes a 3D or wireframe view.")
+    else:
+        if quality.get("produced") and not quality.get("diagram"):
+            unresolved.append("The deck has no diagram or schema.")
+        elif quality.get("diagram"):
+            figured.append("The deck includes a diagram or schema.")
+        if quality.get("produced") and float(quality.get("curated") or 0) < 0.8:
+            unresolved.append("The deck still reads as dumped bullets rather than curated points.")
     coverage = quality.get("coverage") or {}
     missing_terms = [term for term, value in coverage.items() if not value]
     if coverage and not missing_terms:
@@ -538,6 +628,17 @@ def _first_writer(
     return None
 
 
+def _coverage_hit(deck: str, term: str) -> float:
+    """A year can be named anywhere. An audience counts only with its own slide."""
+    lower = deck.lower()
+    needle = term.lower()
+    if needle in {"2026", "2027"}:
+        return 1.0 if needle in lower else 0.0
+    if re.search(rf"^#+\s+{re.escape(needle)}s?\b", deck, re.I | re.M):
+        return 1.0
+    return 0.0
+
+
 def _substance_score(deck: str, bullets: list[str], spec: ObservationSpec) -> float:
     """Judge whether the deck says something specific, not only whether keywords appear."""
     if not bullets:
@@ -563,27 +664,128 @@ def _substance_score(deck: str, bullets: list[str], spec: ObservationSpec) -> fl
     return max(0.0, min(1.0, 0.7 * ratio + 0.3 * audience_score - 0.25 * generic))
 
 
-def _design_score(slides: list[str]) -> float:
-    """Score slide structure and layout, not only whether the topic words appear."""
+def _score_view(
+    spec: ObservationSpec,
+    deck: str,
+    revisions: list[dict[str, Any]],
+    traces: list[TraceEntry],
+    messages: list[SwarmMessage],
+) -> dict[str, Any]:
+    lower = deck.lower()
+    coverage = {term: 1.0 if term.lower() in lower else 0.0 for term in spec.coverage_terms}
+    has_view = "<canvas" in lower or "webgl" in lower or "three" in lower
+    has_size = "cm" in lower or "mm" in lower
+    structure = 0.0
+    if "<html" in lower or "<canvas" in lower:
+        structure += 0.5
+    if has_view:
+        structure += 0.3
+    if has_size:
+        structure += 0.2
+    coverage_score = sum(coverage.values()) / len(coverage) if coverage else 1.0
+    diagram = 1.0 if has_view else 0.0
+    design = 0.5 * diagram + 0.3 * (1.0 if has_size else 0.0) + 0.2 * coverage_score
+    reviewed = any("review" in message.text.lower() or "critique" in message.text.lower() for message in messages)
+    artifact_names = set(spec.artifact_names)
+    revised = any(item.get("path") in artifact_names for item in revisions)
+    score = (
+        0.25 * structure
+        + 0.25 * coverage_score
+        + 0.25 * design
+        + 0.15 * diagram
+        + 0.05 * (1.0 if reviewed else 0.0)
+        + 0.05 * (1.0 if revised else 0.0)
+    )
+    notes = (
+        f"View artifact. Coverage {coverage_score:.2f}. "
+        f"Wireframe {'yes' if has_view else 'no'}. Size {'yes' if has_size else 'no'}. "
+        f"Design {design:.2f}."
+    )
+    return {
+        "produced": True,
+        "structure": round(min(structure, 1.0), 3),
+        "coverage": coverage,
+        "clarity": round(coverage_score, 3),
+        "substance": round(1.0 if has_size else 0.3, 3),
+        "source_quality": round(1.0 if any(term in lower for term in spec.source_terms) else 0.0, 3),
+        "design": round(design, 3),
+        "diagram": diagram,
+        "hierarchy": round(structure, 3),
+        "color": 1.0 if "background" in lower or "color" in lower else 0.0,
+        "curated": 1.0,
+        "reviewed": reviewed,
+        "revised": revised,
+        "score": round(min(score, 1.0), 3),
+        "slide_count": 0,
+        "notes": notes,
+    }
+
+
+def _has_diagram(deck: str) -> bool:
+    lower = deck.lower()
+    return "```diagram" in lower or "```schema" in lower or ":::diagram" in lower
+
+
+def _hierarchy_score(slides: list[str]) -> float:
     if not slides:
         return 0.0
     scores: list[float] = []
     for slide in slides:
-        headings = re.findall(r"^#{1,2}\s+", slide, re.M)
-        bullets = re.findall(r"^\s*[-*]\s+", slide, re.M)
         score = 0.0
-        if len(headings) == 1:
+        if re.search(r"^#\s+", slide, re.M):
             score += 0.4
-        elif headings:
-            score += 0.2
-        if 0 <= len(bullets) <= 6:
+        if "<!-- kicker:" in slide.lower() or re.search(r"^##\s+", slide, re.M):
             score += 0.3
-        if len(slide) <= 700:
-            score += 0.2
-        if not slide.lstrip().startswith("---"):
-            score += 0.1
-        scores.append(min(score, 1.0))
+        prose = [
+            line.strip()
+            for line in slide.splitlines()
+            if line.strip() and not line.strip().startswith(("#", "-", "*", "```", "<!--"))
+        ]
+        if prose:
+            score += 0.3
+        scores.append(score)
     return sum(scores) / len(scores)
+
+
+def _color_score(deck: str) -> float:
+    head = deck.lstrip()[:500].lower()
+    score = 0.0
+    if "theme:" in head:
+        score += 0.3
+    if "color:" in head:
+        score += 0.25
+    if "background:" in head:
+        score += 0.25
+    if "accent:" in head:
+        score += 0.2
+    return min(score, 1.0)
+
+
+def _curated_score(slides: list[str]) -> float:
+    if not slides:
+        return 0.0
+    scores: list[float] = []
+    for slide in slides:
+        bullets = re.findall(r"^\s*[-*]\s+", slide, re.M)
+        if len(bullets) <= 3:
+            scores.append(1.0)
+        elif len(bullets) == 4:
+            scores.append(0.5)
+        else:
+            scores.append(0.0)
+    return sum(scores) / len(scores)
+
+
+def _design_score(slides: list[str], deck: str = "") -> float:
+    """Score a designed presentation: hierarchy, diagram, color, and curated points."""
+    if not slides:
+        return 0.0
+    return (
+        0.30 * _hierarchy_score(slides)
+        + 0.30 * (1.0 if _has_diagram(deck or "\n".join(slides)) else 0.0)
+        + 0.20 * _color_score(deck or "\n".join(slides))
+        + 0.20 * _curated_score(slides)
+    )
 
 
 def _source_quality(deck: str, spec: ObservationSpec) -> float:
@@ -656,7 +858,7 @@ def score_blog(
         if f"stored {message_count} messages" not in lower:
             factual = False
             mismatches.append("message total")
-        if "no messages were sent" in lower or "sent 0 messages" in lower:
+        if "no messages were sent" in lower or "stored 0 messages" in lower:
             factual = False
             mismatches.append("messages claimed missing")
     notes = (

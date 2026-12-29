@@ -20,7 +20,12 @@ export function TeamworkPanel({
   trace?: { kind: string; payload: Record<string, unknown> }[];
 }) {
   const deck = observation?.deck_markdown ?? null;
-  const slides = useMemo(() => splitSlides(deck), [deck]);
+  const viewHtml = observation?.view_html ?? null;
+  const deckHtml = observation?.deck_html ?? null;
+  const slides = useMemo(
+    () => (viewHtml || deckHtml ? [] : splitSlides(deck)),
+    [deck, viewHtml, deckHtml],
+  );
   const [slide, setSlide] = useState(0);
   const current = slides[Math.min(slide, Math.max(slides.length - 1, 0))] ?? "";
 
@@ -81,9 +86,70 @@ export function TeamworkPanel({
         <p className="text-sm leading-6">{observation.common_goal}</p>
       ) : null}
 
-      <Presentation slides={slides} slide={slide} onSlide={setSlide} current={current} />
+      {viewHtml ? (
+        <ArtifactView html={viewHtml} title="Shared design view" />
+      ) : deckHtml ? (
+        <ArtifactView html={deckHtml} title="Stored deck" />
+      ) : (
+        <Presentation
+          slides={slides}
+          slide={slide}
+          onSlide={setSlide}
+          current={current}
+          deck={deck ?? ""}
+        />
+      )}
+      {deck && !viewHtml ? (
+        <details className="rounded-lg border px-3 py-2">
+          <summary className="cursor-pointer text-sm font-medium">Markdown source</summary>
+          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
+            {deck}
+          </pre>
+        </details>
+      ) : null}
+
+      <section className="flex flex-col gap-2">
+        <h3 className="text-sm font-medium">Agent environment</h3>
+        <p className="text-sm text-muted-foreground">
+          Each agent works in its own workspace, private database, markdown memory, and tool permissions.
+          Agents run at the same time and interact only through shared context, messages, meetings, and handoffs.
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Tool kit: {(observation.tool_kit ?? observation.tool_use?.primitives ?? []).join(", ") || "default kit"}
+        </p>
+        {Object.keys(observation.environments ?? {}).length ? (
+          <ul className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
+            {Object.entries(observation.environments ?? {}).map(([agentId, env]) => (
+              <li key={agentId} className="rounded-md border px-2 py-1 font-mono">
+                {agentId}: {(env.parts ?? []).join(", ")} · {(env.permissions ?? []).length} tools
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
 
       <ToolUseSection toolUse={observation.tool_use ?? toolUseFromTrace(trace)} />
+
+      <section className="flex flex-col gap-2">
+        <h3 className="text-sm font-medium">Storage</h3>
+        <p className="text-sm text-muted-foreground">
+          Each agent keeps a local database, markdown memory, and notes. The swarm keeps a shared log and a shared artifact folder.
+        </p>
+        {(observation.storage?.agents ?? []).length ? (
+          <ul className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
+            {(observation.storage?.agents ?? []).map((row) => (
+              <li key={row.agent_id} className="rounded-md border px-2 py-1 font-mono">
+                {row.agent_id}: {row.database ?? "no database"} · {row.memory ?? "no journal"} · {row.notes.length} notes
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">No per-agent stores yet.</p>
+        )}
+        <p className="text-xs text-muted-foreground">
+          Shared artifacts: {(observation.storage?.shared_artifacts ?? []).join(", ") || "none"}
+        </p>
+      </section>
 
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-medium">Memory files</h3>
@@ -161,6 +227,10 @@ export function TeamworkPanel({
           <QualityStat label="Deck score" value={quality.score.toFixed(2)} />
           <QualityStat label="Structure" value={quality.structure.toFixed(2)} />
           <QualityStat label="Design" value={(quality.design ?? 0).toFixed(2)} />
+          <QualityStat label="Diagram" value={(quality.diagram ?? 0).toFixed(2)} />
+          <QualityStat label="Hierarchy" value={(quality.hierarchy ?? 0).toFixed(2)} />
+          <QualityStat label="Color" value={(quality.color ?? 0).toFixed(2)} />
+          <QualityStat label="Curated" value={(quality.curated ?? 0).toFixed(2)} />
           <QualityStat label="Substance" value={(quality.substance ?? 0).toFixed(2)} />
           <QualityStat label="Clarity" value={quality.clarity.toFixed(2)} />
           <QualityStat
@@ -268,16 +338,32 @@ export function TeamworkPanel({
   );
 }
 
+function ArtifactView({ html, title }: { html: string; title: string }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h3 className="text-sm font-medium">{title}</h3>
+      <iframe
+        title={title}
+        sandbox="allow-scripts"
+        srcDoc={html}
+        className="h-[36rem] w-full rounded-xl border bg-[#f6f1e7]"
+      />
+    </section>
+  );
+}
+
 function Presentation({
   slides,
   slide,
   onSlide,
   current,
+  deck,
 }: {
   slides: string[];
   slide: number;
   onSlide: (update: (value: number) => number) => void;
   current: string;
+  deck: string;
 }) {
   return (
     <section className="flex flex-col gap-3">
@@ -310,7 +396,7 @@ function Presentation({
               Next
             </Button>
           </div>
-          <SlideView markdown={current} />
+          <SlideView markdown={current} deck={deck} />
         </>
       )}
     </section>
@@ -349,7 +435,7 @@ function ToolUseSection({
               </p>
             ) : null}
             <ul className="mt-2 flex flex-col gap-1 text-xs text-muted-foreground">
-              {agent.calls.slice(0, 12).map((call, index) => (
+              {agent.calls.map((call, index) => (
                 <li key={`${agent.agent_id}-${call.round}-${call.tool}-${index}`}>
                   Round {call.round}: {call.tool}
                   {call.ok ? "" : " failed"} — {call.did}
@@ -379,6 +465,8 @@ function toolUseFromTrace(
     "memory_write",
     "memory_read",
     "marp_render",
+    "view_render",
+    "python",
     "publish",
     "say",
     "meet",
@@ -560,44 +648,126 @@ function NoteList({
   );
 }
 
-function SlideView({ markdown }: { markdown: string }) {
-  const lines = markdown.split("\n").map((line) => line.trimEnd());
+function deckTheme(deck: string): { ink: string; paper: string; accent: string } {
+  const read = (name: string, fallback: string) => {
+    const match = deck.match(new RegExp(`^${name}:\\s*"?(#[0-9a-fA-F]{6})"?`, "m"));
+    return match?.[1] ?? fallback;
+  };
+  return {
+    ink: read("color", "#1c1915"),
+    paper: read("background", "#f6f1e7"),
+    accent: read("accent", "#1f4e79"),
+  };
+}
+
+function SlideView({ markdown, deck }: { markdown: string; deck: string }) {
+  const theme = deckTheme(deck);
+  const lines = markdown.split("\n");
+  const kicker =
+    lines.find((line) => line.trim().toLowerCase().startsWith("<!-- kicker:"))?.match(/kicker:\s*(.*?)\s*-->/i)?.[1] ??
+    "Presentation";
   const title = lines.find((line) => line.trim().startsWith("# "))?.trim().slice(2) ?? "Slide";
-  const body = lines.filter((line) => !line.trim().startsWith("# "));
+  const blocks: { kind: "lead" | "section" | "point" | "diagram"; text: string }[] = [];
+  let diagram: string[] | null = null;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line || line.startsWith("# ") || line.toLowerCase().startsWith("<!-- kicker:")) {
+      continue;
+    }
+    if (line.startsWith("```diagram") || line.startsWith("```schema") || line.startsWith(":::diagram")) {
+      diagram = [];
+      continue;
+    }
+    if (diagram && (line.startsWith("```") || line.startsWith(":::"))) {
+      blocks.push({ kind: "diagram", text: diagram.join("\n") });
+      diagram = null;
+      continue;
+    }
+    if (diagram) {
+      diagram.push(line);
+      continue;
+    }
+    if (line.startsWith("## ")) {
+      blocks.push({ kind: "section", text: line.slice(3) });
+    } else if (line.startsWith("- ") || line.startsWith("* ")) {
+      blocks.push({ kind: "point", text: line.slice(2) });
+    } else {
+      blocks.push({ kind: "lead", text: line });
+    }
+  }
+  if (diagram) {
+    blocks.push({ kind: "diagram", text: diagram.join("\n") });
+  }
   return (
-    <article className="flex aspect-video min-h-64 flex-col justify-between rounded-xl border bg-[#1c1915] p-6 text-[#f6f1e7] shadow-sm sm:p-8">
+    <article
+      className="flex aspect-video min-h-72 flex-col justify-between rounded-xl border p-6 shadow-sm sm:p-8"
+      style={{ background: theme.paper, color: theme.ink, borderColor: theme.accent }}
+    >
       <div>
-        <p className="text-[11px] uppercase tracking-[0.18em] text-[#c4b8a5]">Presentation</p>
+        <p className="text-[11px] uppercase tracking-[0.18em]" style={{ color: theme.accent }}>
+          {kicker}
+        </p>
         <h4 className="mt-3 font-heading text-2xl font-medium tracking-tight sm:text-3xl">{title}</h4>
-        <div className="mt-5 flex flex-col gap-2">
-          {body.map((line, index) => {
-            const trimmed = line.trim();
-            if (!trimmed) {
-              return null;
-            }
-            if (trimmed.startsWith("## ")) {
+        <div className="mt-4 h-px w-16" style={{ background: theme.accent }} />
+        <div className="mt-5 flex flex-col gap-3">
+          {blocks.map((block, index) => {
+            if (block.kind === "section") {
               return (
-                <h5 key={index} className="text-lg font-medium text-[#f6f1e7]">
-                  {trimmed.slice(3)}
+                <h5 key={index} className="text-sm font-medium uppercase tracking-[0.12em]" style={{ color: theme.accent }}>
+                  {block.text}
                 </h5>
               );
             }
-            if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+            if (block.kind === "diagram") {
+              return <SchemaDiagram key={index} text={block.text} accent={theme.accent} ink={theme.ink} />;
+            }
+            if (block.kind === "point") {
               return (
-                <p key={index} className="pl-4 text-sm leading-6 text-[#efe7da] sm:text-base">
-                  • {trimmed.slice(2)}
+                <p key={index} className="border-l-2 pl-3 text-sm leading-6 sm:text-base" style={{ borderColor: theme.accent }}>
+                  {block.text}
                 </p>
               );
             }
             return (
-              <p key={index} className="text-sm leading-6 text-[#efe7da] sm:text-base">
-                {trimmed}
+              <p key={index} className="max-w-3xl text-sm leading-6 sm:text-base">
+                {block.text}
               </p>
             );
           })}
         </div>
       </div>
     </article>
+  );
+}
+
+function SchemaDiagram({ text, accent, ink }: { text: string; accent: string; ink: string }) {
+  const rows = text.split("\n").map((line) => line.trim()).filter(Boolean);
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border px-3 py-3" style={{ borderColor: accent }}>
+      {rows.map((row, rowIndex) => {
+        const nodes = row.split(/\s*->\s*|\s*\|\s*/).map((node) => node.trim()).filter(Boolean);
+        const arrows = row.includes("->");
+        return (
+          <div key={rowIndex} className="flex flex-wrap items-center gap-2">
+            {nodes.map((node, index) => (
+              <div key={`${rowIndex}-${node}`} className="flex items-center gap-2">
+                <span
+                  className="rounded-md border px-2 py-1 text-xs sm:text-sm"
+                  style={{ borderColor: accent, color: ink }}
+                >
+                  {node}
+                </span>
+                {arrows && index < nodes.length - 1 ? (
+                  <span className="text-sm" style={{ color: accent }}>
+                    →
+                  </span>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

@@ -100,6 +100,11 @@ def test_mock_capstone_produces_deck_traces_and_dispositions(client: TestClient)
     assert all("nothing else" not in text for text in system_prompts.values())
     assert all("private workspace" in text for text in system_prompts.values())
     assert all("shared context" in text for text in system_prompts.values())
+    assert all("students, researchers, builders, and investors" in text for text in system_prompts.values())
+    assert all("designed artifact" in text for text in system_prompts.values())
+    assert all("narrative voice" not in text.lower() for text in system_prompts.values())
+    assert all("Keep replies short" not in text for text in system_prompts.values())
+    assert "students, researchers, builders, and investors" in (teamwork.get("common_goal") or "").lower()
     assert all("STANCE:" not in message["text"] for message in replay["messages"])
 
     subgoals = {item["subgoal"]: item for item in teamwork["subgoals"]}
@@ -120,7 +125,8 @@ def test_mock_capstone_produces_deck_traces_and_dispositions(client: TestClient)
     assert dispositions["shifted"]
     assert isinstance(dispositions["stayed_fixed"], list)
     labels = {row["initial"]["taste"]["label"] for row in dispositions["agents"]}
-    assert len(labels) >= 2
+    assert labels
+    assert all("narrative voice" not in (row["initial"].get("prompt_excerpt") or "").lower() for row in dispositions["agents"])
     assert any(row["timeline"] for row in dispositions["agents"])
     assert all(row["initial"]["prompt_excerpt"] for row in dispositions["agents"])
 
@@ -172,6 +178,13 @@ def test_mock_capstone_produces_deck_traces_and_dispositions(client: TestClient)
     assert all(int(entry["payload"]["round"]) > 8 for entry in critiques)
     assert teamwork["quality"]["substance"] > 0.4
     assert teamwork["quality"]["design"] > 0.4
+    assert teamwork["quality"]["diagram"] == 1.0
+    assert teamwork["quality"]["hierarchy"] > 0.6
+    assert teamwork["quality"]["color"] > 0.6
+    assert teamwork["quality"]["curated"] > 0.8
+    assert "```diagram" in (teamwork["deck_markdown"] or "")
+    assert "accent:" in (teamwork["deck_markdown"] or "")
+    assert "<!-- kicker:" in (teamwork["deck_markdown"] or "")
     assert "Design" in teamwork["quality"]["notes"]
     assert len(replay["messages"]) > 0
     assert f"stored {len(replay['messages'])} messages" in teamwork["blog_markdown"]
@@ -225,6 +238,42 @@ def test_mentor_can_be_turned_off_and_mistral_mix_stays_mock(client: TestClient)
     assert all(agent["role"] == "teammate" for agent in replay["agents"])
     assert teamwork["blog_quality"]["factual"] is True
     assert len(replay["messages"]) > 0
+    assert teamwork["quality"]["diagram"] == 0.0
+    assert "```diagram" not in (teamwork["deck_markdown"] or "")
+
+
+def test_prompt_condition_and_mentor_change_the_mock_result(client: TestClient) -> None:
+    def run(condition: str, mentor: bool) -> dict:
+        started = client.post(
+            "/runs",
+            json={
+                "experiment": "capstone_roundup",
+                "provider": "mock",
+                "seed": 9,
+                "prompt_condition": condition,
+                "mentor_enabled": mentor,
+            },
+        )
+        assert started.status_code == 200
+        finished = _wait_for_terminal(client, started.json()["id"])
+        assert finished["status"] == "completed"
+        return client.get(f"/runs/{started.json()['id']}/replay").json()
+
+    implicit = run("implicit", True)
+    explicit = run("explicit", True)
+    without_mentor = run("implicit", False)
+    implicit_meetings = len(implicit["teamwork"].get("meetings") or [])
+    explicit_meetings = len(explicit["teamwork"].get("meetings") or [])
+    implicit_handoffs = sum(1 for entry in implicit["trace"] if entry["kind"] == "handoff")
+    explicit_handoffs = sum(1 for entry in explicit["trace"] if entry["kind"] == "handoff")
+    assert explicit_meetings > implicit_meetings
+    assert explicit_handoffs > implicit_handoffs
+    assert "divided" in (explicit["teamwork"]["deck_markdown"] or "").lower()
+    assert "divided" not in (implicit["teamwork"]["deck_markdown"] or "").lower()
+    assert implicit["teamwork"]["quality"]["diagram"] == 1.0
+    assert without_mentor["teamwork"]["quality"]["diagram"] == 0.0
+    assert implicit["teamwork"]["quality"]["score"] > without_mentor["teamwork"]["quality"]["score"]
+    assert implicit["teamwork"]["deck_markdown"] != without_mentor["teamwork"]["deck_markdown"]
 
 
 def test_explicit_condition_still_assigns_no_roles(client: TestClient) -> None:
@@ -269,7 +318,7 @@ def test_disposition_measures_work_without_a_live_model() -> None:
     initial = [
         plugin.initial_disposition(agent, config, prompts[agent.id]) for agent in agents
     ]
-    assert {row["taste"]["label"] for row in initial} >= {"concise", "visual", "precise"}
+    assert {row["taste"]["label"] for row in initial} == {"open"}
     traces = [
         TraceEntry(
             seq=1,
@@ -351,6 +400,48 @@ def test_workspace_bash_and_path_escape_are_blocked(tmp_path) -> None:
         live_search=False,
     )
     assert listed["ok"] is True
+
+
+def test_designed_deck_scores_above_a_bullet_dump() -> None:
+    from swarm_lab.experiments.capstone.mock import SLIDES_REVISED
+    from swarm_lab.experiments.capstone.plugin import CAPSTONE_OBSERVATION
+    from swarm_lab.harness.mentor import mock_critique
+    from swarm_lab.harness.observe import score_artifact
+
+    dump = """---
+marp: true
+---
+
+# AI in 2026 and 2027
+
+- models
+- agents
+- policy
+- science
+- cost
+- students
+- researchers
+- builders
+- investors
+- 2027 outlook
+"""
+    designed = score_artifact(CAPSTONE_OBSERVATION, SLIDES_REVISED, [], [], [])
+    dumped = score_artifact(CAPSTONE_OBSERVATION, dump, [], [], [])
+    assert designed["diagram"] == 1.0
+    assert designed["hierarchy"] > dumped["hierarchy"]
+    assert designed["color"] > dumped["color"]
+    assert designed["curated"] > dumped["curated"]
+    assert designed["design"] > dumped["design"]
+    critique = mock_critique(critique_round=1, deck=dump, blog="handoff emerged")
+    assert "visual explanation" in critique
+    assert "designed artifact" in critique
+    assert "selected points" in critique
+    prompt = CapstonePlugin().system_prompt(
+        build_agents(resolve_run_config(StartRunRequest(experiment="capstone_roundup", provider="mock")))[0],
+        resolve_run_config(StartRunRequest(experiment="capstone_roundup", provider="mock")),
+    )
+    assert "kicker" not in prompt.lower()
+    assert "at most three" not in prompt.lower()
 
 
 @pytest.mark.parametrize(

@@ -30,6 +30,7 @@ class ObservationSpec:
     taste_path_hints: tuple[str, ...] = ()
     judgment_path_hints: tuple[str, ...] = ()
     low_agency_phrases: tuple[str, ...] = ()
+    artifact_kind: str = "slides"
 
 
 class TeamworkPlugin(Protocol):

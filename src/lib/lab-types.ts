@@ -15,6 +15,7 @@ export type ExperimentId =
   | "public_goods"
   | "competing_incentives"
   | "capstone_roundup"
+  | "lunchbox_design"
   | "open_collective"
   | "social_meetup"
   | "market_exchange"
@@ -167,7 +168,8 @@ export type TraceKind =
   | "shared_context"
   | "mentor_critique"
   | "reasoning"
-  | "memory";
+  | "memory"
+  | "work_time";
 
 export type TraceEntry = {
   seq: number;
@@ -287,6 +289,10 @@ export type DeckQuality = {
   substance?: number;
   source_quality?: number;
   design?: number;
+  diagram?: number;
+  hierarchy?: number;
+  color?: number;
+  curated?: number;
   reviewed: boolean;
   revised: boolean;
   score: number;
@@ -307,7 +313,10 @@ export type TeamworkObservation = {
   leaders: string[];
   free_riders: string[];
   deck_markdown: string | null;
+  deck_html?: string | null;
   deck_produced: boolean;
+  view_html?: string | null;
+  artifact_kind?: string;
   files: string[];
   writers: { path: string; last_writer: string; writes: Record<string, number>; revisions: number }[];
   slide_count: number;
@@ -343,6 +352,29 @@ export type TeamworkObservation = {
     summaries?: { agent_id?: string; round?: number; summary?: string }[];
   };
   memory_files?: { agent_id: string; path: string; content: string }[];
+  tool_kit?: string[];
+  execution?: {
+    mode?: string;
+    agents_run?: string;
+    environment?: string[];
+    interaction?: string[];
+  };
+  environments?: Record<
+    string,
+    {
+      agent_id?: string;
+      parts?: string[];
+      workspace?: string;
+      database?: string;
+      memory?: string;
+      permissions?: string[];
+    }
+  >;
+  storage?: {
+    shared_artifacts?: string[];
+    references?: string[];
+    agents?: { agent_id: string; database: string | null; memory: string | null; notes: string[] }[];
+  };
   mentor_rounds?: MentorRound[];
   mentor_enabled?: boolean;
   lead_id?: string | null;
@@ -363,6 +395,29 @@ export type TeamworkObservation = {
     interaction?: unknown;
     team?: unknown;
     critique?: MentorRound[];
+  };
+  work_graph?: {
+    nodes: { id: string; kind: string; label: string }[];
+    edges: { from: string; to: string; kind: string; count: number }[];
+  };
+  communication_over_time?: {
+    agents: string[];
+    rounds: {
+      round: number;
+      messages: number;
+      meetings: number;
+      handoffs: number;
+      speakers: string[];
+      edges: { from: string; to: string; count: number }[];
+    }[];
+  };
+  agent_work_time?: {
+    source: string;
+    agents: {
+      agent_id: string;
+      duration_ms: number;
+      rounds: { round: number; duration_ms: number }[];
+    }[];
   };
   tool_use?: {
     primitives: string[];
@@ -435,6 +490,8 @@ export type ReplayPayload = {
   messages: SwarmMessage[];
   metrics: RunMetrics | null;
   trace: TraceEntry[];
+  trace_counts?: Record<string, number>;
+  view?: "full" | "summary";
   analysis: RunAnalysis | null;
   teamwork?: TeamworkObservation | null;
   capstone?: TeamworkObservation | null;

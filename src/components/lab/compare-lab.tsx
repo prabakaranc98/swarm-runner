@@ -96,6 +96,16 @@ export function CompareLab({
         rightReplay?.teamwork?.quality?.design,
       ],
       [
+        "Diagram",
+        leftReplay?.teamwork?.quality?.diagram,
+        rightReplay?.teamwork?.quality?.diagram,
+      ],
+      [
+        "Hierarchy",
+        leftReplay?.teamwork?.quality?.hierarchy,
+        rightReplay?.teamwork?.quality?.hierarchy,
+      ],
+      [
         "Substance",
         leftReplay?.teamwork?.quality?.substance,
         rightReplay?.teamwork?.quality?.substance,

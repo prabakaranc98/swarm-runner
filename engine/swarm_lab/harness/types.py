@@ -19,6 +19,7 @@ ExperimentName = Literal[
     "public_goods",
     "competing_incentives",
     "capstone_roundup",
+    "lunchbox_design",
     "open_collective",
     "social_meetup",
     "market_exchange",
@@ -60,6 +61,7 @@ EventKind = Literal[
     "mentor_critique",
     "reasoning",
     "memory_summary",
+    "work_time",
 ]
 TraceKind = Literal[
     "communication",
@@ -73,6 +75,7 @@ TraceKind = Literal[
     "mentor_critique",
     "reasoning",
     "memory",
+    "work_time",
 ]
 AnalysisSource = Literal["llm", "mock"]
 
@@ -113,6 +116,7 @@ class RunConfig(BaseModel):
     secondary_incentives: dict[str, str] | None = None
     agent_goals: dict[str, str] | None = None
     agent_behavior: dict[str, str] | None = None
+    tool_permissions: dict[str, list[str]] | None = None
 
 
 class AgentState(BaseModel):

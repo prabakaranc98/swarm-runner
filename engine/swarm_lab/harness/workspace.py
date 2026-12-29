@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 
-HIDDEN_NAMES = {".ledger.jsonl", ".memory"}
+HIDDEN_NAMES = {".ledger.jsonl", ".memory", "agent.sqlite"}
 
 
 class Workspace:
@@ -35,7 +35,7 @@ class Workspace:
             if not path.is_file():
                 continue
             rel = self._rel(path)
-            if rel.startswith(".memory/") or rel == ".ledger.jsonl":
+            if rel.startswith(".memory/") or rel in {".ledger.jsonl", "agent.sqlite"}:
                 continue
             found.append(rel)
         return found
