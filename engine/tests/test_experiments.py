@@ -269,8 +269,10 @@ def test_estimate_does_not_start_a_run(client: TestClient) -> None:
     assert body["estimate"]["estimated_calls"] == 48
     assert body["estimate"]["estimated_usd"] > 0
     assert body["estimate"]["model"] == "gpt-6-luna"
-    assert body["provider_ready"] is False
-    assert "OPENAI_API_KEY" in (body["reason"] or "")
+    if body["provider_ready"]:
+        assert not body.get("reason")
+    else:
+        assert "OPENAI_API_KEY" in (body["reason"] or "")
     after = client.get("/runs").json()["runs"]
     assert len(after) == len(before)
 

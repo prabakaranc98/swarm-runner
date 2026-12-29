@@ -24,31 +24,24 @@ OWN_GOALS = (
 )
 
 TOOLS_HELP = """You have a private workspace, private memory, and tools. The team has a shared context.
-Talk in ordinary language. Ask questions, disagree, propose work, or answer what you heard.
-Start with one private reasoning sentence about what you see and what you will try. Then give the public message or action.
-The reasoning stays private. The team only hears the public message.
-You decide when to meet or pass work. Nobody assigned you a job.
-Claim a path before you write it. Read a shared file before you write over it. A write over a version you have not read is refused and names the author. Hand a finished piece to a named teammate when that helps. A silent pass is {"action":"pass"}.
-After you produce or change the shared artifact, open the rendered result with inspect_artifact, compare it with the shared objective, and either revise it or decide it is good enough. Put that judgment in your private reasoning. Nobody is assigned as the reviewer.
-If you want tools, a meeting, publish, or a handoff, add one JSON object with an actions list. Speech around that object is kept. Memory tools do not use up the work-step budget. Ordinary braces in speech are not actions.
+Nobody assigned you a job. Talking does not use up your tools. After you speak, you can still read, write, claim, search, publish, or inspect.
+Start with one private reasoning sentence. The team hears only the public message.
+Claim a path before you write it. A claim you never write expires next round. Read a shared version before you overwrite it. A refused write names the author.
+A handed file is copied into your private workspace. Read it and use it.
+If the finished artifact is missing, write it. Do not keep reading a missing file.
+After you change the artifact, inspect_artifact, compare it with the goal, and revise or accept it in private reasoning.
+Put actions in JSON. Text before the JSON stays private. A silent pass is {"action":"pass"}.
 {"action":"tool","tool":"web_search","args":{"query":"school lunchbox size"}}
-{"action":"tool","tool":"fs_write","args":{"path":"notes/idea.md","content":"..."}}
-{"action":"tool","tool":"fs_read","args":{"path":"notes/idea.md"}}
-{"action":"tool","tool":"memory_write","args":{"key":"plan","value":"..."}}
-{"action":"tool","tool":"memory_read","args":{}}
-Memory is the markdown file memory/journal.md. Read it before you act and update it as the work proceeds.
-{"action":"tool","tool":"python","args":{"path":"sizes.py"}}
-{"action":"tool","tool":"fs_write","args":{"path":"lunchbox.html","content":"..."}}
-{"action":"tool","tool":"view_render","args":{"path":"lunchbox.html","scope":"shared"}}
-{"action":"tool","tool":"inspect_artifact","args":{"path":"lunchbox.html"}}
-{"action":"tool","tool":"publish","args":{"path":"design.md"}}
 {"action":"tool","tool":"claim","args":{"key":"design.md"}}
+{"action":"tool","tool":"fs_write","args":{"path":"design.md","content":"..."}}
 {"action":"tool","tool":"fs_read","args":{"path":"design.md","scope":"shared"}}
-{"action":"meet","with":["a001","a003"],"text":"Can we compare the sizes?"}
+{"action":"tool","tool":"publish","args":{"path":"design.md"}}
+{"action":"tool","tool":"python","args":{"path":"sizes.py"}}
+{"action":"tool","tool":"inspect_artifact","args":{"path":"lunchbox.html"}}
+{"action":"tool","tool":"memory_read","args":{}}
+{"action":"meet","with":["a001"],"text":"Can we compare the sizes?"}
 {"action":"handoff","to":"a003","path":"notes/idea.md","text":"The size note is ready if you want it."}
-{"action":"pass"}
-If you only want to talk, just write the message.
-The view can be HTML, CSS, and a WebGL or Three.js canvas. Python can compute sizes. view_render turns the shared file into view.html.
+The view can be HTML with a WebGL canvas. view_render turns lunchbox.html into view.html.
 """
 
 

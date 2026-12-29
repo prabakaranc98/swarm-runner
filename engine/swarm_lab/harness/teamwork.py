@@ -200,6 +200,7 @@ class TeamworkEngine:
                     stop_reason = budget.reason or "budget exhausted"
                     break
 
+                space.expire_unused_claims(round_index)
                 seq = self._event(
                     run_id,
                     seq,
@@ -337,6 +338,7 @@ class TeamworkEngine:
                         stop_reason = budget.reason or "budget exhausted"
                         break
                     round_index = config.rounds + follow_round
+                    space.expire_unused_claims(round_index)
                     seq = self._event(
                         run_id,
                         seq,
@@ -477,6 +479,7 @@ class TeamworkEngine:
                             + (critique_round - 1) * mentor_spec.revision_rounds
                             + revision_round
                         )
+                        space.expire_unused_claims(round_index)
                         seq = self._event(
                             run_id,
                             seq,
@@ -935,6 +938,8 @@ class TeamworkEngine:
         turn_results: list[str] = []
         seen_updates: dict[str, str] = {}
         last_public = ""
+        talk_follow_up = False
+        missing_reads: set[str] = set()
         for _step in range(MAX_TOOL_STEPS + 4):
             if work_used >= MAX_TOOL_STEPS:
                 break
@@ -956,6 +961,7 @@ class TeamworkEngine:
                 space,
                 agent.id,
                 goal=agent.private_goal or "shared team goal",
+                artifacts=plugin.observation.artifact_names,
             )
             memory_notes = summarize_memory(list(agent.memory))
             if turn_results:
@@ -1005,6 +1011,8 @@ class TeamworkEngine:
                     agent_id=agent.id,
                     payload={"round": round_index, "messages": [item.model_dump() for item in prompt]},
                 )
+            if missing_reads and turn_results:
+                tool_result = "\n".join(turn_results)
             turn_provider = provider
             if agent.provider and agent.provider != config.provider:
                 try:
@@ -1014,11 +1022,12 @@ class TeamworkEngine:
             if turn_provider is None:
                 raise ProviderError(f"{config.provider} is unavailable")
             started = time.perf_counter()
+            call_cap = min(config.max_tokens, 1024) if config.max_tokens > 1024 else config.max_tokens
             result = await complete_with_backoff(
                 turn_provider,
                 prompt,
                 model=agent.model or config.model,
-                max_tokens=config.max_tokens,
+                max_tokens=call_cap,
                 attempts=config.retry_attempts,
             )
             tokens = result.input_tokens + result.output_tokens
@@ -1028,6 +1037,32 @@ class TeamworkEngine:
                 if not budget.can_spend(tokens, cost):
                     return
                 budget.record(tokens, cost, call_model)
+            turn = parse_turn(result.text, finish_reason=result.finish_reason)
+            truncated = (result.finish_reason or "").lower() in {"length", "max_tokens"}
+            if turn.get("broken") and truncated and call_cap < config.max_tokens:
+                retry = await complete_with_backoff(
+                    turn_provider,
+                    prompt,
+                    model=agent.model or config.model,
+                    max_tokens=config.max_tokens,
+                    attempts=config.retry_attempts,
+                )
+                retry_tokens = retry.input_tokens + retry.output_tokens
+                retry_model = retry.model or call_model
+                retry_cost = token_cost(
+                    agent.provider or config.provider,
+                    retry.input_tokens,
+                    retry.output_tokens,
+                    retry_model,
+                )
+                async with locks["budget"]:
+                    if not budget.can_spend(retry_tokens, retry_cost):
+                        return
+                    budget.record(retry_tokens, retry_cost, retry_model)
+                result = retry
+                tokens += retry_tokens
+                cost = round(cost + retry_cost, 8)
+                call_model = retry_model
             async with locks["seq"]:
                 seq_box["seq"] = self._event(
                     run_id,
@@ -1085,6 +1120,7 @@ class TeamworkEngine:
             public = ""
             work_tools = 0
             turn_results = []
+            prior_missing = set(missing_reads)
             for action in actions:
                 outcome = await self._apply_action(
                     run_id=run_id,
@@ -1112,6 +1148,12 @@ class TeamworkEngine:
                     public = str(action.get("text") or public)
                 if action.get("action") == "tool" and str(action.get("tool") or "") not in MEMORY_TOOLS:
                     work_tools += 1
+                if (
+                    action.get("action") == "tool"
+                    and action.get("tool") == "fs_read"
+                    and not outcome.get("ok")
+                ):
+                    missing_reads.add(str((action.get("args") or {}).get("path") or ""))
             if public:
                 last_public = public
             await self._store_reasoning(
@@ -1132,10 +1174,33 @@ class TeamworkEngine:
                 phase=phase,
             )
             if not any(action.get("action") == "tool" for action in actions):
+                said = any(action.get("action") == "say" for action in actions)
+                if said and not talk_follow_up and work_used == 0:
+                    talk_follow_up = True
+                    turn_results = [
+                        json.dumps(
+                            {
+                                "ok": True,
+                                "note": (
+                                    "Your message was sent. Tools are still available this turn. "
+                                    "Read a handed file, write, claim, search, publish, inspect, or pass."
+                                ),
+                            },
+                            ensure_ascii=True,
+                        )
+                    ]
+                    continue
                 break
             work_used += work_tools
             tool_result = "\n".join(turn_results) if turn_results else harness.last_tool
             if work_used >= MAX_TOOL_STEPS:
+                break
+            if prior_missing and all(
+                str(action.get("tool") or "") == "fs_read"
+                and str((action.get("args") or {}).get("path") or "") in prior_missing
+                for action in actions
+                if action.get("action") == "tool"
+            ):
                 break
 
     async def _apply_action(
@@ -1941,17 +2006,22 @@ def parse_turn(text: str, *, finish_reason: str | None = None) -> dict[str, Any]
     reasoning = ""
     actions: list[dict[str, Any]] = []
     for payload in objects:
-        if payload.get("reasoning") and not reasoning:
-            reasoning = str(payload.get("reasoning") or "")
+        if not reasoning:
+            reasoning = _reasoning_from_payload(payload)
         if isinstance(payload.get("actions"), list):
             actions.extend(
                 item for item in payload["actions"] if isinstance(item, dict) and item.get("action")
             )
         elif payload.get("action"):
             actions.append(dict(payload))
+            if not reasoning:
+                reasoning = _reasoning_from_payload(payload)
     prefix = cleaned[: spans[0][0]].strip() if spans else ""
+    suffix = cleaned[spans[-1][1] :].strip() if spans else ""
     if prefix and not reasoning:
         reasoning = prefix
+    if suffix and not reasoning:
+        reasoning = suffix
     truncated = (finish_reason or "").lower() in {"length", "max_tokens"}
     if broken or (truncated and ('"action"' in cleaned or '"actions"' in cleaned) and not actions):
         return {
@@ -1973,7 +2043,28 @@ def parse_turn(text: str, *, finish_reason: str | None = None) -> dict[str, Any]
             spoken = ""
         else:
             actions = [{"action": "say", "text": spoken or cleaned}]
+    if not reasoning:
+        spoken_text = spoken or (cleaned if not objects else "")
+        if not spoken_text:
+            spoken_text = next(
+                (
+                    str(action.get("text") or "").strip()
+                    for action in actions
+                    if action.get("action") == "say" and str(action.get("text") or "").strip()
+                ),
+                "",
+            )
+        if spoken_text and spoken_text.lower() not in {"ok", "pass", "silent"}:
+            reasoning = spoken_text
     return {"reasoning": reasoning, "speech": spoken, "actions": actions}
+
+
+def _reasoning_from_payload(payload: dict[str, Any]) -> str:
+    for key in ("reasoning", "private_reasoning", "thought", "thinking", "rationale"):
+        value = payload.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
 
 
 def parse_action(text: str) -> dict[str, Any]:

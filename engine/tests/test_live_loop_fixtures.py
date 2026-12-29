@@ -5,8 +5,22 @@ import json
 from swarm_lab.harness.analysis import parse_llm_analysis
 from swarm_lab.harness.budget import Budget, token_cost
 from swarm_lab.harness.teamwork import parse_turn
-from swarm_lab.harness.tools import _clean_search_url, _web_search
+from swarm_lab.harness.tools import _clean_search_url, _parse_live_hits, _web_search
 from swarm_lab.harness.types import RunConfig
+
+
+def test_search_pairs_each_title_with_its_own_url() -> None:
+    html = '''
+    <a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fhai.stanford.edu%2Fai-index">The 2026 AI Index Report</a>
+    <a class="result__snippet">Stanford summary</a>
+    <a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Feu-ai-act">EU AI Act</a>
+    <a class="result__snippet">Commission text</a>
+    '''
+    hits = _parse_live_hits(html)
+    assert hits[0]["url"] == "https://hai.stanford.edu/ai-index"
+    assert hits[0]["title"] == "The 2026 AI Index Report"
+    assert hits[1]["url"] == "https://example.com/eu-ai-act"
+    assert hits[1]["title"] == "EU AI Act"
 
 
 def test_search_decodes_duckduckgo_urls_and_labels_briefing() -> None:
@@ -17,7 +31,14 @@ def test_search_decodes_duckduckgo_urls_and_labels_briefing() -> None:
     def briefing(query: str) -> list[dict[str, str]]:
         return [{"title": "Pack", "snippet": query, "url": "briefing:models-2026"}]
 
-    result = _web_search("AI Act", live_search=True, search_fn=briefing)
+    import swarm_lab.harness.tools as tools_module
+
+    original = tools_module._live_search
+    tools_module._live_search = lambda query: []
+    try:
+        result = _web_search("AI Act", live_search=True, search_fn=briefing)
+    finally:
+        tools_module._live_search = original
     assert result["source"] == "briefing"
     assert "briefing pack" in result["note"]
     assert result["hits"][0]["url"].startswith("briefing:")
@@ -36,6 +57,15 @@ def test_silent_pass_and_private_prefix() -> None:
     assert turn["reasoning"].startswith("PRIVATE")
     assert turn["speech"] == ""
     assert turn["actions"][0]["tool"] == "fs_list"
+
+
+def test_reasoning_is_kept_from_model_text_and_alternate_keys() -> None:
+    spoken = parse_turn("I cannot open shared files yet.")
+    assert spoken["reasoning"] == "I cannot open shared files yet."
+    keyed = parse_turn('{"thought":"The note is ready.","action":"tool","tool":"fs_list","args":{}}')
+    assert keyed["reasoning"] == "The note is ready."
+    after = parse_turn('{"action":"tool","tool":"fs_list","args":{}}\nI will publish next.')
+    assert after["reasoning"] == "I will publish next."
 
 
 def test_dollar_cap_stops_only_when_set() -> None:

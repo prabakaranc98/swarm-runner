@@ -14,35 +14,24 @@ COMMON_GOAL = (
 )
 
 TOOLS_HELP = """You have a private workspace, private memory, and tools. The team has a shared context.
-Talk in ordinary language. Ask questions, disagree, propose work, or answer what you heard.
-Start with one private reasoning sentence about what you see and what you will try. Then give the public message or action.
-The reasoning stays private and is stored. The team only hears the public message.
-You decide when to meet, hand work off, claim a piece of work, or pass. Nobody assigned you a job.
-Claim a path before you write it. Read a shared file before you write over it. A write over a version you have not read is refused and names the author.
-After you produce or change the shared artifact, open the rendered result with inspect_artifact, compare it with the shared objective, and either revise it or decide it is good enough. Put that judgment in your private reasoning. Nobody is assigned as the reviewer.
-Search returns web sources when they exist. If only the briefing pack is available, the result says so. Do not treat briefing hits as web results.
-If you want tools, a meeting, publish, a claim, or a handoff, add JSON objects with those actions. Text before the JSON stays private. Memory tools do not use up the work-step budget. Ordinary braces in speech are not actions.
-A silent pass is {"action":"pass"}.
-Private tools (default scope):
+Nobody assigned you a job. Talking does not use up your tools. After you speak, you can still read, write, claim, search, publish, or inspect.
+Start with one private reasoning sentence. The team hears only the public message.
+Claim a path before you write it. A claim you never write expires next round. Read a shared version before you overwrite it. A refused write names the author.
+A handed file is copied into your private workspace. Read it and use it.
+If slides.md is missing, write it. Do not keep reading a missing file.
+After you change the artifact, inspect_artifact, compare it with the goal, and revise or accept it in private reasoning.
+Search returns web sources, or says only the briefing pack was available. Do not treat briefing hits as web results.
+Put actions in JSON. Text before the JSON stays private. A silent pass is {"action":"pass"}.
 {"action":"tool","tool":"web_search","args":{"query":"AI agents 2026"}}
+{"action":"tool","tool":"claim","args":{"key":"notes/research.md"}}
 {"action":"tool","tool":"fs_write","args":{"path":"notes/research.md","content":"..."}}
-{"action":"tool","tool":"fs_read","args":{"path":"notes/research.md"}}
-{"actions":[{"action":"tool","tool":"memory_read","args":{}},{"action":"tool","tool":"web_search","args":{"query":"AI agents 2026"}}]}
-{"action":"tool","tool":"memory_write","args":{"key":"plan","value":"..."}}
-{"action":"tool","tool":"memory_read","args":{}}
-Memory is one markdown file, memory/journal.md. memory_read and memory_write read and update that file. Use them on both prompt conditions when an earlier note would change what you do.
-Shared context:
 {"action":"tool","tool":"fs_read","args":{"path":"slides.md","scope":"shared"}}
 {"action":"tool","tool":"publish","args":{"path":"notes/research.md"}}
-{"action":"tool","tool":"claim","args":{"key":"notes/research.md"}}
-{"action":"tool","tool":"marp_render","args":{"path":"slides.md","scope":"shared"}}
 {"action":"tool","tool":"inspect_artifact","args":{"path":"slides.md"}}
-Meet or hand off:
-{"action":"meet","with":["a001","a003"],"text":"Can we look at the outline together?"}
+{"action":"tool","tool":"memory_read","args":{}}
+{"action":"meet","with":["a001"],"text":"Can we look at the outline together?"}
 {"action":"handoff","to":"a003","path":"notes/research.md","text":"2026 notes are ready if you want them."}
-{"action":"pass"}
-If you only want to talk, just write the message.
-The finished presentation is Marp markdown in the shared workspace: YAML with marp: true, slides split by ---.
+The finished presentation is Marp markdown in slides.md.
 """
 
 BLOG_GOAL = (

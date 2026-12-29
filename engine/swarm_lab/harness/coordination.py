@@ -89,12 +89,37 @@ def short_goal(goal: str) -> str:
     return text[: SHORT_GOAL - 1].rstrip() + "…"
 
 
-def compact_listing(space: SwarmSpace, agent_id: str, *, goal: str = "") -> str:
+def compact_listing(
+    space: SwarmSpace,
+    agent_id: str,
+    *,
+    goal: str = "",
+    artifacts: tuple[str, ...] | list[str] | None = None,
+) -> str:
     parts = []
     if goal:
         parts.append(f"Goal: {short_goal(goal)}")
     parts.append("Open claims:")
     parts.append(open_claims_text(space))
+    handed = list(getattr(space, "received", {}).get(agent_id) or [])
+    if handed:
+        parts.append("Handed to you:")
+        for item in handed[-4:]:
+            path = item.get("path") or ""
+            sender = item.get("from_agent") or "a teammate"
+            excerpt = " ".join(str(item.get("excerpt") or "").split())
+            line = f"- {path} from {sender}. It is in your private workspace."
+            if excerpt:
+                line += f" Excerpt: {excerpt[:240]}"
+            parts.append(line)
+    shared_files = set(space.shared.list_files("."))
+    missing = [name for name in (artifacts or ()) if name and name not in shared_files]
+    if missing:
+        parts.append(
+            "Missing from shared context: "
+            + ", ".join(missing)
+            + ". Do not read a missing file again. Write or publish it when the notes are ready."
+        )
     parts.append(space.combined_listing(agent_id))
     return "\n".join(parts)
 

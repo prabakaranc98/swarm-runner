@@ -146,6 +146,7 @@ class SwarmSpace:
         self.searches: list[dict[str, str]] = []
         self.claims: dict[str, dict[str, Any]] = {}
         self.seen: dict[str, dict[str, int]] = {agent_id: {} for agent_id in agent_ids}
+        self.received: dict[str, list[dict[str, str]]] = {agent_id: [] for agent_id in agent_ids}
 
     def agent(self, agent_id: str) -> Workspace:
         try:
@@ -177,6 +178,43 @@ class SwarmSpace:
         holder = self.claims.get(key)
         if holder and holder.get("agent_id") == agent_id:
             self.claims.pop(key, None)
+
+    def path_written_by(self, agent_id: str, path: str) -> bool:
+        try:
+            self.agent(agent_id).read(path, limit=0)
+            return True
+        except (FileNotFoundError, KeyError, OSError, ValueError):
+            pass
+        try:
+            self.shared.read(path, limit=0)
+        except (FileNotFoundError, KeyError, OSError, ValueError):
+            return False
+        return (self.shared.last_author(path) or "") == agent_id
+
+    def expire_unused_claims(self, round_index: int) -> list[str]:
+        """Drop a claim the holder never wrote, so the path is free next round."""
+        released: list[str] = []
+        for key, record in list(self.claims.items()):
+            claimed_round = int(record.get("round") or 0)
+            holder = str(record.get("agent_id") or "")
+            if claimed_round >= round_index:
+                continue
+            if holder and self.path_written_by(holder, key):
+                continue
+            self.claims.pop(key, None)
+            released.append(key)
+        return released
+
+    def foreign_claim(self, agent_id: str, path: str) -> str | None:
+        holder = self.claims.get((path or "").strip())
+        if holder and holder.get("agent_id") and holder.get("agent_id") != agent_id:
+            return str(holder.get("agent_id"))
+        return None
+
+    def note_handoff(self, to_agent: str, *, from_agent: str, path: str, excerpt: str) -> None:
+        self.received.setdefault(to_agent, []).append(
+            {"from_agent": from_agent, "path": path, "excerpt": excerpt[:400]}
+        )
 
     def refuse_stale(self, agent_id: str, path: str) -> None:
         try:
@@ -216,6 +254,7 @@ class SwarmSpace:
         record = self.agent(to_agent).write(path, content, agent_id=from_agent, round_index=round_index)
         record["scope"] = "private"
         record["to_agent"] = to_agent
+        self.note_handoff(to_agent, from_agent=from_agent, path=path, excerpt=content)
         return record
 
     def combined_listing(self, agent_id: str) -> str:

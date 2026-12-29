@@ -168,3 +168,62 @@ def test_7b_private_sentence_stays_private():
     policy = lambda me, n, ms, _: "PRIVATE thought.\n" + J(tool("fs_list")) if me == "a000" and n == 0 else "ok"
     tr, stub = execute(policy, rounds=1)
     assert not any("PRIVATE" in t.payload["text"] for t in tr if t.kind == "communication")
+
+
+def test_talk_only_agent_still_gets_a_tool_turn():
+    def policy(me, n, ms, _):
+        if me != "a000":
+            return "ok"
+        if n == 0:
+            return "I will write the research note."
+        if n == 1:
+            assert "Tools are still available" in ms[-1].content
+            return J(tool("fs_write", path=NOTE, content="NOTE-BODY"), tool("publish", path=NOTE))
+        return "ok"
+    tr, stub = execute(policy, rounds=1)
+    assert any(c["ok"] and c["args"]["path"] == NOTE for c in calls(tr, "publish"))
+    stored = [t.payload["reasoning"] for t in tr if t.kind == "reasoning" and t.payload["agent_id"] == "a000"]
+    assert any("research note" in text for text in stored)
+
+
+def test_unused_claim_expires_and_does_not_block_the_next_writer():
+    def policy(me, n, ms, _):
+        if me == "a000" and n == 0:
+            return J(tool("claim", key=NOTE))
+        if me == "a001" and "Round 2 of" in ms[-1].content and n >= 1:
+            if "claimed by a000" in ms[-1].content:
+                return "ok"
+            return J(tool("fs_write", path=NOTE, content="from a001"), tool("publish", path=NOTE))
+        return "ok"
+    tr, _ = execute(policy, rounds=2)
+    writers = {c["agent_id"] for c in calls(tr, "publish") if c["ok"]}
+    assert "a001" in writers
+
+
+def test_handoff_reaches_the_recipient_listing():
+    def policy(me, n, ms, _):
+        if me == "a000" and n == 0:
+            return J(tool("fs_write", path=NOTE, content="HANDED-NOTE"), {"action": "handoff", "to": "a001", "path": NOTE, "text": "please use this"})
+        if me == "a001" and "HANDED-NOTE" in ms[-1].content:
+            return J(tool("fs_read", path=NOTE))
+        return "ok"
+    tr, stub = execute(policy, rounds=2)
+    reads = [c for c in calls(tr, "fs_read") if c["agent_id"] == "a001" and c["ok"]]
+    assert reads
+    assert any("Handed to you" in c["user"] and NOTE in c["user"] for c in stub.calls if c["me"] == "a001")
+
+
+def test_missing_slides_are_named_and_not_reread_forever():
+    def policy(me, n, ms, _):
+        if me != "a000":
+            return "ok"
+        if "slides.md is not in shared context" in ms[-1].content or "Missing from shared context" in ms[-1].content:
+            if n == 0:
+                return J(tool("fs_read", path="slides.md", scope="shared"))
+            return "ok"
+        return J(tool("fs_read", path="slides.md", scope="shared"))
+    tr, stub = execute(policy, rounds=1)
+    reads = [c for c in calls(tr, "fs_read") if c["agent_id"] == "a000"]
+    assert len(reads) == 1
+    assert reads[0]["ok"] is False
+    assert any("Missing from shared context" in c["user"] for c in stub.calls if c["me"] == "a000")

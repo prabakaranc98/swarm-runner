@@ -149,6 +149,13 @@ def _web_search(
 
 
 def _live_search(query: str) -> list[dict[str, str]]:
+    hits = _duckduckgo_hits(query)
+    if hits:
+        return hits
+    return _wikipedia_hits(query)
+
+
+def _duckduckgo_hits(query: str) -> list[dict[str, str]]:
     try:
         response = httpx.get(
             "https://html.duckduckgo.com/html/",
@@ -160,32 +167,82 @@ def _live_search(query: str) -> list[dict[str, str]]:
         response.raise_for_status()
     except httpx.HTTPError:
         return []
-    text = response.text
+    text = response.text or ""
+    if response.status_code != 200 or "anomaly" in text.lower() or 'class="result__a"' not in text:
+        return []
+    return [hit for hit in _parse_live_hits(text) if _real_url(str(hit.get("url") or ""))]
+
+
+def _wikipedia_hits(query: str) -> list[dict[str, str]]:
+    try:
+        response = httpx.get(
+            "https://en.wikipedia.org/w/api.php",
+            params={
+                "action": "query",
+                "list": "search",
+                "srsearch": query,
+                "srlimit": 4,
+                "format": "json",
+            },
+            timeout=6.0,
+            headers={"User-Agent": "swarm-lab-capstone/0.1"},
+        )
+        response.raise_for_status()
+        rows = ((response.json() or {}).get("query") or {}).get("search") or []
+    except (httpx.HTTPError, ValueError, TypeError):
+        return []
     hits: list[dict[str, str]] = []
-    # DuckDuckGo HTML uses result__a anchors; keep parsing conservative.
+    for row in rows:
+        title = str(row.get("title") or "").strip()
+        if not title:
+            continue
+        url = "https://en.wikipedia.org/wiki/" + title.replace(" ", "_")
+        snippet = _strip_tags(unescape(str(row.get("snippet") or "")))
+        hits.append({"title": title, "snippet": snippet, "url": url[:300]})
+        if len(hits) >= 4:
+            break
+    return hits
+
+
+def _parse_live_hits(text: str) -> list[dict[str, str]]:
+    """Read DuckDuckGo result anchors. The href sits on the same tag as the title."""
+    hits: list[dict[str, str]] = []
     marker = 'class="result__a"'
     start = 0
     while len(hits) < 4:
         index = text.find(marker, start)
         if index < 0:
             break
-        href_at = text.rfind("href=", 0, index)
-        title_start = text.find(">", index)
-        title_end = text.find("</a>", title_start)
-        if href_at < 0 or title_start < 0 or title_end < 0:
+        tag_start = text.rfind("<a", 0, index)
+        tag_end = text.find("</a>", index)
+        if tag_start < 0 or tag_end < 0:
             break
-        href = _clean_search_url(text[href_at + 5 : index].strip().strip('"').strip("'"))
-        title = _strip_tags(text[title_start + 1 : title_end])
-        snippet_at = text.find('class="result__snippet"', title_end)
+        tag = text[tag_start:tag_end]
+        href_at = tag.find("href=")
+        title_start = tag.find(">")
+        if href_at < 0 or title_start < 0:
+            start = index + len(marker)
+            continue
+        raw_href = tag[href_at + 5 :].lstrip()
+        quote = raw_href[:1]
+        if quote in {'"', "'"}:
+            end_quote = raw_href.find(quote, 1)
+            href_text = raw_href[1:end_quote] if end_quote > 0 else ""
+        else:
+            href_text = raw_href.split()[0] if raw_href else ""
+        href = _clean_search_url(href_text)
+        title = _strip_tags(tag[title_start + 1 :])
+        snippet_at = text.find('class="result__snippet"', tag_end)
         snippet = ""
-        if snippet_at > 0:
+        next_result = text.find(marker, tag_end)
+        if snippet_at > 0 and (next_result < 0 or snippet_at < next_result):
             snip_start = text.find(">", snippet_at)
             snip_end = text.find("</", snip_start)
             if snip_start > 0 and snip_end > snip_start:
                 snippet = _strip_tags(text[snip_start + 1 : snip_end])
         if title and href:
             hits.append({"title": title, "snippet": snippet, "url": href[:300]})
-        start = title_end + 4
+        start = tag_end + 4
     return hits
 
 
@@ -432,7 +489,13 @@ def read_handler(**kwargs: Any) -> dict[str, Any]:
     path = str(kwargs["args"].get("path") or "")
     workspace: Workspace = kwargs["workspace"]
     space: SwarmSpace = kwargs["space"]
-    content = workspace.read(path)
+    try:
+        content = workspace.read(path)
+    except FileNotFoundError as exc:
+        where = "shared context" if workspace is space.shared else "this workspace"
+        raise ToolError(
+            f"{path} is not in {where}. Do not read it again until someone writes it."
+        ) from exc
     if workspace is space.shared:
         space.mark_seen(kwargs["agent_id"], path)
         return {
@@ -449,6 +512,9 @@ def write_handler(**kwargs: Any) -> dict[str, Any]:
     content = str(kwargs["args"].get("content") or "")
     workspace: Workspace = kwargs["workspace"]
     space: SwarmSpace = kwargs["space"]
+    holder = space.foreign_claim(kwargs["agent_id"], path)
+    if holder:
+        raise ToolError(f"{path} is claimed by {holder}")
     if workspace is space.shared:
         record = space.write_shared(
             kwargs["agent_id"],
@@ -504,6 +570,9 @@ def python_handler(**kwargs: Any) -> dict[str, Any]:
 
 def publish_handler(**kwargs: Any) -> dict[str, Any]:
     path = str(kwargs["args"].get("path") or "")
+    holder = kwargs["space"].foreign_claim(kwargs["agent_id"], path)
+    if holder:
+        raise ToolError(f"{path} is claimed by {holder}")
     record = kwargs["space"].publish(kwargs["agent_id"], path, round_index=kwargs["round_index"])
     return {"wrote": record, "scope": "shared"}
 
