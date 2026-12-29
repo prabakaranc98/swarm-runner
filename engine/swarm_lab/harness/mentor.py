@@ -77,14 +77,18 @@ def mock_critique(*, critique_round: int, deck: str | None, blog: str | None) ->
 
 
 def mentor_messages(*, deck: str | None, blog: str | None, critique_round: int) -> list[ChatMessage]:
+    from swarm_lab.harness.context import MENTOR_ARTIFACT_CHARS, MENTOR_BLOG_CHARS, bound_text
+
+    artifact = bound_text(deck or "(no artifact)", MENTOR_ARTIFACT_CHARS, durable="shared artifact file")
+    blog_text = bound_text(blog or "(no blog)", MENTOR_BLOG_CHARS, durable="shared/blog.md")
     return [
         ChatMessage(role="system", content=MENTOR_SYSTEM),
         ChatMessage(
             role="user",
             content=(
                 f"Critique round {critique_round}.\n\n"
-                f"Artifact:\n{deck or '(no artifact)'}\n\n"
-                f"Blog:\n{blog or '(no blog)'}\n\n"
+                f"Artifact:\n{artifact}\n\n"
+                f"Blog:\n{blog_text}\n\n"
                 "Judge the artifact against its audience, factual standard, quality bar, "
                 "and what the finished work must do. Name gaps. Do not assign roles."
             ),

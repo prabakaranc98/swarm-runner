@@ -11,15 +11,18 @@ SIZE_LINE = re.compile(
 )
 
 
+def view_page(source_name: str, text: str) -> str:
+    if source_name.lower().endswith(".json"):
+        return _page_from_spec(text)
+    if "<html" in text.lower() or "<canvas" in text.lower():
+        rebuilt = _spec_from_page(text)
+        return _page_from_spec(json.dumps(rebuilt)) if rebuilt else text
+    return _page_from_spec(text)
+
+
 def render_view(workspace_root: Path, source: Path) -> dict[str, str]:
     text = source.read_text(encoding="utf-8")
-    if source.suffix.lower() == ".json":
-        page = _page_from_spec(text)
-    elif "<html" in text.lower() or "<canvas" in text.lower():
-        rebuilt = _spec_from_page(text)
-        page = _page_from_spec(json.dumps(rebuilt)) if rebuilt else text
-    else:
-        page = _page_from_spec(text)
+    page = view_page(source.name, text)
     html_path = workspace_root / "view.html"
     html_path.write_text(page, encoding="utf-8")
     return {

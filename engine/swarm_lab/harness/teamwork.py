@@ -36,6 +36,16 @@ from swarm_lab.harness.mentor import (
 )
 from swarm_lab.harness.observe import detect_revisions, observe_teamwork, score_blog
 from swarm_lab.harness.policy import complete_admitted, truncate
+from swarm_lab.harness.context import (
+    CRITIQUE_CHARS,
+    LISTING_CHARS,
+    RECAP_CHARS,
+    bound_heard,
+    bound_text,
+    bound_tool_result,
+    bound_turn_results,
+    change_notice,
+)
 from swarm_lab.harness.recap import blog_from_trace, build_run_recap
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.tools import run_agent_tool  # noqa: F401 - tests and older callers
@@ -73,18 +83,6 @@ def read_shared_brief_safe(space: SwarmSpace) -> dict[str, Any]:
     from swarm_lab.harness.coordination import read_shared_brief
 
     return read_shared_brief(space)
-
-
-def _source_newer_than_render(space: SwarmSpace, source: str, rendered: str) -> bool:
-    source_at = -1
-    rendered_at = -1
-    for index, row in enumerate(space.shared.ledger()):
-        path = str(row.get("path") or "")
-        if path == source:
-            source_at = index
-        if path == rendered:
-            rendered_at = index
-    return source_at > rendered_at
 
 
 def utc_now() -> str:
@@ -305,6 +303,31 @@ class TeamworkEngine:
                 self.store.save_snapshot(run_id, rounds_completed, agents)
 
             follow_up = getattr(plugin, "follow_up", None)
+            required_now = tuple(plugin.observation.artifact_names)
+            if (
+                status == "completed"
+                and not should_stop()
+                and not budget.exhausted
+                and required_now
+                and not _required_artifact_present(space, required_now)
+                and (follow_up is not None or (getattr(plugin, "mentor", None) is not None and config.mentor_enabled))
+            ):
+                missing = ", ".join(required_now)
+                skip_payload = {
+                    "reason": "required_artifact_missing",
+                    "missing": list(required_now),
+                    "skipped": ["blog", "mentor", "mentor_revision"] if follow_up is not None else ["mentor", "mentor_revision"],
+                    "after_round": rounds_completed,
+                    "error": f"Required artifact missing: {missing}. Downstream blog and critique calls were skipped.",
+                }
+                trace.add("downstream_skipped", skip_payload)
+                seq = self._event(run_id, seq, "downstream_skipped", payload=skip_payload)
+                status = "failed"
+                stop_reason = "required_artifact_missing"
+                self.store.update_run(
+                    run_id,
+                    error=skip_payload["error"],
+                )
             if (
                 follow_up is not None
                 and status == "completed"
@@ -319,12 +342,13 @@ class TeamworkEngine:
                     agents=agents,
                     space=space,
                 )
-                recap_text = build_run_recap(
+                recap_full = build_run_recap(
                     observation=deck_observation,
                     traces=self.store.list_traces(run_id),
                     messages=messages,
                     agents=agents,
                 )
+                recap_text = bound_text(recap_full, RECAP_CHARS, durable="run traces")
                 recap_payload = {
                     **deck_observation,
                     "meetings": deck_observation.get("meetings") or [],
@@ -1015,9 +1039,44 @@ class TeamworkEngine:
                 goal=agent.private_goal or "shared team goal",
                 artifacts=plugin.observation.artifact_names,
             )
+            notice = change_notice(space.shared.ledger())
+            listing = bound_text(
+                f"{listing}\n{notice}",
+                LISTING_CHARS,
+                durable="shared file ledger",
+                keep=[f"Goal: {agent.private_goal or 'shared team goal'}", notice],
+            )
             memory_notes = summarize_memory(list(agent.memory))
             if turn_results:
                 tool_result = "\n".join(turn_results)
+            heard = bound_heard(heard)
+            if tool_result:
+                durable_tool = "trace tool_call"
+                if len(tool_result) > 1000:
+                    durable_tool = "memory/last-tool-result.txt"
+                    try:
+                        space.agent(agent.id).write(
+                            durable_tool,
+                            tool_result,
+                            agent_id=agent.id,
+                            round_index=round_index,
+                        )
+                    except (OSError, ValueError):
+                        durable_tool = "trace tool_call"
+                if turn_results:
+                    tool_result = bound_turn_results(turn_results, durable=durable_tool)
+                else:
+                    tool_result = bound_tool_result(tool_result, durable=durable_tool)
+            if recap_text:
+                recap_text = bound_text(
+                    recap_text,
+                    CRITIQUE_CHARS if phase == "mentor_revision" else RECAP_CHARS,
+                    durable=(
+                        f"mentor_critique event {critique_round}"
+                        if phase == "mentor_revision"
+                        else "run traces"
+                    ),
+                )
             if phase == "mentor_revision" and hasattr(plugin, "mentor_revision_messages"):
                 prompt = plugin.mentor_revision_messages(
                     agent=agent,
@@ -1840,21 +1899,17 @@ class TeamworkEngine:
         if tool in {"marp_render", "view_render"} and scope == "shared":
             rendered = "deck.html" if tool == "marp_render" else "view.html"
             existing = shared_text(space, rendered)
-            writer = last_writer(space, rendered)
             source = str(args.get("path") or ("slides.md" if tool == "marp_render" else "lunchbox.html"))
-            if existing is not None and writer and writer != agent_id:
-                source_changed = _source_newer_than_render(space, source, rendered)
+            from swarm_lab.harness.tools import render_matches_source
+
+            if existing is not None and render_matches_source(space.shared, tool, source, rendered):
                 return {
                     "ok": True,
                     "tool": tool,
                     "result": {
                         "skipped": True,
                         "path": rendered,
-                        "reason": (
-                            f"{rendered} was rendered by {writer}; {source} changed, and that writer can refresh it"
-                            if source_changed
-                            else f"{rendered} already matches the shared {source} from {writer}"
-                        ),
+                        "reason": f"{rendered} already matches the current {source}",
                         "read": existing[:400],
                     },
                 }

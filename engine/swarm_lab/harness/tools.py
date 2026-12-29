@@ -14,9 +14,9 @@ from collections.abc import Callable
 from html import unescape
 from urllib.parse import parse_qs, unquote, urlparse
 
-from swarm_lab.harness.marp import render_deck
+from swarm_lab.harness.marp import is_marp_markdown, render_html, split_slides
 from swarm_lab.harness.memory import MEMORY_FILE, read_memory_file, update_memory_file
-from swarm_lab.harness.view import render_view
+from swarm_lab.harness.view import view_page
 from swarm_lab.harness.workspace import SwarmSpace, Workspace
 
 SearchFn = Callable[[str], list[dict[str, str]]]
@@ -382,36 +382,75 @@ def _marp_from_bash(workspace: Workspace, argv: list[str]) -> dict[str, Any]:
     return _marp(workspace, path, agent_id="bash", round_index=0)
 
 
-def _marp(workspace: Workspace, relative: str, agent_id: str, round_index: int) -> dict[str, Any]:
+def render_matches_source(workspace: Workspace, tool: str, source: str, rendered: str) -> bool:
+    """True when the derived file is exactly the render of the current source."""
+    source_path = workspace.root / source
+    rendered_path = workspace.root / rendered
+    if not source_path.is_file() or not rendered_path.is_file():
+        return False
+    source_text = source_path.read_text(encoding="utf-8")
+    current = rendered_path.read_text(encoding="utf-8")
+    if tool == "marp_render":
+        expected = render_html(source_text)
+    else:
+        expected = view_page(source_path.name, source_text)
+    return current == expected
+
+
+def _stable_render(
+    workspace: Workspace,
+    relative: str,
+    rendered_name: str,
+    agent_id: str,
+    round_index: int,
+    render_from_text,
+) -> dict[str, Any]:
     path = workspace.resolve(relative)
     if not path.is_file():
         raise ToolError(f"{relative} is missing")
-    rendered = render_deck(workspace.root, path)
-    html_path = workspace.root / "deck.html"
-    if html_path.is_file() and agent_id != "bash":
+    rendered: dict[str, Any] | None = None
+    html = ""
+    for _attempt in range(2):
+        before = path.read_text(encoding="utf-8")
+        html, rendered = render_from_text(before)
+        after = path.read_text(encoding="utf-8")
+        if after == before:
+            break
+    else:
+        raise ToolError(f"{relative} changed during render")
+    html_path = workspace.root / rendered_name
+    html_path.write_text(html, encoding="utf-8")
+    if agent_id != "bash":
         workspace.write(
-            "deck.html",
-            html_path.read_text(encoding="utf-8"),
+            rendered_name,
+            html,
             agent_id=agent_id,
             round_index=round_index,
         )
-    return rendered
+    return rendered or {}
+
+
+def _marp(workspace: Workspace, relative: str, agent_id: str, round_index: int) -> dict[str, Any]:
+    def render_from_text(markdown: str) -> tuple[str, dict[str, Any]]:
+        return render_html(markdown), {
+            "markdown_path": Path(relative).name,
+            "html_path": "deck.html",
+            "slide_count": str(len(split_slides(markdown))),
+            "marp": "yes" if is_marp_markdown(markdown) else "partial",
+        }
+
+    return _stable_render(workspace, relative, "deck.html", agent_id, round_index, render_from_text)
 
 
 def _view(workspace: Workspace, relative: str, agent_id: str, round_index: int) -> dict[str, Any]:
-    path = workspace.resolve(relative)
-    if not path.is_file():
-        raise ToolError(f"{relative} is missing")
-    rendered = render_view(workspace.root, path)
-    html_path = workspace.root / "view.html"
-    if html_path.is_file():
-        workspace.write(
-            "view.html",
-            html_path.read_text(encoding="utf-8"),
-            agent_id=agent_id,
-            round_index=round_index,
-        )
-    return rendered
+    def render_from_text(text: str) -> tuple[str, dict[str, Any]]:
+        return view_page(Path(relative).name, text), {
+            "source_path": Path(relative).name,
+            "html_path": "view.html",
+            "view": "yes",
+        }
+
+    return _stable_render(workspace, relative, "view.html", agent_id, round_index, render_from_text)
 
 
 def _python(workspace: Workspace, args: dict[str, Any]) -> dict[str, Any]:

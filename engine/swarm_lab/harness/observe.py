@@ -370,6 +370,8 @@ def observe_coordination(traces: list[TraceEntry], space: SwarmSpace | None = No
             continue
         path = str(payload.get("path") or "")
         agent_id = str(payload.get("agent_id") or "")
+        if path in {"deck.html", "view.html"}:
+            continue
         if path and agent_id and not path.endswith("memory/journal.md"):
             writers_by_path[path].add(agent_id)
     duplicate_writes = sum(max(0, len(writers) - 1) for writers in writers_by_path.values())
