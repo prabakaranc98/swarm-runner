@@ -10,6 +10,7 @@ from swarm_lab.harness.types import RunRecord
 from swarm_lab.config import Settings
 from swarm_lab.experiments.resolve import resolve_run_config
 from swarm_lab.providers.base import ProviderError
+from swarm_lab.providers.bounded import AttemptReply
 from swarm_lab.providers.registry import ProviderRegistry
 from swarm_lab.schemas import ChatMessage, CompletionResult, ProviderStatus
 from pathlib import Path
@@ -20,7 +21,7 @@ def _budget(tokens: int = 100, usd: float = 0.0) -> Budget:
     return Budget(
         resolve_run_config(
             {
-                "experiment": "capstone_roundup",
+                "experiment": "generic",
                 "provider": "openai",
                 "budget_tokens": tokens,
                 "budget_usd": usd,
@@ -57,6 +58,13 @@ class CountingProvider:
             output_tokens=10,
             latency_ms=1,
         )
+
+    def strict_bound(self, model, max_tokens):
+        return 16_000
+
+    async def complete_once(self, messages, *, model, max_tokens):
+        response = await self.complete(messages, model=model, max_tokens=max_tokens)
+        return AttemptReply(model, (response.input_tokens, response.output_tokens), None, response)
 
 
 def test_contention_is_not_exhaustion() -> None:

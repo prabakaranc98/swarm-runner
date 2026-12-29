@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from swarm_lab.harness.types import BudgetSnapshot, CostEstimate, RunConfig
+from swarm_lab.harness.types import CAPSTONE_TOKEN_CAP, BudgetSnapshot, CostEstimate, RunConfig
 from swarm_lab.schemas import ProviderName
 
 # Standard API rates in USD per token. Caps use these, not invoices.
@@ -14,6 +14,7 @@ MODEL_RATE_CARD: dict[str, tuple[float, float]] = {
     "gpt-6-luna": (0.10 / 1_000_000, 0.50 / 1_000_000),
     "gpt-6-sol": (2.00 / 1_000_000, 10.00 / 1_000_000),
     "gpt-6.2-sol": (2.00 / 1_000_000, 10.00 / 1_000_000),
+    "gpt-4o-2024-08-06": (2.50 / 1_000_000, 10.00 / 1_000_000),
     "mistral-small-latest": (0.15 / 1_000_000, 0.60 / 1_000_000),
 }
 
@@ -82,14 +83,23 @@ def estimate_call_reservation(
     return reserved_tokens, reserved_cost
 
 
+def strict_capstone(config: RunConfig) -> bool:
+    return config.experiment == "capstone_roundup" and config.provider != "mock"
+
+
 class Budget:
     def __init__(self, config: RunConfig) -> None:
-        self.budget_tokens = config.budget_tokens
+        self.strict_tokens = strict_capstone(config)
+        self.budget_tokens = min(config.budget_tokens, CAPSTONE_TOKEN_CAP) if self.strict_tokens else config.budget_tokens
         self.budget_usd = config.budget_usd
         self.tokens_used = 0
         self.cost_usd = 0.0
         self.tokens_reserved = 0
         self.cost_reserved = 0.0
+        self.tokens_unknown = 0
+        self.cost_unknown = 0.0
+        self.unknown_attempts = 0
+        self.bound_violated = False
         self.cost_by_model: dict[str, float] = {}
         self.exhausted = False
         self.reason: str | None = None
@@ -115,17 +125,19 @@ class Budget:
         """Reserve before dispatch. Contention is not exhaustion."""
         if self.exhausted:
             return None, "exhausted"
-        token_room = self.budget_tokens - self.tokens_used
-        cost_room = None if self.budget_usd <= 0 else self.budget_usd - self.cost_usd
+        used = self.tokens_used + self.tokens_unknown
+        cost = self.cost_usd + self.cost_unknown
+        token_room = self.budget_tokens - used
+        cost_room = None if self.budget_usd <= 0 else self.budget_usd - cost
         if tokens > token_room or (cost_room is not None and cost_usd > cost_room + 1e-12):
             self.exhausted = True
             self.reason = "token budget exhausted" if tokens > token_room else "cost budget exhausted"
             return None, "exhausted"
         if (
-            self.tokens_used + self.tokens_reserved + tokens > self.budget_tokens
+            used + self.tokens_reserved + tokens > self.budget_tokens
             or (
                 self.budget_usd > 0
-                and self.cost_usd + self.cost_reserved + cost_usd > self.budget_usd + 1e-12
+                and cost + self.cost_reserved + cost_usd > self.budget_usd + 1e-12
             )
         ):
             return None, "contention"
@@ -156,6 +168,18 @@ class Budget:
         self.release(reservation_id)
         self.record(tokens, cost_usd, model)
 
+    def allocate_unknown(self, reservation_id: str) -> None:
+        tokens, cost = self._reservations[reservation_id]
+        self.release(reservation_id)
+        self.tokens_unknown += tokens
+        self.cost_unknown = round(self.cost_unknown + cost, 8)
+        self.unknown_attempts += 1
+
+    def violate_bound(self) -> None:
+        self.bound_violated = True
+        self.exhausted = True
+        self.reason = "provider violated verified attempt bound"
+
     def record(self, tokens: int, cost_usd: float, model: str | None = None) -> None:
         self.tokens_used += tokens
         self.cost_usd = round(self.cost_usd + cost_usd, 8)
@@ -179,6 +203,11 @@ class Budget:
             cost_by_model=dict(self.cost_by_model),
             tokens_reserved=self.tokens_reserved,
             cost_reserved=self.cost_reserved,
+            strict_tokens=self.strict_tokens,
+            tokens_unknown=self.tokens_unknown,
+            cost_unknown=self.cost_unknown,
+            unknown_attempts=self.unknown_attempts,
+            bound_violated=self.bound_violated,
         )
 
 
@@ -223,7 +252,7 @@ def _estimate_usd(config: RunConfig, model: str, calls: int) -> float:
     if config.provider == "mock":
         return 0.0
     mix = config.model_mix
-    if mix is None and config.experiment == "capstone_roundup" and config.n_agents == 10:
+    if mix is None and not config.model and config.experiment == "capstone_roundup" and config.n_agents == 10:
         mix = "luna_sol"
     shares: list[tuple[str, float]]
     if mix == "luna_sol":

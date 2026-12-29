@@ -24,7 +24,7 @@ def assign_agent_models(config: RunConfig, agent_ids: list[str]) -> dict[str, st
         fallback = config.model or _default_model(config)
         return {agent_id: str(config.agent_models.get(agent_id) or fallback) for agent_id in agent_ids}
     mix = config.model_mix
-    if mix is None and config.experiment == "capstone_roundup" and len(agent_ids) == 10:
+    if mix is None and not config.model and config.experiment == "capstone_roundup" and len(agent_ids) == 10:
         mix = "luna_sol"
     if mix in MIXES:
         slots: list[str] = []
@@ -55,7 +55,9 @@ def model_note(config: RunConfig) -> str:
             f"Mix: 7 on {LUNA_MODEL}, 2 on {SOL_MODEL}, and 1 on {MISTRAL_MODEL}. "
             "Models are not roles. Mistral is optional if its key is missing."
         )
-    if config.experiment == "capstone_roundup" or config.model_mix == "luna_sol":
+    if config.model_mix == "luna_sol" or (
+        config.experiment == "capstone_roundup" and config.n_agents == 10 and not config.model
+    ):
         return (
             f"Default mix: 8 agents on {LUNA_MODEL} and 2 on {SOL_MODEL}. "
             "The Sol id is the documented OpenAI id gpt-6-sol. Models are not roles."

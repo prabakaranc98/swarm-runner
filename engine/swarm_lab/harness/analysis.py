@@ -266,6 +266,22 @@ def parse_llm_analysis(
     )
 
 
+def local_analysis(store: RunStore, record: RunRecord) -> RunAnalysis:
+    traces = store.list_traces(record.id)
+    agents = [agent.model_dump() for agent in store.latest_snapshot(record.id)]
+    digest = build_digest(record, traces, agents, record.metrics, store.get_teamwork(record.id))
+    analysis = mock_analyze(digest)
+    if record.config.provider == "mock":
+        return analysis
+    return analysis.model_copy(update={
+        "source": "local",
+        "provider": record.config.provider,
+        "model": "trace-summary",
+        "summary": analysis.summary.replace("Mock analysis of", "Trace analysis of", 1),
+        "accounting_note": "Deterministic analysis of the stored trace. No provider request was made.",
+    })
+
+
 async def analyze_run(
     store: RunStore,
     registry: ProviderRegistry,
@@ -274,14 +290,13 @@ async def analyze_run(
     record = store.get_run(run_id)
     if record is None:
         raise KeyError(run_id)
+    if record.config.experiment == "capstone_roundup" or record.config.provider == "mock" or registry.mock_mode():
+        analysis = local_analysis(store, record)
+        store.save_analysis(run_id, analysis)
+        return analysis
     traces = store.list_traces(run_id)
     agents = [agent.model_dump() for agent in store.latest_snapshot(run_id)]
     digest = build_digest(record, traces, agents, record.metrics, store.get_teamwork(run_id))
-    if record.config.provider == "mock" or registry.mock_mode():
-        analysis = mock_analyze(digest)
-        store.save_analysis(run_id, analysis)
-        return analysis
-
     provider_name = record.config.provider
     model_name = provider_name
     result = None

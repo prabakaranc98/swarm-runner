@@ -88,6 +88,7 @@ export type ExperimentCatalog = {
   ready: boolean;
   scale_presets: number[];
   cheap_models: Record<ProviderName, string>;
+  strict_capstone_models?: Partial<Record<ProviderName, string>>;
   experiments: ExperimentSpec[];
 };
 
@@ -140,6 +141,11 @@ export type BudgetSnapshot = {
   exhausted: boolean;
   reason: string | null;
   cost_by_model?: Record<string, number>;
+  strict_tokens?: boolean;
+  tokens_unknown?: number;
+  unknown_attempts?: number;
+  cost_unknown?: number;
+  bound_violated?: boolean;
 };
 
 export type RunRecord = {
@@ -160,6 +166,7 @@ export type RunRecord = {
 
 export type TraceKind =
   | "communication"
+  | "model_attempt"
   | "handoff"
   | "interaction"
   | "tool_call"
@@ -184,7 +191,7 @@ export type TraceEntry = {
 };
 
 export type RunAnalysis = {
-  source: "llm" | "mock";
+  source: "llm" | "mock" | "local";
   provider: ProviderName;
   model: string;
   generated_at: string;
@@ -197,6 +204,7 @@ export type RunAnalysis = {
   score: number;
   trace_counts: Record<string, number>;
   fallback_reason: string | null;
+  accounting_note?: string;
   organization?: string | null;
   leadership?: string | null;
   free_riding_notes?: string | null;

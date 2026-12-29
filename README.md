@@ -62,7 +62,7 @@ The 10-agent AI 2026–2027 deck is one experiment on this runner. The deck is f
 
 A mentor agent is not on the team. It reviews the deck and blog and gives hard feedback. After each critique, the team works together again. The lab records what changed in ideas, design, and quality, and who responded.
 
-Each agent stores private reasoning, the action it tried, and what happened. Memory is summarized over time, including a quiet consolidation pass between stretches of work. The default capstone mix assigns `gpt-6-luna` to 8 agents and `gpt-6-sol` to 2. That assignment is a model, not a role. Mock mode records the same model ids and still runs with no keys. Mistral stays optional for a later mixed run.
+Each agent stores private reasoning, the action it tried, and what happened. Memory is summarized over time, including a quiet consolidation pass between stretches of work. The default mock capstone records an eight-Luna/two-Sol mix and makes no provider calls. Live capstone requires a verified model snapshot; assigning a model does not assign a role.
 
 The run page shows the Marp deck as slides, and the message stream stays visible while you scrub. The shared objective states the audience, the factual standard, the quality bar, and what the finished presentation must do. Deck quality scores whether that artifact is a designed presentation. A mentor critique that changes the deck changes the score. Mock agents also respond to the prompt condition, so implicit and explicit runs do not produce the same collaboration or the same deck. The stored blog is written from the traces, including how many messages each agent sent. The run page also shows each agent’s tool calls: which tool, which round, and what it did, plus harness primitives that nobody used. Mock agents read and write private memory on both the implicit and the explicit prompt. Each agent also keeps a markdown file, memory/journal.md, beyond the short active memory. Agents read that file before acting and update it as the work proceeds. The run page shows those files. A teamwork run can set the model mix, mentor on or off, an optional lead, per-agent goals or behavior, and a side incentive for one or two agents.
 
@@ -90,7 +90,7 @@ Agents talk as a collective. The lab does not force a `STANCE:` / `MESSAGE:` rep
 - Cap message length, truncate history, limit concurrency, and enforce token/cost budgets
 - Log prompts, replies, senders, recipients, tokens, latency, and cost to SQLite
 - Store a run trace of communications, handoffs, interactions, tool calls, and file writes
-- Analyze a finished run with the configured LLM when a key is present, or with a deterministic mock analysis when no key is present
+- Analyze finished runs from the stored trace without an API call. Paid re-analysis is explicit and unavailable for capstone.
 - Replay a finished or stopped run from that event log
 - Run teamwork studies with a shared workspace, tools, memory, and observation of emergent work
 
@@ -110,7 +110,16 @@ The swarm runner studies are:
 9. **Market exchange** — offers, private notes, and a shared ledger.
 10. **Mechanism design vote** — agents propose a decision rule and write up what they settled on.
 
-Scale presets are 3, 8, 20, 50, and 100 agents. Presets of 50 and 100 default to short messages, truncated history, cheap models (`gpt-6-luna`, `mistral-small-latest`), and a hard token/USD budget. The capstone defaults to 10 teammates.
+Scale presets are 3, 8, 20, 50, and 100 agents. Presets of 50 and 100 default to short messages, truncated history, cheap models (`gpt-6-luna`, `mistral-small-latest`), and estimated token/USD admission. The capstone defaults to 10 teammates.
+
+### Strict live capstone
+
+Live capstone rejects budgets over 400,000 tokens and requires a documented per-request bound for every selected agent and mentor model. Select the exact model snapshot in the form or pass `model` explicitly with no Luna/Sol mix. The previous GPT-6 Luna/Sol configuration is disabled: their documented context is larger than the entire run budget, and the engine has no verified smaller input bound for those models.
+
+- [`mistral-small-2603`](https://docs.mistral.ai/models/mistral-small-4-0-26-03): reserves 262,144 tokens per attempt using the documented 256K context; the [Chat Completions contract](https://docs.mistral.ai/api/endpoint/chat) limits prompt plus requested completion to that context.
+- [`gpt-4o-2024-08-06`](https://developers.openai.com/api/docs/models/gpt-4o): reserves the documented 128,000-token input ceiling plus the requested completion limit. OpenAI [documents the context limit](https://developers.openai.com/api/docs/guides/conversation-state#managing-the-context-window) and the [completion limit, including reasoning](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create). OpenAI marks this snapshot deprecated; it requires account access to the snapshot. No automatic fallback uses an unverified model.
+
+These are conservative admission bounds; a run can stop before spending all 400,000 tokens. One reservation covers one physical request without transport retries. Known usage replaces that reservation; a dispatch with unknown, invalid, or canceled usage keeps the full allocation without calling it reported usage. Length recovery needs its own reservation. The trace records each dispatch, denial, and settlement. A provider-reported violation is retained and stops the run, not clipped. These controls limit provider token usage under the documented request bounds; the USD meter is a rate-card estimate, not the invoice. Strict capstone analysis, including refresh, always runs locally.
 
 ## Requirements
 
@@ -152,7 +161,7 @@ Open [http://127.0.0.1:4317](http://127.0.0.1:4317). The lab UI talks to the eng
 
 A typical mock session: pick an experiment and population, start the run, watch the live board, scrub the replay slider, open the finished run page to read the trace and analysis, save a “what we saw” note, start a second condition, then compare the two runs.
 
-To open the analysis: start or pick a run, wait until it finishes, then stay on `/runs/<id>`. The Analysis card sits under the trace. Mock mode fills that card with a deterministic write-up. With `OPENAI_API_KEY` or `MISTRAL_API_KEY` in `.env`, the engine asks that provider to analyze the same trace.
+To open the analysis: start or pick a run, wait until it finishes, then stay on `/runs/<id>`. The Analysis card sits under the trace. The default write-up is deterministic and does not use a provider. An explicit re-analysis of a non-capstone live run can use the configured provider and is billed separately.
 
 ## Start the capstone
 
@@ -249,8 +258,8 @@ curl -s http://127.0.0.1:8765/runs \
 - `POST /runs/{id}/notes` — save a short “what we saw” note
 - `GET /runs/{id}/events` — event log
 - `GET /runs/{id}/trace` — communications, handoffs, interactions, tool calls, and file writes
-- `GET /runs/{id}/analysis` — stored analysis, generated on demand if the run has finished
-- `POST /runs/{id}/analyze` — re-run analysis for a finished run
+- `GET /runs/{id}/analysis` — stored analysis or a local trace summary for a terminal run; never calls a provider
+- `POST /runs/{id}/analyze` — re-run analysis for a finished run; capstone always runs locally
 - `GET /runs/{id}/replay` — full replay payload from SQLite, including trace, analysis, and teamwork observation
 - `GET /runs/{id}/teamwork` — swarm observation, including deck, blog, meetings, private work, shared context, subgoals, and dispositions
 - `GET /runs/{id}/capstone` — alias of the teamwork observation

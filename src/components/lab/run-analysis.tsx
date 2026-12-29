@@ -51,7 +51,7 @@ export function RunAnalysisCard({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={analysis.source === "llm" ? "default" : "outline"}>
-          {analysis.source === "llm" ? "LLM analysis" : "Mock analysis"}
+          {analysis.source === "llm" ? "LLM analysis" : analysis.source === "local" ? "Trace analysis" : "Mock analysis"}
         </Badge>
         <span className="text-xs text-muted-foreground">
           {analysis.provider} · {analysis.model}
@@ -62,6 +62,9 @@ export function RunAnalysisCard({
       </div>
       {analysis.fallback_reason ? (
         <p className="text-sm text-muted-foreground">{analysis.fallback_reason}</p>
+      ) : null}
+      {analysis.source !== "mock" && analysis.accounting_note ? (
+        <p className="text-xs text-muted-foreground">{analysis.accounting_note}</p>
       ) : null}
       <p className="text-sm leading-6">{analysis.summary}</p>
       <dl className="grid gap-3 sm:grid-cols-2">

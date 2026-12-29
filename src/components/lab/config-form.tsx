@@ -68,6 +68,11 @@ type FormState = {
   agentBehavior: string;
 };
 
+function defaultModel(catalog: ExperimentCatalog, experiment: ExperimentId, provider: ProviderName) {
+  return (experiment === "capstone_roundup" && catalog.strict_capstone_models?.[provider])
+    || catalog.cheap_models[provider];
+}
+
 function defaultsFor(
   catalog: ExperimentCatalog,
   experiment: ExperimentId,
@@ -85,7 +90,7 @@ function defaultsFor(
       spec?.defaults.incentive ??
       "shared") as IncentiveKind,
     provider,
-    model: catalog.cheap_models[provider],
+    model: defaultModel(catalog, experiment, provider),
     seed: 7,
     rounds: presetRow?.rounds ?? (spec?.defaults.prompt_condition ? 8 : 6),
     committedFraction: presetRow?.committed_fraction ?? 0,
@@ -127,6 +132,7 @@ export function ConfigForm({
   const providerStatus = status.providers.find((item) => item.name === form.provider);
 
   const teamwork = spec?.runner === "teamwork";
+  const strictCapstone = form.experiment === "capstone_roundup" && form.provider !== "mock";
   const payload: StartRunPayload = useMemo(
     () => ({
       experiment: form.experiment,
@@ -143,7 +149,7 @@ export function ConfigForm({
       prompt_condition: teamwork ? form.promptCondition : undefined,
       purpose: form.purpose,
       model_mix:
-        teamwork && form.nAgents === 10 && form.modelMix ? form.modelMix : undefined,
+        teamwork && !strictCapstone && form.nAgents === 10 && form.modelMix ? form.modelMix : undefined,
       mentor_enabled: teamwork ? form.mentorEnabled : undefined,
       lead_id: teamwork && form.leadId ? form.leadId : undefined,
       secondary_incentives:
@@ -159,7 +165,7 @@ export function ConfigForm({
           ? { [form.agentBehaviorId]: form.agentBehavior }
           : undefined,
     }),
-    [form, teamwork],
+    [form, teamwork, strictCapstone],
   );
 
   useEffect(() => {
@@ -195,7 +201,6 @@ export function ConfigForm({
     setForm((current) => ({
       ...defaultsFor(catalog, experiment, current.preset, current.provider),
       seed: current.seed,
-      model: catalog.cheap_models[current.provider],
     }));
   }
 
@@ -283,7 +288,7 @@ export function ConfigForm({
             ) : null}
             {form.preset >= 50 ? (
               <p className="text-xs text-muted-foreground">
-                N=50 and N=100 default to short messages, cheap models, and a hard
+                N=50 and N=100 default to short messages, cheap models, and a
                 budget.
               </p>
             ) : null}
@@ -299,7 +304,7 @@ export function ConfigForm({
                   setForm((current) => ({
                     ...current,
                     provider,
-                    model: catalog.cheap_models[provider],
+                    model: defaultModel(catalog, current.experiment, provider),
                   }));
                 }}
               >
@@ -327,6 +332,11 @@ export function ConfigForm({
                   setForm((current) => ({ ...current, model: event.target.value }))
                 }
               />
+              {strictCapstone ? (
+                <p className="text-xs text-muted-foreground">
+                  Live capstone is limited to 400,000 tokens and requires a verified model snapshot. Luna/Sol mixes are unavailable.
+                </p>
+              ) : null}
             </Field>
             <Field label="Topology">
               <Select
@@ -446,7 +456,7 @@ export function ConfigForm({
 
           {teamwork ? (
             <>
-              <Field label="Model mix">
+              {!strictCapstone ? <Field label="Model mix">
                 <Select
                   value={form.modelMix}
                   onValueChange={(value) => {
@@ -471,7 +481,7 @@ export function ConfigForm({
                 <p className="text-xs text-muted-foreground">
                   Models are assigned, not jobs. Mistral falls back if its key is missing. Mock mode still runs.
                 </p>
-              </Field>
+              </Field> : null}
               <Field label="Mentor">
                 <Select
                   value={form.mentorEnabled ? "on" : "off"}
