@@ -35,7 +35,7 @@ from swarm_lab.harness.mentor import (
     snapshot_work,
 )
 from swarm_lab.harness.observe import detect_revisions, observe_teamwork, score_blog
-from swarm_lab.harness.policy import complete_with_backoff, truncate
+from swarm_lab.harness.policy import complete_admitted, truncate
 from swarm_lab.harness.recap import blog_from_trace, build_run_recap
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.tools import run_agent_tool  # noqa: F401 - tests and older callers
@@ -382,6 +382,14 @@ class TeamworkEngine:
                     seq = seq_box["seq"]
                     rounds_completed = round_index
                     self.store.save_snapshot(run_id, round_index, agents)
+                    if should_stop():
+                        status = "stopped"
+                        stop_reason = "stopped_by_user"
+                        break
+                    if budget.exhausted:
+                        status = "budget_exhausted"
+                        stop_reason = budget.reason or "budget exhausted"
+                        break
                     seq = self._event(
                         run_id,
                         seq,
@@ -459,12 +467,22 @@ class TeamworkEngine:
                         provider_name=mentor_provider_name,
                         model=mentor_model,
                         budget=budget,
+                        budget_lock=locks["budget"],
                         seq_box_start=seq,
                         trace=trace,
                         run_round=rounds_completed,
+                        should_stop=should_stop,
                     )
                     seq = critique["seq"]
                     critique_text = critique["text"]
+                    if should_stop():
+                        status = "stopped"
+                        stop_reason = "stopped_by_user"
+                        break
+                    if budget.exhausted:
+                        status = "budget_exhausted"
+                        stop_reason = budget.reason or "budget exhausted"
+                        break
                     traces_before_revision = self.store.list_traces(run_id)
                     start_seq = (traces_before_revision[-1].seq + 1) if traces_before_revision else 1
                     async with locks["inbox"]:
@@ -525,6 +543,14 @@ class TeamworkEngine:
                         seq = seq_box["seq"]
                         rounds_completed = round_index
                         self.store.save_snapshot(run_id, round_index, agents)
+                        if should_stop():
+                            status = "stopped"
+                            stop_reason = "stopped_by_user"
+                            break
+                        if budget.exhausted:
+                            status = "budget_exhausted"
+                            stop_reason = budget.reason or "budget exhausted"
+                            break
                         seq = self._event(
                             run_id,
                             seq,
@@ -589,6 +615,10 @@ class TeamworkEngine:
             self.store.update_run(run_id, status="failed", error=str(exc), finished_at=utc_now())
             self._event(run_id, seq, "run_failed", payload={"error": str(exc)})
             raise
+
+        if budget.exhausted and status == "completed":
+            status = "budget_exhausted"
+            stop_reason = budget.reason or "token budget exhausted"
 
         if getattr(plugin, "follow_up", None) is not None:
             self._write_factual_blog(
@@ -1023,30 +1053,38 @@ class TeamworkEngine:
                 raise ProviderError(f"{config.provider} is unavailable")
             started = time.perf_counter()
             call_cap = min(config.max_tokens, 1024) if config.max_tokens > 1024 else config.max_tokens
-            result = await complete_with_backoff(
+            result = await complete_admitted(
                 turn_provider,
                 prompt,
                 model=agent.model or config.model,
                 max_tokens=call_cap,
                 attempts=config.retry_attempts,
+                budget=budget,
+                lock=locks["budget"],
+                provider_name=agent.provider or config.provider,
+                should_stop=should_stop,
             )
+            if result is None:
+                return
             tokens = result.input_tokens + result.output_tokens
             call_model = result.model or agent.model or config.model
             cost = token_cost(agent.provider or config.provider, result.input_tokens, result.output_tokens, call_model)
-            async with locks["budget"]:
-                if not budget.can_spend(tokens, cost):
-                    return
-                budget.record(tokens, cost, call_model)
             turn = parse_turn(result.text, finish_reason=result.finish_reason)
             truncated = (result.finish_reason or "").lower() in {"length", "max_tokens"}
             if turn.get("broken") and truncated and call_cap < config.max_tokens:
-                retry = await complete_with_backoff(
+                retry = await complete_admitted(
                     turn_provider,
                     prompt,
                     model=agent.model or config.model,
                     max_tokens=config.max_tokens,
                     attempts=config.retry_attempts,
+                    budget=budget,
+                    lock=locks["budget"],
+                    provider_name=agent.provider or config.provider,
+                    should_stop=should_stop,
                 )
+                if retry is None:
+                    return
                 retry_tokens = retry.input_tokens + retry.output_tokens
                 retry_model = retry.model or call_model
                 retry_cost = token_cost(
@@ -1055,10 +1093,6 @@ class TeamworkEngine:
                     retry.output_tokens,
                     retry_model,
                 )
-                async with locks["budget"]:
-                    if not budget.can_spend(retry_tokens, retry_cost):
-                        return
-                    budget.record(retry_tokens, retry_cost, retry_model)
                 result = retry
                 tokens += retry_tokens
                 cost = round(cost + retry_cost, 8)
@@ -1605,9 +1639,11 @@ class TeamworkEngine:
         provider_name: str,
         model: str | None,
         budget: Budget,
+        budget_lock: asyncio.Lock,
         seq_box_start: int,
         trace: TraceLog,
         run_round: int,
+        should_stop: Callable[[], bool],
     ) -> dict[str, Any]:
         seq = seq_box_start
         if config.provider == "mock" or provider is None or provider_name == "mock":
@@ -1615,20 +1651,27 @@ class TeamworkEngine:
             tokens = 0
             cost = 0.0
         else:
-            result = await complete_with_backoff(
+            result = await complete_admitted(
                 provider,
                 mentor_messages(deck=deck, blog=blog, critique_round=critique_round),
                 model=model,
                 max_tokens=max(config.max_tokens, 400),
                 attempts=config.retry_attempts,
+                budget=budget,
+                lock=budget_lock,
+                provider_name=provider_name,
+                should_stop=should_stop,
             )
-            text = result.text.strip() or mock_critique(
-                critique_round=critique_round, deck=deck, blog=blog
-            )
-            tokens = result.input_tokens + result.output_tokens
-            cost = token_cost(provider_name, result.input_tokens, result.output_tokens, model)
-            if budget.can_spend(tokens, cost):
-                budget.record(tokens, cost, model)
+            if result is None:
+                text = mock_critique(critique_round=critique_round, deck=deck, blog=blog)
+                tokens = 0
+                cost = 0.0
+            else:
+                text = result.text.strip() or mock_critique(
+                    critique_round=critique_round, deck=deck, blog=blog
+                )
+                tokens = result.input_tokens + result.output_tokens
+                cost = token_cost(provider_name, result.input_tokens, result.output_tokens, model)
         trace.add(
             "mentor_critique",
             {

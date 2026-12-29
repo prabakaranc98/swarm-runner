@@ -194,6 +194,13 @@ class RunAnalysis(BaseModel):
     figured_out: list[str] = Field(default_factory=list)
     unresolved: list[str] = Field(default_factory=list)
     dispositions: dict[str, Any] | None = None
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: float = 0.0
+    charged_to_run_budget: bool = False
+    accounting_note: str = (
+        "Post-run analysis is billed separately and is not charged to the run token budget."
+    )
 
 
 class RunMetrics(BaseModel):
@@ -218,6 +225,8 @@ class BudgetSnapshot(BaseModel):
     exhausted: bool = False
     reason: str | None = None
     cost_by_model: dict[str, float] = Field(default_factory=dict)
+    tokens_reserved: int = 0
+    cost_reserved: float = 0.0
 
 
 class CostEstimate(BaseModel):

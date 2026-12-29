@@ -13,7 +13,7 @@ from swarm_lab.harness.incentives import consensus_reached, score_round
 from swarm_lab.harness.metrics import compute_metrics
 from swarm_lab.harness.policy import (
     build_prompt,
-    complete_with_backoff,
+    complete_admitted,
     mock_reply,
     parse_agent_reply,
     truncate,
@@ -315,6 +315,7 @@ class SwarmEngine:
     ) -> dict:
         semaphore = asyncio.Semaphore(config.concurrency)
         seq_lock = asyncio.Lock()
+        budget_lock = asyncio.Lock()
         seq = seq_start
         messages: list[SwarmMessage] = []
         stopped = False
@@ -361,13 +362,20 @@ class SwarmEngine:
                 if provider is None:
                     raise ProviderError(f"{config.provider} is unavailable")
                 async with semaphore:
-                    result = await complete_with_backoff(
+                    result = await complete_admitted(
                         provider,
                         prompt,
                         model=config.model,
                         max_tokens=config.max_tokens,
                         attempts=config.retry_attempts,
+                        budget=budget,
+                        lock=budget_lock,
+                        provider_name=config.provider,
+                        should_stop=should_stop,
                     )
+                if result is None:
+                    budget_hit = True
+                    return None
                 text = result.text
                 input_tokens = result.input_tokens
                 output_tokens = result.output_tokens
@@ -376,10 +384,11 @@ class SwarmEngine:
 
             tokens = input_tokens + output_tokens
             cost = token_cost(config.provider, input_tokens, output_tokens, model)
-            if not budget.can_spend(tokens, cost):
-                budget_hit = True
-                return None
-            budget.record(tokens, cost, model)
+            if config.provider == "mock":
+                if not budget.can_spend(tokens, cost):
+                    budget_hit = True
+                    return None
+                budget.record(tokens, cost, model)
 
             parsed = parse_agent_reply(text, config.vocabulary, agent.stance, config)
             stance, message = parsed.stance, parsed.message

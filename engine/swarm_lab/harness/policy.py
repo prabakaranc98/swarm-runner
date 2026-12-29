@@ -5,6 +5,7 @@ import random
 import re
 from collections import Counter
 from dataclasses import dataclass
+from typing import Any
 
 from swarm_lab.harness.agents import incentive_label
 from swarm_lab.harness.topologies import topology_label
@@ -246,6 +247,62 @@ def mock_reply(
     if agent.incentive == "competing":
         return f"My side still prefers {stance}. What are you hearing?"
     return f"I still call it {stance}."
+
+
+async def complete_admitted(
+    provider: ChatProvider,
+    messages: list[ChatMessage],
+    *,
+    model: str | None,
+    max_tokens: int,
+    attempts: int,
+    budget: Any,
+    lock: asyncio.Lock,
+    provider_name: str,
+    should_stop: Any = None,
+) -> CompletionResult | None:
+    """Reserve prompt plus allowed completion before the provider is called.
+
+    Returns None when the remaining budget cannot admit the call. Pending
+    reservations wait instead of marking the budget exhausted. Reported usage
+    is committed even if later handling fails. A provider error releases the
+    reservation when no usage was returned.
+    """
+    from swarm_lab.harness.budget import estimate_call_reservation, token_cost
+
+    reserved_tokens, reserved_cost = estimate_call_reservation(
+        messages,
+        max_tokens=max_tokens,
+        provider=provider_name,
+        model=model,
+    )
+    reservation_id: str | None = None
+    while reservation_id is None:
+        if should_stop is not None and should_stop():
+            return None
+        async with lock:
+            reservation_id, status = budget.try_reserve(reserved_tokens, reserved_cost)
+            if status == "exhausted":
+                return None
+        if reservation_id is None:
+            await asyncio.sleep(0.005)
+    try:
+        result = await complete_with_backoff(
+            provider,
+            messages,
+            model=model,
+            max_tokens=max_tokens,
+            attempts=attempts,
+        )
+    except Exception:
+        async with lock:
+            budget.release(reservation_id)
+        raise
+    actual_tokens = result.input_tokens + result.output_tokens
+    actual_cost = token_cost(provider_name, result.input_tokens, result.output_tokens, result.model or model)
+    async with lock:
+        budget.commit(reservation_id, actual_tokens, actual_cost, result.model or model)
+    return result
 
 
 async def complete_with_backoff(

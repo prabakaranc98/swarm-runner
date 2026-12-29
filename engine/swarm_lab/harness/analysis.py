@@ -6,6 +6,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from typing import Any
 
+from swarm_lab.harness.budget import token_cost
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.types import RunAnalysis, RunMetrics, RunRecord, TraceEntry
 from swarm_lab.providers.base import ProviderError
@@ -283,6 +284,10 @@ async def analyze_run(
 
     provider_name = record.config.provider
     model_name = provider_name
+    result = None
+    analysis_note = (
+        "Post-run analysis is billed separately and is not charged to the run token budget."
+    )
     try:
         provider = registry.get(provider_name)
         model_name = provider.default_model
@@ -314,6 +319,25 @@ async def analyze_run(
             findings=[f"Live analysis failed: {exc}"],
             score=0.0,
             fallback_reason=f"LLM analysis failed: {exc}",
+        )
+    if result is not None:
+        analysis = analysis.model_copy(
+            update={
+                "input_tokens": result.input_tokens,
+                "output_tokens": result.output_tokens,
+                "cost_usd": token_cost(
+                    provider_name,
+                    result.input_tokens,
+                    result.output_tokens,
+                    result.model or model_name,
+                ),
+                "charged_to_run_budget": False,
+                "accounting_note": analysis_note,
+            }
+        )
+    else:
+        analysis = analysis.model_copy(
+            update={"charged_to_run_budget": False, "accounting_note": analysis_note}
         )
     store.save_analysis(run_id, analysis)
     return analysis
