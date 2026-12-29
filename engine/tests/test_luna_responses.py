@@ -396,7 +396,7 @@ def _action_policy(messages_blob: str, *, draft: str, seen: set[tuple[str, str]]
         }]})
     if agent == "a000" and stage == "blog":
         return json.dumps({"actions": [
-            {"action": "tool", "tool": "fs_write", "args": {"path": "blog.md", "content": BLOG}},
+            {"action": "tool", "tool": "fs_write", "args": {"path": "blog.md", "scope": "private", "content": BLOG}},
             {"action": "tool", "tool": "publish", "args": {"path": "blog.md"}},
         ]})
     return json.dumps({"actions": [{"action": "pass"}]})

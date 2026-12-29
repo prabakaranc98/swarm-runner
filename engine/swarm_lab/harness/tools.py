@@ -74,6 +74,19 @@ def run_tool(
     )
 
 
+def resolve_agent_tool_scope(name: str, args: dict[str, Any]) -> tuple[str | None, str | None]:
+    """Resolve a tool scope. An fs_write must name shared or private."""
+    raw = args.get("scope")
+    named = str(raw).strip().lower() if raw is not None and str(raw).strip() else ""
+    if name == "fs_write" and not named:
+        return None, "fs_write omitted scope; name shared or private"
+    default_scope = "shared" if name in {"publish", "inspect_artifact"} else "private"
+    scope = named or default_scope
+    if scope not in {"private", "shared"}:
+        return None, "scope must be private or shared"
+    return scope, None
+
+
 def run_agent_tool(
     space: SwarmSpace,
     *,
@@ -89,10 +102,9 @@ def run_agent_tool(
     from swarm_lab.harness.kit import default_kit
 
     name = (tool or "").strip()
-    default_scope = "shared" if name in {"publish", "inspect_artifact"} else "private"
-    scope = str(args.get("scope") or default_scope).strip().lower()
-    if scope not in {"private", "shared"}:
-        return {"ok": False, "tool": name, "error": "scope must be private or shared"}
+    scope, scope_error = resolve_agent_tool_scope(name, args)
+    if scope_error:
+        return {"ok": False, "tool": name, "error": scope_error}
     workspace = space.shared if scope == "shared" else space.agent(agent_id)
     active = kit or default_kit()
     spec = active.get(name)

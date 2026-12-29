@@ -212,7 +212,10 @@ def _names(value: Any) -> set[str]:
 
 
 def _tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
-    return {"action": "tool", "tool": name, "args": args}
+    payload = dict(args)
+    if name == "fs_write" and not str(payload.get("scope") or "").strip():
+        payload["scope"] = "private"
+    return {"action": "tool", "tool": name, "args": payload}
 
 
 def _say(text: str) -> dict[str, Any]:

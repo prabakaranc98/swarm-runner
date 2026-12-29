@@ -13,10 +13,11 @@ TOOLS_HELP = """You have a private workspace, private memory, and tools. The tea
 Talk in ordinary language. Ask questions, disagree, propose work, or answer what you heard.
 You decide when to meet or pass work. Nobody assigned you a job.
 Claim a path before you write it. Read a shared file before you write over it. A write over a version you have not read is refused and names the author. Hand a finished piece to a named teammate when that helps. A silent pass is {"action":"pass"}.
+fs_write must name scope shared or private. A write that omits scope is rejected.
 After you produce or change the shared artifact, open the rendered result with inspect_artifact, compare it with the shared objective, and either revise it or decide it is good enough. Put that judgment in your private reasoning. Nobody is assigned as the reviewer.
 If you want tools, a meeting, publish, or a handoff, add one JSON object with an actions list. Memory is memory/journal.md. Read it before you act and update it as the work proceeds. Ordinary braces in speech are not actions.
 {"action":"tool","tool":"web_search","args":{"query":"..."}}
-{"action":"tool","tool":"fs_write","args":{"path":"notes/idea.md","content":"..."}}
+{"action":"tool","tool":"fs_write","args":{"path":"notes/idea.md","scope":"private","content":"..."}}
 {"action":"tool","tool":"publish","args":{"path":"notes/idea.md"}}
 {"action":"tool","tool":"fs_read","args":{"path":"outcome.md","scope":"shared"}}
 {"action":"tool","tool":"inspect_artifact","args":{}}
@@ -160,6 +161,7 @@ class SwarmStudyPlugin:
                     "tool": "fs_write",
                     "args": {
                         "path": path,
+                        "scope": "private",
                         "content": f"# {agent}\n\nPrivate note for: {self.common_goal}\n",
                     },
                 },
@@ -179,6 +181,7 @@ class SwarmStudyPlugin:
                     "tool": "fs_write",
                     "args": {
                         "path": path,
+                        "scope": "private",
                         "content": f"# {agent}\n\nPrivate note for: {self.common_goal}\n",
                     },
                 },
@@ -190,7 +193,7 @@ class SwarmStudyPlugin:
                 {
                     "action": "tool",
                     "tool": "fs_write",
-                    "args": {"path": artifact, "content": self.spec.mock_artifact},
+                    "args": {"path": artifact, "scope": "private", "content": self.spec.mock_artifact},
                 },
                 {"action": "tool", "tool": "publish", "args": {"path": artifact}},
                 {"action": "say", "text": f"I put a first shared draft in {artifact}."},
@@ -202,7 +205,7 @@ class SwarmStudyPlugin:
                 {
                     "action": "tool",
                     "tool": "fs_write",
-                    "args": {"path": artifact, "content": revised},
+                    "args": {"path": artifact, "scope": "private", "content": revised},
                 },
                 {"action": "tool", "tool": "publish", "args": {"path": artifact}},
                 {"action": "say", "text": f"I revised {artifact} after the meeting and the notes."},

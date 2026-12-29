@@ -27,13 +27,14 @@ TOOLS_HELP = """You have a private workspace, private memory, and tools. The tea
 Nobody assigned you a job. Talking does not use up your tools. After you speak, you can still read, write, claim, search, publish, or inspect.
 Start with one private reasoning sentence. The team hears only the public message.
 Claim a path before you write it. A claim you never write expires next round. Read a shared version before you overwrite it. A refused write names the author.
+fs_write must name scope shared or private. A write that omits scope is rejected.
 A handed file is copied into your private workspace. Read it and use it.
 If the finished artifact is missing, write it. Do not keep reading a missing file.
 After you change the artifact, inspect_artifact, compare it with the goal, and revise or accept it in private reasoning.
 Put actions in JSON. Text before the JSON stays private. A silent pass is {"action":"pass"}.
 {"action":"tool","tool":"web_search","args":{"query":"school lunchbox size"}}
 {"action":"tool","tool":"claim","args":{"key":"design.md"}}
-{"action":"tool","tool":"fs_write","args":{"path":"design.md","content":"..."}}
+{"action":"tool","tool":"fs_write","args":{"path":"design.md","scope":"private","content":"..."}}
 {"action":"tool","tool":"fs_read","args":{"path":"design.md","scope":"shared"}}
 {"action":"tool","tool":"publish","args":{"path":"design.md"}}
 {"action":"tool","tool":"python","args":{"path":"sizes.py"}}

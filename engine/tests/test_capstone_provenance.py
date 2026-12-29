@@ -74,9 +74,9 @@ class FixtureProvider:
                 actions = [tool("memory_read", key="decision:scope")]
             elif step == 3:
                 assert len(refs) == 1
-                actions = [tool("fs_write", path="notes/applied.md", content="Confirmed | Watch items", uses=refs)]
+                actions = [tool("fs_write", path="notes/applied.md", scope="private", content="Confirmed | Watch items", uses=refs)]
         elif agent == "a000" and stage.startswith("Blog round 1 ") and step == 0:
-            actions = [tool("fs_write", path="blog.md", content=BLOG), tool("publish", path="blog.md")]
+            actions = [tool("fs_write", path="blog.md", scope="private", content=BLOG), tool("publish", path="blog.md")]
         return CompletionResult(
             text=SECRET + "\n" + json.dumps({"reasoning": SECRET, "actions": actions}),
             provider="openai", model=model or "fixture", input_tokens=25, output_tokens=25, latency_ms=1,

@@ -16,6 +16,7 @@ COMMON_GOAL = (
 TOOLS_HELP = """You have a private workspace, private memory, and tools. The team has a shared context.
 Nobody assigned you a job. Talking does not use up your tools. After you speak, you can still read, write, claim, search, publish, or inspect.
 Claim a path before you write it. A claim you never write expires next round. Read a shared version before you overwrite it. A refused write names the author.
+fs_write must name scope shared or private. A write that omits scope is rejected.
 A handed file is copied into your private workspace. Read it and use it.
 If slides.md is missing, write it. Do not keep reading a missing file.
 After you change the artifact, inspect_artifact and use the returned evidence to revise or accept it.
@@ -25,7 +26,7 @@ When an action uses evidence shown in this prompt, put its exact read_ref (or di
 Keep brief, shareable decisions in a shared note or in a journal entry. Later, read the note or recall the journal entry by its key and cite the returned read_ref when applying it.
 {"action":"tool","tool":"web_search","args":{"query":"AI agents 2026"}}
 {"action":"tool","tool":"claim","args":{"key":"notes/research.md"}}
-{"action":"tool","tool":"fs_write","args":{"path":"notes/research.md","content":"..."}}
+{"action":"tool","tool":"fs_write","args":{"path":"notes/research.md","scope":"private","content":"..."}}
 {"action":"tool","tool":"fs_read","args":{"path":"slides.md","scope":"shared"}}
 {"action":"tool","tool":"publish","args":{"path":"notes/research.md"}}
 {"action":"tool","tool":"inspect_artifact","args":{"path":"slides.md"}}
@@ -46,9 +47,10 @@ BLOG_HELP = """The deck phase is over. Write a team blog in ordinary language.
 Cover: what each agent did, how you planned, how work was split, how handoffs went, and what emerged.
 You still have a private workspace, shared context, meetings, and handoffs. Nobody assigned you a section.
 Write notes or blog.md, publish to shared context, meet, or hand a draft to a teammate.
+fs_write must name scope shared or private. A write that omits scope is rejected.
 Respond only with JSON actions. Publish the team-authored final blog as shared blog.md.
 Read relevant journal notes with memory_read by key. When acting on the read result, put its exact read_ref in the action's "uses" array.
-{"action":"tool","tool":"fs_write","args":{"path":"blog.md","content":"..."}}
+{"action":"tool","tool":"fs_write","args":{"path":"blog.md","scope":"private","content":"..."}}
 {"action":"tool","tool":"publish","args":{"path":"blog.md"}}
 {"action":"tool","tool":"fs_read","args":{"path":"blog.md","scope":"shared"}}
 {"action":"meet","with":["a001","a002"],"text":"Can we agree on the blog outline?"}

@@ -64,7 +64,7 @@ def _positive(messages):
     if agent == "a000" and stage.startswith("Round 1 "):
         actions = [tool("fs_write", path="slides.md", scope="shared", content=SLIDES)]
     elif agent == "a000" and stage.startswith("Blog round 1 "):
-        actions = [tool("fs_write", path="blog.md", content=BLOG), tool("publish", path="blog.md")]
+        actions = [tool("fs_write", path="blog.md", scope="private", content=BLOG), tool("publish", path="blog.md")]
     return json.dumps({"actions": actions})
 
 

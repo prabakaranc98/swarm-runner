@@ -71,7 +71,7 @@ from swarm_lab.harness.context import (
 )
 from swarm_lab.harness.recap import build_run_recap, trace_recap_markdown
 from swarm_lab.harness.store import RunStore
-from swarm_lab.harness.tools import run_agent_tool  # noqa: F401 - tests and older callers
+from swarm_lab.harness.tools import resolve_agent_tool_scope, run_agent_tool  # noqa: F401 - tests and older callers
 from swarm_lab.harness.topologies import neighbor_map
 from swarm_lab.harness.trace import TraceLog
 from swarm_lab.harness.types import AgentState, RunConfig, RunMetrics, SwarmEvent, SwarmMessage
@@ -1728,17 +1728,16 @@ class TeamworkEngine:
                 tool_args["_action_ref"] = link.get("action_id")
             if tool == "memory_write":
                 tool_args["round"] = round_index
-            scope = str(
-                args.get("scope")
-                or ("shared" if tool in {"publish", "inspect_artifact"} else "private")
-            )
+            scope, scope_error = resolve_agent_tool_scope(tool, args)
             lock = (
                 locks["space"]
                 if scope == "shared" or tool in {"publish", "inspect_artifact", "claim"}
                 else None
             )
             started_tool = time.perf_counter()
-            if lock is None:
+            if scope_error:
+                outcome = {"ok": False, "tool": tool, "error": scope_error}
+            elif lock is None:
                 outcome = await harness.run_tool(
                     round_index=round_index,
                     tool=tool,

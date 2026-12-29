@@ -90,7 +90,7 @@ def test_1_one_agent_wins_a_claim_and_the_rest_see_it():
     def policy(me, n, ms, _):
         if n == 0: return J(tool("claim", key=NOTE))
         if n == 1 and '"ok": true' in last(ms[-1].content):
-            return J(tool("fs_write", path=NOTE, content=me), tool("publish", path=NOTE))
+            return J(tool("fs_write", path=NOTE, scope="private", content=me), tool("publish", path=NOTE))
         return "ok"
     tr, stub = execute(policy, rounds=2)
     won = [c["agent_id"] for c in calls(tr, "claim") if c["ok"]]
@@ -128,7 +128,7 @@ def test_4_stale_publish_is_refused_and_names_the_author(tmp_path):
     out = {}
     for me in ("a000", "a001"):
         go = lambda name, **a: run_agent_tool(space, agent_id=me, round_index=1, tool=name, args=a, live_search=False)
-        go("fs_write", path=NOTE, content=f"by {me}"); out[me] = go("publish", path=NOTE)
+        go("fs_write", path=NOTE, scope="private", content=f"by {me}"); out[me] = go("publish", path=NOTE)
     assert out["a000"]["ok"] and not out["a001"]["ok"]
     assert "a000" in json.dumps(out["a001"])
     assert space.shared.read(NOTE) == "by a000"
@@ -142,7 +142,7 @@ def test_5a_shared_listing_says_who_wrote_what(tmp_path):
 def test_5b_an_agent_sees_every_result_from_its_turn():
     def policy(me, n, ms, _):
         if me != "a000": return "ok"
-        if n == 0: return J(*[a for p, c in (("n.md", "NOTE-BODY"), ("slides.md", SLIDES_REVISED)) for a in (tool("fs_write", path=p, content=c), tool("publish", path=p))])
+        if n == 0: return J(*[a for p, c in (("n.md", "NOTE-BODY"), ("slides.md", SLIDES_REVISED)) for a in (tool("fs_write", path=p, scope="private", content=c), tool("publish", path=p))])
         if n == 1: return J(tool("fs_read", path="n.md", scope="shared"), tool("fs_read", path="slides.md", scope="shared"))
         return "ok"
     _, stub = execute(policy, rounds=1)
@@ -186,7 +186,7 @@ def test_talk_only_agent_still_gets_a_tool_turn():
             return J({"action": "say", "text": "I will write the research note."})
         if n == 1:
             assert "Tools are still available" in ms[-1].content
-            return J(tool("fs_write", path=NOTE, content="NOTE-BODY"), tool("publish", path=NOTE))
+            return J(tool("fs_write", path=NOTE, scope="private", content="NOTE-BODY"), tool("publish", path=NOTE))
         return "ok"
     tr, stub = execute(policy, rounds=1)
     assert any(c["ok"] and c["args"]["path"] == NOTE for c in calls(tr, "publish"))
@@ -200,7 +200,7 @@ def test_unused_claim_expires_and_does_not_block_the_next_writer():
         if me == "a001" and "Round 2 of" in ms[-1].content and n >= 1:
             if "claimed by a000" in ms[-1].content:
                 return "ok"
-            return J(tool("fs_write", path=NOTE, content="from a001"), tool("publish", path=NOTE))
+            return J(tool("fs_write", path=NOTE, scope="private", content="from a001"), tool("publish", path=NOTE))
         return "ok"
     tr, _ = execute(policy, rounds=2)
     writers = {c["agent_id"] for c in calls(tr, "publish") if c["ok"]}
@@ -210,7 +210,7 @@ def test_unused_claim_expires_and_does_not_block_the_next_writer():
 def test_handoff_reaches_the_recipient_listing():
     def policy(me, n, ms, _):
         if me == "a000" and n == 0:
-            return J(tool("fs_write", path=NOTE, content="HANDED-NOTE"), {"action": "handoff", "to": "a001", "path": NOTE, "text": "please use this"})
+            return J(tool("fs_write", path=NOTE, scope="private", content="HANDED-NOTE"), {"action": "handoff", "to": "a001", "path": NOTE, "text": "please use this"})
         if me == "a001" and "HANDED-NOTE" in ms[-1].content:
             return J(tool("fs_read", path=NOTE))
         return "ok"
