@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from swarm_lab.harness.types import AgentState, RunConfig
 from swarm_lab.schemas import ChatMessage
 
+TurnProtocol = Literal["legacy", "actions"]
 
 @dataclass(frozen=True)
 class ObservationSpec:
@@ -39,6 +40,7 @@ class TeamworkPlugin(Protocol):
     default_n_agents: int
     observation: ObservationSpec
     kind: str
+    turn_protocol: TurnProtocol
 
     def build_agents(self, config: RunConfig) -> list[AgentState]: ...
 
@@ -118,3 +120,4 @@ class PluginBase:
     observation: ObservationSpec
     voices: tuple[str, ...] = field(default_factory=tuple)
     follow_up: FollowUpSpec | None = None
+    turn_protocol: TurnProtocol = "legacy"

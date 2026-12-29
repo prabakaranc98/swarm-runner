@@ -9,7 +9,7 @@ from swarm_lab.experiments.lunchbox.prompts import (
     system_prompt,
     user_prompt,
 )
-from swarm_lab.experiments.plugin import MentorSpec, ObservationSpec
+from swarm_lab.experiments.plugin import MentorSpec, ObservationSpec, TurnProtocol
 from swarm_lab.harness.agents import agent_id
 from swarm_lab.harness.disposition import initial_disposition
 from swarm_lab.harness.types import AgentState, RunConfig
@@ -44,6 +44,7 @@ LUNCHBOX_OBSERVATION = ObservationSpec(
 
 class LunchboxPlugin:
     id = "lunchbox_design"
+    turn_protocol: TurnProtocol = "legacy"
     kind = "knowledge_work"
     common_goal = COMMON_GOAL
     default_n_agents = 8

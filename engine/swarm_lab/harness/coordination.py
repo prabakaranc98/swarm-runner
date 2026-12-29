@@ -62,28 +62,6 @@ def open_claims_text(space: SwarmSpace) -> str:
     )
 
 
-def latest_teammate_updates(
-    heard: list[str],
-    *,
-    previous: dict[str, str] | None = None,
-) -> tuple[list[str], dict[str, str]]:
-    """Keep the latest line from each teammate, and only those that changed."""
-    latest: dict[str, str] = {}
-    for line in heard:
-        sender, _, _text = str(line).partition(": ")
-        if sender:
-            latest[sender] = str(line)
-    prior = previous or {}
-    changed = [line for sender, line in latest.items() if prior.get(sender) != line]
-    return changed, latest
-
-
-def summarize_memory(notes: list[str], *, limit: int = 4) -> list[str]:
-    cleaned = [str(item).strip() for item in notes if str(item).strip()]
-    kept = [item for item in cleaned if "memory/journal.md" not in item]
-    return kept[-limit:]
-
-
 def short_goal(goal: str) -> str:
     text = " ".join((goal or "").split())
     if len(text) <= SHORT_GOAL:

@@ -185,10 +185,12 @@ Teamwork tools stay inside the run workspace under `engine/data/workspaces/<run_
 
 The capstone is one plugin on a general runner. `SwarmRunner` owns agents, private harnesses, parallel turns, shared context, meetings, handoffs, tools, traces, and observation. A plugin supplies the common goal, system prompts, mock plan, search briefing, an `ObservationSpec`, an optional follow-up such as the capstone blog, and an optional mentor loop.
 
+Provider-backed action-only turns use `run_turn(TurnRequest, TurnPorts)` in `engine/swarm_lab/harness/agent_turn.py`. It fits the prompt, checks displayed evidence references, runs the action/feedback loop, and emits prompt, reply, and action records. A standalone caller can supply a private workspace and memory, a normalized completion function, and an event sink without creating a swarm or SQLite database. In capstone, the teamwork runner supplies those ports and retains the scheduler, phase prompts, attempt admission, shared locks, and message routing. Scripted mock plans and legacy prose turns keep their existing paths.
+
 ## Adopt or extend the runner
 
 1. Keep `SwarmRunner` as the engine. Do not hard-code a study goal there.
-2. Add a plugin with `id`, `kind`, `common_goal`, `default_n_agents`, `observation`, prompts, `mock_plan`, and `search`.
+2. Add a plugin with `id`, `kind`, `common_goal`, `default_n_agents`, `observation`, prompts, `mock_plan`, and `search`. Set `turn_protocol` to `actions` for action-only model replies or `legacy` for the existing prose-compatible parser.
 3. Optional: `follow_up` plus `follow_up_mock_plan` / `follow_up_messages`.
 4. Optional: `mentor` plus `mentor_revision_mock_plan` / `mentor_revision_messages`. The mentor is not added to the team.
 5. Register the plugin in `TEAMWORK_PLUGINS`.
