@@ -29,6 +29,11 @@ EventKind = Literal["prompt", "reply", "action"]
 MEMORY_TOOLS = frozenset({"memory_read", "memory_write"})
 ACTION_FIELDS = frozenset({"action", "tool", "args", "text", "to", "path", "with", "attendees", "uses"})
 ACTION_KINDS = ("say", "tool", "handoff", "meet", "pass")
+INTERACTION_TOOLS = frozenset({"meet", "handoff"})
+KIT_TOOL_NAMES = frozenset({
+    "web_search", "fs_list", "fs_read", "fs_write", "bash", "memory_read", "memory_write",
+    "marp_render", "view_render", "python", "publish", "claim", "inspect_artifact",
+})
 PROVIDER_TEXT_CHARS = 2000
 _SECRET_TEXT = re.compile(
     r"(sk-[A-Za-z0-9_\-]{8,}|Bearer\s+\S+|OPENAI_API_KEY\s*=\s*\S+|MISTRAL_API_KEY\s*=\s*\S+)",
@@ -353,7 +358,7 @@ def parse_actions(text: str) -> dict[str, Any]:
     cleaned = (text or "").strip()
     objects, _spans, broken = extract_action_objects(cleaned)
     items = [
-        item
+        _normalize_action_item(item)
         for payload in objects
         for item in (payload["actions"] if isinstance(payload.get("actions"), list) else [payload])
         if isinstance(item, dict)
@@ -369,11 +374,35 @@ def parse_actions(text: str) -> dict[str, Any]:
         if objects and any(isinstance(payload.get("actions"), list) and not payload["actions"] for payload in objects):
             return _reject("empty_actions", "The reply contained an empty actions list.")
         if any(item.get("action") not in ACTION_KINDS for item in items):
+            bare = next(
+                (str(item.get("action") or "") for item in items if item.get("action") not in ACTION_KINDS),
+                "",
+            )
+            if bare in KIT_TOOL_NAMES:
+                return _reject(
+                    "bare_tool",
+                    f'{bare} is a tool, not an action. Use {{"action":"tool","tool":"{bare}","args":{{...}}}}.',
+                )
             return _reject("unsupported_action", "The reply used an unsupported action.")
         if objects:
             return _reject("unrecognized_action", "The reply did not contain a recognized action.")
         return _reject("not_actions", "The reply was not JSON actions or pass.")
     return {"actions": actions or [{"action": "pass"}]}
+
+
+def _normalize_action_item(item: dict[str, Any]) -> dict[str, Any]:
+    """Accept meet and handoff as actions, including a tool-shaped reply of those names."""
+    tool = str(item.get("tool") or "")
+    if item.get("action") == "tool" and tool in INTERACTION_TOOLS:
+        args = item.get("args") if isinstance(item.get("args"), dict) else {}
+        converted: dict[str, Any] = {"action": tool}
+        for key in ("text", "to", "path", "with", "attendees", "uses"):
+            if key in item:
+                converted[key] = item[key]
+            elif key in args:
+                converted[key] = args[key]
+        return converted
+    return item
 
 
 def _reject(reason: str, error: str) -> dict[str, Any]:

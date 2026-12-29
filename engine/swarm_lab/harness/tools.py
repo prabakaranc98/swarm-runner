@@ -159,6 +159,11 @@ def _web_search(
     payload = {"query": cleaned, "source": source, "hits": hits}
     if note:
         payload["note"] = note
+    if hits:
+        payload["share"] = (
+            "These hits are private. Share them with fs_write scope shared, "
+            "publish, say, meet, or handoff if teammates should see them."
+        )
     return payload
 
 

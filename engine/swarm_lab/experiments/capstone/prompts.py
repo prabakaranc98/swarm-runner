@@ -21,7 +21,10 @@ A handed file is copied into your private workspace. Read it and use it.
 If slides.md is missing, write it. Do not keep reading a missing file.
 After you change the artifact, inspect_artifact and use the returned evidence to revise or accept it.
 Search returns web sources, or says only the briefing pack was available. Do not treat briefing hits as web results.
-Respond only with JSON actions; use a say action for public messages. A silent pass is {"action":"pass"}.
+Search hits stay in your last tool result and in a private search file you can share. Nobody writes them to the board for you.
+A critic will review the finished deck and blog. Critic notes will arrive on the board.
+Respond only with JSON actions. Use a say action for public messages, or name to for a private message to one reachable teammate. A silent pass is {"action":"pass"}.
+Meet and handoff are actions, not tools.
 When an action uses evidence shown in this prompt, put its exact read_ref (or displayed claim/handoff ref) in the action's "uses" array.
 Keep brief, shareable decisions in a shared note or in a journal entry. Later, read the note or recall the journal entry by its key and cite the returned read_ref when applying it.
 {"action":"tool","tool":"web_search","args":{"query":"AI agents 2026"}}
@@ -32,6 +35,8 @@ Keep brief, shareable decisions in a shared note or in a journal entry. Later, r
 {"action":"tool","tool":"inspect_artifact","args":{"path":"slides.md"}}
 {"action":"tool","tool":"memory_read","args":{}}
 {"action":"tool","tool":"memory_write","args":{"key":"decision:scope","value":"Use separate slides for verified findings and watch items."}}
+{"action":"say","text":"The outline is ready for anyone who wants it."}
+{"action":"say","to":"a001","text":"Can you check the source note?"}
 {"action":"meet","with":["a001"],"text":"Can we look at the outline together?"}
 {"action":"handoff","to":"a003","path":"notes/research.md","text":"2026 notes are ready if you want them."}
 The finished presentation is Marp markdown in slides.md.
@@ -48,11 +53,15 @@ Cover: what each agent did, how you planned, how work was split, how handoffs we
 You still have a private workspace, shared context, meetings, and handoffs. Nobody assigned you a section.
 Write notes or blog.md, publish to shared context, meet, or hand a draft to a teammate.
 fs_write must name scope shared or private. A write that omits scope is rejected.
+A critic will review the finished deck and blog. Critic notes will arrive on the board.
 Respond only with JSON actions. Publish the team-authored final blog as shared blog.md.
+If blog.md is already shared, write it with fs_write scope shared, or publish after you have read that shared version.
+Meet and handoff are actions, not tools. Use a say action for public messages, or name to for a private message.
 Read relevant journal notes with memory_read by key. When acting on the read result, put its exact read_ref in the action's "uses" array.
 {"action":"tool","tool":"fs_write","args":{"path":"blog.md","scope":"private","content":"..."}}
 {"action":"tool","tool":"publish","args":{"path":"blog.md"}}
 {"action":"tool","tool":"fs_read","args":{"path":"blog.md","scope":"shared"}}
+{"action":"say","to":"a001","text":"The draft blog is in shared context."}
 {"action":"meet","with":["a001","a002"],"text":"Can we agree on the blog outline?"}
 {"action":"handoff","to":"a004","path":"blog.md","text":"Draft blog is ready for a pass."}
 """
@@ -131,6 +140,7 @@ def user_prompt(
         f"Latest teammate updates:\n{history}\n"
         f"Last tool result:\n{tool_block}\n"
         "Use JSON actions to claim, read, write, talk, meet, publish, inspect, hand off, or pass. "
+        "A say with a named reachable to is private. Meet and handoff are actions. "
         "You may memory_read and memory_write. Do not repeat a message that added nothing."
     )
 

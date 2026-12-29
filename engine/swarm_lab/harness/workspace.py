@@ -330,13 +330,31 @@ class SwarmSpace:
         return record
 
     def publish(self, agent_id: str, path: str, *, round_index: int) -> dict:
-        self.refuse_stale(agent_id, path)
-        content, source = self.agent(agent_id).read_version(path)
+        from_private = True
+        try:
+            content, source = self.agent(agent_id).read_version(path)
+        except FileNotFoundError:
+            from_private = False
+            try:
+                content, source = self.shared.read_version(path)
+            except FileNotFoundError as exc:
+                raise FileNotFoundError(
+                    f"{path} is not in your private workspace. "
+                    "Write it with fs_write scope shared, or read the shared file before publishing."
+                ) from exc
+            if self.seen_version(agent_id, path) != self.shared.version(path):
+                raise ValueError(
+                    f"{path} is already shared. Read that shared version, "
+                    "or write it with fs_write scope shared."
+                )
+        if from_private:
+            self.refuse_stale(agent_id, path)
         record = self.shared.write(path, content, agent_id=agent_id, round_index=round_index)
         self.mark_seen(agent_id, path)
         record["scope"] = "shared"
-        record["from_private"] = path
+        record["from_private"] = path if from_private else None
         record["source_write_id"] = source.get("write_id")
+        record["already_shared"] = not from_private
         return record
 
     def handoff_file(

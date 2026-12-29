@@ -15,6 +15,16 @@ from swarm_lab.providers import luna_responses
 from swarm_lab.providers.base import ChatProvider, ProviderError
 from swarm_lab.schemas import ChatMessage, CompletionResult
 
+TIMEOUT_FAILURES = frozenset({
+    "ReadTimeout", "TimeoutException", "ConnectTimeout", "PoolTimeout", "WriteTimeout",
+})
+
+
+def is_generation_timeout(error: BaseException | str | None) -> bool:
+    text = str(error or "")
+    name = type(error).__name__ if isinstance(error, BaseException) else text
+    return name in TIMEOUT_FAILURES or any(token in text for token in TIMEOUT_FAILURES)
+
 # Optional leftovers from older runs. New prompts never ask for these labels.
 STANCE_RE = re.compile(r"STANCE:\s*([A-Za-z0-9_-]+)", re.IGNORECASE)
 MESSAGE_RE = re.compile(r"MESSAGE:\s*(.+)", re.IGNORECASE | re.DOTALL)
@@ -277,6 +287,7 @@ async def complete_admitted(
     attempt_trace: Any = None,
     attempt_context: dict[str, Any] | None = None,
     use_luna_responses: bool = False,
+    timeout_retried: bool = False,
 ) -> CompletionResult | None:
     """Reserve prompt plus allowed completion before generation is called.
 
@@ -374,6 +385,7 @@ async def complete_admitted(
             raise
         reply = None
         failure = None
+        timed_out: BaseException | None = None
         try:
             if luna_request is not None:
                 reply = await generate_luna(luna_request)
@@ -381,7 +393,10 @@ async def complete_admitted(
                 reply = await complete_once(messages, model=model, max_tokens=max_tokens)
         except BaseException as exc:
             failure = type(exc).__name__
-            raise
+            if is_generation_timeout(exc) or is_generation_timeout(failure):
+                timed_out = exc
+            else:
+                raise
         finally:
             known = reply.usage if reply is not None else None
             if known is not None and (len(known) != 2 or any(type(n) is not int or n < 0 for n in known)):
@@ -399,11 +414,18 @@ async def complete_admitted(
                     reservation_id, inp + out,
                     token_cost(provider.name, inp, out, actual_model or model), actual_model or model,
                 )
+            timed_out_failure = timed_out is not None or is_generation_timeout(failure)
             if violated:
                 budget.violate_bound()
-            elif luna_request is not None and (known is None or reply.completion is None):
+            elif (
+                luna_request is not None
+                and (known is None or reply.completion is None)
+                and not timed_out_failure
+            ):
                 # Close admission before another ready task can dispatch, not
                 # only after the runner observes the exception and cancels peers.
+                # A generation timeout keeps fail-closed unknown accounting, then
+                # allows a bounded retry or a recorded failed turn.
                 budget.stop_admission("Luna Responses did not return verifiable generation usage and output")
             attempt_trace({
                 **context,
@@ -418,6 +440,21 @@ async def complete_admitted(
                 **({"contract_error": contract_error} if contract_error else {}),
                 "error": failure or ("invalid or incomplete response" if reply is None or reply.completion is None else None),
             })
+        if timed_out is not None:
+            can_retry = (
+                not timeout_retried
+                and attempts > 1
+                and not budget.exhausted
+                and (should_stop is None or not should_stop())
+            )
+            if can_retry:
+                return await complete_admitted(
+                    provider, messages, model=model, max_tokens=max_tokens, attempts=attempts,
+                    budget=budget, lock=lock, provider_name=provider_name, should_stop=should_stop,
+                    attempt_trace=attempt_trace, attempt_context=attempt_context,
+                    use_luna_responses=use_luna_responses, timeout_retried=True,
+                )
+            raise timed_out
         if violated:
             raise ProviderError(budget.reason)
         if reply is None or reply.completion is None or known is None:

@@ -143,7 +143,7 @@ def incoming_shared_text(space: SwarmSpace, agent_id: str, tool: str, args: dict
         try:
             return space.agent(agent_id).read(path, limit=0)
         except (FileNotFoundError, KeyError, OSError, ValueError):
-            return None
+            return shared_text(space, path)
     return None
 
 

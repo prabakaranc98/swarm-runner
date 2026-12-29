@@ -55,7 +55,7 @@ from swarm_lab.harness.mentor import (
     snapshot_work,
 )
 from swarm_lab.harness.observe import detect_revisions, observe_teamwork, score_blog
-from swarm_lab.harness.policy import complete_admitted, truncate, validate_counted_luna
+from swarm_lab.harness.policy import complete_admitted, is_generation_timeout, truncate, validate_counted_luna
 from swarm_lab.harness.context import (
     CRITIQUE_CHARS,
     LISTING_CHARS,
@@ -84,6 +84,34 @@ from swarm_lab.schemas import ChatMessage
 JSON_FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
 MAX_TOOL_STEPS = 12
 MEMORY_TOOLS = {"memory_read", "memory_write"}
+
+
+def _store_private_search(space: SwarmSpace, agent_id: str, round_index: int, result: dict[str, Any]) -> str | None:
+    """Keep successful search hits in a private file the agent can share. Do not write the board."""
+    hits = result.get("hits") if isinstance(result.get("hits"), list) else []
+    if not hits:
+        return None
+    lines = [
+        f"# Search hits for {result.get('query') or ''}".rstrip(),
+        f"source: {result.get('source') or 'unknown'}",
+        "These hits are private until you share them.",
+        "",
+    ]
+    for hit in hits:
+        if not isinstance(hit, dict):
+            continue
+        title = str(hit.get("title") or "untitled")
+        url = str(hit.get("url") or "")
+        snippet = str(hit.get("snippet") or "")
+        lines.append(f"- {title} — {url}".rstrip(" —"))
+        if snippet:
+            lines.append(f"  {snippet}")
+    path = "search/last.md"
+    try:
+        space.agent(agent_id).write(path, "\n".join(lines) + "\n", agent_id=agent_id, round_index=round_index)
+    except (OSError, ValueError):
+        return None
+    return path
 
 
 def _required_artifact_report(plugin: TeamworkPlugin, space: SwarmSpace, names: tuple[str, ...]) -> dict:
@@ -979,6 +1007,45 @@ class TeamworkEngine:
         started = time.perf_counter()
         try:
             await self._agent_turn(**kwargs)
+        except ProviderError as exc:
+            if not is_generation_timeout(exc):
+                raise
+            agent = kwargs["agent"]
+            harness = kwargs["harness"]
+            error = {
+                "ok": False,
+                "error": str(exc),
+                "turn_failed": True,
+                "reason": "generation_timeout",
+            }
+            harness.last_tool = json.dumps(error, ensure_ascii=True)
+            note_memory(agent, f"round {kwargs['round_index']}: generation timed out", kwargs["config"].memory_limit)
+            trace = kwargs["trace"]
+            seq_box = kwargs["seq_box"]
+            locks = kwargs["locks"]
+            async with locks["seq"]:
+                trace.add(
+                    "interaction",
+                    {
+                        "round": kwargs["round_index"],
+                        "agent_id": agent.id,
+                        "kind": "generation_timeout",
+                        "reason": "generation_timeout",
+                        "error": str(exc),
+                    },
+                )
+                seq_box["seq"] = self._event(
+                    kwargs["run_id"],
+                    seq_box["seq"],
+                    "reply",
+                    agent_id=agent.id,
+                    payload={
+                        "round": kwargs["round_index"],
+                        "error": str(exc),
+                        "reason": "generation_timeout",
+                        "turn_failed": True,
+                    },
+                )
         finally:
             agent = kwargs["agent"]
             space = kwargs["space"]
@@ -1590,6 +1657,10 @@ class TeamworkEngine:
         follow_up_prompt = (
             getattr(plugin, "follow_up_messages", None) if phase not in {"main", "mentor_revision"} else None
         )
+        if follow_up_prompt is not None:
+            recap_text = self._fresh_recap(
+                run_id=run_id, plugin=plugin, space=space, messages=messages, agents=agents,
+            )
 
         def build_prompt(context: PromptInput) -> list[ChatMessage]:
             kwargs = {
@@ -1603,8 +1674,11 @@ class TeamworkEngine:
                     revision_round=follow_round, revision_rounds=follow_rounds,
                 )
             if follow_up_prompt is not None:
+                recap = self._fresh_recap(
+                    run_id=run_id, plugin=plugin, space=space, messages=messages, agents=agents,
+                )
                 return follow_up_prompt(
-                    **kwargs, recap=context.supplement, blog_round=follow_round, blog_rounds=follow_rounds,
+                    **kwargs, recap=recap, blog_round=follow_round, blog_rounds=follow_rounds,
                 )
             return plugin.messages(**kwargs)
 
@@ -1695,6 +1769,33 @@ class TeamworkEngine:
             ),
         )
 
+    def _fresh_recap(
+        self,
+        *,
+        run_id: str,
+        plugin: TeamworkPlugin,
+        space: SwarmSpace,
+        messages: list[SwarmMessage],
+        agents: list[AgentState],
+    ) -> str:
+        observation = observe_teamwork(
+            spec=plugin.observation,
+            workspace=space.shared,
+            traces=self.store.list_traces(run_id),
+            messages=messages,
+            agents=agents,
+            space=space,
+            artifact_markdown=_canonical_artifact_text(plugin, space),
+        )
+        _annotate_plugin_observation(plugin, space, observation)
+        recap_full = build_run_recap(
+            observation=observation,
+            traces=self.store.list_traces(run_id),
+            messages=messages,
+            agents=agents,
+        )
+        return bound_text(recap_full, RECAP_CHARS, durable="run traces")
+
     async def _apply_action(
         self,
         *,
@@ -1723,6 +1824,17 @@ class TeamworkEngine:
         kind = str(action.get("action") or "say")
         if kind == "pass":
             return {"tried": {"action": "pass"}, "ok": True, "public_message": ""}
+        if kind == "tool" and str(action.get("tool") or "") in {"meet", "handoff"}:
+            tool = str(action.get("tool") or "")
+            args = action.get("args") if isinstance(action.get("args"), dict) else {}
+            rewritten = {"action": tool}
+            for key in ("text", "to", "path", "with", "attendees", "uses"):
+                if key in action:
+                    rewritten[key] = action[key]
+                elif key in args:
+                    rewritten[key] = args[key]
+            action = rewritten
+            kind = tool
         if kind == "tool":
             tool = str(action.get("tool") or "")
             args = action.get("args") if isinstance(action.get("args"), dict) else {}
@@ -1781,6 +1893,10 @@ class TeamworkEngine:
                 if tool == "web_search":
                     query = str((result or {}).get("query") or args.get("query") or "")
                     space.searches.append({"agent_id": agent.id, "query": query, "round": str(round_index)})
+                    private_path = _store_private_search(space, agent.id, round_index, result if isinstance(result, dict) else {})
+                    if private_path and isinstance(result, dict):
+                        result["private_path"] = private_path
+                        harness.last_tool = json.dumps({"tool": tool, **outcome}, ensure_ascii=True)
                 if tool == "inspect_artifact" and record_review_candidate:
                     harness.last_inspect = {
                         "path": result.get("path"),
@@ -1965,6 +2081,17 @@ class TeamworkEngine:
         path = str(action.get("path") or "").strip()
         moved: dict[str, Any] = {}
         handoff_id = link.get("action_id") if kind == "handoff" else None
+        if kind == "say" and target:
+            reachable = target in neighbors or config.topology in {"fully_connected", "broadcast_board"}
+            if target == agent.id or not reachable:
+                return {
+                    "tried": {"action": "say", "to": target, "text": text},
+                    "ok": False,
+                    "error": f"{target} is not reachable",
+                    "delivered_to": [],
+                    "public_message": "",
+                }
+            recipients = [target]
         if kind == "handoff":
             if not target:
                 return {
@@ -2046,12 +2173,13 @@ class TeamworkEngine:
                     path=path or None,
                     text=text,
                 )
+        public = "" if kind == "say" and target else text
         return {
             "tried": {"action": kind, "to": target or None, "path": path or None, "text": text},
             "handoff_id": handoff_id,
             "ok": bool(recipients),
             "delivered_to": recipients,
-            "public_message": text,
+            "public_message": public,
             "error": None if recipients else "no reachable recipient",
         }
 
