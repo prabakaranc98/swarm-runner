@@ -13,6 +13,7 @@ from swarm_lab.harness.manager import RunManager
 from swarm_lab.harness.policy import complete_admitted
 from swarm_lab.harness.teamwork import TeamworkEngine
 from swarm_lab.harness.types import BudgetSnapshot, RunRecord
+from swarm_lab.harness.workspace import SwarmSpace
 from swarm_lab.providers import bounded
 from swarm_lab.providers.base import ProviderError
 from swarm_lab.providers.bounded import AttemptReply
@@ -239,6 +240,9 @@ async def test_all_phases_share_the_same_attempt_ledger(tmp_path):
     m = RunManager(tmp_path / "runs.sqlite", _registry(f))
     cfg = _config(mentor_enabled=True)
     m.store.create_run(RunRecord(id="r", config=cfg, status="running", created_at="t"))
+    SwarmSpace(tmp_path / "work" / "r", ["a000", "a001", "a002"]).shared.write(
+        "slides.md", "---\nmarp: true\n---\n\n# Draft\n", agent_id="a000", round_index=1,
+    )
     _, metrics = await TeamworkEngine(m.store, m.registry, tmp_path / "work").run(
         "r", cfg, should_stop=lambda: False,
     )
