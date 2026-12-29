@@ -150,7 +150,7 @@ def test_5b_an_agent_sees_every_result_from_its_turn():
     assert "NOTE-BODY" in seen
     assert "revision history buyers can inspect" in seen
 
-def test_6_duplicated_work_scores_below_divided_work(tmp_path):
+def test_6_legacy_diagnostic_distinguishes_shared_and_distinct_paths(tmp_path):
     def coordination(name, path_for):
         config = resolve_run_config({"experiment": "capstone_roundup", "provider": "mock"})
         agents = CapstonePlugin().build_agents(config)
@@ -160,7 +160,10 @@ def test_6_duplicated_work_scores_below_divided_work(tmp_path):
                   for i, a in enumerate(agents) for kind in ("file_write", "shared_context")]
         seen = observe_teamwork(spec=CAPSTONE_OBSERVATION, workspace=space.shared, traces=traces, messages=[], agents=agents, space=space)
         record = RunRecord(id="r", status="completed", config=config, created_at="t")
-        return mock_analyze(build_digest(record, traces, [], None, seen)).score
+        analysis = mock_analyze(build_digest(record, traces, [], None, seen))
+        assert analysis.evidence is not None
+        assert analysis.score == 0.0  # numeric field retained, no teamwork verdict
+        return seen["coordination"]["score"]
     assert coordination("same", lambda a: "notes/research.md") < coordination("split", lambda a: f"notes/research-{a.id}.md")
 
 def test_7a_handoff_without_a_file_is_not_a_success():

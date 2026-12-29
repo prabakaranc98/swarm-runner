@@ -185,7 +185,13 @@ class RunManager:
         if record.status in {"queued", "running", "stopping"}:
             raise ValueError("analysis is available after the run finishes")
         if not force:
-            return record.analysis or local_analysis(self.store, record)
+            from swarm_lab.experiments.registry import is_teamwork_experiment
+
+            if record.analysis is not None and (
+                record.analysis.evidence is not None or not is_teamwork_experiment(record.config.experiment)
+            ):
+                return record.analysis
+            return local_analysis(self.store, record)
         return await analyze_run(self.store, self.registry, run_id)
 
     async def _analyze_quietly(self, run_id: str) -> None:

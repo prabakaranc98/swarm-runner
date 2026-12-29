@@ -6,6 +6,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from typing import Any
 
+from swarm_lab.harness.analysis_evidence import teamwork_evidence
 from swarm_lab.harness.budget import token_cost
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.types import RunAnalysis, RunMetrics, RunRecord, TraceEntry
@@ -38,6 +39,8 @@ def build_digest(
     metrics: RunMetrics | None,
     teamwork: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    from swarm_lab.experiments.registry import is_teamwork_experiment
+
     communications = [entry for entry in traces if entry.kind == "communication"]
     handoffs = [entry for entry in traces if entry.kind == "handoff"]
     interactions = [entry for entry in traces if entry.kind == "interaction"]
@@ -58,7 +61,7 @@ def build_digest(
     ]
     sample_comms = [_trim_payload(entry.payload) for entry in _sample(communications, 8)]
     sample_handoffs = [_trim_payload(entry.payload) for entry in handoffs[:16]]
-    return {
+    digest = {
         "run_id": record.id,
         "status": record.status,
         "stop_reason": record.stop_reason,
@@ -108,11 +111,18 @@ def build_digest(
             for agent in agents
         ],
     }
+    if teamwork is not None or is_teamwork_experiment(record.config.experiment):
+        digest["teamwork_evidence"] = [fact.model_dump() for fact in teamwork_evidence(traces, teamwork or {})]
+        digest["tools_attempted"] = sorted({
+            entry.payload["tool"] for entry in traces
+            if entry.kind == "tool_call" and isinstance(entry.payload.get("tool"), str)
+        })
+    return digest
 
 
 def mock_analyze(digest: dict[str, Any]) -> RunAnalysis:
-    if digest.get("teamwork"):
-        return _mock_teamwork_analyze(digest)
+    if "teamwork_evidence" in digest or digest.get("teamwork"):
+        return _teamwork_analysis(digest)
     metrics = digest.get("metrics") or {}
     counts = digest.get("trace_counts") or {}
     config = digest.get("config") or {}
@@ -287,10 +297,12 @@ async def analyze_run(
     registry: ProviderRegistry,
     run_id: str,
 ) -> RunAnalysis:
+    from swarm_lab.experiments.registry import is_teamwork_experiment
+
     record = store.get_run(run_id)
     if record is None:
         raise KeyError(run_id)
-    if record.config.experiment == "capstone_roundup" or record.config.provider == "mock" or registry.mock_mode():
+    if is_teamwork_experiment(record.config.experiment) or record.config.provider == "mock" or registry.mock_mode():
         analysis = local_analysis(store, record)
         store.save_analysis(run_id, analysis)
         return analysis
@@ -358,162 +370,63 @@ async def analyze_run(
     return analysis
 
 
-def _mock_teamwork_analyze(digest: dict[str, Any]) -> RunAnalysis:
+def _teamwork_analysis(digest: dict[str, Any]) -> RunAnalysis:
     teamwork = digest.get("teamwork") or {}
     counts = digest.get("trace_counts") or {}
     config = digest.get("config") or {}
-    metrics = digest.get("metrics") or {}
-    n_agents = int(config.get("n_agents") or 0)
     comms = int(counts.get("communication") or 0)
     handoffs = int(counts.get("handoff") or 0)
     interactions = int(counts.get("interaction") or 0)
     tools = int(counts.get("tool_call") or 0)
-    files = int(counts.get("file_write") or 0)
-    reasoning = int(counts.get("reasoning") or 0)
-    memory = int(counts.get("memory") or 0)
-    tool_use = teamwork.get("tool_use") or digest.get("tool_use") or {}
-    quality = teamwork.get("quality") or {}
-    work_split = teamwork.get("work_split") or []
-    subgoals = teamwork.get("subgoals") or []
-    leaders = teamwork.get("leaders") or []
-    free_riders = teamwork.get("free_riders") or []
-    deck_produced = bool(teamwork.get("deck_produced"))
-    condition = str(config.get("prompt_condition") or teamwork.get("prompt_condition") or "implicit")
     experiment = str(config.get("experiment") or "teamwork")
-    appeared = [item for item in subgoals if not item.get("missing")]
-    quality_score = float(quality.get("score") or 0.0)
-    coordination = teamwork.get("coordination") or {}
-    coordination_score = float(coordination.get("score") or 0.0)
-    score = 0.15 + 0.25 * quality_score + 0.5 * coordination_score
-    if deck_produced:
-        score += 0.1
-    if appeared:
-        score += min(0.1, 0.02 * len(appeared))
-    if free_riders:
-        score -= min(0.15, 0.04 * len(free_riders))
-    if int(coordination.get("duplicate_writes") or 0):
-        score -= min(0.2, 0.02 * int(coordination.get("duplicate_writes") or 0))
-    score = round(min(1.0, max(0.0, score)), 3)
-
-    role_bits = [
-        f"{row.get('agent_id')} acted as {row.get('inferred_role')}"
-        for row in work_split
-        if row.get("inferred_role") and row.get("inferred_role") != "idle"
-    ]
-    organization = (
-        f"The {condition} condition left roles unassigned. "
-        + ("Observed work: " + "; ".join(role_bits[:8]) + "." if role_bits else "Little specialized work appeared.")
-    )
-    leadership = (
-        f"Lead activity concentrated on {', '.join(leaders)}."
-        if leaders
-        else "No agent clearly led the team."
-    )
-    free_riding_notes = (
-        f"Low-activity agents: {', '.join(free_riders)}."
-        if free_riders
-        else "No clear free-rider stood out from the activity scores."
-    )
-    presentation = (
-        f"A presentation was produced. {quality.get('notes') or ''}".strip()
-        if deck_produced
-        else "No presentation was produced."
-    )
-    blog_produced = bool(teamwork.get("blog_produced"))
-    blog_quality = teamwork.get("blog_quality") or {}
-    blog_note = (
-        f"The team wrote a blog. {blog_quality.get('notes') or ''}".strip()
-        if blog_produced
-        else "No team blog was stored."
-        if teamwork.get("follow_up")
-        else ""
-    )
-    dispositions = teamwork.get("dispositions") or {}
-    findings = [
-        f"{n_agents} agents ran the {experiment} teamwork study under the {condition} prompt.",
-        f"Trace stored {comms} messages, {tools} tool calls, {files} file writes, {reasoning} reasoning rows, and {memory} memory summaries.",
-        leadership,
-        free_riding_notes,
-        presentation,
-    ]
-    if blog_note:
-        findings.append(blog_note)
-    mentor_rounds = teamwork.get("mentor_rounds") or []
-    if mentor_rounds:
+    status = str(digest.get("status") or "not recorded")
+    stop_reason = digest.get("stop_reason")
+    outcome = f"Runner status: {status}" + (f" ({stop_reason})." if stop_reason else ".")
+    facts = digest.get("teamwork_evidence") or []
+    artifact = " ".join(fact["detail"] for fact in facts if fact["label"] in ("Shared result", "Team blog"))
+    findings = [outcome]
+    if artifact:
+        findings.append(artifact)
+    if counts.get("reasoning") or counts.get("memory"):
         findings.append(
-            f"An outside mentor gave {len(mentor_rounds)} critiques. "
-            f"After the last critique, responders were {', '.join(mentor_rounds[-1].get('responders') or []) or 'none'}."
+            f"The trace contains {counts.get('reasoning', 0)} reasoning rows "
+            f"and {counts.get('memory', 0)} memory rows. These are row counts only."
         )
-    if dispositions.get("summary"):
-        findings.append(str(dispositions["summary"]))
-    model_follow = teamwork.get("model_follow") or {}
-    if model_follow.get("notes"):
-        findings.append(str(model_follow["notes"]))
-    if teamwork.get("model_note"):
-        findings.append(str(teamwork["model_note"]))
-    if tool_use.get("used") or tool_use.get("unused"):
-        findings.append(
-            "Tools used: "
-            + (", ".join(tool_use.get("used") or []) or "none")
-            + ". Unused primitives: "
-            + (", ".join(tool_use.get("unused") or []) or "none")
-            + "."
-        )
-    if digest.get("memory_files"):
-        findings.append(f"{digest.get('memory_files')} agents kept a markdown memory file.")
-    for item in appeared:
-        findings.append(
-            f"Subgoal {item.get('subgoal')} first appeared in round {item.get('first_round')} via {item.get('started_by')}."
-        )
-    for item in teamwork.get("unresolved") or []:
-        findings.append(str(item))
-
+    if digest.get("tools_attempted"):
+        findings.append("Tools used (recorded attempts): " + ", ".join(digest["tools_attempted"]) + ".")
     return RunAnalysis(
         source="mock",
         provider="mock",
         model="mock-scripted",
         generated_at=utc_now(),
         summary=(
-            f"Mock analysis of a {experiment} run with {n_agents} agents "
-            f"({condition} prompts). Coordination score {score:.2f}. "
-            f"{'A deck was produced.' if deck_produced else 'No deck was produced.'} "
-            f"{'A blog was produced.' if blog_produced else ''} "
-            f"{dispositions.get('summary') or ''}"
-        ).strip(),
-        communication=(
-            f"Agents exchanged {comms} messages and made {tools} tool calls "
-            f"in a shared workspace."
+            f"Mock analysis of the {experiment} trace. {outcome} "
+            "The trace documents activity, not how well the team performed."
         ),
-        handoffs=f"{handoffs} handoffs were stored, including work passed from one teammate to another.",
-        interactions=f"{interactions} hear interactions were stored as teammates read the board.",
-        agent_performance=(
-            f"Task success: {'yes' if metrics.get('task_success') else 'no'}. "
-            f"Free-riding {float(metrics.get('free_riding') or 0.0):.2f}. "
-            f"Deck quality {quality_score:.2f}."
-        ),
+        communication=f"{comms} communication rows and {tools} tool-call rows were recorded.",
+        handoffs=f"{handoffs} handoff rows were recorded. Delivery does not demonstrate use.",
+        interactions=f"{interactions} interaction rows were recorded. These do not measure understanding.",
+        agent_performance="Coordination quality and individual contributions were not evaluated.",
         findings=findings,
-        score=score,
-        trace_counts={
-            "communication": comms,
-            "handoff": handoffs,
-            "interaction": interactions,
-            "influenced": int(counts.get("influenced") or 0),
-            "tool_call": tools,
-            "file_write": files,
-            "reasoning": reasoning,
-            "memory": memory,
-        },
-        organization=organization,
-        leadership=leadership,
-        free_riding_notes=free_riding_notes,
-        presentation=(presentation + (" " + blog_note if blog_note else "")).strip(),
-        subgoals=subgoals,
-        quality=quality,
-        work_split=work_split,
+        score=0.0,
+        evidence=facts,
+        unverified=[
+            "Effective coordination, avoided duplicate work, and use of handed-off or remembered material.",
+            "Artifact quality and whether its sources support its claims.",
+            "Accuracy of any team blog's claims, including per-agent counts.",
+        ],
+        trace_counts=counts,
+        organization="Role and activity heuristics are not verified findings.",
+        leadership="Not evaluated.",
+        presentation=artifact or "No artifact assessment was recorded.",
+        # Legacy observation diagnostics, retained for consumers of the old API.
+        subgoals=teamwork.get("subgoals") or [],
+        quality=teamwork.get("quality"),
+        work_split=teamwork.get("work_split") or [],
         revisions=teamwork.get("revisions") or [],
         figured_out=list(teamwork.get("figured_out") or []),
         unresolved=list(teamwork.get("unresolved") or []),
-        dispositions=dispositions or None,
+        dispositions=teamwork.get("dispositions"),
     )
 
 

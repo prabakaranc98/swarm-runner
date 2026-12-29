@@ -208,6 +208,14 @@ export type RunAnalysis = {
   agent_performance: string;
   findings: string[];
   score: number;
+  evidence?: {
+    label: string;
+    detail: string;
+    counts: Record<string, number>;
+    refs: { seq: number; kind: TraceKind; outcome: string }[];
+    provenance?: BlogProvenance | null;
+  }[] | null;
+  unverified?: string[];
   trace_counts: Record<string, number>;
   fallback_reason: string | null;
   accounting_note?: string;

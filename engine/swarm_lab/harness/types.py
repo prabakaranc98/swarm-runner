@@ -179,6 +179,20 @@ class TraceEntry(BaseModel):
     payload: dict[str, Any] = Field(default_factory=dict)
 
 
+class AnalysisTraceRef(BaseModel):
+    seq: int
+    kind: TraceKind
+    outcome: str
+
+
+class AnalysisFact(BaseModel):
+    label: str
+    detail: str
+    counts: dict[str, int] = Field(default_factory=dict)
+    refs: list[AnalysisTraceRef] = Field(default_factory=list)
+    provenance: dict[str, Any] | None = None
+
+
 class RunAnalysis(BaseModel):
     source: AnalysisSource
     provider: ProviderName
@@ -191,6 +205,10 @@ class RunAnalysis(BaseModel):
     agent_performance: str
     findings: list[str] = Field(default_factory=list)
     score: float = Field(ge=0.0, le=1.0)
+    # When evidence is present, the legacy numeric score is a compatibility
+    # placeholder, not a measured zero or a quality judgment.
+    evidence: list[AnalysisFact] | None = None
+    unverified: list[str] = Field(default_factory=list)
     trace_counts: dict[str, int] = Field(default_factory=dict)
     fallback_reason: str | None = None
     organization: str | None = None
