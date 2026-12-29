@@ -183,6 +183,11 @@ export type TraceEntry = {
   payload: Record<string, unknown>;
 };
 
+export function containsLegacyReasoning(text: string): boolean {
+  // The old teamwork engine copied reasoning into notes, then embedded notes in summaries.
+  return /\bround \d+: intended /.test(text);
+}
+
 export type RunAnalysis = {
   source: "llm" | "mock";
   provider: ProviderName;
@@ -304,6 +309,21 @@ export type DeckQuality = {
   slide_count?: number;
 };
 
+export type BlogStatus = "agent_authored" | "missing" | "unverified";
+
+export type BlogProvenance = {
+  path: string;
+  agent_id: string;
+  round: number;
+  write_id: string;
+  sha256: string;
+  turn_id: string;
+  action_id: string;
+  provider: ProviderName;
+  source_author_id?: string | null;
+  source_action_id?: string | null;
+};
+
 export type TeamworkObservation = {
   experiment?: string;
   common_goal?: string;
@@ -341,15 +361,10 @@ export type TeamworkObservation = {
   shared_context?: { agent_id?: string; path?: string; round?: number }[];
   blog_markdown?: string | null;
   blog_produced?: boolean;
-  blog_quality?: {
-    produced: boolean;
-    covers_agents: boolean;
-    covers_planning: boolean;
-    covers_distribution: boolean;
-    covers_handoffs: boolean;
-    covers_emergence: boolean;
-    notes: string;
-  };
+  blog_status?: BlogStatus;
+  blog_provenance?: BlogProvenance | null;
+  trace_recap_markdown?: string | null;
+  trace_recap_path?: string | null;
   follow_up?: { id: string; goal: string; rounds: number };
   purpose?: LabPurpose;
   agent_models?: Record<string, string>;
@@ -445,6 +460,30 @@ export type TeamworkObservation = {
     }[];
   };
 };
+
+export function getTeamBlog(observation: TeamworkObservation):
+  | { status: "agent_authored"; markdown: string; provenance: BlogProvenance }
+  | { status: "missing" | "unverified" } {
+  const { blog_status, blog_produced, blog_markdown, blog_provenance } = observation;
+  if (
+    blog_status === "agent_authored" &&
+    blog_produced &&
+    blog_markdown?.trim() &&
+    blog_provenance?.agent_id &&
+    blog_provenance.path
+  ) {
+    return { status: "agent_authored", markdown: blog_markdown, provenance: blog_provenance };
+  }
+  // Legacy replay payloads can contain a recap under the old blog fields.
+  return {
+    status: blog_status === "agent_authored" ||
+      blog_status === "unverified" ||
+      blog_produced ||
+      blog_markdown?.trim()
+      ? "unverified"
+      : "missing",
+  };
+}
 
 export type MentorRound = {
   critique_round: number;
