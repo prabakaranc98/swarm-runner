@@ -15,6 +15,7 @@ class AttemptReply:
     usage: tuple[int, int] | None
     request_id: str | None
     completion: CompletionResult | None
+    contract_error: str | None = None
 
 
 # Use the whole documented context instead of a local prompt count. For

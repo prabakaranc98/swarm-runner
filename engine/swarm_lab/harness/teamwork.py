@@ -54,7 +54,7 @@ from swarm_lab.harness.mentor import (
     snapshot_work,
 )
 from swarm_lab.harness.observe import detect_revisions, observe_teamwork, score_blog
-from swarm_lab.harness.policy import complete_admitted, truncate
+from swarm_lab.harness.policy import complete_admitted, truncate, validate_counted_luna
 from swarm_lab.harness.context import (
     CRITIQUE_CHARS,
     LISTING_CHARS,
@@ -76,6 +76,7 @@ from swarm_lab.harness.trace import TraceLog
 from swarm_lab.harness.types import AgentState, RunConfig, RunMetrics, SwarmEvent, SwarmMessage
 from swarm_lab.harness.workspace import SwarmSpace
 from swarm_lab.providers.base import ChatProvider, ProviderError
+from swarm_lab.providers.luna_responses import LUNA_MODEL
 from swarm_lab.providers.registry import ProviderRegistry
 from swarm_lab.schemas import ChatMessage
 
@@ -164,6 +165,13 @@ def validate_strict_backends(config: RunConfig, registry: ProviderRegistry) -> N
             backends.add((backend, model, max(config.max_tokens, 400)))
     for backend, model, output in sorted(backends, key=str):
         provider = registry.get(backend)
+        if config.luna_responses and backend == "openai" and model == LUNA_MODEL:
+            validate_counted_luna(provider, output)
+            # The exact input is not known at run creation. Each attempt must
+            # obtain its own provider count and reserve it before generation.
+            if output >= config.budget_tokens:
+                raise ProviderError("Token budget cannot admit a counted Luna Responses attempt")
+            continue
         bound = getattr(provider, "strict_bound", None)
         limit = bound(model, output) if callable(bound) else None
         if not callable(getattr(provider, "complete_once", None)) or type(limit) is not int or limit <= 0:
@@ -1310,6 +1318,7 @@ class TeamworkEngine:
                 budget=budget,
                 lock=locks["budget"],
                 provider_name=agent.provider or config.provider,
+                use_luna_responses=config.luna_responses,
                 should_stop=should_stop,
                 attempt_trace=lambda payload: _trace_attempt(payload, call="turn"),
                 attempt_context={
@@ -1327,7 +1336,7 @@ class TeamworkEngine:
             cost = token_cost(agent.provider or config.provider, result.input_tokens, result.output_tokens, call_model)
             turn = parse_turn(result.text, finish_reason=result.finish_reason)
             truncated = (result.finish_reason or "").lower() in {"length", "max_tokens"}
-            if turn.get("broken") and truncated and call_cap < config.max_tokens:
+            if truncated and (turn.get("broken") or not result.text.strip()) and call_cap < config.max_tokens:
                 retry = await complete_admitted(
                     turn_provider,
                     prompt,
@@ -1337,6 +1346,7 @@ class TeamworkEngine:
                     budget=budget,
                     lock=locks["budget"],
                     provider_name=agent.provider or config.provider,
+                    use_luna_responses=config.luna_responses,
                     should_stop=should_stop,
                     attempt_trace=lambda payload: _trace_attempt(payload, call="length_recovery"),
                     attempt_context={
@@ -2127,6 +2137,7 @@ class TeamworkEngine:
                 budget=budget,
                 lock=budget_lock,
                 provider_name=provider_name,
+                use_luna_responses=config.luna_responses,
                 should_stop=should_stop,
                 attempt_trace=_trace_mentor,
                 attempt_context={

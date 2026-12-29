@@ -3,6 +3,7 @@ import time
 from openai import AsyncOpenAI
 
 from swarm_lab.config import Settings
+from swarm_lab.providers import luna_responses
 from swarm_lab.providers.base import ProviderError
 from swarm_lab.providers.bounded import AttemptReply, chat_once, strict_context_bound
 from swarm_lab.schemas import ChatMessage, CompletionResult, ProviderStatus
@@ -13,6 +14,7 @@ class OpenAIProvider:
 
     def __init__(self, settings: Settings) -> None:
         self._api_key = (settings.openai_api_key or "").strip() or None
+        self._luna_responses_verified = settings.openai_luna_responses_account_verified
         self.default_model = settings.openai_model
         self._client = AsyncOpenAI(api_key=self._api_key) if self._api_key else None
 
@@ -26,6 +28,20 @@ class OpenAIProvider:
         self, messages: list[ChatMessage], *, model: str, max_tokens: int
     ) -> AttemptReply:
         return await chat_once("openai", self._api_key, messages, model=model, max_tokens=max_tokens)
+
+    def luna_responses_available(self) -> bool:
+        return bool(self._api_key and self._luna_responses_verified)
+
+    def _luna_key(self) -> str:
+        if not self._api_key or not self._luna_responses_verified:
+            raise ProviderError("Luna Responses requires account verification")
+        return self._api_key
+
+    async def count_luna(self, request: luna_responses.LunaRequest) -> luna_responses.CountReply:
+        return await luna_responses.count(self._luna_key(), request)
+
+    async def generate_luna(self, request: luna_responses.LunaRequest) -> AttemptReply:
+        return await luna_responses.generate(self._luna_key(), request)
 
     def status(self) -> ProviderStatus:
         if self.available():

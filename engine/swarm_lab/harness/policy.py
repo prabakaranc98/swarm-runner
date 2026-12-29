@@ -6,10 +6,12 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from typing import Any
+from uuid import uuid4
 
 from swarm_lab.harness.agents import incentive_label
 from swarm_lab.harness.topologies import topology_label
 from swarm_lab.harness.types import AgentState, RunConfig, SwarmMessage
+from swarm_lab.providers import luna_responses
 from swarm_lab.providers.base import ChatProvider, ProviderError
 from swarm_lab.schemas import ChatMessage, CompletionResult
 
@@ -249,6 +251,18 @@ def mock_reply(
     return f"I still call it {stance}."
 
 
+def validate_counted_luna(provider: ChatProvider, output: int) -> None:
+    if not luna_responses.MIN_OUTPUT <= output <= luna_responses.LAB_MAX_OUTPUT:
+        raise ProviderError("Luna Responses requires an output limit between 16 and 4096 tokens")
+    ready = getattr(provider, "luna_responses_available", None)
+    if not (
+        provider.name == "openai" and callable(ready) and ready()
+        and callable(getattr(provider, "count_luna", None))
+        and callable(getattr(provider, "generate_luna", None))
+    ):
+        raise ProviderError("Luna Responses requires account verification")
+
+
 async def complete_admitted(
     provider: ChatProvider,
     messages: list[ChatMessage],
@@ -262,8 +276,9 @@ async def complete_admitted(
     should_stop: Any = None,
     attempt_trace: Any = None,
     attempt_context: dict[str, Any] | None = None,
+    use_luna_responses: bool = False,
 ) -> CompletionResult | None:
-    """Reserve prompt plus allowed completion before the provider is called.
+    """Reserve prompt plus allowed completion before generation is called.
 
     Returns None when the remaining budget cannot admit the call. Pending
     reservations wait instead of marking the budget exhausted. Reported usage
@@ -275,10 +290,54 @@ async def complete_admitted(
     strict = budget.strict_tokens
     context = {**(attempt_context or {}), "provider": provider.name, "model": model, "max_output_tokens": max_tokens}
     complete_once = None
+    counted_input = None
+    luna_request = None
+    generate_luna = None
     if strict:
-        bound = getattr(provider, "strict_bound", None)
-        complete_once = getattr(provider, "complete_once", None)
-        limit = bound(model, max_tokens) if callable(bound) and callable(complete_once) else None
+        if use_luna_responses and provider.name == "openai" and model == luna_responses.LUNA_MODEL:
+            context.update(route="responses", count_id=uuid4().hex)
+            try:
+                if attempt_trace is None:
+                    raise ProviderError("Luna Responses requires a journal")
+                validate_counted_luna(provider, max_tokens)
+            except ProviderError as exc:
+                if attempt_trace is not None:
+                    attempt_trace({**context, "state": "denied", "reason": str(exc)})
+                raise
+            if should_stop is not None and should_stop():
+                return None
+            if budget.exhausted:
+                attempt_trace({**context, "state": "denied", "reason": budget.reason})
+                return None
+            luna_request = luna_responses.prepare(messages, max_tokens)
+            count_luna = getattr(provider, "count_luna")
+            generate_luna = getattr(provider, "generate_luna")
+            attempt_trace({**context, "state": "count_dispatch"})
+            receipt = None
+            count_error = None
+            try:
+                receipt = await count_luna(luna_request)
+                counted_input = receipt.input_tokens
+                if type(counted_input) is not int or counted_input <= 0:
+                    raise ProviderError("Luna Responses did not return a valid input count")
+                if counted_input > luna_responses.STANDARD_MAX_INPUT:
+                    raise ProviderError("Luna Responses input exceeds the verified Standard pricing band")
+            except BaseException as exc:
+                count_error = type(exc).__name__
+                budget.stop_admission("Luna Responses input preflight failed")
+                raise
+            finally:
+                attempt_trace({
+                    **context, "state": "count_settled", "error": count_error,
+                    "counted_input_tokens": counted_input,
+                    "request_id": receipt.request_id if receipt is not None else None,
+                })
+            context["counted_input_tokens"] = counted_input
+            limit = counted_input + max_tokens
+        else:
+            bound = getattr(provider, "strict_bound", None)
+            complete_once = getattr(provider, "complete_once", None)
+            limit = bound(model, max_tokens) if callable(bound) and callable(complete_once) else None
         if type(limit) is not int or limit <= 0 or attempt_trace is None:
             if attempt_trace is not None:
                 attempt_trace({**context, "state": "denied", "reason": "unverified provider/model bound"})
@@ -316,7 +375,10 @@ async def complete_admitted(
         reply = None
         failure = None
         try:
-            reply = await complete_once(messages, model=model, max_tokens=max_tokens)
+            if luna_request is not None:
+                reply = await generate_luna(luna_request)
+            else:
+                reply = await complete_once(messages, model=model, max_tokens=max_tokens)
         except BaseException as exc:
             failure = type(exc).__name__
             raise
@@ -325,18 +387,24 @@ async def complete_admitted(
             if known is not None and (len(known) != 2 or any(type(n) is not int or n < 0 for n in known)):
                 known = None
             actual_model = reply.model if reply is not None else None
-            violated = actual_model is not None and actual_model != model
+            contract_error = reply.contract_error if reply is not None else None
+            violated = bool(contract_error) or (actual_model is not None and actual_model != model)
             if known is None:
                 budget.allocate_unknown(reservation_id)
             else:
                 inp, out = known
                 violated |= inp + out > reserved_tokens or out > max_tokens or actual_model is None
+                violated |= counted_input is not None and inp != counted_input
                 budget.commit(
                     reservation_id, inp + out,
                     token_cost(provider.name, inp, out, actual_model or model), actual_model or model,
                 )
             if violated:
                 budget.violate_bound()
+            elif luna_request is not None and (known is None or reply.completion is None):
+                # Close admission before another ready task can dispatch, not
+                # only after the runner observes the exception and cancels peers.
+                budget.stop_admission("Luna Responses did not return verifiable generation usage and output")
             attempt_trace({
                 **context,
                 "state": "settled",
@@ -347,6 +415,7 @@ async def complete_admitted(
                 "request_id": reply.request_id if reply is not None else None,
                 "reported_model": actual_model,
                 "bound_violated": violated,
+                **({"contract_error": contract_error} if contract_error else {}),
                 "error": failure or ("invalid or incomplete response" if reply is None or reply.completion is None else None),
             })
         if violated:

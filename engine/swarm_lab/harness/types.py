@@ -123,6 +123,7 @@ class RunConfig(BaseModel):
     purpose: LabPurpose = "experiment"
     agent_models: dict[str, str] | None = None
     model_mix: str | None = None
+    luna_responses: bool = False
     mentor_enabled: bool = True
     lead_id: str | None = None
     secondary_incentives: dict[str, str] | None = None
