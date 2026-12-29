@@ -264,7 +264,7 @@ class SwarmEngine:
             status = "failed"
             stop_reason = "error"
             self.store.update_run(run_id, status="failed", error=str(exc), finished_at=utc_now())
-            self._event(run_id, seq, "run_failed", payload={"error": str(exc)})
+            self._event(run_id, self.store.next_seq(run_id), "run_failed", payload={"error": str(exc)})
             raise
 
         metrics = compute_metrics(

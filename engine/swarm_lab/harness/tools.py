@@ -88,7 +88,8 @@ def run_agent_tool(
     from swarm_lab.harness.kit import default_kit
 
     name = (tool or "").strip()
-    scope = str(args.get("scope") or ("shared" if name == "publish" else "private")).strip().lower()
+    default_scope = "shared" if name in {"publish", "inspect_artifact"} else "private"
+    scope = str(args.get("scope") or default_scope).strip().lower()
     if scope not in {"private", "shared"}:
         return {"ok": False, "tool": name, "error": "scope must be private or shared"}
     workspace = space.shared if scope == "shared" else space.agent(agent_id)
@@ -609,14 +610,17 @@ def inspect_handler(**kwargs: Any) -> dict[str, Any]:
     rendered_path = source_path
     rendered = text
     if is_marp_markdown(text) or source_path in {"slides.md", "deck.md", "presentation.md"}:
-        render_deck(workspace.root, source)
         rendered_path = "deck.html"
+        if not _render_is_current(workspace, source_path, rendered_path):
+            render_deck(workspace.root, source)
         rendered = (workspace.root / "deck.html").read_text(encoding="utf-8")
     elif source_path.endswith(".html") or source_path == "design.md":
         html_source = source if source_path.endswith(".html") else workspace.resolve("lunchbox.html")
         if html_source.is_file():
-            render_view(workspace.root, html_source)
             rendered_path = "view.html"
+            html_name = source_path if source_path.endswith(".html") else "lunchbox.html"
+            if not _render_is_current(workspace, html_name, rendered_path):
+                render_view(workspace.root, html_source)
             rendered = (workspace.root / "view.html").read_text(encoding="utf-8")
     plain = _plain_render(rendered)
     space.mark_seen(kwargs["agent_id"], source_path)
@@ -629,6 +633,14 @@ def inspect_handler(**kwargs: Any) -> dict[str, Any]:
         "version": workspace.version(source_path),
         "scope": "shared",
     }
+
+
+def _render_is_current(workspace: Workspace, source_path: str, rendered_path: str) -> bool:
+    source = workspace.root / source_path
+    rendered = workspace.root / rendered_path
+    if not source.is_file() or not rendered.is_file():
+        return False
+    return rendered.stat().st_mtime >= source.stat().st_mtime
 
 
 def _plain_render(text: str) -> str:

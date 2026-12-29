@@ -51,6 +51,18 @@ MAX_TOOL_STEPS = 12
 MEMORY_TOOLS = {"memory_read", "memory_write"}
 
 
+def _required_artifact_present(space: SwarmSpace, names: tuple[str, ...]) -> bool:
+    """A finished run needs one of the experiment's required artifacts. Optional files do not count."""
+    for name in names:
+        try:
+            text = space.shared.read(name, limit=0)
+        except (FileNotFoundError, KeyError, OSError, ValueError):
+            continue
+        if str(text or "").strip():
+            return True
+    return False
+
+
 def _last_shared_writer(space: SwarmSpace, path: str) -> str | None:
     from swarm_lab.harness.coordination import last_writer
 
@@ -613,12 +625,22 @@ class TeamworkEngine:
             status = "failed"
             stop_reason = "error"
             self.store.update_run(run_id, status="failed", error=str(exc), finished_at=utc_now())
-            self._event(run_id, seq, "run_failed", payload={"error": str(exc)})
+            self._event(run_id, self.store.next_seq(run_id), "run_failed", payload={"error": str(exc)})
             raise
 
         if budget.exhausted and status == "completed":
             status = "budget_exhausted"
             stop_reason = budget.reason or "token budget exhausted"
+
+        required = tuple(plugin.observation.artifact_names)
+        if status == "completed" and required and not _required_artifact_present(space, required):
+            status = "failed"
+            stop_reason = "required_artifact_missing"
+            missing = ", ".join(required)
+            self.store.update_run(
+                run_id,
+                error=f"Required artifact missing: {missing}. The run did not write one.",
+            )
 
         if getattr(plugin, "follow_up", None) is not None:
             self._write_factual_blog(
@@ -1820,14 +1842,19 @@ class TeamworkEngine:
             existing = shared_text(space, rendered)
             writer = last_writer(space, rendered)
             source = str(args.get("path") or ("slides.md" if tool == "marp_render" else "lunchbox.html"))
-            if existing is not None and writer and writer != agent_id and not _source_newer_than_render(space, source, rendered):
+            if existing is not None and writer and writer != agent_id:
+                source_changed = _source_newer_than_render(space, source, rendered)
                 return {
                     "ok": True,
                     "tool": tool,
                     "result": {
                         "skipped": True,
                         "path": rendered,
-                        "reason": f"{rendered} already matches the shared {source} from {writer}",
+                        "reason": (
+                            f"{rendered} was rendered by {writer}; {source} changed, and that writer can refresh it"
+                            if source_changed
+                            else f"{rendered} already matches the shared {source} from {writer}"
+                        ),
                         "read": existing[:400],
                     },
                 }
