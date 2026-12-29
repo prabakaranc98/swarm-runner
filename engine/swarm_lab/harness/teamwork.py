@@ -621,6 +621,9 @@ class TeamworkEngine:
                         status = "budget_exhausted"
                         stop_reason = budget.reason or "budget exhausted"
                         break
+                    if critique_text is None:
+                        # Do not run revisions without a real critique.
+                        break
                     traces_before_revision = self.store.list_traces(run_id)
                     start_seq = (traces_before_revision[-1].seq + 1) if traces_before_revision else 1
                     async with locks["inbox"]:
@@ -2065,13 +2068,14 @@ class TeamworkEngine:
     ) -> dict[str, Any]:
         seq = seq_box_start
         accepted_attempt: dict[str, Any] = {}
-        if config.provider == "mock" or provider is None or provider_name == "mock":
+        mentor_turn = f"mentor.{critique_round}"
+        if config.provider == "mock" or provider_name == "mock":
             text = mock_critique(critique_round=critique_round, deck=deck, blog=blog)
             tokens = 0
             cost = 0.0
         else:
-            mentor_turn = f"mentor.{critique_round}"
-            accepted_attempt: dict[str, Any] = {}
+            if provider is None:
+                raise ProviderError(f"{provider_name} mentor is unavailable")
 
             def _trace_mentor(payload: dict[str, Any]) -> None:
                 row = {**payload, "turn_id": mentor_turn}
@@ -2095,16 +2099,28 @@ class TeamworkEngine:
                     "call": "critique", "critique_round": critique_round, "turn_id": mentor_turn,
                 },
             )
-            if result is None:
-                text = mock_critique(critique_round=critique_round, deck=deck, blog=blog)
-                tokens = 0
-                cost = 0.0
-            else:
-                text = result.text.strip() or mock_critique(
-                    critique_round=critique_round, deck=deck, blog=blog
-                )
-                tokens = result.input_tokens + result.output_tokens
-                cost = token_cost(provider_name, result.input_tokens, result.output_tokens, model)
+            text = result.text.strip() if result is not None else ""
+            tokens = (result.input_tokens + result.output_tokens) if result is not None else 0
+            cost = token_cost(provider_name, result.input_tokens, result.output_tokens, model) if result else 0.0
+            if not text:
+                reason = "mentor_empty_reply" if result is not None else "mentor_not_admitted"
+                payload = {
+                    "round": run_round,
+                    "after_round": run_round,
+                    "phase": "mentor",
+                    "critique_round": critique_round,
+                    "reason": reason,
+                    "skipped": ["mentor_revision"],
+                    "provider": provider_name,
+                    "model": model,
+                    "turn_id": mentor_turn,
+                    "attempt_id": accepted_attempt.get("attempt_id"),
+                    "tokens": tokens,
+                    "cost_usd": cost,
+                }
+                trace.add("downstream_skipped", payload)
+                seq = self._event(run_id, seq, "downstream_skipped", agent_id="mentor", payload=payload)
+                return {"text": None, "seq": seq}
         trace.add(
             "mentor_critique",
             {
