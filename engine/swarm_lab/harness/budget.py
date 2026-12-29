@@ -16,6 +16,7 @@ MODEL_RATE_CARD: dict[str, tuple[float, float]] = {
     "gpt-6.2-sol": (2.00 / 1_000_000, 10.00 / 1_000_000),
     "gpt-4o-2024-08-06": (2.50 / 1_000_000, 10.00 / 1_000_000),
     "mistral-small-latest": (0.15 / 1_000_000, 0.60 / 1_000_000),
+    "mistral-small-2603": (0.15 / 1_000_000, 0.60 / 1_000_000),
 }
 
 # Fallback only when the call has no model id.
@@ -227,12 +228,12 @@ def estimate_cost(config: RunConfig, model: str) -> CostEstimate:
         extra = 0
         follow_up = getattr(get_teamwork_plugin(config.experiment), "follow_up", None)
         if follow_up is not None:
-            extra = int(getattr(follow_up, "rounds", 0) or 0)
+            extra = int(config.blog_rounds or getattr(follow_up, "rounds", 0) or 0)
         mentor = getattr(get_teamwork_plugin(config.experiment), "mentor", None)
         mentor_calls = 0
-        if mentor is not None:
-            critiques = int(getattr(mentor, "critique_rounds", 0) or 0)
-            revisions = int(getattr(mentor, "revision_rounds", 0) or 0)
+        if mentor is not None and config.mentor_enabled:
+            critiques = int(config.mentor_critique_rounds or getattr(mentor, "critique_rounds", 0) or 0)
+            revisions = int(config.mentor_revision_rounds or getattr(mentor, "revision_rounds", 0) or 0)
             extra += critiques * revisions
             mentor_calls = critiques
         calls = config.n_agents * (config.rounds + extra) * 3 + mentor_calls

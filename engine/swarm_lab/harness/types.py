@@ -128,6 +128,9 @@ class RunConfig(BaseModel):
     secondary_incentives: dict[str, str] | None = None
     agent_goals: dict[str, str] | None = None
     agent_behavior: dict[str, str] | None = None
+    blog_rounds: int | None = Field(default=None, ge=1, le=8)
+    mentor_critique_rounds: int | None = Field(default=None, ge=1, le=4)
+    mentor_revision_rounds: int | None = Field(default=None, ge=1, le=4)
     tool_permissions: dict[str, list[str]] | None = None
 
 

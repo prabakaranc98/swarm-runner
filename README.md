@@ -64,6 +64,8 @@ A mentor agent is not on the team. It reviews the deck and blog and gives hard f
 
 Each agent stores private reasoning, the action it tried, and what happened. Memory is summarized over time, including a quiet consolidation pass between stretches of work. The default mock capstone records an eight-Luna/two-Sol mix and makes no provider calls. Live capstone requires a verified model snapshot; assigning a model does not assign a role. Live capstone agents return JSON actions.
 
+A reviewable live preset, not the default start, pins ten agents to `gpt-4o-2024-08-06` with 3 main rounds, 2 blog rounds, 1 mentor critique, and 1 revision round. `GET /experiments` includes that dry-run under `review_presets`, with the verified attempt bound kept separate from modeled throughput. A `mistral-small-2603` alternative uses the same phases and concurrency 1, because one Mistral attempt reserves 262,144 tokens. The default capstone config is unchanged. Custom agent goals and behavior are rejected above 480 characters rather than shortened. An accepted note stays in the prompt in full.
+
 The run page shows the Marp slides, messages, tool calls, and each agent's `memory/journal.md`. To verify live coordination, use `/runs/{id}/events` and `/runs/{id}/trace`: match a successful read's `read_ref` to the next answered prompt's `input_refs` and to a subsequent action's validated `uses`. A named file handoff links the source and recipient writes and the recipient's read via `handoff_id`. A keyed journal read carries the refs of the entries it returned. These links show the information was presented and the agent cited it; they don't establish what the agent understood. IDs are scoped to a run.
 
 ## Two uses

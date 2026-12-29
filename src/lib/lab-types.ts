@@ -89,6 +89,7 @@ export type ExperimentCatalog = {
   scale_presets: number[];
   cheap_models: Record<ProviderName, string>;
   strict_capstone_models?: Partial<Record<ProviderName, string>>;
+  review_presets?: Record<string, unknown>;
   experiments: ExperimentSpec[];
 };
 

@@ -186,7 +186,9 @@ function traceReferences({ kind, payload }: TraceEntry) {
 function describeTrace(entry: TraceEntry, showReasoning: boolean): string {
   const payload = entry.payload;
   if (entry.kind === "model_attempt") {
-    const attempt = `${String(payload.phase)} / ${String(payload.agent_id)} / ${String(payload.call)}`;
+    const attempt = `${String(payload.phase)} / ${String(payload.agent_id)} / ${String(payload.call)}${
+      payload.turn_id ? ` / ${String(payload.turn_id)}` : ""
+    }`;
     if (payload.state === "denied") return `${attempt}: not dispatched (${String(payload.reason)}).`;
     if (payload.state === "dispatch") return `${attempt}: reserved ${Number(payload.bound_tokens).toLocaleString()} tokens before dispatch.`;
     const usage = payload.usage === "reported"

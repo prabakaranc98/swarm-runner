@@ -47,6 +47,7 @@ from swarm_lab.harness.context import (
     bound_tool_result,
     bound_turn_results,
     change_notice,
+    fit_messages,
 )
 from swarm_lab.harness.recap import build_run_recap, trace_recap_markdown
 from swarm_lab.harness.store import RunStore
@@ -89,6 +90,19 @@ def read_shared_brief_safe(space: SwarmSpace) -> dict[str, Any]:
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def phase_rounds(config: RunConfig, plugin: TeamworkPlugin) -> tuple[int, int, int]:
+    """Blog rounds, mentor critiques, and revision rounds. Unset config keeps the plugin default."""
+    follow_up = getattr(plugin, "follow_up", None)
+    mentor = getattr(plugin, "mentor", None)
+    blog = int(config.blog_rounds or (follow_up.rounds if follow_up is not None else 0) or 0)
+    critiques = 0
+    revisions = 0
+    if mentor is not None and config.mentor_enabled:
+        critiques = int(config.mentor_critique_rounds or mentor.critique_rounds or 0)
+        revisions = int(config.mentor_revision_rounds or mentor.revision_rounds or 0)
+    return blog, critiques, revisions
 
 
 def validate_strict_backends(config: RunConfig, registry: ProviderRegistry) -> None:
@@ -436,11 +450,12 @@ class TeamworkEngine:
                     payload={
                         "id": follow_up.id,
                         "goal": follow_up.goal,
-                        "rounds": follow_up.rounds,
+                        "rounds": phase_rounds(config, plugin)[0],
                         "after_round": rounds_completed,
                     },
                 )
-                for follow_round in range(1, follow_up.rounds + 1):
+                blog_rounds = phase_rounds(config, plugin)[0]
+                for follow_round in range(1, blog_rounds + 1):
                     if should_stop():
                         status = "stopped"
                         stop_reason = "stopped_by_user"
@@ -487,7 +502,7 @@ class TeamworkEngine:
                             recap_text=recap_text,
                             recap_payload=recap_payload,
                             follow_round=follow_round,
-                            follow_rounds=follow_up.rounds,
+                            follow_rounds=blog_rounds,
                         )
 
                     await _settle_turns(run_follow(agent) for agent in agents)
@@ -545,7 +560,8 @@ class TeamworkEngine:
                     mentor_provider = self.registry.get(mentor_provider_name)
                 follow_up = getattr(plugin, "follow_up", None)
                 blog_names = follow_up.artifact_names if follow_up is not None else ("blog.md",)
-                for critique_round in range(1, mentor_spec.critique_rounds + 1):
+                _blog_rounds, critique_rounds, revision_rounds = phase_rounds(config, plugin)
+                for critique_round in range(1, critique_rounds + 1):
                     if should_stop() or budget.exhausted:
                         break
                     deck = space.shared.artifact(plugin.observation.artifact_names)
@@ -590,13 +606,13 @@ class TeamworkEngine:
                     async with locks["inbox"]:
                         for agent in agents:
                             inbox[agent.id].append(f"mentor: {critique_text}")
-                    for revision_round in range(1, mentor_spec.revision_rounds + 1):
+                    for revision_round in range(1, revision_rounds + 1):
                         if should_stop() or budget.exhausted:
                             break
                         round_index = (
                             config.rounds
-                            + (follow_up.rounds if follow_up is not None else 0)
-                            + (critique_round - 1) * mentor_spec.revision_rounds
+                            + (phase_rounds(config, plugin)[0] if follow_up is not None else 0)
+                            + (critique_round - 1) * revision_rounds
                             + revision_round
                         )
                         space.expire_unused_claims(round_index)
@@ -637,7 +653,7 @@ class TeamworkEngine:
                                 recap_text=critique_text,
                                 recap_payload={"critique": critique_text},
                                 follow_round=revision_round,
-                                follow_rounds=mentor_spec.revision_rounds,
+                                follow_rounds=revision_rounds,
                                 critique_round=critique_round,
                             )
 
@@ -778,7 +794,7 @@ class TeamworkEngine:
             observation["follow_up"] = {
                 "id": follow_up.id,
                 "goal": follow_up.goal,
-                "rounds": follow_up.rounds,
+                "rounds": phase_rounds(config, plugin)[0],
             }
             observation["blog_quality"] = score_blog(
                 blog,
@@ -1108,7 +1124,10 @@ class TeamworkEngine:
                 durable="shared file ledger",
                 keep=[f"Goal: {agent.private_goal or 'shared team goal'}", notice],
             )
-            memory_notes = summarize_memory(list(agent.memory))
+            memory_notes = [
+                bound_text(note, 220, durable="memory/journal.md") if len(note) > 220 else note
+                for note in summarize_memory(list(agent.memory))
+            ]
             if turn_results:
                 tool_result = "\n".join(turn_results)
             turn_id = f"{round_index}.{agent.id}.{_step + 1}"
@@ -1178,6 +1197,15 @@ class TeamworkEngine:
                     memory_notes=memory_notes,
                     last_tool_result=tool_result,
                 )
+            prompt = fit_messages(
+                prompt,
+                keep=[
+                    f"Goal: {agent.private_goal or 'shared team goal'}",
+                    notice,
+                    "Shared objective:",
+                    "Follow-up objective:",
+                ],
+            )
             input_refs = (
                 _visible_refs(space, agent.id, prompt[-1].content, raw_tool_result)
                 if actions_only and prompt else []
@@ -1209,6 +1237,14 @@ class TeamworkEngine:
                 raise ProviderError(f"{config.provider} is unavailable")
             started = time.perf_counter()
             call_cap = min(config.max_tokens, 1024) if config.max_tokens > 1024 else config.max_tokens
+            accepted_attempt: dict[str, Any] = {}
+
+            def _trace_attempt(payload: dict[str, Any], *, call: str) -> None:
+                row = {**payload, "turn_id": turn_id, "call": call}
+                trace.add("model_attempt", row)
+                if row.get("state") == "settled" and not row.get("error") and not row.get("bound_violated"):
+                    accepted_attempt["attempt_id"] = row.get("attempt_id")
+
             result = await complete_admitted(
                 turn_provider,
                 prompt,
@@ -1219,8 +1255,14 @@ class TeamworkEngine:
                 lock=locks["budget"],
                 provider_name=agent.provider or config.provider,
                 should_stop=should_stop,
-                attempt_trace=lambda payload: trace.add("model_attempt", payload),
-                attempt_context={"round": round_index, "agent_id": agent.id, "phase": phase, "call": "turn"},
+                attempt_trace=lambda payload: _trace_attempt(payload, call="turn"),
+                attempt_context={
+                    "round": round_index,
+                    "agent_id": agent.id,
+                    "phase": phase,
+                    "call": "turn",
+                    "turn_id": turn_id,
+                },
             )
             if result is None:
                 return
@@ -1240,8 +1282,14 @@ class TeamworkEngine:
                     lock=locks["budget"],
                     provider_name=agent.provider or config.provider,
                     should_stop=should_stop,
-                    attempt_trace=lambda payload: trace.add("model_attempt", payload),
-                    attempt_context={"round": round_index, "agent_id": agent.id, "phase": phase, "call": "length_recovery"},
+                    attempt_trace=lambda payload: _trace_attempt(payload, call="length_recovery"),
+                    attempt_context={
+                        "round": round_index,
+                        "agent_id": agent.id,
+                        "phase": phase,
+                        "call": "length_recovery",
+                        "turn_id": turn_id,
+                    },
                 )
                 if retry is None:
                     return
@@ -1273,6 +1321,7 @@ class TeamworkEngine:
                         "round": round_index,
                         "text": reply_text,
                         "turn_id": turn_id,
+                        "attempt_id": accepted_attempt.get("attempt_id"),
                         "tokens": tokens,
                         "latency_ms": result.latency_ms
                         or round((time.perf_counter() - started) * 1000, 2),
@@ -1870,14 +1919,24 @@ class TeamworkEngine:
         should_stop: Callable[[], bool],
     ) -> dict[str, Any]:
         seq = seq_box_start
+        accepted_attempt: dict[str, Any] = {}
         if config.provider == "mock" or provider is None or provider_name == "mock":
             text = mock_critique(critique_round=critique_round, deck=deck, blog=blog)
             tokens = 0
             cost = 0.0
         else:
+            mentor_turn = f"mentor.{critique_round}"
+            accepted_attempt: dict[str, Any] = {}
+
+            def _trace_mentor(payload: dict[str, Any]) -> None:
+                row = {**payload, "turn_id": mentor_turn}
+                trace.add("model_attempt", row)
+                if row.get("state") == "settled" and not row.get("error") and not row.get("bound_violated"):
+                    accepted_attempt["attempt_id"] = row.get("attempt_id")
+
             result = await complete_admitted(
                 provider,
-                mentor_messages(deck=deck, blog=blog, critique_round=critique_round),
+                fit_messages(mentor_messages(deck=deck, blog=blog, critique_round=critique_round)),
                 model=model,
                 max_tokens=max(config.max_tokens, 400),
                 attempts=config.retry_attempts,
@@ -1885,10 +1944,10 @@ class TeamworkEngine:
                 lock=budget_lock,
                 provider_name=provider_name,
                 should_stop=should_stop,
-                attempt_trace=lambda payload: trace.add("model_attempt", payload),
+                attempt_trace=_trace_mentor,
                 attempt_context={
                     "round": run_round, "agent_id": "mentor", "phase": "mentor",
-                    "call": "critique", "critique_round": critique_round,
+                    "call": "critique", "critique_round": critique_round, "turn_id": mentor_turn,
                 },
             )
             if result is None:
@@ -1910,6 +1969,8 @@ class TeamworkEngine:
                 "text": text,
                 "provider": provider_name,
                 "model": model,
+                "turn_id": f"mentor.{critique_round}",
+                "attempt_id": accepted_attempt.get("attempt_id") if provider_name != "mock" else None,
             },
         )
         seq = self._event(
@@ -1925,6 +1986,8 @@ class TeamworkEngine:
                 "model": model,
                 "tokens": tokens,
                 "cost_usd": cost,
+                "turn_id": f"mentor.{critique_round}",
+                "attempt_id": accepted_attempt.get("attempt_id") if provider_name != "mock" else None,
             },
         )
         return {"text": text, "seq": seq}

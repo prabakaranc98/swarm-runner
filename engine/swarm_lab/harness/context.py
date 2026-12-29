@@ -19,6 +19,7 @@ HEARD_LINE_CHARS = 220
 MENTOR_ARTIFACT_CHARS = 3500
 MENTOR_BLOG_CHARS = 1800
 PROMPT_CHARS = 12000
+CUSTOM_NOTE_CHARS = 480
 
 KEEP_PREFIXES = (
     "Goal:",
@@ -126,6 +127,53 @@ def change_notice(rows: list[dict[str, Any]], *, limit: int = 4) -> str:
         version = row.get("version") or row.get("round") or "?"
         bits.append(f"{path} v{version} by {writer}")
     return "Changed: " + "; ".join(bits)
+
+
+def fit_messages(messages: list[Any], *, keep: list[str] | None = None) -> list[Any]:
+    """Keep the assembled prompt inside PROMPT_CHARS without dropping task text.
+
+    The system message, including an accepted custom goal or behavior, stays
+    intact. Extra working-set text in later messages is shortened and pointed
+    at the durable trace. If the required task text itself cannot fit, the
+    call fails instead of silently dropping it.
+    """
+    if prompt_chars(messages) <= PROMPT_CHARS:
+        return messages
+    if not messages:
+        return messages
+    system = messages[0]
+    system_text = str(getattr(system, "content", "") or "")
+    if len(system_text) > PROMPT_CHARS:
+        raise ValueError("system prompt exceeds the prompt bound; task text was not shortened")
+    remaining = PROMPT_CHARS - len(system_text)
+    fitted = [system]
+    required = [line for line in (keep or []) if line]
+    for message in messages[1:]:
+        content = str(getattr(message, "content", "") or "")
+        if len(content) <= remaining:
+            fitted.append(message)
+            remaining -= len(content)
+            continue
+        bounded = bound_text(content, max(remaining, 1), durable="run traces", keep=required)
+        if len(bounded) > remaining:
+            head = "\n".join(line for line in required if line in content)
+            pointer = "Full content: run traces"
+            tail_budget = remaining - len(head) - len(pointer) - 2
+            if tail_budget < 0 or any(line not in content for line in required):
+                raise ValueError("prompt bound cannot keep the required task text")
+            bounded = "\n".join(part for part in (head, content[:tail_budget].rstrip(), pointer) if part)
+        if len(bounded) > remaining:
+            raise ValueError("prompt bound cannot keep the required task text")
+        fitted.append(message.model_copy(update={"content": bounded}))
+        remaining -= len(bounded)
+    blob = "\n".join(str(getattr(item, "content", "") or "") for item in fitted)
+    original = "\n".join(str(getattr(item, "content", "") or "") for item in messages)
+    missing = [line for line in required if line in original and line not in blob]
+    if missing or prompt_chars(fitted) > PROMPT_CHARS:
+        raise ValueError("prompt bound cannot keep the required task text")
+    if system_text not in blob:
+        raise ValueError("system prompt exceeds the prompt bound; task text was not shortened")
+    return fitted
 
 
 def prompt_chars(messages: list[Any]) -> int:

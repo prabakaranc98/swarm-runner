@@ -410,5 +410,8 @@ def experiment_catalog() -> dict[str, Any]:
         "scale_presets": list(SCALE_PRESETS),
         "cheap_models": dict(CHEAP_MODELS),
         "strict_capstone_models": {provider: model for provider, model in BOUNDS},
+        "review_presets": __import__(
+            "swarm_lab.experiments.capstone.review_preset", fromlist=["review_presets"]
+        ).review_presets(),
         "experiments": list_experiments(),
     }

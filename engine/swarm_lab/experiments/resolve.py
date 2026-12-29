@@ -67,6 +67,9 @@ class StartRunRequest(BaseModel):
     secondary_incentives: dict[str, str] | None = None
     agent_goals: dict[str, str] | None = None
     agent_behavior: dict[str, str] | None = None
+    blog_rounds: int | None = Field(default=None, ge=1, le=8)
+    mentor_critique_rounds: int | None = Field(default=None, ge=1, le=4)
+    mentor_revision_rounds: int | None = Field(default=None, ge=1, le=4)
     tool_permissions: dict[str, list[str]] | None = None
 
 
@@ -146,8 +149,21 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
             raise ValueError("secondary incentive must be cite_own_notes or speak_less")
         if merged.get("mentor_enabled") is None:
             merged["mentor_enabled"] = True
+        _reject_unbounded_notes(merged.get("agent_goals"), "agent goal")
+        _reject_unbounded_notes(merged.get("agent_behavior"), "agent behavior")
 
     return RunConfig.model_validate(merged)
+
+
+def _reject_unbounded_notes(notes: dict[str, str] | None, label: str) -> None:
+    from swarm_lab.harness.context import CUSTOM_NOTE_CHARS
+
+    for agent_id, text in (notes or {}).items():
+        if len(str(text)) > CUSTOM_NOTE_CHARS:
+            raise ValueError(
+                f"{label} for {agent_id} is {len(str(text))} characters; "
+                f"the limit is {CUSTOM_NOTE_CHARS}. The text was not shortened."
+            )
 
 
 def _resolve_target(merged: dict[str, Any]) -> str:
