@@ -11,11 +11,13 @@ export function TeamworkPanel({
   analysis,
   promptCondition,
   live,
+  trace = [],
 }: {
   observation: TeamworkObservation | null;
   analysis: RunAnalysis | null;
   promptCondition?: string | null;
   live: boolean;
+  trace?: { kind: string; payload: Record<string, unknown> }[];
 }) {
   const deck = observation?.deck_markdown ?? null;
   const slides = useMemo(() => splitSlides(deck), [deck]);
@@ -79,6 +81,32 @@ export function TeamworkPanel({
         <p className="text-sm leading-6">{observation.common_goal}</p>
       ) : null}
 
+      <Presentation slides={slides} slide={slide} onSlide={setSlide} current={current} />
+
+      <ToolUseSection toolUse={observation.tool_use ?? toolUseFromTrace(trace)} />
+
+      <section className="flex flex-col gap-2">
+        <h3 className="text-sm font-medium">Memory files</h3>
+        {(observation.memory_files ?? []).length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No markdown memory files yet. Each agent keeps memory/journal.md beyond the short active memory.
+          </p>
+        ) : (
+          <div className="grid gap-2 lg:grid-cols-2">
+            {(observation.memory_files ?? []).map((file) => (
+              <article key={file.agent_id} className="rounded-lg border px-3 py-2">
+                <p className="font-mono text-xs">
+                  {file.agent_id} · {file.path}
+                </p>
+                <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
+                  {file.content}
+                </pre>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-medium">Emergent subgoals</h3>
         <ol className="grid gap-2 sm:grid-cols-2">
@@ -132,6 +160,8 @@ export function TeamworkPanel({
         <section className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <QualityStat label="Deck score" value={quality.score.toFixed(2)} />
           <QualityStat label="Structure" value={quality.structure.toFixed(2)} />
+          <QualityStat label="Design" value={(quality.design ?? 0).toFixed(2)} />
+          <QualityStat label="Substance" value={(quality.substance ?? 0).toFixed(2)} />
           <QualityStat label="Clarity" value={quality.clarity.toFixed(2)} />
           <QualityStat
             label="Review / revise"
@@ -192,6 +222,23 @@ export function TeamworkPanel({
         )}
       </section>
 
+      {observation.model_note || observation.agent_models ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium">Models</h3>
+          <p className="text-sm text-muted-foreground">
+            {observation.model_note ?? "Each agent has a model. Models are not roles."}
+          </p>
+          <p className="text-sm">
+            {Object.entries(observation.agent_models ?? {})
+              .map(([agentId, model]) => `${agentId}: ${model}`)
+              .join(" · ")}
+          </p>
+          {observation.model_follow?.notes ? (
+            <p className="text-sm text-muted-foreground">{observation.model_follow.notes}</p>
+          ) : null}
+        </section>
+      ) : null}
+
       <MentorSection rounds={observation.mentor_rounds ?? []} />
 
       <DispositionSection dispositions={dispositions} />
@@ -217,44 +264,155 @@ export function TeamworkPanel({
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-3">
-        <h3 className="text-sm font-medium">Presentation</h3>
-        {slides.length === 0 ? (
-          <EmptyState
-            title="No deck yet"
-            detail="The team writes Marp markdown such as slides.md. Mock mode still produces a deck."
-          />
-        ) : (
-          <>
-            <div className="flex items-center justify-between gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setSlide((value) => Math.max(0, value - 1))}
-                disabled={slide <= 0}
-              >
-                Previous
-              </Button>
-              <span className="text-xs text-muted-foreground">
-                Slide {Math.min(slide, slides.length - 1) + 1} of {slides.length}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setSlide((value) => Math.min(slides.length - 1, value + 1))}
-                disabled={slide >= slides.length - 1}
-              >
-                Next
-              </Button>
-            </div>
-            <pre className="min-h-40 whitespace-pre-wrap rounded-xl border bg-muted/40 p-4 text-sm leading-6">
-              {current}
-            </pre>
-          </>
-        )}
-      </section>
     </div>
   );
+}
+
+function Presentation({
+  slides,
+  slide,
+  onSlide,
+  current,
+}: {
+  slides: string[];
+  slide: number;
+  onSlide: (update: (value: number) => number) => void;
+  current: string;
+}) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h3 className="text-sm font-medium">Presentation</h3>
+      {slides.length === 0 ? (
+        <EmptyState
+          title="No deck yet"
+          detail="The team writes Marp markdown such as slides.md. Mock mode still produces a deck."
+        />
+      ) : (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onSlide((value) => Math.max(0, value - 1))}
+              disabled={slide <= 0}
+            >
+              Previous
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              Slide {Math.min(slide, slides.length - 1) + 1} of {slides.length}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onSlide((value) => Math.min(slides.length - 1, value + 1))}
+              disabled={slide >= slides.length - 1}
+            >
+              Next
+            </Button>
+          </div>
+          <SlideView markdown={current} />
+        </>
+      )}
+    </section>
+  );
+}
+
+function ToolUseSection({
+  toolUse,
+}: {
+  toolUse: NonNullable<TeamworkObservation["tool_use"]> | null;
+}) {
+  if (!toolUse) {
+    return (
+      <EmptyState
+        title="No tool trace yet"
+        detail="Each agent’s tool calls show up here: which tool, which round, and what it did."
+      />
+    );
+  }
+  return (
+    <section className="flex flex-col gap-3">
+      <h3 className="text-sm font-medium">Tool use</h3>
+      <p className="text-sm text-muted-foreground">
+        Used: {toolUse.used.join(", ") || "none"}. Unused primitives:{" "}
+        {toolUse.unused.join(", ") || "none"}.
+      </p>
+      <div className="flex flex-col gap-3">
+        {toolUse.agents.map((agent) => (
+          <div key={agent.agent_id} className="rounded-lg border px-3 py-2">
+            <p className="font-mono text-xs">
+              {agent.agent_id} · used {agent.used.join(", ") || "none"}
+            </p>
+            {agent.unused.length ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Unused: {agent.unused.join(", ")}
+              </p>
+            ) : null}
+            <ul className="mt-2 flex flex-col gap-1 text-xs text-muted-foreground">
+              {agent.calls.slice(0, 12).map((call, index) => (
+                <li key={`${agent.agent_id}-${call.round}-${call.tool}-${index}`}>
+                  Round {call.round}: {call.tool}
+                  {call.ok ? "" : " failed"} — {call.did}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function toolUseFromTrace(
+  trace: { kind: string; payload: Record<string, unknown> }[],
+): NonNullable<TeamworkObservation["tool_use"]> | null {
+  const calls = trace.filter((entry) => entry.kind === "tool_call");
+  if (calls.length === 0) {
+    return null;
+  }
+  const primitives = [
+    "web_search",
+    "fs_list",
+    "fs_read",
+    "fs_write",
+    "bash",
+    "memory_write",
+    "memory_read",
+    "marp_render",
+    "publish",
+    "say",
+    "meet",
+    "handoff",
+  ];
+  const byAgent = new Map<string, { round: number; tool: string; ok: boolean; did: string }[]>();
+  const used = new Set<string>();
+  for (const entry of calls) {
+    const agentId = String(entry.payload.agent_id ?? "");
+    const tool = String(entry.payload.tool ?? "tool");
+    used.add(tool);
+    const rows = byAgent.get(agentId) ?? [];
+    rows.push({
+      round: Number(entry.payload.round ?? 0),
+      tool,
+      ok: entry.payload.ok !== false,
+      did: String(entry.payload.error ?? entry.payload.tool ?? tool),
+    });
+    byAgent.set(agentId, rows);
+  }
+  return {
+    primitives,
+    used: primitives.filter((name) => used.has(name)),
+    unused: primitives.filter((name) => !used.has(name)),
+    agents: [...byAgent.entries()].map(([agentId, agentCalls]) => {
+      const agentUsed = [...new Set(agentCalls.map((call) => call.tool))];
+      return {
+        agent_id: agentId,
+        used: agentUsed,
+        unused: primitives.filter((name) => !agentUsed.includes(name)),
+        calls: agentCalls,
+      };
+    }),
+  };
 }
 
 function MentorSection({ rounds }: { rounds: MentorRound[] }) {
@@ -328,7 +486,7 @@ function DispositionSection({
       </div>
       {dispositions.shifts.length > 0 ? (
         <ul className="list-disc space-y-1 pl-5 text-sm">
-          {dispositions.shifts.slice(0, 12).map((item, index) => (
+          {uniqueShifts(dispositions.shifts).slice(0, 12).map((item, index) => (
             <li key={`${item.agent_id}-${item.round}-${index}`}>
               {item.agent_id} shifted in round {item.round} after {item.cause}
               {item.from_agent ? ` from ${item.from_agent}` : ""}: {item.note}
@@ -393,13 +551,70 @@ function NoteList({
         <p className="mt-1 text-sm text-muted-foreground">{empty}</p>
       ) : (
         <ul className="mt-1 list-disc space-y-1 pl-4 text-sm">
-          {items.map((item) => (
-            <li key={item}>{item}</li>
+          {items.map((item, index) => (
+            <li key={`${title}-${index}-${item}`}>{item}</li>
           ))}
         </ul>
       )}
     </div>
   );
+}
+
+function SlideView({ markdown }: { markdown: string }) {
+  const lines = markdown.split("\n").map((line) => line.trimEnd());
+  const title = lines.find((line) => line.trim().startsWith("# "))?.trim().slice(2) ?? "Slide";
+  const body = lines.filter((line) => !line.trim().startsWith("# "));
+  return (
+    <article className="flex aspect-video min-h-64 flex-col justify-between rounded-xl border bg-[#1c1915] p-6 text-[#f6f1e7] shadow-sm sm:p-8">
+      <div>
+        <p className="text-[11px] uppercase tracking-[0.18em] text-[#c4b8a5]">Presentation</p>
+        <h4 className="mt-3 font-heading text-2xl font-medium tracking-tight sm:text-3xl">{title}</h4>
+        <div className="mt-5 flex flex-col gap-2">
+          {body.map((line, index) => {
+            const trimmed = line.trim();
+            if (!trimmed) {
+              return null;
+            }
+            if (trimmed.startsWith("## ")) {
+              return (
+                <h5 key={index} className="text-lg font-medium text-[#f6f1e7]">
+                  {trimmed.slice(3)}
+                </h5>
+              );
+            }
+            if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+              return (
+                <p key={index} className="pl-4 text-sm leading-6 text-[#efe7da] sm:text-base">
+                  • {trimmed.slice(2)}
+                </p>
+              );
+            }
+            return (
+              <p key={index} className="text-sm leading-6 text-[#efe7da] sm:text-base">
+                {trimmed}
+              </p>
+            );
+          })}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function uniqueShifts(
+  shifts: DispositionObservation["shifts"],
+): DispositionObservation["shifts"] {
+  const seen = new Set<string>();
+  const unique: DispositionObservation["shifts"] = [];
+  for (const item of shifts) {
+    const key = `${item.agent_id}:${item.cause}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    unique.push(item);
+  }
+  return unique;
 }
 
 function splitSlides(markdown: string | null): string[] {

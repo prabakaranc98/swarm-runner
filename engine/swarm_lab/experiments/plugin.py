@@ -67,7 +67,13 @@ class TeamworkPlugin(Protocol):
         last_tool_result: str | None,
     ) -> list[ChatMessage]: ...
 
-    def mock_plan(self, agent_index: int, config: RunConfig, round_index: int) -> list[dict[str, Any]]: ...
+    def mock_plan(
+        self,
+        agent_index: int,
+        config: RunConfig,
+        round_index: int,
+        context: dict[str, Any] | None = None,
+    ) -> list[dict[str, Any]]: ...
 
     def search(self, query: str) -> list[dict[str, str]]: ...
 

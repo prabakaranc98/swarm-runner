@@ -165,7 +165,9 @@ export type TraceKind =
   | "meeting"
   | "private_work"
   | "shared_context"
-  | "mentor_critique";
+  | "mentor_critique"
+  | "reasoning"
+  | "memory";
 
 export type TraceEntry = {
   seq: number;
@@ -282,6 +284,9 @@ export type DeckQuality = {
   coverage_2026?: number;
   coverage_2027?: number;
   clarity: number;
+  substance?: number;
+  source_quality?: number;
+  design?: number;
   reviewed: boolean;
   revised: boolean;
   score: number;
@@ -324,12 +329,51 @@ export type TeamworkObservation = {
   };
   follow_up?: { id: string; goal: string; rounds: number };
   purpose?: LabPurpose;
+  agent_models?: Record<string, string>;
+  model_note?: string;
+  model_follow?: {
+    sol_agents?: string[];
+    followed?: boolean;
+    sol_follow_rate?: number;
+    other_follow_rate?: number;
+    notes?: string;
+  };
+  memory?: {
+    current?: Record<string, string[]>;
+    summaries?: { agent_id?: string; round?: number; summary?: string }[];
+  };
+  memory_files?: { agent_id: string; path: string; content: string }[];
   mentor_rounds?: MentorRound[];
+  mentor_enabled?: boolean;
+  lead_id?: string | null;
+  secondary_incentives?: Record<string, string>;
+  comparison?: {
+    quality?: number;
+    design?: number;
+    substance?: number;
+    messages?: number;
+    meetings?: number;
+    mentor_enabled?: boolean;
+    model_mix?: string | null;
+    lead_id?: string | null;
+    purpose?: LabPurpose;
+  };
   analysis_levels?: {
     agent?: unknown;
     interaction?: unknown;
     team?: unknown;
     critique?: MentorRound[];
+  };
+  tool_use?: {
+    primitives: string[];
+    used: string[];
+    unused: string[];
+    agents: {
+      agent_id: string;
+      used: string[];
+      unused: string[];
+      calls: { round: number; tool: string; ok: boolean; did: string }[];
+    }[];
   };
 };
 
@@ -360,6 +404,9 @@ export type AgentState = {
   payoff: number;
   messages_sent: number;
   memory: string[];
+  model?: string | null;
+  provider?: string | null;
+  secondary_incentive?: string | null;
 };
 
 export type SwarmMessage = {
@@ -414,6 +461,13 @@ export type StartRunPayload = {
   committed_fraction?: number;
   prompt_condition?: PromptCondition;
   purpose?: LabPurpose;
+  model_mix?: string | null;
+  mentor_enabled?: boolean;
+  lead_id?: string | null;
+  secondary_incentives?: Record<string, string>;
+  agent_goals?: Record<string, string>;
+  agent_behavior?: Record<string, string>;
+  agent_models?: Record<string, string>;
 };
 
 export const TERMINAL_STATUSES: RunStatus[] = [

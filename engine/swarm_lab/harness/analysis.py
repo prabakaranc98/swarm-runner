@@ -386,6 +386,11 @@ def _mock_teamwork_analyze(digest: dict[str, Any]) -> RunAnalysis:
         )
     if dispositions.get("summary"):
         findings.append(str(dispositions["summary"]))
+    model_follow = teamwork.get("model_follow") or {}
+    if model_follow.get("notes"):
+        findings.append(str(model_follow["notes"]))
+    if teamwork.get("model_note"):
+        findings.append(str(teamwork["model_note"]))
     for item in appeared:
         findings.append(
             f"Subgoal {item.get('subgoal')} first appeared in round {item.get('first_round')} via {item.get('started_by')}."

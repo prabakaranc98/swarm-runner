@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LabHeader } from "@/components/lab/lab-header";
 import { RunBoard } from "@/components/lab/run-board";
@@ -8,7 +8,8 @@ import { RunList } from "@/components/lab/run-list";
 import { EmptyState, ErrorState } from "@/components/lab/states";
 import { Button } from "@/components/ui/button";
 import { formatUsd, runSummary } from "@/lib/lab-format";
-import type { LabStatus, RunRecord } from "@/lib/lab-types";
+import { fetchReplay } from "@/lib/lab-api";
+import type { LabStatus, ReplayPayload, RunRecord } from "@/lib/lab-types";
 
 export function CompareLab({
   status,
@@ -32,6 +33,27 @@ export function CompareLab({
   const leftRun = runs.find((run) => run.id === leftParam);
   const rightRun = runs.find((run) => run.id === rightParam);
   const canCompare = Boolean(left && right && left !== right);
+  const [leftReplay, setLeftReplay] = useState<ReplayPayload | null>(null);
+  const [rightReplay, setRightReplay] = useState<ReplayPayload | null>(null);
+
+  useEffect(() => {
+    if (!leftParam || !rightParam) {
+      setLeftReplay(null);
+      setRightReplay(null);
+      return;
+    }
+    let cancelled = false;
+    void Promise.all([fetchReplay(leftParam), fetchReplay(rightParam)]).then(
+      ([leftBody, rightBody]) => {
+        if (cancelled) return;
+        setLeftReplay(leftBody);
+        setRightReplay(rightBody);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [leftParam, rightParam]);
 
   function toggle(id: string) {
     setPicked((current) => {
@@ -63,8 +85,38 @@ export function CompareLab({
       ["Polarization", leftRun.metrics.polarization, rightRun.metrics.polarization],
       ["Free-riding", leftRun.metrics.free_riding, rightRun.metrics.free_riding],
       ["Cost", formatUsd(leftRun.metrics.cost_usd), formatUsd(rightRun.metrics.cost_usd)],
+      [
+        "Deck quality",
+        leftReplay?.teamwork?.quality?.score,
+        rightReplay?.teamwork?.quality?.score,
+      ],
+      [
+        "Slide design",
+        leftReplay?.teamwork?.quality?.design,
+        rightReplay?.teamwork?.quality?.design,
+      ],
+      [
+        "Substance",
+        leftReplay?.teamwork?.quality?.substance,
+        rightReplay?.teamwork?.quality?.substance,
+      ],
+      [
+        "Meetings",
+        leftReplay?.teamwork?.meetings?.length,
+        rightReplay?.teamwork?.meetings?.length,
+      ],
+      [
+        "Mentor",
+        leftReplay?.teamwork?.mentor_enabled === false ? "off" : "on",
+        rightReplay?.teamwork?.mentor_enabled === false ? "off" : "on",
+      ],
+      [
+        "Sol follow",
+        leftReplay?.teamwork?.model_follow?.notes,
+        rightReplay?.teamwork?.model_follow?.notes,
+      ],
     ] as const;
-  }, [leftRun, rightRun]);
+  }, [leftRun, rightRun, leftReplay, rightReplay]);
 
   return (
     <div className="flex flex-1 flex-col">

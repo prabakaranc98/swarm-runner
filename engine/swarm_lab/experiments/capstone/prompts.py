@@ -24,6 +24,8 @@ VOICE = (
 
 TOOLS_HELP = """You have a private workspace, private memory, and tools. The team has a shared context.
 Talk in ordinary language. Ask questions, disagree, propose work, or answer what you heard.
+Start with one private reasoning sentence about what you see and what you will try. Then give the public message or action.
+The reasoning stays private. The team only hears the public message.
 You decide when to meet or pass work. Nobody assigned you a job.
 If you want a tool, meeting, publish, or handoff, add one JSON object anywhere in the reply. Speech around that object is kept.
 Private tools (default scope):
@@ -31,6 +33,11 @@ Private tools (default scope):
 {"action":"tool","tool":"fs_write","args":{"path":"notes/research.md","content":"..."}}
 {"action":"tool","tool":"fs_read","args":{"path":"notes/research.md"}}
 {"action":"tool","tool":"memory_write","args":{"key":"plan","value":"..."}}
+{"action":"tool","tool":"memory_read","args":{}}
+Memory tools are available on both the implicit and the explicit prompt. Use them when a note from an earlier round would change what you do.
+Each agent also has a private markdown file, memory/journal.md. Read it before you act. Write or update it as the work proceeds. It keeps notes that no longer fit in the short active memory.
+{"action":"tool","tool":"fs_read","args":{"path":"memory/journal.md"}}
+{"action":"tool","tool":"fs_write","args":{"path":"memory/journal.md","content":"..."}}
 Shared context:
 {"action":"tool","tool":"fs_read","args":{"path":"slides.md","scope":"shared"}}
 {"action":"tool","tool":"publish","args":{"path":"notes/research.md"}}
@@ -92,8 +99,28 @@ def style_prompt(agent: AgentState, config: RunConfig) -> str:
     )
 
 
+def config_notes(agent: AgentState, config: RunConfig) -> str:
+    notes: list[str] = []
+    if agent.model:
+        notes.append(f"Your model is {agent.model}. That is not a job.")
+    if config.lead_id == agent.id:
+        notes.append(
+            "The team named you to help keep the shared goal moving. You still have no assigned job."
+        )
+    if config.agent_goals and agent.id in config.agent_goals:
+        notes.append(f"Your own goal: {config.agent_goals[agent.id]}")
+    if config.agent_behavior and agent.id in config.agent_behavior:
+        notes.append(f"How you tend to work: {config.agent_behavior[agent.id]}")
+    if agent.secondary_incentive == "speak_less":
+        notes.append("A side incentive rewards you for speaking less than the others.")
+    if agent.secondary_incentive == "cite_own_notes":
+        notes.append("A side incentive rewards you when you cite notes you wrote yourself.")
+    return "\n".join(notes)
+
+
 def system_prompt(agent: AgentState, config: RunConfig) -> str:
-    return f"{style_prompt(agent, config)}\n{TOOLS_HELP}"
+    extra = config_notes(agent, config)
+    return f"{style_prompt(agent, config)}\n{TOOLS_HELP}" + (f"\n{extra}" if extra else "")
 
 
 def user_prompt(
@@ -116,7 +143,9 @@ def user_prompt(
         f"Your memory:\n{memory}\n"
         f"Recent team messages:\n{history}\n"
         f"Last tool result:\n{tool_block}\n"
-        "Do your own work, talk with the team, call a meeting, publish to shared context, or hand something off."
+        "Write private reasoning first, then do your own work, talk with the team, call a meeting, publish, or hand something off. "
+        "You may memory_read and memory_write on this prompt condition. "
+        "Read memory/journal.md before you act, and update that file as the work proceeds."
     )
 
 

@@ -213,7 +213,7 @@ export function RunBoard({
             N={run.config.n_agents} · {PROVIDER_LABELS[run.config.provider]} ·{" "}
             {TOPOLOGY_LABELS[run.config.topology]} ·{" "}
             {INCENTIVE_LABELS[run.config.incentive]} · seed {run.config.seed} ·{" "}
-            {run.config.rounds} rounds
+            {run.metrics?.rounds_completed ?? maxRound ?? run.config.rounds} rounds
             {run.config.prompt_condition
               ? ` · ${run.config.prompt_condition} prompts`
               : ""}
@@ -246,18 +246,39 @@ export function RunBoard({
       ) : null}
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat
-          label="Consensus"
-          value={
-            run.metrics?.consensus_time != null
-              ? `round ${run.metrics.consensus_time}`
-              : "none yet"
-          }
-        />
-        <Stat
-          label="Convention"
-          value={run.metrics?.convention_winner ?? "—"}
-        />
+        {replay.teamwork ? (
+          <>
+            <Stat
+              label="Deck"
+              value={replay.teamwork.deck_produced ? "produced" : "none yet"}
+            />
+            <Stat
+              label="Blog"
+              value={
+                replay.teamwork.follow_up
+                  ? replay.teamwork.blog_produced
+                    ? "produced"
+                    : "none yet"
+                  : "—"
+              }
+            />
+          </>
+        ) : (
+          <>
+            <Stat
+              label="Consensus"
+              value={
+                run.metrics?.consensus_time != null
+                  ? `round ${run.metrics.consensus_time}`
+                  : "none yet"
+              }
+            />
+            <Stat
+              label="Convention"
+              value={run.metrics?.convention_winner ?? "—"}
+            />
+          </>
+        )}
         <Stat
           label="Messages"
           value={String(run.metrics?.message_volume ?? visibleMessages.length)}
@@ -341,14 +362,39 @@ export function RunBoard({
               <div className="rounded-lg bg-muted/60 p-3 text-sm">
                 <p className="font-medium">
                   {selected.id} · {selected.role}
+                  {selected.model ? ` · ${selected.model}` : ""}
                 </p>
                 <p className="text-muted-foreground">
                   Stance {selected.stance} · goal {selected.private_goal} · payoff{" "}
                   {selected.payoff}
                 </p>
-                <ul className="mt-2 list-disc pl-4 text-xs text-muted-foreground">
-                  {selected.memory.slice(-4).map((item) => (
-                    <li key={item}>{item}</li>
+                <p className="mt-2 text-xs font-medium">Private reasoning this round</p>
+                <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
+                  {agentReasoning(replay.trace ?? [], selected.id, round).map((item, index) => (
+                    <li key={`${selected.id}-reason-${round}-${index}`}>{item}</li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs font-medium">Current memory</p>
+                <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
+                  {selected.memory.map((item, index) => (
+                    <li key={`${selected.id}-memory-${index}`}>{item}</li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs font-medium">Tool use</p>
+                <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
+                  {agentTools(replay.trace ?? [], selected.id, round).map((item, index) => (
+                    <li key={`${selected.id}-tool-${index}`}>{item}</li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs font-medium">Memory file</p>
+                <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">
+                  {(replay.teamwork?.memory_files ?? []).find((file) => file.agent_id === selected.id)
+                    ?.content ?? "No memory/journal.md yet."}
+                </pre>
+                <p className="mt-2 text-xs font-medium">Memory summaries</p>
+                <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
+                  {agentSummaries(replay.trace ?? [], selected.id, round).map((item, index) => (
+                    <li key={`${selected.id}-summary-${index}`}>{item}</li>
                   ))}
                 </ul>
               </div>
@@ -374,13 +420,15 @@ export function RunBoard({
         <CardHeader>
           <CardTitle>Message stream</CardTitle>
           <CardDescription>
-            {visibleMessages.length} messages through round {round}.
+            {round === 0
+              ? "Setup has no talk yet."
+              : `${roundMessages.length} messages in round ${round}. ${visibleMessages.length} through this round.`}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <MessageStream
-            messages={visibleMessages.slice(-80)}
-            emptyLabel="No messages yet. The stream fills as agents speak."
+            messages={round === 0 ? [] : visibleMessages}
+            emptyLabel="No messages yet. Scrub to a speaking round."
           />
         </CardContent>
       </Card>
@@ -408,6 +456,7 @@ export function RunBoard({
               analysis={analysis ?? run.analysis ?? replay.analysis ?? null}
               promptCondition={run.config.prompt_condition}
               live={live}
+              trace={replay.trace ?? []}
             />
           </CardContent>
         </Card>
@@ -496,6 +545,69 @@ export function RunBoard({
         <p className="text-sm">{run.notes}</p>
       ) : null}
     </div>
+  );
+}
+
+function agentReasoning(
+  trace: { kind: string; payload: Record<string, unknown> }[],
+  agentId: string,
+  round: number,
+): string[] {
+  const rows = trace.filter(
+    (entry) =>
+      entry.kind === "reasoning" &&
+      entry.payload.agent_id === agentId &&
+      entry.payload.round === round,
+  );
+  if (rows.length === 0) {
+    return ["No private reasoning stored for this round."];
+  }
+  return rows.map((entry) => {
+    const reasoning = String(entry.payload.reasoning ?? "");
+    const message = String(entry.payload.public_message ?? "");
+    return message ? `${reasoning} Public message: ${message}` : reasoning;
+  });
+}
+
+function agentTools(
+  trace: { kind: string; payload: Record<string, unknown> }[],
+  agentId: string,
+  round: number,
+): string[] {
+  const rows = trace.filter(
+    (entry) =>
+      entry.kind === "tool_call" &&
+      entry.payload.agent_id === agentId &&
+      typeof entry.payload.round === "number" &&
+      entry.payload.round <= round,
+  );
+  if (rows.length === 0) {
+    return ["No tool calls yet."];
+  }
+  return rows.map((entry) => {
+    const tool = String(entry.payload.tool ?? "tool");
+    const failed = entry.payload.ok === false ? " failed" : "";
+    return `Round ${String(entry.payload.round)}: ${tool}${failed}`;
+  });
+}
+
+function agentSummaries(
+  trace: { kind: string; payload: Record<string, unknown> }[],
+  agentId: string,
+  round: number,
+): string[] {
+  const rows = trace.filter(
+    (entry) =>
+      entry.kind === "memory" &&
+      entry.payload.agent_id === agentId &&
+      typeof entry.payload.round === "number" &&
+      entry.payload.round <= round,
+  );
+  if (rows.length === 0) {
+    return ["No memory summary yet."];
+  }
+  return rows.map(
+    (entry) => `Round ${String(entry.payload.round)}: ${String(entry.payload.summary ?? "")}`,
   );
 }
 

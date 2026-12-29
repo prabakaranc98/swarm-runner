@@ -32,7 +32,7 @@ DEFAULT_LOW_AGENCY = (
     "stayed light",
     "if a gap",
 )
-SHIFT_DELTA = 0.12
+SHIFT_DELTA = 0.4
 
 
 def initial_disposition(
@@ -166,7 +166,6 @@ def observe_dispositions(
             }
             timeline.append(step)
             if _shifted(origin, current):
-                agent_shifted = True
                 shifts.append(
                     {
                         "agent_id": agent.id,
@@ -182,6 +181,8 @@ def observe_dispositions(
             "judgment": dict(current["judgment"]),
             "agency": dict(current["agency"]),
         }
+        # Compare the prompt baseline with where the agent ended. A mid-run dip that recovers is not a lasting shift.
+        agent_shifted = _shifted(origin, final)
         if agent_shifted:
             shifted.append(agent.id)
         else:
@@ -241,12 +242,12 @@ def _apply_event(
     if kind == "tool_call":
         tool = str(payload.get("tool") or "")
         path = str(payload.get("path") or (payload.get("args") or {}).get("path") or "")
-        _bump(current["agency"], 0.08, "acting", "Tool use raised observed agency.")
+        _bump(current["agency"], 0.08, current["agency"]["label"], "Tool use raised observed agency.")
         if tool == "web_search":
             _bump(current["judgment"], 0.06, "source-seeking", "Search raised attention to sources.")
         if tool in {"fs_write", "marp_render"}:
-            _bump(current["agency"], 0.06, "acting", "Writing or rendering raised observed agency.")
-        if _matches_hint(tool, taste_hints) or _matches_hint(path, taste_hints):
+            _bump(current["agency"], 0.06, current["agency"]["label"], "Writing or rendering raised observed agency.")
+        if tool == "marp_render" or _matches_hint(path, taste_hints):
             current["taste"] = {
                 "label": "visual",
                 "score": min(1.0, float(current["taste"]["score"]) + 0.08),
@@ -260,7 +261,7 @@ def _apply_event(
 
     if kind == "file_write":
         path = str(payload.get("path") or "")
-        _bump(current["agency"], 0.1, "acting", "Writing a file raised observed agency.")
+        _bump(current["agency"], 0.1, current["agency"]["label"], "Writing a file raised observed agency.")
         if _matches_hint(path, judgment_hints):
             _bump(current["judgment"], 0.12, "reviewing", "A review file raised observed judgment.")
         if _matches_hint(path, taste_hints):
@@ -278,18 +279,26 @@ def _apply_event(
         }
 
     if kind in {"message", "communication"}:
-        if re.search(r"\b(review|gap|source|vague|missing|revise)\b", lower):
+        if any(phrase in lower for phrase in low_agency):
+            _bump(current["agency"], -0.04, current["agency"]["label"], "Low-initiative talk kept agency close to the prompt.")
+            return {
+                "cause": "message",
+                "trigger": "interaction",
+                "note": "After low-initiative talk.",
+            }
+        changed = False
+        if re.search(r"\b(review|revise|vague|missing)\b", lower):
             _bump(current["judgment"], 0.1, "reviewing", "A critical message raised observed judgment.")
-        if re.search(r"\b(design|layout|heading|visual)\b", lower) or _matches_hint(lower, taste_hints):
+            changed = True
+        if re.search(r"\b(design|layout|heading|visual)\b", lower):
             current["taste"] = {
                 "label": "visual",
                 "score": min(1.0, float(current["taste"]["score"]) + 0.06),
                 "notes": "Talk about layout pulled taste toward presentation.",
             }
-        if any(phrase in lower for phrase in low_agency):
-            _bump(current["agency"], -0.08, "waiting", "Low-initiative talk lowered observed agency.")
-        else:
-            _bump(current["agency"], 0.03, current["agency"]["label"], "Speaking to the team.")
+            changed = True
+        if not changed:
+            return None
         return {
             "cause": "message",
             "trigger": "interaction",
@@ -299,9 +308,13 @@ def _apply_event(
     if kind == "heard":
         sender = str(payload.get("sender") or "")
         heard = str(payload.get("text") or "").lower()
-        if re.search(r"\b(review|gap|revise|handoff|please)\b", heard):
-            _bump(current["judgment"], 0.08, "reviewing", "Hearing a review or handoff raised judgment.")
-            _bump(current["agency"], 0.05, "responsive", "A teammate's request raised agency.")
+        if re.search(r"\b(review|revise|handoff)\b", heard):
+            _bump(
+                current["judgment"],
+                0.04,
+                current["judgment"]["label"],
+                "Hearing a review or handoff nudged judgment.",
+            )
             return {
                 "cause": f"heard:{sender or 'teammate'}",
                 "trigger": "interaction",
@@ -353,6 +366,7 @@ def _changed(previous: dict[str, Any], current: dict[str, Any]) -> bool:
 
 
 def _shifted(origin: dict[str, Any], current: dict[str, Any]) -> bool:
+    """A shift is a label change. Small score drift alone stays close to the prompt."""
     for key in ("taste", "judgment", "agency"):
         if origin[key]["label"] != current[key]["label"]:
             return True

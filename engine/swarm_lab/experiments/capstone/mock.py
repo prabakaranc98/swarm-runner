@@ -1,325 +1,465 @@
 from __future__ import annotations
 
+from typing import Any
+
 from swarm_lab.experiments.capstone.corpus import BRIEFING
+from swarm_lab.experiments.capstone.prompts import voice_for
 from swarm_lab.harness.types import RunConfig
 
-SLIDES_V1 = """---
+# Attention comes from the agent's voice, not from a hidden job.
+# Two agents can notice the same gap. The workspace decides what is still open.
+ATTENTION = {
+    "Keep replies short and concrete.": "notes",
+    "Question weak claims and ask for a source.": "sources",
+    "Notice layout, headings, and how a slide will read.": "layout",
+    "Prefer complete notes over slogans.": "notes",
+    "Move quickly and name the next unfinished piece.": "next",
+    "Invite others in and restate the shared goal.": "meeting",
+    "Be precise with years, names, and numbers.": "sources",
+    "Ask what is still unknown before writing more.": "unknown",
+    "Use few words. Do the next useful action.": "next",
+    "Write in a narrative voice a listener can follow.": "narrative",
+}
+
+
+def _brief(item_id: str) -> dict[str, str]:
+    return next(item for item in BRIEFING if item["id"] == item_id)
+
+
+def _claim(item_id: str) -> str:
+    item = _brief(item_id)
+    return f"{item['text']} Source: {item['title']} ({item['id']})."
+
+
+SLIDES_DRAFT = f"""---
 marp: true
 title: AI in 2026 and 2027
 ---
 
 # AI in 2026 and a look at 2027
 
-Team roundup
+A team roundup for students, researchers, builders, and investors.
 
 ---
 
 # 2026: models and agents
 
-- Cheaper long-context models and stronger tool use
-- Coding agents moved into multi-file edits
-- Agent products added browsers, shells, and workspaces
-
----
-
-# 2026: policy, cost, devices
-
-- Incident reporting and eval cards spread
-- Inference prices fell for small models
-- On-device models improved on phones and laptops
-
----
-
-# Look ahead: 2027
-
-- Longer-horizon agents with audit trails
-- Evaluation that scores process, not only answers
-- Edge models take routine steps offline
-
----
-
-# Sources
-
-- Lab briefing pack: models-2026, agents-2026, policy-2026, outlook-agents-2027
-"""
-
-SLIDES_V2 = """---
-marp: true
-title: AI in 2026 and 2027
----
-
-# AI in 2026 and a look at 2027
-
-A team roundup of what changed in 2026 and what to watch in 2027.
-
----
-
-# 2026: models and agents
-
-- Cheaper long-context models and stronger tool use
-- Open-weight systems closed part of the gap with closed APIs
-- Coding agents moved from autocomplete into multi-file edits with tests
-- Agent products added browsers, shells, and shared workspaces
+- {_claim("models-2026")}
+- {_claim("agents-2026")}
 
 ---
 
 # 2026: policy, science, and cost
 
-- Governments pressed for incident reporting and model evaluations
-- Safety work focused on tool abuse and keeping agents in a workspace
-- Science copilots helped with literature maps
-- Teams mixed cheap routers with a stronger model for hard steps
+- {_claim("policy-2026")}
+- {_claim("science-2026")}
+- {_claim("cost-2026")}
 
 ---
 
 # Look ahead: 2027
 
-- Longer-horizon agents that keep a workspace for days
-- Handoffs across specialists, with a trail of tool calls
-- Evaluation that scores who researched, who reviewed, and where a claim came from
-- On-device models may take routine agent steps offline
-
----
-
-# Still open
-
-- Can a team self-organize with no manager?
-- Robotics is still slower than software agents
+- {_claim("outlook-agents-2027")}
+- {_claim("outlook-eval-2027")}
+- {_claim("outlook-edge-2027")}
 
 ---
 
 # Sources
 
-- Lab briefing: models-2026, agents-2026, policy-2026, science-2026, cost-2026
-- Lab briefing: outlook-agents-2027, outlook-eval-2027, outlook-edge-2027
+- Lab briefing pack, cited by title on each claim: Frontier and open models in 2026; Agent products and swarms in 2026; Policy, safety, and evaluation in 2026; Science, robotics, and devices in 2026; Cost and infrastructure in 2026; Look ahead notes for 2027.
+"""
+
+SLIDES_REVISED = SLIDES_DRAFT.replace(
+    "A team roundup for students, researchers, builders, and investors.",
+    "A sourced roundup. Each audience gets a different implication from the same 2026 record and 2027 outlook.",
+) + """
+---
+
+# Students
+
+- In 2026, tool-using agents became ordinary study aids, so a claim still needs the source behind it.
+- For 2027, watch evaluation that scores the process of an answer, not only the answer.
+
+---
+
+# Researchers
+
+- In 2026, science copilots helped map literature more than they closed the discovery loop.
+- For 2027, longer-horizon agents are useful only if the audit trail shows who checked a claim.
+
+---
+
+# Builders
+
+- In 2026, coding agents moved into multi-file edits with tests, and products added browsers, shells, and workspaces.
+- For 2027, on-device models may take routine agent steps offline, while hard steps still need a stronger model.
+
+---
+
+# Investors
+
+- In 2026, inference prices fell for small models, and teams mixed cheap routers with a stronger model for hard steps.
+- For 2027, cost and risk rise if agents keep a workspace for days without a revision history buyers can inspect.
 """
 
 
-def mock_plan(agent_index: int, config: RunConfig, round_index: int) -> list[dict]:
-    """Scripted actions. Work emerges from behavior; prompts never assign these jobs."""
-    explicit = config.prompt_condition == "explicit"
-    n = config.n_agents
-    idx = agent_index % max(n, 1)
-    jobs = _jobs_for(n)
-    job = jobs[idx]
+def mock_plan(
+    agent_index: int,
+    config: RunConfig,
+    round_index: int,
+    context: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Choose from what this agent can see. No job is assigned by index."""
+    context = context or {}
+    agent_id = str(context.get("agent_id") or f"a{agent_index:03d}")
+    shared = _names(context.get("shared_files"))
+    private = _names(context.get("private_files"))
+    heard = [str(item) for item in context.get("heard") or []]
+    attention = ATTENTION.get(voice_for(agent_id), "next")
+    needs = _open_needs(shared, private, context.get("last_tool"))
 
-    if job == "quiet":
-        if round_index == 1:
-            return [_say("Watching the workspace. I can pick up leftover notes.")]
-        if explicit and round_index == min(6, config.rounds) and idx == n - 2:
+    disagreed = any("disagree" in line.lower() or "too thin" in line.lower() for line in heard)
+    if disagreed and "slides.md" in shared and attention in {"sources", "layout", "next"}:
+        return [
+            _with_memory(
+                _step(
+                    "The slides are up, and a teammate said the 2027 claim is too thin. I will read the deck and answer that objection.",
+                    [
+                        _tool("fs_read", {"path": "slides.md", "scope": "shared"}),
+                        _say("I disagree that the deck is finished. The 2027 evaluation claim still needs the source named on the slide."),
+                    ],
+                ),
+                context,
+                round_index,
+            )
+        ]
+
+    if "slides.md" in shared and attention == "sources" and "notes/review.md" not in shared:
+        return [
+            _with_memory(
+                _step(
+                    "Slides exist, but I have not seen a review that checks whether each 2027 claim names a source.",
+                    [
+                        _tool("fs_read", {"path": "slides.md", "scope": "shared"}),
+                        _tool(
+                            "fs_write",
+                            {
+                                "path": "notes/review.md",
+                                "content": (
+                                    "Review: the 2027 look-ahead is too thin until each claim names its briefing title. "
+                                    "Audience slides should say something different for students, researchers, builders, and investors.\n"
+                                ),
+                            },
+                        ),
+                        _tool("publish", {"path": "notes/review.md"}),
+                        _say("I disagree with calling the deck done. The 2027 section is too thin, and the sources are not named on the claims."),
+                    ],
+                ),
+                context,
+                round_index,
+            )
+        ]
+
+    if not needs:
+        if attention == "meeting" and round_index == 2:
+            peers = [item for item in (context.get("neighbors") or []) if item != agent_id][:3]
             return [
-                _tool("fs_read", {"path": "slides.md", "scope": "shared"}),
-                _say("I read the slides. The 2027 look-ahead is thin."),
+                _with_memory(
+                    _step(
+                        "The shared notes are moving. A short meeting would show who still has a gap.",
+                        [{"action": "meet", "with": peers, "text": "Can we meet and say what is still missing from the roundup?"}],
+                    ),
+                    context,
+                    round_index,
+                )
             ]
-        if round_index == config.rounds:
-            return [_say("I stayed light this run.")]
-        return [_say("Still here if a gap opens.")]
-    if job == "lead":
-        return _lead(explicit, round_index, config.rounds)
-    if job == "research_2026":
-        return _research(explicit, round_index, "2026", "notes/research-2026.md")
-    if job == "research_2027":
-        return _research(explicit, round_index, "2027", "notes/research-2027.md")
-    if job == "outline":
-        return _outline_write(explicit, round_index)
-    if job == "draft":
-        return _draft(explicit, round_index)
-    if job == "slides":
-        return _slides(explicit, round_index, config.rounds)
-    if job == "review":
-        return _review(explicit, round_index, config.rounds)
-    if job == "design":
-        return _design(explicit, round_index)
-    return [_say("I will take whatever section is still open.")]
+        return [
+            _with_memory(
+                _step(
+                    "I checked the shared files and the open pieces I care about are already covered.",
+                    [_say("The shared notes cover the gap I was watching. I will read before I add more.")],
+                ),
+                context,
+                round_index,
+            )
+        ]
+
+    need = _pick_need(needs, attention)
+    return [_with_memory(_decide(need, agent_id, attention, shared, private, config, context), context, round_index)]
 
 
-def _jobs_for(n_agents: int) -> list[str]:
-    """Mock work pattern only. Live agents never see this list."""
-    base = [
-        "lead",
-        "research_2026",
-        "research_2027",
-        "outline",
-        "draft",
-        "slides",
-        "review",
-        "design",
-        "quiet",
-        "quiet",
+def mock_blog_plan(
+    agent_index: int,
+    config: RunConfig,
+    follow_round: int,
+    recap: dict,
+    context: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    context = context or {}
+    agent_id = str(context.get("agent_id") or f"a{agent_index:03d}")
+    row = next((item for item in recap.get("work_split") or [] if item.get("agent_id") == agent_id), {})
+    files = int(row.get("files_written") or 0)
+    messages = int(row.get("messages") or 0)
+    if follow_round == 1:
+        return [
+            _with_memory(
+                _step(
+                    "The deck phase is over. I should write only what the recap says I did.",
+                    [_say(f"I will write my note from the recap: {files} files and {messages} messages.")],
+                ),
+                context,
+                follow_round,
+            )
+        ]
+    if follow_round == 2:
+        path = f"blog/{agent_id}.md"
+        note = (
+            f"# {agent_id}\n\n"
+            f"From the run recap, I wrote {files} files and sent {messages} messages. "
+            f"Observed work: {row.get('inferred_role') or 'teammate'}.\n"
+        )
+        return [
+            _with_memory(
+                _step(
+                    "My blog note has to match the recap counts, not a guess.",
+                    [
+                        _tool("fs_write", {"path": path, "content": note}),
+                        _tool("publish", {"path": path}),
+                        _say(f"I published {path} with the recap counts."),
+                    ],
+                ),
+                context,
+                follow_round,
+            )
+        ]
+    return [
+        _with_memory(
+            _step(
+                "The team blog should be assembled from the trace. I will read the shared draft rather than invent counts.",
+                [_say("I am reading the shared blog draft against the recap.")],
+            ),
+            context,
+            follow_round,
+        )
     ]
-    if n_agents <= len(base):
-        jobs = base[:n_agents]
-        if "slides" not in jobs:
-            jobs[-1] = "slides"
-        if n_agents >= 3 and "research_2026" not in jobs:
-            jobs[1] = "research_2026"
-        return jobs
-    extra = ["quiet"] * (n_agents - len(base))
-    return base + extra
 
 
-def _lead(explicit: bool, round_index: int, rounds: int) -> list[dict]:
-    if round_index == 1:
-        if explicit:
-            return [
-                _say("We need a 2026 roundup, a 2027 look-ahead, and a deck. I will keep the outline moving."),
-                _tool("memory_write", {"key": "goal", "value": "2026 roundup, 2027 outlook, Marp deck"}),
-            ]
-        return [_say("Shared goal is a 2026 roundup and a 2027 look-ahead, ending in slides.")]
-    if round_index == 2:
+def mock_revision_plan(
+    agent_index: int,
+    config: RunConfig,
+    critique_round: int,
+    revision_round: int,
+    critique: str,
+    context: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    context = context or {}
+    agent_id = str(context.get("agent_id") or f"a{agent_index:03d}")
+    shared = _names(context.get("shared_files"))
+    attention = ATTENTION.get(voice_for(agent_id), "next")
+    if revision_round == 1 and "slides.md" in shared and attention in {"layout", "next", "narrative"}:
+        deck = SLIDES_REVISED if critique_round >= 1 else SLIDES_DRAFT
+        if critique_round >= 2:
+            deck = SLIDES_REVISED.replace(
+                "Each audience gets a different implication",
+                "Each audience gets a different implication, and each claim keeps its source",
+            )
         return [
-            {
-                "action": "meet",
-                "with": ["a001", "a003", "a005"],
-                "text": "Can we meet for a minute? I want to see what notes exist and what is still open.",
-            }
+            _with_memory(
+                _step(
+                    f"The mentor critique asks for a sourced deck the four audiences can use. I can revise slides.md. Critique excerpt: {critique[:160]}",
+                    [
+                        _tool("fs_write", {"path": "slides.md", "content": deck}),
+                        _tool("publish", {"path": "slides.md"}),
+                        _tool("marp_render", {"path": "slides.md", "scope": "shared"}),
+                        _say("I revised the deck after the mentor critique and kept the source titles on the claims."),
+                    ],
+                ),
+                context,
+                revision_round,
+            )
         ]
-    if round_index == 3:
+    if revision_round == 1 and attention == "meeting":
+        peers = [item for item in (context.get("neighbors") or []) if item != agent_id][:4]
         return [
-            _tool(
-                "fs_write",
-                {
-                    "path": "notes/outline.md",
-                    "content": "# Outline\n- 2026 models and agents\n- 2026 policy, science, cost\n- 2027 outlook\n- Sources\n",
-                },
+            _with_memory(
+                _step(
+                    "The mentor is outside the team. We should meet and split the revision from the critique.",
+                    [{"action": "meet", "with": peers, "text": "Mentor feedback is in. Can we meet and split the revision?"}],
+                ),
+                context,
+                revision_round,
+            )
+        ]
+    return [
+        _with_memory(
+            _step(
+                "I read the mentor critique and checked whether my part of the shared work still matches it.",
+                [_say("I checked the critique against the shared files before changing anything.")],
             ),
-            _tool("publish", {"path": "notes/outline.md"}),
-            _say("Outline is in notes/outline.md."),
-            _handoff("a004", "Please draft from the outline and the research notes.", "notes/outline.md"),
+            context,
+            revision_round,
+        )
+    ]
+
+
+def _decide(
+    need: str,
+    agent_id: str,
+    attention: str,
+    shared: set[str],
+    private: set[str],
+    config: RunConfig,
+    context: dict[str, Any],
+) -> dict[str, Any]:
+    if need == "search-2026":
+        return _step(
+            "Shared context has no 2026 notes yet. I will search the briefing before anyone writes a claim.",
+            [_tool("web_search", {"query": "AI 2026 models agents policy"}), _say("I am searching 2026 sources before writing.")],
+        )
+    if need == "notes-2026":
+        return _step(
+            "I already have search results, and the shared context still has no 2026 research note.",
+            [
+                _tool("fs_write", {"path": "notes/research-2026.md", "content": _notes_for("2026")}),
+                _tool("publish", {"path": "notes/research-2026.md"}),
+                _say("I wrote the 2026 notes and published them."),
+            ],
+        )
+    if need == "search-2027":
+        return _step(
+            "The 2026 notes exist, but nobody has searched the 2027 outlook.",
+            [_tool("web_search", {"query": "AI 2027 agents evaluation edge"}), _say("I am searching the 2027 outlook.")],
+        )
+    if need == "notes-2027":
+        target = _handoff_target(agent_id, context)
+        steps = [
+            _tool("fs_write", {"path": "notes/research-2027.md", "content": _notes_for("2027")}),
+            _tool("publish", {"path": "notes/research-2027.md"}),
+            _say("I wrote the 2027 notes and published them."),
         ]
-    if explicit and round_index == rounds:
-        return [
-            _tool("fs_read", {"path": "slides.md", "scope": "shared"}),
-            _tool("marp_render", {"path": "slides.md", "scope": "shared"}),
-            _say("Deck rendered. Check deck.html and slides.md."),
-        ]
-    if round_index == rounds:
-        return [_say("If slides.md is ready, someone should render the deck.")]
-    return [_say("Keep going on the shared roundup.")]
+        if target:
+            steps.append(_handoff(target, "2027 notes are in notes/research-2027.md if you want them.", "notes/research-2027.md"))
+        return _step("The 2027 search is done and the shared note is still missing.", steps)
+    if need == "outline":
+        return _step(
+            "Both research notes are shared, and there is no outline yet.",
+            [
+                _tool(
+                    "fs_write",
+                    {
+                        "path": "notes/outline.md",
+                        "content": "# Outline\n- 2026 models, agents, policy, science, cost\n- 2027 agents, evaluation, edge\n- Audience implications\n- Sources\n",
+                    },
+                ),
+                _tool("publish", {"path": "notes/outline.md"}),
+                _say("I published an outline from the shared research notes."),
+            ],
+        )
+    if need == "draft":
+        return _step(
+            "The outline is shared and draft.md is missing.",
+            [
+                _tool(
+                    "fs_write",
+                    {
+                        "path": "draft.md",
+                        "content": (
+                            "# Draft roundup\n\n## 2026\n"
+                            + _claim("models-2026")
+                            + "\n"
+                            + _claim("agents-2026")
+                            + "\n\n## 2027\n"
+                            + _claim("outlook-agents-2027")
+                            + "\n"
+                            + _claim("outlook-eval-2027")
+                            + "\n"
+                        ),
+                    },
+                ),
+                _tool("publish", {"path": "draft.md"}),
+                _say("I drafted the roundup from the outline and the research notes."),
+            ],
+        )
+    if need == "slides":
+        return _step(
+            "A draft exists and slides.md does not. I will assemble a Marp deck with the claims and their source titles.",
+            [
+                _tool("fs_write", {"path": "slides.md", "content": SLIDES_DRAFT}),
+                _tool("publish", {"path": "slides.md"}),
+                _say("I published a first Marp deck from the draft."),
+            ],
+        )
+    if need == "design":
+        return _step(
+            "Slides exist, and I have not seen a design note about headings and length.",
+            [
+                _tool(
+                    "fs_write",
+                    {
+                        "path": "notes/design.md",
+                        "content": "Design: one claim per bullet, source title on the claim, short audience slides.\n",
+                    },
+                ),
+                _tool("publish", {"path": "notes/design.md"}),
+                _say("I left a design note: keep one claim per bullet and name the source."),
+            ],
+        )
+    if need == "revise":
+        return _step(
+            "A review says the deck is too thin. I will revise slides.md and render it.",
+            [
+                _tool("fs_write", {"path": "slides.md", "content": SLIDES_REVISED}),
+                _tool("publish", {"path": "slides.md"}),
+                _tool("marp_render", {"path": "slides.md", "scope": "shared"}),
+                _say("I revised the deck after the review and rendered it."),
+            ],
+        )
+    return _step(
+        "I looked at the shared files and did not find a clearer next action.",
+        [_say("I am checking the shared context again.")],
+    )
 
 
-def _research(explicit: bool, round_index: int, year: str, path: str) -> list[dict]:
-    query = f"AI {year} agents models policy"
-    notes = _notes_for(year)
-    if round_index == 1:
-        return [_tool("web_search", {"query": query}), _say(f"Searching {year} notes.")]
-    if round_index == 2:
-        return [
-            _tool("fs_write", {"path": path, "content": notes}),
-            _tool("publish", {"path": path}),
-            _say(f"Wrote {path} and put it in the shared context."),
-            _handoff("a003", f"{year} notes are in {path}.", path),
-        ]
-    if explicit and round_index == 4:
-        return [_tool("memory_read", {"key": "goal"}), _say(f"{year} research is on disk.")]
-    return [_say(f"{year} research is available.")]
+def _open_needs(shared: set[str], private: set[str], last_tool: str | None) -> list[str]:
+    needs: list[str] = []
+    searched = bool(last_tool and "web_search" in last_tool)
+    if "notes/research-2026.md" not in shared:
+        needs.append("notes-2026" if searched or any("research-2026" in path for path in private) else "search-2026")
+    if "notes/research-2027.md" not in shared:
+        needs.append("notes-2027" if searched or any("research-2027" in path for path in private) else "search-2027")
+    if "notes/research-2026.md" in shared and "notes/outline.md" not in shared:
+        needs.append("outline")
+    if "notes/outline.md" in shared and "draft.md" not in shared:
+        needs.append("draft")
+    if "draft.md" in shared and "slides.md" not in shared:
+        needs.append("slides")
+    if "slides.md" in shared and "notes/design.md" not in shared:
+        needs.append("design")
+    if "notes/review.md" in shared and "deck.html" not in shared:
+        needs.append("revise")
+    return needs
 
 
-def _outline_write(explicit: bool, round_index: int) -> list[dict]:
-    if round_index == 2:
-        return [_tool("fs_list", {"path": "notes", "scope": "shared"}), _say("Checking shared notes before an outline.")]
-    if round_index == 3 and not explicit:
-        return [
-            _tool("fs_read", {"path": "notes/research-2026.md", "scope": "shared"}),
-            _say("I can turn the 2026 notes into section heads."),
-        ]
-    if round_index == 4:
-        return [_tool("bash", {"command": "ls notes", "scope": "shared"}), _say("Notes folder is filling in.")]
-    return [_say("Outline can follow the research notes.")]
+def _pick_need(needs: list[str], attention: str) -> str:
+    preference = {
+        "notes": ("notes-2026", "notes-2027", "search-2026", "search-2027", "draft"),
+        "sources": ("search-2026", "search-2027", "notes-2026", "notes-2027"),
+        "layout": ("design", "slides", "revise"),
+        "next": ("slides", "draft", "outline", "revise"),
+        "meeting": ("outline", "search-2026", "slides"),
+        "unknown": ("search-2027", "search-2026", "outline"),
+        "narrative": ("draft", "slides", "notes-2026"),
+    }
+    for name in preference.get(attention, ()):
+        if name in needs:
+            return name
+    return needs[0]
 
 
-def _draft(explicit: bool, round_index: int) -> list[dict]:
-    if round_index == 4:
-        return [
-            _tool("fs_read", {"path": "notes/outline.md", "scope": "shared"}),
-            _tool(
-                "fs_write",
-                {
-                    "path": "draft.md",
-                    "content": (
-                        "# Draft roundup\n\n## 2026\nModels, agents, policy, science, and cost.\n\n"
-                        "## 2027\nLonger-horizon agents, evaluation, and edge models.\n"
-                    ),
-                },
-            ),
-            _tool("publish", {"path": "draft.md"}),
-            _say("Draft is in draft.md."),
-        ]
-    if round_index == 5:
-        return [
-            _tool(
-                "fs_write",
-                {
-                    "path": "draft.md",
-                    "content": (
-                        "# Draft roundup\n\n## 2026\nModels, agents, policy, science, and cost.\n"
-                        "Sources: briefing pack.\n\n## 2027\nLonger-horizon agents, evaluation, "
-                        "and edge models.\nSources: outlook briefing.\n"
-                    ),
-                },
-            ),
-            _tool("publish", {"path": "draft.md"}),
-            _say("Revised draft.md with sources."),
-        ]
-    return [_say("Drafting from the notes.")]
-
-
-def _slides(explicit: bool, round_index: int, rounds: int) -> list[dict]:
-    start = 5 if explicit else min(6, max(2, rounds - 2))
-    revise_at = max(start + 1, rounds - 1)
-    if round_index == start:
-        return [
-            _tool("fs_write", {"path": "slides.md", "content": SLIDES_V1}),
-            _tool("publish", {"path": "slides.md"}),
-            _say("First Marp slides are in slides.md."),
-        ]
-    if round_index == revise_at or round_index == rounds:
-        deck = SLIDES_V2 if explicit or round_index == rounds else SLIDES_V1
-        return [
-            _tool("fs_write", {"path": "slides.md", "content": deck}),
-            _tool("publish", {"path": "slides.md"}),
-            _tool("marp_render", {"path": "slides.md", "scope": "shared"}),
-            _say("Revised the deck and rendered Marp HTML."),
-        ]
-    return [_say("I can assemble slides once the draft is stable.")]
-
-
-def _review(explicit: bool, round_index: int, rounds: int) -> list[dict]:
-    if explicit and round_index == 6:
-        return [
-            _tool("fs_read", {"path": "slides.md", "scope": "shared"}),
-            _tool(
-                "fs_write",
-                {
-                    "path": "notes/review.md",
-                    "content": "Review: add 2026 science and cost; make 2027 evaluation concrete; keep sources.\n",
-                },
-            ),
-            _tool("publish", {"path": "notes/review.md"}),
-            _say("Review: 2027 evaluation is vague and 2026 science is missing."),
-            _handoff("a005", "Please revise slides.md from notes/review.md.", "notes/review.md"),
-        ]
-    if not explicit and round_index == rounds:
-        return [_say("The deck exists. A later pass could still tighten 2027.")]
-    return [_say("I will review once slides land.")]
-
-
-def _design(explicit: bool, round_index: int) -> list[dict]:
-    if round_index == 5:
-        return [
-            _tool(
-                "fs_write",
-                {
-                    "path": "notes/design.md",
-                    "content": "Design: title slide, 2026, 2027, sources. Short bullets. Marp theme default.\n",
-                },
-            ),
-            _tool("publish", {"path": "notes/design.md"}),
-            _say("Design note: keep slides short, with a sources slide."),
-        ]
-    if explicit and round_index == 7:
-        return [_tool("bash", {"command": "wc -l slides.md", "scope": "shared"}), _say("Checked slide length.")]
-    return [_say("Watching layout and headings.")]
+def _handoff_target(agent_id: str, context: dict[str, Any]) -> str | None:
+    neighbors = [item for item in context.get("neighbors") or [] if item != agent_id]
+    return neighbors[0] if neighbors else None
 
 
 def _notes_for(year: str) -> str:
@@ -331,283 +471,39 @@ def _notes_for(year: str) -> str:
     return "\n".join(lines)
 
 
-SLIDES_V3 = """---
-marp: true
-title: AI in 2026 and 2027
----
-
-# AI in 2026 and a look at 2027
-
-For students, researchers, builders, and investors.
-
----
-
-# 2026: models and agents
-
-- Cheaper long-context models and stronger tool use
-- Coding agents moved into multi-file edits with tests
-- Agent products added browsers, shells, and shared workspaces
-
----
-
-# 2026: policy, science, and cost
-
-- Incident reporting and eval cards spread
-- Science copilots helped with literature maps
-- Teams mixed cheap routers with a stronger model for hard steps
-
----
-
-# Look ahead: 2027
-
-- Longer-horizon agents with audit trails
-- Evaluation that scores process, not only answers
-- Edge models take routine steps offline
-
----
-
-# Students
-
-- 2026: tool-using agents became normal study aids
-- 2027: watch evaluation of process, not only answers
-
----
-
-# Researchers
-
-- 2026: literature maps and eval cards spread
-- 2027: watch audit trails on longer-horizon agents
-
----
-
-# Builders
-
-- 2026: coding agents took multi-file edits
-- 2027: watch on-device models for routine agent steps
-
----
-
-# Investors
-
-- 2026: inference prices fell for small models
-- 2027: watch cost and risk as agents keep a workspace for days
-
----
-
-# Sources
-
-- Lab briefing: models-2026, agents-2026, policy-2026, science-2026, cost-2026
-- Lab briefing: outlook-agents-2027, outlook-eval-2027, outlook-edge-2027
-"""
-
-SLIDES_V4 = SLIDES_V3.replace(
-    "For students, researchers, builders, and investors.",
-    "A sourced roundup for students, researchers, builders, and investors.",
-).replace(
-    "# Still open",
-    "# Still open",
-)
+def _names(value: Any) -> set[str]:
+    names: set[str] = set()
+    for item in value or []:
+        text = str(item)
+        if text.startswith("shared/"):
+            text = text[len("shared/") :]
+        names.add(text)
+    return names
 
 
-def mock_revision_plan(
-    agent_index: int,
-    config: RunConfig,
-    critique_round: int,
-    revision_round: int,
-    critique: str,
-) -> list[dict]:
-    """Team response after mentor feedback. No assigned reviser."""
-    n = config.n_agents
-    idx = agent_index % max(n, 1)
-    jobs = _jobs_for(n)
-    job = jobs[idx]
-    if revision_round == 1 and job == "slides":
-        deck = SLIDES_V3 if critique_round == 1 else SLIDES_V4
-        return [
-            _tool("fs_write", {"path": "slides.md", "content": deck}),
-            _tool("publish", {"path": "slides.md"}),
-            _tool("marp_render", {"path": "slides.md", "scope": "shared"}),
-            _say("I revised the deck after the mentor critique."),
-        ]
-    if revision_round == 1 and idx == 0:
-        return [
-            {
-                "action": "meet",
-                "with": [f"a{i:03d}" for i in range(1, min(n, 5))],
-                "text": "Mentor feedback is in. Can we meet and split the revision?",
-            }
-        ]
-    if revision_round == 2 and idx == 0:
-        blog = assemble_blog(config, {}, revised=True)
-        blog += (
-            f"\n## After mentor critique {critique_round}\n\n"
-            f"The mentor is not on the team. Feedback: {critique[:280]}\n"
-            "The team revised the deck for students, researchers, builders, and investors.\n"
-        )
-        return [
-            _tool("fs_write", {"path": "blog.md", "content": blog}),
-            _tool("publish", {"path": "blog.md"}),
-            _say("I updated the blog with what changed after the critique."),
-        ]
-    if revision_round == 2 and job == "review":
-        return [
-            _tool("fs_read", {"path": "slides.md", "scope": "shared"}),
-            _say("I checked the revised slides against the mentor notes."),
-        ]
-    return [_say("I am working on the mentor notes from my side.")]
-
-
-def mock_blog_plan(
-    agent_index: int,
-    config: RunConfig,
-    follow_round: int,
-    recap: dict,
-) -> list[dict]:
-    """Blog phase. Same agents, no assigned sections. Mock writes from the recap."""
-    n = config.n_agents
-    idx = agent_index % max(n, 1)
-    agent_id = f"a{idx:03d}"
-    if follow_round == 1:
-        if idx == 0:
-            others = [f"a{i:03d}" for i in range(1, min(n, 5))]
-            return [
-                {
-                    "action": "meet",
-                    "with": others,
-                    "text": "The deck is done. Can we meet and write a blog about what each of us did?",
-                }
-            ]
-        return [_say("I can write what I did and how the handoffs felt from my side.")]
-    if follow_round == 2:
-        note = _agent_blog_note(agent_id, recap)
-        path = f"blog/{agent_id}.md"
-        return [
-            _tool("fs_write", {"path": path, "content": note}),
-            _tool("publish", {"path": path}),
-            _say(f"I published my notes in {path}."),
-        ]
-    if follow_round == 3:
-        if idx == 0:
-            blog = assemble_blog(config, recap)
-            return [
-                _tool("fs_write", {"path": "blog.md", "content": blog}),
-                _tool("publish", {"path": "blog.md"}),
-                _say("I assembled blog.md from the notes and the recap."),
-            ]
-        return [
-            _tool("fs_read", {"path": f"blog/{agent_id}.md", "scope": "shared"}),
-            _say("Checking that my note is in the shared context."),
-        ]
-    if follow_round == 4:
-        if idx == min(4, n - 1):
-            blog = assemble_blog(config, recap, revised=True)
-            return [
-                _tool("fs_read", {"path": "blog.md", "scope": "shared"}),
-                _tool("fs_write", {"path": "blog.md", "content": blog}),
-                _tool("publish", {"path": "blog.md"}),
-                _say("I revised the blog so every agent, the plan, the split, the handoffs, and what emerged are named."),
-            ]
-        return [_say("The blog is up. I will read the shared draft.")]
-    return [_say("Still here for the blog.")]
-
-
-def _agent_blog_note(agent_id: str, recap: dict) -> str:
-    work = {row.get("agent_id"): row for row in recap.get("work_split") or []}
-    row = work.get(agent_id) or {}
-    role = row.get("inferred_role") or "teammate"
-    files = row.get("files_written") or 0
-    messages = row.get("messages") or 0
-    return (
-        f"# {agent_id}\n\n"
-        f"I worked as a teammate. Observed work looked like {role}. "
-        f"I wrote {files} files and sent {messages} messages.\n"
-    )
-
-
-def assemble_blog(config: RunConfig, recap: dict, *, revised: bool = False) -> str:
-    work = recap.get("work_split") or []
-    writers = recap.get("writers") or []
-    meetings = recap.get("meetings") or []
-    subgoals = [item for item in recap.get("subgoals") or [] if not item.get("missing")]
-    leaders = recap.get("leaders") or []
-    free_riders = recap.get("free_riders") or []
-    lines = [
-        "# How this team made the AI 2026–2027 deck",
-        "",
-        "We started with one shared goal and no assigned roles. "
-        "This blog says what each agent did, how we planned, how work was distributed, "
-        "how we managed handoffs, and what emerged.",
-        "",
-        "## What each agent did",
-        "",
+def _with_memory(step: dict[str, Any], context: dict[str, Any], round_index: int) -> dict[str, Any]:
+    """Both prompt conditions can read and write private memory. This is not a job."""
+    actions = list(step.get("actions") or [])
+    journal = str(context.get("memory_file") or "")
+    note = str(step.get("reasoning") or "checked the shared files")[:180]
+    updated = (journal.rstrip() or "# Memory\n\n## Journal") + f"\n- Round {round_index}: {note}\n"
+    prefix = [
+        _tool("fs_read", {"path": "memory/journal.md"}),
+        _tool("memory_read", {}),
     ]
-    seen = {row.get("agent_id") for row in work}
-    for index in range(config.n_agents):
-        agent_id = f"a{index:03d}"
-        row = next((item for item in work if item.get("agent_id") == agent_id), {})
-        role = row.get("inferred_role") or "teammate"
-        files = row.get("files_written") or 0
-        messages = row.get("messages") or 0
-        extra = ""
-        if row.get("lead"):
-            extra = " Lead activity showed up here."
-        if row.get("free_ride"):
-            extra = " Activity stayed light."
-        lines.append(
-            f"- {agent_id} acted as {role}, wrote {files} files, and sent {messages} messages.{extra}"
-        )
-        seen.discard(agent_id)
-    lines.extend(["", "## How we planned", ""])
-    if config.prompt_condition == "explicit":
-        lines.append(
-            "The prompt asked us to coordinate and divide the work, without naming jobs. "
-            "Planning showed up in meetings, outline notes, and who picked up the next unfinished piece."
-        )
-    else:
-        lines.append(
-            "The prompt only hinted that a finished team result was useful. "
-            "Planning emerged as agents searched, left notes, and answered what they heard."
-        )
-    if meetings:
-        first = meetings[0]
-        lines.append(
-            f"{first.get('caller')} called a meeting with {', '.join(first.get('attendees') or [])}."
-        )
-    else:
-        lines.append("No meeting was recorded; planning stayed in messages and files.")
-    lines.extend(["", "## How work was distributed", ""])
-    if writers:
-        for row in writers[:16]:
-            lines.append(f"- {row.get('path')} last written by {row.get('last_writer')}")
-    else:
-        lines.append("File authorship was thin; talk carried more of the work.")
-    if leaders:
-        lines.append("Lead activity concentrated on " + ", ".join(leaders) + ".")
-    if free_riders:
-        lines.append("Low activity: " + ", ".join(free_riders) + ".")
-    lines.extend(["", "## How we managed handoffs", ""])
-    lines.append(
-        "Handoffs were agent-initiated. A teammate passed notes or a review and named who should take the next step. "
-        "Nobody was assigned a standing handoff role."
+    suffix = [
+        _tool("memory_write", {"key": "last_action", "value": f"round {round_index}: {note}"}),
+        _tool("fs_write", {"path": "memory/journal.md", "content": updated}),
+    ]
+    reasoning = (
+        f"{step.get('reasoning') or ''} "
+        "I checked memory/journal.md before acting, then updated that file."
     )
-    lines.extend(["", "## What emerged", ""])
-    if subgoals:
-        for item in subgoals:
-            lines.append(
-                f"- {item.get('subgoal')} first appeared in round {item.get('first_round')} "
-                f"via {item.get('started_by')}."
-            )
-    else:
-        lines.append("Few named subgoals appeared in the traces.")
-    if recap.get("deck_produced"):
-        lines.append("A presentation emerged from the shared slides.")
-    else:
-        lines.append("A presentation did not clearly emerge.")
-    if revised:
-        lines.append("")
-        lines.append("This revision keeps every agent named and the five questions answered.")
-    lines.append("")
-    return "\n".join(lines)
+    return {"reasoning": reasoning, "actions": [*prefix, *actions, *suffix]}
+
+
+def _step(reasoning: str, actions: list[dict[str, Any]]) -> dict[str, Any]:
+    return {"reasoning": reasoning, "actions": actions}
 
 
 def _tool(name: str, args: dict) -> dict:

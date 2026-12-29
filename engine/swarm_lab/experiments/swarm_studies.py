@@ -111,7 +111,13 @@ class SwarmStudyPlugin:
             ChatMessage(role="user", content=self.user_prompt(**kwargs)),
         ]
 
-    def mock_plan(self, agent_index: int, config: RunConfig, round_index: int) -> list[dict[str, Any]]:
+    def mock_plan(
+        self,
+        agent_index: int,
+        config: RunConfig,
+        round_index: int,
+        context: dict[str, Any] | None = None,
+    ) -> list[dict[str, Any]]:
         n = config.n_agents
         idx = agent_index % max(n, 1)
         agent = f"a{idx:03d}"

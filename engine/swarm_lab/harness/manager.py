@@ -9,8 +9,11 @@ from swarm_lab.config import Settings, get_settings
 from swarm_lab.harness.analysis import analyze_run
 from swarm_lab.harness.budget import estimate_cost
 from swarm_lab.harness.engine import SwarmEngine
+from swarm_lab.harness.observe import observe_teamwork, score_blog
+from swarm_lab.harness.recap import blog_from_trace
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.types import RunAnalysis, RunConfig, RunRecord
+from swarm_lab.harness.workspace import SwarmSpace
 from swarm_lab.providers.base import ProviderError
 from swarm_lab.providers.registry import ProviderRegistry
 
@@ -29,6 +32,7 @@ class RunManager:
         self.registry = registry
         workspace_root = str(Path(db_path).resolve().parent / "workspaces")
         self.engine = SwarmEngine(self.store, registry, workspace_root=workspace_root)
+        self.workspace_root = Path(workspace_root)
         self._tasks: dict[str, asyncio.Task] = {}
         self._stop_flags: dict[str, asyncio.Event] = {}
 
@@ -75,7 +79,8 @@ class RunManager:
         self.store.update_run(run_id, status="running", started_at=utc_now())
         try:
             await self.engine.run(run_id, config, should_stop=stop_flag.is_set)
-            await self._analyze_quietly(run_id)
+            if config.purpose != "work":
+                await self._analyze_quietly(run_id)
         except ProviderError as exc:
             self.store.update_run(
                 run_id,
@@ -210,16 +215,88 @@ class RunManager:
             "metrics": record.metrics.model_dump() if record.metrics else None,
             "trace": [entry.model_dump() for entry in traces],
             "analysis": record.analysis.model_dump() if record.analysis else None,
-            "teamwork": self.store.get_teamwork(run_id),
-            "capstone": self.store.get_teamwork(run_id),
+            "teamwork": self._teamwork_view(run_id),
+            "capstone": self._teamwork_view(run_id),
         }
 
     def teamwork(self, run_id: str) -> dict:
         record = self.store.get_run(run_id)
         if record is None:
             raise KeyError(run_id)
-        payload = self.store.get_teamwork(run_id)
+        payload = self._teamwork_view(run_id)
         return {"run_id": run_id, "teamwork": payload, "capstone": payload}
+
+    def _teamwork_view(self, run_id: str) -> dict | None:
+        """Refresh observation from traces so the run page can show slides, tools, and a factual blog."""
+        from swarm_lab.experiments.registry import get_teamwork_plugin, is_teamwork_experiment
+
+        stored = self.store.get_teamwork(run_id)
+        record = self.store.get_run(run_id)
+        if record is None or not is_teamwork_experiment(record.config.experiment):
+            return stored
+        agents = self.store.latest_snapshot(run_id)
+        if not agents:
+            return stored
+        plugin = get_teamwork_plugin(record.config.experiment)
+        space = SwarmSpace(self.workspace_root / run_id, [agent.id for agent in agents])
+        traces = self.store.list_traces(run_id)
+        messages = self.store.list_messages(run_id)
+        fresh = observe_teamwork(
+            spec=plugin.observation,
+            workspace=space.shared,
+            traces=traces,
+            messages=messages,
+            agents=agents,
+            space=space,
+        )
+        payload = dict(stored or {})
+        payload.update(fresh)
+        follow_up = getattr(plugin, "follow_up", None)
+        if follow_up is not None:
+            blog = blog_from_trace(
+                observation=payload,
+                traces=traces,
+                messages=messages,
+                agents=agents,
+                prompt_condition=record.config.prompt_condition,
+            )
+            payload["blog_markdown"] = blog
+            payload["blog_produced"] = True
+            payload["blog_quality"] = score_blog(
+                blog,
+                [agent.id for agent in agents],
+                payload.get("work_split"),
+                deck_produced=bool(payload.get("deck_produced")),
+                meetings=payload.get("meetings") or [],
+                message_count=len(messages),
+            )
+            payload["follow_up"] = payload.get("follow_up") or {
+                "id": follow_up.id,
+                "goal": follow_up.goal,
+                "rounds": follow_up.rounds,
+            }
+        for key in (
+            "mentor_rounds",
+            "dispositions",
+            "memory",
+            "agent_models",
+            "model_note",
+            "model_follow",
+            "purpose",
+            "prompt_condition",
+            "system_prompts",
+            "analysis_levels",
+            "mentor_enabled",
+            "lead_id",
+            "secondary_incentives",
+            "comparison",
+            "common_goal",
+            "experiment",
+            "harness",
+        ):
+            if stored and key in stored and key not in fresh:
+                payload[key] = stored[key]
+        return payload
 
     def capstone(self, run_id: str) -> dict:
         return self.teamwork(run_id)

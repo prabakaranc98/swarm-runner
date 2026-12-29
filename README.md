@@ -34,6 +34,10 @@ The 10-agent AI 2026–2027 deck is one experiment on this runner. The deck is f
 
 A mentor agent is not on the team. It reviews the deck and blog and gives hard feedback. After each critique, the team works together again. The lab records what changed in ideas, design, and quality, and who responded.
 
+Each agent stores private reasoning, the action it tried, and what happened. Memory is summarized over time, including a quiet consolidation pass between stretches of work. The default capstone mix assigns `gpt-6-luna` to 8 agents and `gpt-6-sol` to 2. That assignment is a model, not a role. Mock mode records the same model ids and still runs with no keys. Mistral stays optional for a later mixed run.
+
+The run page shows the Marp deck as slides, and the message stream stays visible while you scrub. Deck quality scores slide structure and design as well as content. The stored blog is written from the traces, including how many messages each agent sent. The run page also shows each agent’s tool calls: which tool, which round, and what it did, plus harness primitives that nobody used. Mock agents read and write private memory on both the implicit and the explicit prompt. Each agent also keeps a markdown file, memory/journal.md, beyond the short active memory. Agents read that file before acting and update it as the work proceeds. The run page shows those files. A teamwork run can set the model mix, mentor on or off, an optional lead, per-agent goals or behavior, and a side incentive for one or two agents.
+
 ## Two uses
 
 - **Work**: run the swarm to get a usable deck, blog, and revised result.

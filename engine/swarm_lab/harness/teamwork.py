@@ -13,8 +13,15 @@ from typing import Any
 from swarm_lab.experiments.plugin import TeamworkPlugin
 from swarm_lab.experiments.registry import get_teamwork_plugin
 from swarm_lab.harness.agent_harness import AgentHarness
-from swarm_lab.harness.agents import remember
 from swarm_lab.harness.budget import Budget, token_cost
+from swarm_lab.harness.memory import MEMORY_FILE, consolidate_memory, note_memory
+from swarm_lab.harness.models import (
+    LUNA_MODEL,
+    assign_agent_models,
+    follow_stronger_model,
+    model_note,
+    provider_for_model,
+)
 from swarm_lab.harness.disposition import observe_dispositions
 from swarm_lab.harness.mentor import (
     choose_mentor_backend,
@@ -26,9 +33,10 @@ from swarm_lab.harness.mentor import (
 )
 from swarm_lab.harness.observe import detect_revisions, observe_teamwork, score_blog
 from swarm_lab.harness.policy import complete_with_backoff, truncate
-from swarm_lab.harness.recap import build_run_recap
+from swarm_lab.harness.recap import blog_from_trace, build_run_recap
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.tools import run_agent_tool
+from swarm_lab.harness.topologies import neighbor_map
 from swarm_lab.harness.trace import TraceLog
 from swarm_lab.harness.types import AgentState, RunConfig, RunMetrics, SwarmEvent, SwarmMessage
 from swarm_lab.harness.workspace import SwarmSpace
@@ -72,6 +80,22 @@ class TeamworkEngine:
     ) -> tuple[str, RunMetrics]:
         plugin = plugin or get_teamwork_plugin(config.experiment)
         agents = plugin.build_agents(config)
+        assigned = assign_agent_models(config, [agent.id for agent in agents])
+        model_fallbacks: list[str] = []
+        for agent in agents:
+            agent.model = assigned[agent.id]
+            agent.provider = provider_for_model(agent.model, config.provider)
+            agent.secondary_incentive = (config.secondary_incentives or {}).get(agent.id)
+            if config.agent_goals and agent.id in config.agent_goals:
+                agent.private_goal = config.agent_goals[agent.id]
+            if agent.provider == "mistral" and config.provider != "mock":
+                try:
+                    self.registry.get("mistral")
+                except ProviderError:
+                    agent.model = LUNA_MODEL
+                    agent.provider = "openai"
+                    assigned[agent.id] = agent.model
+                    model_fallbacks.append(agent.id)
         prompts = {agent.id: plugin.system_prompt(agent, config) for agent in agents}
         initial_dispositions = [
             _initial_for(plugin, agent, config, prompts[agent.id]) for agent in agents
@@ -93,6 +117,8 @@ class TeamworkEngine:
             "inbox": asyncio.Lock(),
             "budget": asyncio.Lock(),
         }
+        turn_slots = asyncio.Semaphore(max(1, config.concurrency))
+        memory_log: list[dict[str, Any]] = []
 
         provider: ChatProvider | None = None
         if config.provider != "mock":
@@ -120,6 +146,12 @@ class TeamworkEngine:
                 "parallel": True,
                 "purpose": config.purpose,
                 "mentor": bool(getattr(plugin, "mentor", None)),
+                "agent_models": assigned,
+                "model_note": model_note(config),
+                "model_fallbacks": model_fallbacks,
+                "mentor_enabled": config.mentor_enabled,
+                "lead_id": config.lead_id,
+                "secondary_incentives": config.secondary_incentives or {},
             },
         )
 
@@ -147,27 +179,41 @@ class TeamworkEngine:
                 seq_box = {"seq": seq}
 
                 async def run_one(agent: AgentState) -> None:
-                    await self._agent_turn(
-                        run_id=run_id,
-                        config=config,
-                        plugin=plugin,
-                        agent=agent,
-                        agents=agents,
-                        round_index=round_index,
-                        space=space,
-                        harness=harnesses[agent.id],
-                        inbox=inbox,
-                        messages=messages,
-                        trace=trace,
-                        budget=budget,
-                        provider=provider,
-                        seq_box=seq_box,
-                        locks=locks,
-                        should_stop=should_stop,
-                    )
+                    async with turn_slots:
+                        await self._agent_turn(
+                            run_id=run_id,
+                            config=config,
+                            plugin=plugin,
+                            agent=agent,
+                            agents=agents,
+                            round_index=round_index,
+                            space=space,
+                            harness=harnesses[agent.id],
+                            inbox=inbox,
+                            messages=messages,
+                            trace=trace,
+                            budget=budget,
+                            provider=provider,
+                            seq_box=seq_box,
+                            locks=locks,
+                            should_stop=should_stop,
+                        )
 
                 await asyncio.gather(*(run_one(agent) for agent in agents))
                 seq = seq_box["seq"]
+                seq = self._record_disagreements(run_id, seq, round_index, messages, trace)
+                if round_index % 3 == 0:
+                    seq = self._consolidate_round(
+                        run_id=run_id,
+                        seq=seq,
+                        agents=agents,
+                        harnesses=harnesses,
+                        config=config,
+                        round_index=round_index,
+                        phase="work",
+                        trace=trace,
+                        memory_log=memory_log,
+                    )
                 if should_stop():
                     status = "stopped"
                     stop_reason = "stopped_by_user"
@@ -192,6 +238,20 @@ class TeamworkEngine:
                     },
                 )
                 seq = self._event(run_id, seq, "budget", payload=budget.snapshot().model_dump())
+
+            if status == "completed" and not should_stop():
+                seq = self._consolidate_round(
+                    run_id=run_id,
+                    seq=seq,
+                    agents=agents,
+                    harnesses=harnesses,
+                    config=config,
+                    round_index=rounds_completed,
+                    phase="sleep",
+                    trace=trace,
+                    memory_log=memory_log,
+                )
+                self.store.save_snapshot(run_id, rounds_completed, agents)
 
             follow_up = getattr(plugin, "follow_up", None)
             if (
@@ -253,7 +313,8 @@ class TeamworkEngine:
                     seq_box = {"seq": seq}
 
                     async def run_follow(agent: AgentState) -> None:
-                        await self._agent_turn(
+                        async with turn_slots:
+                            await self._agent_turn(
                             run_id=run_id,
                             config=config,
                             plugin=plugin,
@@ -294,9 +355,32 @@ class TeamworkEngine:
                     )
                     seq = self._event(run_id, seq, "budget", payload=budget.snapshot().model_dump())
 
+                seq = self._consolidate_round(
+                    run_id=run_id,
+                    seq=seq,
+                    agents=agents,
+                    harnesses=harnesses,
+                    config=config,
+                    round_index=rounds_completed,
+                    phase="sleep",
+                    trace=trace,
+                    memory_log=memory_log,
+                )
+                self._write_factual_blog(
+                    run_id=run_id,
+                    config=config,
+                    plugin=plugin,
+                    space=space,
+                    agents=agents,
+                    messages=messages,
+                    round_index=rounds_completed,
+                    trace=trace,
+                )
+
             mentor_spec = getattr(plugin, "mentor", None)
             if (
                 mentor_spec is not None
+                and config.mentor_enabled
                 and status == "completed"
                 and not should_stop()
                 and not budget.exhausted
@@ -337,6 +421,7 @@ class TeamworkEngine:
                         budget=budget,
                         seq_box_start=seq,
                         trace=trace,
+                        run_round=rounds_completed,
                     )
                     seq = critique["seq"]
                     critique_text = critique["text"]
@@ -369,7 +454,8 @@ class TeamworkEngine:
                         seq_box = {"seq": seq}
 
                         async def run_revision(agent: AgentState) -> None:
-                            await self._agent_turn(
+                            async with turn_slots:
+                                await self._agent_turn(
                                 run_id=run_id,
                                 config=config,
                                 plugin=plugin,
@@ -434,6 +520,28 @@ class TeamworkEngine:
                             "responders": responders_since(traces_now, start_seq=start_seq),
                         }
                     )
+                    seq = self._consolidate_round(
+                        run_id=run_id,
+                        seq=seq,
+                        agents=agents,
+                        harnesses=harnesses,
+                        config=config,
+                        round_index=rounds_completed,
+                        phase="sleep",
+                        trace=trace,
+                        memory_log=memory_log,
+                    )
+                    if follow_up is not None:
+                        self._write_factual_blog(
+                            run_id=run_id,
+                            config=config,
+                            plugin=plugin,
+                            space=space,
+                            agents=agents,
+                            messages=messages,
+                            round_index=rounds_completed,
+                            trace=trace,
+                        )
         except Exception as exc:  # noqa: BLE001
             status = "failed"
             stop_reason = "error"
@@ -441,6 +549,17 @@ class TeamworkEngine:
             self._event(run_id, seq, "run_failed", payload={"error": str(exc)})
             raise
 
+        if getattr(plugin, "follow_up", None) is not None:
+            self._write_factual_blog(
+                run_id=run_id,
+                config=config,
+                plugin=plugin,
+                space=space,
+                agents=agents,
+                messages=messages,
+                round_index=rounds_completed,
+                trace=trace,
+            )
         observation = observe_teamwork(
             spec=plugin.observation,
             workspace=space.shared,
@@ -460,15 +579,20 @@ class TeamworkEngine:
             "meetings": True,
             "handoffs": True,
         }
-        observation["dispositions"] = observe_dispositions(
-            agents=agents,
-            config=config,
-            prompts=prompts,
-            traces=self.store.list_traces(run_id),
-            messages=messages,
-            initial=initial_dispositions,
-            spec=plugin.observation,
-        )
+        if config.purpose == "experiment":
+            observation["dispositions"] = observe_dispositions(
+                agents=agents,
+                config=config,
+                prompts=prompts,
+                traces=self.store.list_traces(run_id),
+                messages=messages,
+                initial=initial_dispositions,
+                spec=plugin.observation,
+            )
+        observation["memory"] = {
+            "current": {agent.id: list(agent.memory) for agent in agents},
+            "summaries": memory_log,
+        }
         follow_up = getattr(plugin, "follow_up", None)
         if follow_up is not None:
             blog = space.shared.artifact(follow_up.artifact_names)
@@ -479,7 +603,14 @@ class TeamworkEngine:
             }
             observation["blog_markdown"] = blog
             observation["blog_produced"] = bool(blog)
-            observation["blog_quality"] = score_blog(blog, [agent.id for agent in agents])
+            observation["blog_quality"] = score_blog(
+                blog,
+                [agent.id for agent in agents],
+                observation.get("work_split"),
+                deck_produced=bool(observation.get("deck_produced")),
+                meetings=observation.get("meetings") or [],
+                message_count=len(messages),
+            )
             if blog:
                 observation["figured_out"] = list(observation.get("figured_out") or []) + [
                     "The team wrote a blog about the run."
@@ -489,24 +620,48 @@ class TeamworkEngine:
                     "No team blog was written after the deck."
                 ]
         observation["purpose"] = config.purpose
-        observation["mentor_rounds"] = mentor_rounds
-        observation["analysis_levels"] = {
-            "agent": {
-                "dispositions": observation.get("dispositions"),
-                "private_work": observation.get("private_work"),
-            },
-            "interaction": {
-                "meetings": observation.get("meetings"),
-                "shared_context": observation.get("shared_context"),
-            },
-            "team": {
-                "subgoals": observation.get("subgoals"),
-                "work_split": observation.get("work_split"),
-                "quality": observation.get("quality"),
-                "blog_quality": observation.get("blog_quality"),
-            },
-            "critique": mentor_rounds,
+        observation["agent_models"] = assigned
+        observation["model_note"] = model_note(config)
+        observation["model_follow"] = follow_stronger_model(messages=messages, agent_models=assigned)
+        observation["model_fallbacks"] = model_fallbacks
+        observation["mentor_enabled"] = config.mentor_enabled
+        observation["lead_id"] = config.lead_id
+        observation["secondary_incentives"] = config.secondary_incentives or {}
+        observation["comparison"] = {
+            "quality": (observation.get("quality") or {}).get("score"),
+            "design": (observation.get("quality") or {}).get("design"),
+            "substance": (observation.get("quality") or {}).get("substance"),
+            "messages": len(messages),
+            "meetings": len(observation.get("meetings") or []),
+            "mentor_enabled": config.mentor_enabled,
+            "model_mix": config.model_mix,
+            "lead_id": config.lead_id,
+            "secondary_incentives": config.secondary_incentives or {},
+            "purpose": config.purpose,
+            "model_follow": observation["model_follow"],
         }
+        observation["mentor_rounds"] = mentor_rounds
+        if config.purpose == "experiment":
+            observation["analysis_levels"] = {
+                "agent": {
+                    "dispositions": observation.get("dispositions"),
+                    "private_work": observation.get("private_work"),
+                    "memory": observation.get("memory"),
+                },
+                "interaction": {
+                    "meetings": observation.get("meetings"),
+                    "shared_context": observation.get("shared_context"),
+                },
+                "team": {
+                    "subgoals": observation.get("subgoals"),
+                    "work_split": observation.get("work_split"),
+                    "quality": observation.get("quality"),
+                    "blog_quality": observation.get("blog_quality"),
+                },
+                "critique": mentor_rounds,
+            }
+        else:
+            observation["analysis_levels"] = None
         if mentor_rounds:
             observation["figured_out"] = list(observation.get("figured_out") or []) + [
                 "An outside mentor reviewed the deck and blog, and the team revised after each critique."
@@ -575,8 +730,13 @@ class TeamworkEngine:
         if should_stop() or budget.exhausted:
             return
         memory_notes = harness.memory_notes(agent.memory)
+        journal = harness.memory_file()
+        memory_notes = [*memory_notes, f"{MEMORY_FILE}:\n{journal[-1800:]}"]
         if config.provider == "mock":
             index = int(agent.id.lstrip("a") or 0)
+            async with locks["inbox"]:
+                heard = list(inbox[agent.id])
+            context = self._mock_context(agent, config, space, harness, heard, round_index)
             if phase == "mentor_revision" and hasattr(plugin, "mentor_revision_mock_plan"):
                 plan = plugin.mentor_revision_mock_plan(
                     index,
@@ -584,34 +744,95 @@ class TeamworkEngine:
                     critique_round,
                     follow_round,
                     recap_text,
+                    context,
                 )
             elif phase not in {"main", "mentor_revision"} and hasattr(plugin, "follow_up_mock_plan"):
                 plan = plugin.follow_up_mock_plan(
-                    index, config, follow_round, recap_payload or {}
+                    index, config, follow_round, recap_payload or {}, context
                 )
             else:
-                plan = plugin.mock_plan(index, config, round_index)
-            for step in plan:
+                plan = plugin.mock_plan(index, config, round_index, context)
+            prompt_text = (
+                f"Mock turn for {agent.id} in round {round_index}. "
+                f"Shared files: {', '.join(context['shared_files']) or 'none'}. "
+                f"Heard: {' | '.join(heard[-4:]) or 'nothing'}."
+            )
+            async with locks["seq"]:
+                seq_box["seq"] = self._event(
+                    run_id,
+                    seq_box["seq"],
+                    "prompt",
+                    agent_id=agent.id,
+                    payload={"round": round_index, "prompt": prompt_text, "model": agent.model},
+                )
+            for step in _normalize_plan(plan):
                 if should_stop() or budget.exhausted:
                     return
-                await self._apply_action(
+                reasoning = str(step.get("reasoning") or "I chose the next action from the shared files and what I heard.")
+                actions = list(step.get("actions") or [])
+                if agent.secondary_incentive == "speak_less":
+                    actions = [action for action in actions if action.get("action") != "say"] or actions[:1]
+                if agent.secondary_incentive == "cite_own_notes" and harness.private.list_files("."):
+                    note = harness.private.list_files(".")[0]
+                    actions.append({"action": "say", "text": f"I am citing my own note {note}."})
+                reply = json.dumps({"reasoning": reasoning, "actions": actions})
+                async with locks["budget"]:
+                    if not budget.can_spend(16, 0.0):
+                        return
+                    budget.record(16, 0.0)
+                async with locks["seq"]:
+                    seq_box["seq"] = self._event(
+                        run_id,
+                        seq_box["seq"],
+                        "reply",
+                        agent_id=agent.id,
+                        payload={
+                            "round": round_index,
+                            "text": reply,
+                            "reasoning": reasoning,
+                            "model": agent.model,
+                            "provider": "mock",
+                        },
+                    )
+                outcomes = []
+                public = ""
+                for action in actions:
+                    outcome = await self._apply_action(
+                        run_id=run_id,
+                        config=config,
+                        plugin=plugin,
+                        agent=agent,
+                        agents=agents,
+                        round_index=round_index,
+                        space=space,
+                        harness=harness,
+                        inbox=inbox,
+                        messages=messages,
+                        trace=trace,
+                        action=action,
+                        seq_box=seq_box,
+                        locks=locks,
+                        tokens=16,
+                        cost=0.0,
+                        latency_ms=1.0,
+                    )
+                    outcomes.append(outcome)
+                    if action.get("action") in {"say", "meet", "handoff"}:
+                        public = str(action.get("text") or public)
+                self._store_reasoning(
                     run_id=run_id,
-                    config=config,
-                    plugin=plugin,
-                    agent=agent,
-                    agents=agents,
-                    round_index=round_index,
-                    space=space,
-                    harness=harness,
-                    inbox=inbox,
-                    messages=messages,
-                    trace=trace,
-                    action=step,
                     seq_box=seq_box,
                     locks=locks,
-                    tokens=12,
-                    cost=0.0,
-                    latency_ms=1.0,
+                    trace=trace,
+                    agent=agent,
+                    round_index=round_index,
+                    prompt=prompt_text,
+                    reasoning=reasoning,
+                    reply=reply,
+                    intent=actions,
+                    outcome=outcomes,
+                    public_message=public,
+                    config=config,
                 )
             return
 
@@ -666,13 +887,19 @@ class TeamworkEngine:
                     agent_id=agent.id,
                     payload={"round": round_index, "messages": [item.model_dump() for item in prompt]},
                 )
-            if provider is None:
+            turn_provider = provider
+            if agent.provider and agent.provider != config.provider:
+                try:
+                    turn_provider = self.registry.get(agent.provider)  # type: ignore[arg-type]
+                except ProviderError:
+                    turn_provider = provider
+            if turn_provider is None:
                 raise ProviderError(f"{config.provider} is unavailable")
             started = time.perf_counter()
             result = await complete_with_backoff(
-                provider,
+                turn_provider,
                 prompt,
-                model=config.model,
+                model=agent.model or config.model,
                 max_tokens=max(config.max_tokens, 400),
                 attempts=config.retry_attempts,
             )
@@ -695,12 +922,13 @@ class TeamworkEngine:
                         "latency_ms": result.latency_ms
                         or round((time.perf_counter() - started) * 1000, 2),
                         "cost_usd": cost,
-                        "model": result.model,
-                        "provider": config.provider,
+                        "model": result.model or agent.model,
+                        "provider": agent.provider or config.provider,
+                        "reasoning": parse_action(result.text).get("reasoning"),
                     },
                 )
             action = parse_action(result.text)
-            await self._apply_action(
+            outcome = await self._apply_action(
                 run_id=run_id,
                 config=config,
                 plugin=plugin,
@@ -718,6 +946,21 @@ class TeamworkEngine:
                 tokens=tokens,
                 cost=cost,
                 latency_ms=result.latency_ms,
+            )
+            self._store_reasoning(
+                run_id=run_id,
+                seq_box=seq_box,
+                locks=locks,
+                trace=trace,
+                agent=agent,
+                round_index=round_index,
+                prompt=prompt[-1].content if prompt else "",
+                reasoning=str(action.get("reasoning") or ""),
+                reply=result.text,
+                intent=[action],
+                outcome=[outcome],
+                public_message=str(action.get("speech") or action.get("text") or ""),
+                config=config,
             )
             speech = str(action.get("speech") or "").strip()
             if action.get("action") == "tool" and speech:
@@ -743,7 +986,10 @@ class TeamworkEngine:
             if action.get("action") != "tool":
                 break
             tool_result = harness.last_tool
-            memory_notes = harness.memory_notes(agent.memory)
+            memory_notes = [
+                *harness.memory_notes(agent.memory),
+                f"{MEMORY_FILE}:\n{harness.memory_file()[-1800:]}",
+            ]
 
     async def _apply_action(
         self,
@@ -765,7 +1011,7 @@ class TeamworkEngine:
         tokens: int,
         cost: float,
         latency_ms: float,
-    ) -> None:
+    ) -> dict[str, Any]:
         kind = str(action.get("action") or "say")
         if kind == "tool":
             tool = str(action.get("tool") or "")
@@ -793,8 +1039,20 @@ class TeamworkEngine:
                         live_search=config.provider != "mock",
                         search_fn=plugin.search,
                     )
-            harness.last_tool = json.dumps(outcome)[:1500]
-            remember(agent, f"round {round_index}: {tool}", config.memory_limit)
+            wrote_path = ""
+            result = outcome.get("result") if isinstance(outcome.get("result"), dict) else {}
+            if isinstance(result.get("wrote"), dict):
+                wrote_path = str(result["wrote"].get("path") or "")
+            memory_touch = tool in {"memory_read", "memory_write"} or str(args.get("path") or wrote_path) == MEMORY_FILE
+            if not memory_touch:
+                harness.last_tool = json.dumps({"tool": tool, **outcome})[:1500]
+            if outcome.get("ok"):
+                harness.remember(f"{tool} {wrote_path or args.get('path') or args.get('key') or ''}".strip(), round_index)
+            note_memory(
+                agent,
+                f"round {round_index}: tried {tool}; {'ok' if outcome.get('ok') else 'failed'}",
+                config.memory_limit,
+            )
             agent.stance = tool
             async with locks["seq"]:
                 trace.add(
@@ -863,7 +1121,12 @@ class TeamworkEngine:
                         "shared_context" if scope == "shared" else "private_work",
                         {"round": round_index, "agent_id": agent.id, "path": "deck.html"},
                     )
-            return
+            return {
+                "tried": {"action": "tool", "tool": tool, "args": _trim_args(args)},
+                "ok": bool(outcome.get("ok")),
+                "error": outcome.get("error"),
+                "result": _trim_result(outcome.get("result")),
+            }
 
         if kind == "meet":
             attendees = [
@@ -871,8 +1134,10 @@ class TeamworkEngine:
                 for item in (action.get("with") or action.get("attendees") or [])
                 if str(item) and str(item) != agent.id
             ]
+            neighbors = neighbor_map(config, round_index).get(agent.id) or []
+            attendees = [item for item in attendees if item in neighbors]
             if not attendees:
-                attendees = [other.id for other in agents if other.id != agent.id]
+                attendees = list(neighbors)
             text = truncate(str(action.get("text") or "Can we meet?").strip(), config.max_message_chars)
             await self._deliver(
                 run_id=run_id,
@@ -907,14 +1172,20 @@ class TeamworkEngine:
                     agent_id=agent.id,
                     payload={"round": round_index, "attendees": attendees, "text": text},
                 )
-            return
+            return {
+                "tried": {"action": "meet", "with": attendees, "text": text},
+                "ok": True,
+                "delivered_to": attendees,
+                "public_message": text,
+            }
 
         text = truncate(str(action.get("text") or "").strip() or "…", config.max_message_chars)
-        recipients = [other.id for other in agents if other.id != agent.id]
+        neighbors = neighbor_map(config, round_index).get(agent.id) or []
+        recipients = list(neighbors)
         target = str(action.get("to") or "").strip()
         path = str(action.get("path") or "").strip()
         if kind == "handoff" and target:
-            recipients = [target]
+            recipients = [target] if target in neighbors or config.topology in {"fully_connected", "broadcast_board"} else []
             text = truncate(f"HANDOFF to {target}: {text}", config.max_message_chars)
             if path:
                 async with locks["space"]:
@@ -962,6 +1233,13 @@ class TeamworkEngine:
                         "text": text,
                     },
                 )
+        return {
+            "tried": {"action": kind, "to": target or None, "text": text},
+            "ok": bool(recipients),
+            "delivered_to": recipients,
+            "public_message": text,
+            "error": None if recipients else "no reachable recipient",
+        }
 
     async def _deliver(
         self,
@@ -1000,7 +1278,7 @@ class TeamworkEngine:
                 if recipient in inbox:
                     inbox[recipient].append(f"{agent.id}: {text}")
         agent.messages_sent += 1
-        remember(agent, f"round {round_index}: said {text}", config.memory_limit)
+        note_memory(agent, f"round {round_index}: said {text}", config.memory_limit)
         async with locks["seq"]:
             trace.communication(message, recipients)
             for recipient in recipients:
@@ -1039,6 +1317,7 @@ class TeamworkEngine:
         budget: Budget,
         seq_box_start: int,
         trace: TraceLog,
+        run_round: int,
     ) -> dict[str, Any]:
         seq = seq_box_start
         if config.provider == "mock" or provider is None or provider_name == "mock":
@@ -1063,7 +1342,8 @@ class TeamworkEngine:
         trace.add(
             "mentor_critique",
             {
-                "round": critique_round,
+                "round": run_round,
+                "critique_round": critique_round,
                 "agent_id": "mentor",
                 "text": text,
                 "provider": provider_name,
@@ -1076,7 +1356,8 @@ class TeamworkEngine:
             "mentor_critique",
             agent_id="mentor",
             payload={
-                "round": critique_round,
+                "round": run_round,
+                "critique_round": critique_round,
                 "text": text,
                 "provider": provider_name,
                 "model": model,
@@ -1107,6 +1388,167 @@ class TeamworkEngine:
         return seq + 1
 
 
+    def _mock_context(
+        self,
+        agent: AgentState,
+        config: RunConfig,
+        space: SwarmSpace,
+        harness: AgentHarness,
+        heard: list[str],
+        round_index: int,
+    ) -> dict[str, Any]:
+        return {
+            "agent_id": agent.id,
+            "heard": heard,
+            "listing": harness.listing(),
+            "shared_files": space.shared.list_files("."),
+            "private_files": harness.private.list_files("."),
+            "last_tool": harness.last_tool,
+            "memory": list(agent.memory),
+            "memory_file": harness.memory_file(),
+            "neighbors": neighbor_map(config, round_index).get(agent.id) or [],
+            "model": agent.model,
+        }
+
+    def _store_reasoning(
+        self,
+        *,
+        run_id: str,
+        seq_box: dict[str, int],
+        locks: dict[str, asyncio.Lock],
+        trace: TraceLog,
+        agent: AgentState,
+        round_index: int,
+        prompt: str,
+        reasoning: str,
+        reply: str,
+        intent: list[dict[str, Any]],
+        outcome: list[Any],
+        public_message: str,
+        config: RunConfig,
+    ) -> None:
+        payload = {
+            "round": round_index,
+            "agent_id": agent.id,
+            "model": agent.model,
+            "prompt": prompt[:1200],
+            "reasoning": reasoning,
+            "reply": reply[:1200],
+            "intent": intent,
+            "outcome": outcome,
+            "public_message": public_message,
+        }
+        trace.add("reasoning", payload)
+        note_memory(
+            agent,
+            f"round {round_index}: intended {reasoning[:140]}",
+            config.memory_limit,
+        )
+        # Event write is best-effort ordered by the caller holding no lock here.
+        seq_box["seq"] = self._event(
+            run_id,
+            seq_box["seq"],
+            "reasoning",
+            agent_id=agent.id,
+            payload=payload,
+        )
+
+    def _consolidate_round(
+        self,
+        *,
+        run_id: str,
+        seq: int,
+        agents: list[AgentState],
+        harnesses: dict[str, AgentHarness],
+        config: RunConfig,
+        round_index: int,
+        phase: str,
+        trace: TraceLog,
+        memory_log: list[dict[str, Any]],
+    ) -> int:
+        for agent in agents:
+            summary = consolidate_memory(
+                agent,
+                config.memory_limit,
+                round_index=round_index,
+                phase=phase,
+            )
+            harnesses[agent.id].private.memory_save(
+                agent.id,
+                {"summary": summary["summary"], "memory": " | ".join(agent.memory)},
+            )
+            harnesses[agent.id].remember(summary["summary"], round_index)
+            memory_log.append(summary)
+            trace.add("memory", summary)
+            seq = self._event(
+                run_id,
+                seq,
+                "memory_summary",
+                agent_id=agent.id,
+                payload=summary,
+            )
+        return seq
+
+    def _record_disagreements(
+        self,
+        run_id: str,
+        seq: int,
+        round_index: int,
+        messages: list[SwarmMessage],
+        trace: TraceLog,
+    ) -> int:
+        round_messages = [item for item in messages if item.round == round_index]
+        objected = [
+            item
+            for item in round_messages
+            if any(word in item.text.lower() for word in ("disagree", "too thin", "not finished"))
+        ]
+        if not objected:
+            return seq
+        for item in objected:
+            payload = {
+                "round": round_index,
+                "kind": "disagreement",
+                "agent_id": item.sender,
+                "text": item.text,
+            }
+            trace.add("interaction", payload)
+            seq = self._event(run_id, seq, "message", agent_id=item.sender, payload=payload)
+        return seq
+
+    def _write_factual_blog(
+        self,
+        *,
+        run_id: str,
+        config: RunConfig,
+        plugin: TeamworkPlugin,
+        space: SwarmSpace,
+        agents: list[AgentState],
+        messages: list[SwarmMessage],
+        round_index: int,
+        trace: TraceLog,
+    ) -> None:
+        observation = observe_teamwork(
+            spec=plugin.observation,
+            workspace=space.shared,
+            traces=self.store.list_traces(run_id),
+            messages=messages,
+            agents=agents,
+            space=space,
+        )
+        blog = blog_from_trace(
+            observation=observation,
+            traces=self.store.list_traces(run_id),
+            messages=messages,
+            agents=agents,
+            prompt_condition=config.prompt_condition,
+        )
+        space.shared.write("blog.md", blog, agent_id="trace", round_index=round_index)
+        trace.add(
+            "shared_context",
+            {"round": round_index, "agent_id": "trace", "path": "blog.md"},
+        )
+
 def _initial_for(
     plugin: TeamworkPlugin,
     agent: AgentState,
@@ -1124,6 +1566,18 @@ def _initial_for(
         system_prompt=system_prompt,
         spec=plugin.observation,
     )
+
+
+def _normalize_plan(plan: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    if plan and "actions" in plan[0]:
+        return plan
+    return [
+        {
+            "reasoning": "I chose this action from the shared goal and what I can see.",
+            "actions": [step],
+        }
+        for step in plan
+    ]
 
 
 def parse_action(text: str) -> dict[str, Any]:
@@ -1146,10 +1600,18 @@ def parse_action(text: str) -> dict[str, Any]:
             except json.JSONDecodeError:
                 payload = None
     spoken = _spoken_around_action(text)
+    reasoning = ""
+    if payload and payload.get("reasoning"):
+        reasoning = str(payload.get("reasoning") or "")
+    elif spoken.lower().startswith("reasoning:"):
+        first, _, rest = spoken.partition("\n")
+        reasoning = first.split(":", 1)[-1].strip()
+        spoken = rest.strip()
     if payload is None:
-        return {"action": "say", "text": spoken or text.strip()}
+        return {"action": "say", "text": spoken or text.strip(), "reasoning": reasoning}
+    payload = dict(payload)
+    payload["reasoning"] = reasoning or str(payload.get("reasoning") or "")
     if spoken:
-        payload = dict(payload)
         payload["speech"] = spoken
         if payload.get("action") == "say" and not str(payload.get("text") or "").strip():
             payload["text"] = spoken

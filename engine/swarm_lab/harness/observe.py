@@ -56,7 +56,145 @@ def observe_teamwork(
         ],
         "slide_count": len(split_slides(deck)) if deck else 0,
         "coverage_terms": list(spec.coverage_terms),
+        "tool_use": observe_tool_use(agents, traces, messages),
+        "memory_files": _memory_files(space, agents),
     }
+
+
+def _memory_files(space: SwarmSpace | None, agents: list[AgentState]) -> list[dict[str, str]]:
+    if space is None:
+        return []
+    rows: list[dict[str, str]] = []
+    for agent in agents:
+        try:
+            content = space.agent(agent.id).read("memory/journal.md")
+        except (FileNotFoundError, KeyError, OSError):
+            continue
+        rows.append({"agent_id": agent.id, "path": "memory/journal.md", "content": content})
+    return rows
+
+
+HARNESS_PRIMITIVES = (
+    "web_search",
+    "fs_list",
+    "fs_read",
+    "fs_write",
+    "bash",
+    "memory_write",
+    "memory_read",
+    "marp_render",
+    "publish",
+    "say",
+    "meet",
+    "handoff",
+)
+
+
+def observe_tool_use(
+    agents: list[AgentState],
+    traces: list[TraceEntry],
+    messages: list[SwarmMessage],
+) -> dict[str, Any]:
+    """Per-agent tool calls, plus harness primitives nobody used."""
+    by_agent: dict[str, dict[str, Any]] = {
+        agent.id: {"agent_id": agent.id, "calls": [], "used": [], "unused": []}
+        for agent in agents
+    }
+    used: set[str] = set()
+
+    def add(agent_id: str, *, round_index: int, tool: str, ok: bool, did: str) -> None:
+        if agent_id not in by_agent:
+            by_agent[agent_id] = {"agent_id": agent_id, "calls": [], "used": [], "unused": []}
+        by_agent[agent_id]["calls"].append(
+            {"round": round_index, "tool": tool, "ok": ok, "did": did}
+        )
+        used.add(tool)
+
+    for entry in traces:
+        payload = entry.payload
+        round_index = int(payload.get("round") or 0)
+        if entry.kind == "tool_call":
+            agent_id = str(payload.get("agent_id") or "")
+            tool = str(payload.get("tool") or "tool")
+            add(
+                agent_id,
+                round_index=round_index,
+                tool=tool,
+                ok=payload.get("ok") is not False,
+                did=_tool_did(tool, payload),
+            )
+        elif entry.kind == "meeting":
+            add(
+                str(payload.get("caller") or ""),
+                round_index=round_index,
+                tool="meet",
+                ok=True,
+                did=f"met {', '.join(payload.get('attendees') or [])}: {payload.get('text') or ''}".strip(),
+            )
+        elif entry.kind == "handoff" and payload.get("reason") in {None, "work_handoff"}:
+            add(
+                str(payload.get("from_agent") or ""),
+                round_index=round_index,
+                tool="handoff",
+                ok=True,
+                did=f"handed work to {payload.get('to_agent')}: {payload.get('text') or ''}".strip(),
+            )
+    for message in messages:
+        add(
+            message.sender,
+            round_index=message.round,
+            tool="say",
+            ok=True,
+            did=message.text,
+        )
+    unused = [name for name in HARNESS_PRIMITIVES if name not in used]
+    rows = []
+    for agent in agents:
+        row = by_agent[agent.id]
+        agent_used = []
+        for call in row["calls"]:
+            if call["tool"] not in agent_used:
+                agent_used.append(call["tool"])
+        row["used"] = agent_used
+        row["unused"] = [name for name in HARNESS_PRIMITIVES if name not in agent_used]
+        rows.append(row)
+    return {
+        "primitives": list(HARNESS_PRIMITIVES),
+        "used": [name for name in HARNESS_PRIMITIVES if name in used],
+        "unused": unused,
+        "agents": rows,
+    }
+
+
+def _tool_did(tool: str, payload: dict[str, Any]) -> str:
+    if payload.get("ok") is False:
+        return str(payload.get("error") or "failed")
+    args = payload.get("args") if isinstance(payload.get("args"), dict) else {}
+    result = payload.get("result") if isinstance(payload.get("result"), dict) else {}
+    if tool == "web_search":
+        hits = result.get("hits") if isinstance(result.get("hits"), list) else []
+        titles = ", ".join(str(hit.get("title") or "") for hit in hits[:3] if isinstance(hit, dict))
+        return f"searched {args.get('query') or result.get('query') or 'the briefing'}" + (f": {titles}" if titles else "")
+    if tool in {"fs_write", "publish"}:
+        wrote = result.get("wrote") if isinstance(result.get("wrote"), dict) else {}
+        return f"wrote {wrote.get('path') or args.get('path') or 'a file'}"
+    if tool == "fs_read":
+        return f"read {args.get('path') or result.get('path') or 'a file'}"
+    if tool == "fs_list":
+        files = result.get("files") if isinstance(result.get("files"), list) else []
+        return f"listed {len(files)} files"
+    if tool == "marp_render":
+        return f"rendered {result.get('slide_count') or '?'} slides to {result.get('html_path') or 'deck.html'}"
+    if tool == "memory_write":
+        return f"stored {result.get('key') or args.get('key') or 'a note'}"
+    if tool == "memory_read":
+        memory = result.get("memory") if isinstance(result.get("memory"), dict) else {}
+        if args.get("key"):
+            return f"read memory key {args.get('key')}"
+        return f"read {len(memory)} memory keys"
+    if tool == "bash":
+        return f"ran {args.get('command') or 'a workspace command'}"
+    return tool
 
 
 def detect_subgoals(
@@ -85,23 +223,16 @@ def detect_subgoals(
         agent_id = str(
             payload.get("agent_id") or payload.get("sender") or payload.get("from_agent") or ""
         )
-        blob = " ".join(
-            str(payload.get(key) or "")
-            for key in ("tool", "text", "path", "query", "command")
-        )
-        if entry.kind == "tool_call" and payload.get("tool") == "web_search":
+        # Subgoals come from later actions and files, not from first-round speech.
+        if entry.kind == "tool_call" and payload.get("tool") == "web_search" and payload.get("ok") is not False:
             mark("research", round_index=round_index, agent_id=agent_id, evidence="web_search")
-        if entry.kind == "tool_call" and payload.get("tool") == "marp_render":
+        if entry.kind == "tool_call" and payload.get("tool") == "marp_render" and payload.get("ok") is not False:
             mark("slide_assembly", round_index=round_index, agent_id=agent_id, evidence="marp_render")
         if entry.kind in {"file_write", "private_work", "shared_context"}:
             path = str(payload.get("path") or "").lower()
             for name, hints in spec.file_hints.items():
                 if any(hint in path for hint in hints):
                     mark(name, round_index=round_index, agent_id=agent_id, evidence=path)
-        _scan_text(blob, compiled, mark, round_index, agent_id)
-
-    for message in messages:
-        _scan_text(message.text, compiled, mark, message.round, message.sender)
 
     listed = list(workspace.list_files("."))
     if space is not None:
@@ -292,7 +423,8 @@ def score_artifact(
     for term in spec.coverage_terms:
         coverage[term] = 1.0 if term.lower() in lower else 0.0
     headings = len(re.findall(r"^#{1,3}\s+", deck, re.M))
-    bullets = len(re.findall(r"^\s*[-*]\s+", deck, re.M))
+    bullet_lines = re.findall(r"^\s*[-*]\s+(.+)$", deck, re.M)
+    bullets = len(bullet_lines)
     clarity = 0.2
     if headings >= 4:
         clarity += 0.4
@@ -300,6 +432,9 @@ def score_artifact(
         clarity += 0.25
     if all(len(slide) < 900 for slide in slides):
         clarity += 0.15
+    substance = _substance_score(deck, bullet_lines, spec)
+    source_quality = _source_quality(deck, spec)
+    design = _design_score(slides)
     review_re = re.compile("|".join(re.escape(term) for term in spec.review_terms), re.I)
     reviewed = any(review_re.search(message.text) for message in messages) or any(
         entry.kind == "file_write" and "review" in str(entry.payload.get("path") or "").lower()
@@ -311,17 +446,21 @@ def score_artifact(
         sum(coverage.values()) / len(coverage) if coverage else 1.0
     )
     score = (
-        0.25 * min(structure, 1.0)
-        + 0.4 * coverage_score
-        + 0.2 * min(clarity, 1.0)
-        + 0.075 * (1.0 if reviewed else 0.0)
-        + 0.075 * (1.0 if revised else 0.0)
+        0.12 * min(structure, 1.0)
+        + 0.12 * coverage_score
+        + 0.08 * min(clarity, 1.0)
+        + 0.18 * design
+        + 0.28 * substance
+        + 0.12 * source_quality
+        + 0.05 * (1.0 if reviewed else 0.0)
+        + 0.05 * (1.0 if revised else 0.0)
     )
     coverage_notes = ", ".join(
         f"{term} {'yes' if coverage[term] else 'no'}" for term in spec.coverage_terms
     ) or "no coverage terms"
     notes = (
         f"{len(slides)} slides. Coverage: {coverage_notes}. "
+        f"Substance {substance:.2f}. Sources {source_quality:.2f}. Design {design:.2f}. "
         f"Review {'seen' if reviewed else 'not seen'}. "
         f"Revision {'seen' if revised else 'not seen'}."
     )
@@ -330,6 +469,9 @@ def score_artifact(
         "structure": round(min(structure, 1.0), 3),
         "coverage": coverage,
         "clarity": round(min(clarity, 1.0), 3),
+        "substance": round(substance, 3),
+        "source_quality": round(source_quality, 3),
+        "design": round(design, 3),
         "reviewed": reviewed,
         "revised": revised,
         "score": round(min(score, 1.0), 3),
@@ -396,7 +538,78 @@ def _first_writer(
     return None
 
 
-def score_blog(blog: str | None, agent_ids: list[str]) -> dict[str, Any]:
+def _substance_score(deck: str, bullets: list[str], spec: ObservationSpec) -> float:
+    """Judge whether the deck says something specific, not only whether keywords appear."""
+    if not bullets:
+        return 0.0
+    concrete = 0
+    for bullet in bullets:
+        words = bullet.split()
+        named = bool(re.search(r"\b(20\d\d|model|agent|eval|cost|device|source)\b", bullet, re.I))
+        if len(words) >= 12 and named:
+            concrete += 1
+    ratio = concrete / len(bullets)
+    audience_bits = 0
+    lower = deck.lower()
+    for term in spec.coverage_terms:
+        if term.lower() in {"2026", "2027"}:
+            continue
+        # An audience mention counts only when a nearby sentence is specific.
+        if re.search(rf"{re.escape(term.lower())}.{{0,180}}\b(20\d\d|claim|source|cost|eval)", lower, re.S):
+            audience_bits += 1
+    audience_terms = [term for term in spec.coverage_terms if term.lower() not in {"2026", "2027"}]
+    audience_score = (audience_bits / len(audience_terms)) if audience_terms else 1.0
+    generic = sum(1 for bullet in bullets if len(bullet.split()) < 8) / len(bullets)
+    return max(0.0, min(1.0, 0.7 * ratio + 0.3 * audience_score - 0.25 * generic))
+
+
+def _design_score(slides: list[str]) -> float:
+    """Score slide structure and layout, not only whether the topic words appear."""
+    if not slides:
+        return 0.0
+    scores: list[float] = []
+    for slide in slides:
+        headings = re.findall(r"^#{1,2}\s+", slide, re.M)
+        bullets = re.findall(r"^\s*[-*]\s+", slide, re.M)
+        score = 0.0
+        if len(headings) == 1:
+            score += 0.4
+        elif headings:
+            score += 0.2
+        if 0 <= len(bullets) <= 6:
+            score += 0.3
+        if len(slide) <= 700:
+            score += 0.2
+        if not slide.lstrip().startswith("---"):
+            score += 0.1
+        scores.append(min(score, 1.0))
+    return sum(scores) / len(scores)
+
+
+def _source_quality(deck: str, spec: ObservationSpec) -> float:
+    lower = deck.lower()
+    if not any(term in lower for term in spec.source_terms):
+        return 0.0
+    titles = len(re.findall(r"source:\s+\S+", deck, re.I))
+    ids_only = bool(re.search(r"briefing(?: pack)?:?\s+[a-z0-9,-]+(?:,\s*[a-z0-9-]+)+", lower))
+    if titles >= 3:
+        return 1.0
+    if titles:
+        return 0.7
+    if ids_only:
+        return 0.25
+    return 0.4
+
+
+def score_blog(
+    blog: str | None,
+    agent_ids: list[str],
+    work_split: list[dict[str, Any]] | None = None,
+    *,
+    deck_produced: bool | None = None,
+    meetings: list[dict[str, Any]] | None = None,
+    message_count: int | None = None,
+) -> dict[str, Any]:
     if not blog:
         return {
             "produced": False,
@@ -412,13 +625,47 @@ def score_blog(blog: str | None, agent_ids: list[str]) -> dict[str, Any]:
     covers_planning = any(term in lower for term in ("plan", "planned", "planning"))
     covers_distribution = any(term in lower for term in ("distribut", "split", "who took", "work"))
     covers_handoffs = "handoff" in lower or "handed" in lower
-    covers_emergence = any(term in lower for term in ("emerg", "appeared", "took shape"))
+    covers_emergence = any(term in lower for term in ("emerg", "appeared", "took shape", "produced"))
+    factual = True
+    mismatches: list[str] = []
+    for row in work_split or []:
+        agent_id = str(row.get("agent_id") or "")
+        files = int(row.get("files_written") or 0)
+        talks = int(row.get("messages") or 0)
+        needle = f"{agent_id} was observed as"
+        if needle not in lower:
+            factual = False
+            mismatches.append(f"{agent_id} missing")
+            continue
+        if f"wrote {files} files" not in lower or f"sent {talks} messages" not in lower:
+            factual = False
+            mismatches.append(f"{agent_id} counts")
+    if deck_produced is True and "presentation was produced" not in lower:
+        factual = False
+        mismatches.append("deck")
+    if deck_produced is False and "presentation was produced" in lower:
+        factual = False
+        mismatches.append("deck claimed")
+    if meetings is not None and meetings and "no meeting was recorded" in lower:
+        factual = False
+        mismatches.append("meetings")
+    if meetings is not None and not meetings and "no meeting was recorded" not in lower:
+        factual = False
+        mismatches.append("meetings missing")
+    if message_count is not None and message_count > 0:
+        if f"stored {message_count} messages" not in lower:
+            factual = False
+            mismatches.append("message total")
+        if "no messages were sent" in lower or "sent 0 messages" in lower:
+            factual = False
+            mismatches.append("messages claimed missing")
     notes = (
         f"Blog covers agents {'yes' if covers_agents else 'no'}, "
         f"planning {'yes' if covers_planning else 'no'}, "
         f"distribution {'yes' if covers_distribution else 'no'}, "
         f"handoffs {'yes' if covers_handoffs else 'no'}, "
-        f"emergence {'yes' if covers_emergence else 'no'}."
+        f"emergence {'yes' if covers_emergence else 'no'}, "
+        f"trace counts {'yes' if factual else 'no'}."
     )
     return {
         "produced": True,
@@ -427,5 +674,7 @@ def score_blog(blog: str | None, agent_ids: list[str]) -> dict[str, Any]:
         "covers_distribution": covers_distribution,
         "covers_handoffs": covers_handoffs,
         "covers_emergence": covers_emergence,
+        "factual": factual,
+        "mismatches": mismatches,
         "notes": notes,
     }

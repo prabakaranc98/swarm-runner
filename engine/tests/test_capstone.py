@@ -117,6 +117,8 @@ def test_mock_capstone_produces_deck_traces_and_dispositions(client: TestClient)
     assert first["timeline"][0]["trigger"] == "initial"
     assert dispositions["summary"]
     assert "shifted" in dispositions and "stayed_fixed" in dispositions
+    assert dispositions["shifted"]
+    assert isinstance(dispositions["stayed_fixed"], list)
     labels = {row["initial"]["taste"]["label"] for row in dispositions["agents"]}
     assert len(labels) >= 2
     assert any(row["timeline"] for row in dispositions["agents"])
@@ -150,6 +152,79 @@ def test_mock_capstone_produces_deck_traces_and_dispositions(client: TestClient)
     assert "investor" in (teamwork["deck_markdown"] or "").lower()
     assert any(entry["kind"] == "mentor_critique" for entry in replay["trace"])
     assert teamwork["analysis_levels"]["critique"]
+    reasoning = [entry for entry in replay["trace"] if entry["kind"] == "reasoning"]
+    assert reasoning
+    assert all(entry["payload"].get("reasoning") for entry in reasoning)
+    assert all("intent" in entry["payload"] and "outcome" in entry["payload"] for entry in reasoning)
+    assert any(event["kind"] == "prompt" for event in replay["events"])
+    assert any(event["kind"] == "reply" for event in replay["events"])
+    assert any(entry["kind"] == "memory" for entry in replay["trace"])
+    assert teamwork["memory"]["summaries"]
+    assert teamwork["blog_quality"]["factual"] is True
+    assert "wrote 0 files" not in teamwork["blog_markdown"]
+    assert "presentation was produced" in teamwork["blog_markdown"].lower()
+    models = teamwork["agent_models"]
+    assert list(models.values()).count("gpt-6-sol") == 2
+    assert list(models.values()).count("gpt-6-luna") == 8
+    assert all(agent["role"] == "teammate" for agent in replay["agents"])
+    critiques = [entry for entry in replay["trace"] if entry["kind"] == "mentor_critique"]
+    assert critiques
+    assert all(int(entry["payload"]["round"]) > 8 for entry in critiques)
+    assert teamwork["quality"]["substance"] > 0.4
+    assert teamwork["quality"]["design"] > 0.4
+    assert "Design" in teamwork["quality"]["notes"]
+    assert len(replay["messages"]) > 0
+    assert f"stored {len(replay['messages'])} messages" in teamwork["blog_markdown"]
+    assert "no messages were sent" not in teamwork["blog_markdown"].lower()
+    assert "sent 0 messages" not in teamwork["blog_markdown"]
+    research = next(item for item in teamwork["subgoals"] if item["subgoal"] == "research")
+    assert research["evidence"] == "web_search" or "research" in str(research["evidence"])
+    tools = {entry["payload"].get("tool") for entry in replay["trace"] if entry["kind"] == "tool_call"}
+    assert "memory_write" in tools
+    assert "memory_read" in tools
+    assert teamwork["tool_use"]["agents"]
+    assert "memory_write" in teamwork["tool_use"]["used"]
+    assert "memory_read" in teamwork["tool_use"]["used"]
+    memory_files = teamwork.get("memory_files") or []
+    assert len(memory_files) == 10
+    assert all(row["path"] == "memory/journal.md" and "Round" in row["content"] for row in memory_files)
+    journal_writes = [
+        entry
+        for entry in replay["trace"]
+        if entry["kind"] == "file_write" and entry["payload"].get("path") == "memory/journal.md"
+    ]
+    assert journal_writes
+    assert any(entry["payload"].get("revision") for entry in journal_writes)
+
+
+def test_mentor_can_be_turned_off_and_mistral_mix_stays_mock(client: TestClient) -> None:
+    started = client.post(
+        "/runs",
+        json={
+            "experiment": "capstone_roundup",
+            "provider": "mock",
+            "seed": 11,
+            "prompt_condition": "implicit",
+            "mentor_enabled": False,
+            "model_mix": "luna_sol_mistral",
+            "lead_id": "a000",
+            "secondary_incentives": {"a001": "speak_less"},
+        },
+    )
+    assert started.status_code == 200
+    finished = _wait_for_terminal(client, started.json()["id"])
+    assert finished["status"] == "completed"
+    replay = client.get(f"/runs/{started.json()['id']}/replay").json()
+    teamwork = replay["teamwork"]
+    assert teamwork["mentor_enabled"] is False
+    assert not teamwork.get("mentor_rounds")
+    models = list(teamwork["agent_models"].values())
+    assert models.count("gpt-6-luna") == 7
+    assert models.count("gpt-6-sol") == 2
+    assert models.count("mistral-small-latest") == 1
+    assert all(agent["role"] == "teammate" for agent in replay["agents"])
+    assert teamwork["blog_quality"]["factual"] is True
+    assert len(replay["messages"]) > 0
 
 
 def test_explicit_condition_still_assigns_no_roles(client: TestClient) -> None:
@@ -179,6 +254,11 @@ def test_explicit_condition_still_assigns_no_roles(client: TestClient) -> None:
     assert replay["teamwork"]["deck_produced"] is True
     assert replay["teamwork"]["quality"]["reviewed"] is True
     assert replay["teamwork"]["blog_produced"] is True
+    explicit_tools = {
+        entry["payload"].get("tool") for entry in replay["trace"] if entry["kind"] == "tool_call"
+    }
+    assert "memory_write" in explicit_tools
+    assert "memory_read" in explicit_tools
 
 
 def test_disposition_measures_work_without_a_live_model() -> None:
@@ -227,9 +307,9 @@ def test_disposition_measures_work_without_a_live_model() -> None:
     )
     by_id = {row["agent_id"]: row for row in observed["agents"]}
     assert by_id["a001"]["timeline"][0]["trigger"] == "initial"
-    assert by_id["a001"]["shifted"] is True
     assert by_id["a005"]["final"]["taste"]["label"] == "visual"
-    assert "a001" in observed["shifted"]
+    assert by_id["a005"]["shifted"] is True
+    assert "a005" in observed["shifted"]
     assert observed["summary"]
 
 

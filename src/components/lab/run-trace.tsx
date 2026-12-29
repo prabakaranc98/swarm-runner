@@ -14,6 +14,8 @@ const KIND_LABELS: Record<TraceEntry["kind"], string> = {
   private_work: "Private work",
   shared_context: "Shared context",
   mentor_critique: "Mentor critique",
+  reasoning: "Reasoning",
+  memory: "Memory",
 };
 
 export function RunTrace({
@@ -25,7 +27,13 @@ export function RunTrace({
 }) {
   const visible = trace.filter((entry) => {
     const entryRound = entry.payload.round;
-    return typeof entryRound !== "number" || entryRound <= round;
+    if (typeof entryRound !== "number") {
+      return round === 0;
+    }
+    if (entry.kind === "communication") {
+      return entryRound <= round && round > 0;
+    }
+    return entryRound === round;
   });
   const counts = {
     communication: visible.filter((entry) => entry.kind === "communication").length,
@@ -61,14 +69,12 @@ export function RunTrace({
         <Count label="Shared context" value={counts.shared_context} />
         <Count label="Mentor critiques" value={counts.mentor_critique} />
       </div>
-      {visible.length > 80 ? (
-        <p className="text-xs text-muted-foreground">
-          Showing the latest 80 of {visible.length} trace entries.
-        </p>
-      ) : null}
+      <p className="text-xs text-muted-foreground">
+        {visible.length} trace entries. Messages stay visible through round {round}; other entries are for this round.
+      </p>
       <ScrollArea className="h-72 rounded-lg border">
         <ol className="flex flex-col gap-2 p-3">
-          {visible.slice(-80).map((entry) => (
+          {visible.map((entry) => (
             <li key={`${entry.run_id}-${entry.seq}`} className="rounded-md bg-muted/50 px-2.5 py-2">
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
                 <span className="font-mono">#{entry.seq}</span>
@@ -118,7 +124,13 @@ function describeTrace(entry: TraceEntry): string {
     return `${String(payload.agent_id ?? "?")} updated shared context: ${String(payload.path ?? "a file")}.`;
   }
   if (entry.kind === "mentor_critique") {
-    return `Mentor critique ${String(payload.round ?? "")}: ${String(payload.text ?? "")}`;
+    return `Mentor critique ${String(payload.critique_round ?? payload.round ?? "")}: ${String(payload.text ?? "")}`;
+  }
+  if (entry.kind === "reasoning") {
+    return `${String(payload.agent_id ?? "?")} reasoned: ${String(payload.reasoning ?? "")}`;
+  }
+  if (entry.kind === "memory") {
+    return `${String(payload.agent_id ?? "?")} summarized memory: ${String(payload.summary ?? "")}`;
   }
   if (entry.kind === "meeting") {
     const attendees = Array.isArray(payload.attendees) ? payload.attendees.join(", ") : "the team";

@@ -22,13 +22,41 @@ def split_slides(markdown: str) -> list[str]:
     return slides or [markdown.strip()]
 
 
+def _slide_html(slide: str) -> str:
+    parts: list[str] = []
+    in_list = False
+    for raw in slide.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        bullet = line.startswith("- ") or line.startswith("* ")
+        if bullet:
+            if not in_list:
+                parts.append("<ul>")
+                in_list = True
+            parts.append(f"<li>{html.escape(line[2:])}</li>")
+            continue
+        if in_list:
+            parts.append("</ul>")
+            in_list = False
+        if line.startswith("# "):
+            parts.append(f"<h1>{html.escape(line[2:])}</h1>")
+        elif line.startswith("## "):
+            parts.append(f"<h2>{html.escape(line[3:])}</h2>")
+        else:
+            parts.append(f"<p>{html.escape(line)}</p>")
+    if in_list:
+        parts.append("</ul>")
+    return "\n".join(parts)
+
+
 def render_html(markdown: str, title: str = "Capstone deck") -> str:
     slides = split_slides(markdown)
     sections = []
     for index, slide in enumerate(slides, start=1):
         sections.append(
             f'<section class="slide"><p class="num">{index} / {len(slides)}</p>'
-            f"<pre>{html.escape(slide)}</pre></section>"
+            f"{_slide_html(slide)}</section>"
         )
     joined = "\n".join(sections)
     return f"""<!DOCTYPE html>
@@ -40,7 +68,9 @@ def render_html(markdown: str, title: str = "Capstone deck") -> str:
     body {{ margin: 0; font-family: Georgia, serif; background: #111; color: #f4f1ea; }}
     .slide {{ min-height: 100vh; padding: 3rem; box-sizing: border-box; border-bottom: 1px solid #333; }}
     .num {{ color: #9aa; font-size: 0.85rem; }}
-    pre {{ white-space: pre-wrap; font-size: 1.25rem; line-height: 1.45; }}
+    h1 {{ font-size: 2.4rem; margin: 0 0 1rem; }}
+    h2 {{ font-size: 1.4rem; }}
+    li, p {{ font-size: 1.2rem; line-height: 1.45; }}
   </style>
 </head>
 <body>

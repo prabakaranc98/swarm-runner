@@ -59,6 +59,13 @@ class StartRunRequest(BaseModel):
     target: str | None = None
     prompt_condition: PromptCondition | None = None
     purpose: LabPurpose | None = None
+    agent_models: dict[str, str] | None = None
+    model_mix: str | None = None
+    mentor_enabled: bool | None = None
+    lead_id: str | None = None
+    secondary_incentives: dict[str, str] | None = None
+    agent_goals: dict[str, str] | None = None
+    agent_behavior: dict[str, str] | None = None
 
 
 def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) -> RunConfig:
@@ -124,6 +131,16 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
             merged["prompt_condition"] = "implicit"
         if merged.get("purpose") not in {"work", "experiment"}:
             merged["purpose"] = "experiment"
+        if merged.get("model_mix") not in {None, "luna_sol", "luna_sol_mistral"}:
+            raise ValueError("model_mix must be luna_sol or luna_sol_mistral")
+        incentives = merged.get("secondary_incentives") or {}
+        if len(incentives) > 2:
+            raise ValueError("at most two agents can have a secondary incentive")
+        allowed = {"cite_own_notes", "speak_less"}
+        if any(value not in allowed for value in incentives.values()):
+            raise ValueError("secondary incentive must be cite_own_notes or speak_less")
+        if merged.get("mentor_enabled") is None:
+            merged["mentor_enabled"] = True
 
     return RunConfig.model_validate(merged)
 

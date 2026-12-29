@@ -58,6 +58,8 @@ EventKind = Literal[
     "shared_context",
     "follow_up_started",
     "mentor_critique",
+    "reasoning",
+    "memory_summary",
 ]
 TraceKind = Literal[
     "communication",
@@ -69,6 +71,8 @@ TraceKind = Literal[
     "private_work",
     "shared_context",
     "mentor_critique",
+    "reasoning",
+    "memory",
 ]
 AnalysisSource = Literal["llm", "mock"]
 
@@ -102,6 +106,13 @@ class RunConfig(BaseModel):
     target: str | None = None
     prompt_condition: PromptCondition = "implicit"
     purpose: LabPurpose = "experiment"
+    agent_models: dict[str, str] | None = None
+    model_mix: str | None = None
+    mentor_enabled: bool = True
+    lead_id: str | None = None
+    secondary_incentives: dict[str, str] | None = None
+    agent_goals: dict[str, str] | None = None
+    agent_behavior: dict[str, str] | None = None
 
 
 class AgentState(BaseModel):
@@ -113,6 +124,9 @@ class AgentState(BaseModel):
     payoff: float = 0.0
     messages_sent: int = 0
     memory: list[str] = Field(default_factory=list)
+    model: str | None = None
+    provider: str | None = None
+    secondary_incentive: str | None = None
 
 
 class SwarmMessage(BaseModel):

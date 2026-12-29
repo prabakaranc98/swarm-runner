@@ -57,6 +57,15 @@ type FormState = {
   nAgents: number;
   promptCondition: PromptCondition;
   purpose: LabPurpose;
+  modelMix: string;
+  mentorEnabled: boolean;
+  leadId: string;
+  incentiveAgent: string;
+  secondaryIncentive: string;
+  agentGoalId: string;
+  agentGoal: string;
+  agentBehaviorId: string;
+  agentBehavior: string;
 };
 
 function defaultsFor(
@@ -83,6 +92,15 @@ function defaultsFor(
     nAgents: spec?.runner === "teamwork" ? (spec.default_n_agents ?? 10) : preset,
     promptCondition: spec?.defaults.prompt_condition ?? "implicit",
     purpose: "experiment",
+    modelMix: experiment === "capstone_roundup" ? "luna_sol" : "",
+    mentorEnabled: true,
+    leadId: "",
+    incentiveAgent: "",
+    secondaryIncentive: "",
+    agentGoalId: "",
+    agentGoal: "",
+    agentBehaviorId: "",
+    agentBehavior: "",
   };
 }
 
@@ -124,6 +142,22 @@ export function ConfigForm({
         form.experiment === "majority" ? form.committedFraction : undefined,
       prompt_condition: teamwork ? form.promptCondition : undefined,
       purpose: form.purpose,
+      model_mix:
+        form.experiment === "capstone_roundup" && form.modelMix ? form.modelMix : undefined,
+      mentor_enabled: teamwork ? form.mentorEnabled : undefined,
+      lead_id: teamwork && form.leadId ? form.leadId : undefined,
+      secondary_incentives:
+        teamwork && form.incentiveAgent && form.secondaryIncentive
+          ? { [form.incentiveAgent]: form.secondaryIncentive }
+          : undefined,
+      agent_goals:
+        teamwork && form.agentGoalId && form.agentGoal
+          ? { [form.agentGoalId]: form.agentGoal }
+          : undefined,
+      agent_behavior:
+        teamwork && form.agentBehaviorId && form.agentBehavior
+          ? { [form.agentBehaviorId]: form.agentBehavior }
+          : undefined,
     }),
     [form, teamwork],
   );
@@ -408,6 +442,154 @@ export function ConfigForm({
                 Neither condition assigns who researches, writes, edits, or builds slides.
               </p>
             </Field>
+          ) : null}
+
+          {teamwork ? (
+            <>
+              <Field label="Model mix">
+                <Select
+                  value={form.modelMix}
+                  onValueChange={(value) => {
+                    if (!value) return;
+                    setForm((current) => ({ ...current, modelMix: value }));
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue>
+                      {(value: string | null) =>
+                        value === "luna_sol_mistral"
+                          ? "7 Luna, 2 Sol, 1 Mistral"
+                          : "8 Luna and 2 Sol"
+                      }
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="luna_sol">8 Luna and 2 Sol</SelectItem>
+                    <SelectItem value="luna_sol_mistral">7 Luna, 2 Sol, 1 Mistral</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Models are assigned, not jobs. Mistral falls back if its key is missing. Mock mode still runs.
+                </p>
+              </Field>
+              <Field label="Mentor">
+                <Select
+                  value={form.mentorEnabled ? "on" : "off"}
+                  onValueChange={(value) => {
+                    if (!value) return;
+                    setForm((current) => ({ ...current, mentorEnabled: value === "on" }));
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue>
+                      {(value: string | null) => (value === "off" ? "Mentor off" : "Mentor on")}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="on">Mentor on</SelectItem>
+                    <SelectItem value="off">Mentor off</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Optional lead">
+                <Input
+                  value={form.leadId}
+                  placeholder="a000, or leave blank"
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, leadId: event.target.value.trim() }))
+                  }
+                />
+              </Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Side incentive agent">
+                  <Input
+                    value={form.incentiveAgent}
+                    placeholder="a001"
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        incentiveAgent: event.target.value.trim(),
+                      }))
+                    }
+                  />
+                </Field>
+                <Field label="Side incentive">
+                  <Select
+                    value={form.secondaryIncentive || "none"}
+                    onValueChange={(value) => {
+                      if (!value) return;
+                      setForm((current) => ({
+                        ...current,
+                        secondaryIncentive: value === "none" ? "" : value,
+                      }));
+                    }}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue>
+                        {(value: string | null) =>
+                          value === "speak_less"
+                            ? "Speak less"
+                            : value === "cite_own_notes"
+                              ? "Cite own notes"
+                              : "None"
+                        }
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">None</SelectItem>
+                      <SelectItem value="speak_less">Speak less</SelectItem>
+                      <SelectItem value="cite_own_notes">Cite own notes</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Agent with its own goal">
+                  <Input
+                    value={form.agentGoalId}
+                    placeholder="a002"
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        agentGoalId: event.target.value.trim(),
+                      }))
+                    }
+                  />
+                </Field>
+                <Field label="That agent's goal">
+                  <Input
+                    value={form.agentGoal}
+                    placeholder="Keep the investor slide sourced"
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, agentGoal: event.target.value }))
+                    }
+                  />
+                </Field>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Agent with its own behavior">
+                  <Input
+                    value={form.agentBehaviorId}
+                    placeholder="a003"
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        agentBehaviorId: event.target.value.trim(),
+                      }))
+                    }
+                  />
+                </Field>
+                <Field label="That agent's behavior">
+                  <Input
+                    value={form.agentBehavior}
+                    placeholder="Ask for a source before agreeing"
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, agentBehavior: event.target.value }))
+                    }
+                  />
+                </Field>
+              </div>
+            </>
           ) : null}
 
           <Field label="Lab use">

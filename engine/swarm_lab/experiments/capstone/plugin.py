@@ -89,8 +89,14 @@ class CapstonePlugin:
     def messages(self, **kwargs) -> list[ChatMessage]:
         return build_messages(**kwargs)
 
-    def mock_plan(self, agent_index: int, config: RunConfig, round_index: int) -> list[dict]:
-        return mock_plan(agent_index, config, round_index)
+    def mock_plan(
+        self,
+        agent_index: int,
+        config: RunConfig,
+        round_index: int,
+        context: dict | None = None,
+    ) -> list[dict]:
+        return mock_plan(agent_index, config, round_index, context)
 
     def follow_up_messages(self, **kwargs) -> list[ChatMessage]:
         return blog_messages(**kwargs)
@@ -101,8 +107,9 @@ class CapstonePlugin:
         config: RunConfig,
         follow_round: int,
         recap: dict,
+        context: dict | None = None,
     ) -> list[dict]:
-        return mock_blog_plan(agent_index, config, follow_round, recap)
+        return mock_blog_plan(agent_index, config, follow_round, recap, context)
 
     def mentor_revision_messages(self, **kwargs) -> list[ChatMessage]:
         return revision_messages(**kwargs)
@@ -114,9 +121,10 @@ class CapstonePlugin:
         critique_round: int,
         revision_round: int,
         critique: str,
+        context: dict | None = None,
     ) -> list[dict]:
         return mock_revision_plan(
-            agent_index, config, critique_round, revision_round, critique
+            agent_index, config, critique_round, revision_round, critique, context
         )
 
     def search(self, query: str) -> list[dict[str, str]]:
