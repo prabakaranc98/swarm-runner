@@ -28,6 +28,9 @@ EventKind = Literal["prompt", "reply", "action"]
 MEMORY_TOOLS = frozenset({"memory_read", "memory_write"})
 ACTION_FIELDS = frozenset({"action", "tool", "args", "text", "to", "path", "with", "attendees", "uses"})
 ACTION_KINDS = ("say", "tool", "handoff", "meet", "pass")
+# One invalid reply may be corrected. A second consecutive invalid reply ends
+# the turn so the scheduler can admit another agent while budget remains.
+MAX_INVALID_REPLIES = 2
 
 
 @dataclass(frozen=True)
@@ -66,6 +69,7 @@ class TurnRequest:
     max_tokens: int
     profile: TurnProfile
     max_work_steps: int = 12
+    max_invalid_replies: int = MAX_INVALID_REPLIES
 
 
 @dataclass(frozen=True)
@@ -155,6 +159,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
     last_public = ""
     talk_follow_up = False
     work_used = 0
+    invalid_replies = 0
 
     def finish(status: TurnStatus) -> TurnResult:
         return TurnResult(status, tuple(receipts), tuple(accepted))
@@ -230,9 +235,12 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             action["uses"] = [ref for ref in input_refs if isinstance(requested, list) and ref in requested]
         if reply.attempt_id is not None:
             accepted.append(reply.attempt_id)
-        await ports.observe("reply", {
+        reply_event = {
             "round": request.round_index,
             "text": json.dumps({"actions": actions}),
+            "normalized": True,
+            "parse": "invalid" if parsed.get("broken") else "actions",
+            "provider_text_empty": not (result.text or "").strip(),
             "turn_id": turn_id,
             "attempt_id": reply.attempt_id,
             "tokens": tokens,
@@ -240,13 +248,21 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             "cost_usd": cost,
             "model": result.model,
             "provider": result.provider,
-            **({"error": parsed["error"]} if parsed.get("broken") else {}),
-        })
+        }
+        if result.finish_reason:
+            reply_event["finish_reason"] = result.finish_reason
+        if parsed.get("broken"):
+            reply_event["error"] = parsed["error"]
+        await ports.observe("reply", reply_event)
         if parsed.get("broken"):
             error = json.dumps({"ok": False, "error": parsed["error"]}, ensure_ascii=True)
             ports.memory.remember_error(error)
             feedback = [error]
+            invalid_replies += 1
+            if invalid_replies >= max(1, request.max_invalid_replies):
+                return finish("failed")
             continue
+        invalid_replies = 0
 
         if (
             len(actions) == 1

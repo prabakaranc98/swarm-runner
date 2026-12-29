@@ -9,12 +9,14 @@ from pathlib import Path
 import pytest
 
 from swarm_lab.harness.agent_turn import (
+    MAX_INVALID_REPLIES,
     AdmittedReply,
     ContextSnapshot,
     MemoryPort,
     TurnPorts,
     TurnProfile,
     TurnRequest,
+    parse_actions,
     run_turn,
 )
 from swarm_lab.harness.context import PROMPT_CHARS
@@ -258,3 +260,32 @@ async def test_invalid_action_is_private_feedback_and_can_recover(tmp_path):
     assert host.last and "Send only valid JSON" in host.last
     assert "private material" not in repr(host.events)
     assert [kind for kind, _ in host.events] == ["prompt", "reply", "prompt", "reply", "action"]
+
+
+@pytest.mark.asyncio
+async def test_repeated_invalid_replies_stop_after_the_invalid_reply_bound(tmp_path):
+    host = SoloHost(tmp_path)
+    calls = []
+    provider_text = "not a usable action"
+    assert parse_actions(provider_text)["broken"] is True
+
+    async def complete(call):
+        calls.append(call.turn_id)
+        return answer(provider_text, attempt_id=f"invalid-{len(calls)}", finish_reason="stop", tokens=(921, 16))
+
+    result = await run_turn(
+        TurnRequest("solo", 1, "work", 16, TurnProfile(inventory_prompt)),
+        host.ports(complete),
+    )
+    assert result.status == "failed"
+    assert len(calls) == MAX_INVALID_REPLIES
+    assert result.accepted_attempt_ids == tuple(f"invalid-{index}" for index in range(1, MAX_INVALID_REPLIES + 1))
+    assert not result.receipts
+    assert host.last and "Send only valid JSON" in host.last
+    replies = [payload for kind, payload in host.events if kind == "reply"]
+    assert replies
+    assert all(payload["text"] == '{"actions": []}' for payload in replies)
+    assert all(payload["normalized"] is True and payload["parse"] == "invalid" for payload in replies)
+    assert all(payload["provider_text_empty"] is False for payload in replies)
+    assert all(payload["finish_reason"] == "stop" for payload in replies)
+    assert provider_text not in repr(host.events)

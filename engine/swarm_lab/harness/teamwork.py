@@ -14,6 +14,7 @@ from swarm_lab.experiments.plugin import TeamworkPlugin
 from swarm_lab.experiments.registry import get_teamwork_plugin
 from swarm_lab.harness.agent_harness import AgentHarness
 from swarm_lab.harness.agent_turn import (
+    MAX_INVALID_REPLIES,
     ActionCall,
     AdmittedReply,
     CompletionCall,
@@ -1172,6 +1173,7 @@ class TeamworkEngine:
 
         tool_result = harness.last_tool
         work_used = 0
+        invalid_replies = 0
         turn_results: list[str] = []
         seen_updates: dict[str, str] = {}
         last_public = ""
@@ -1432,7 +1434,11 @@ class TeamworkEngine:
                     harness=harness,
                     phase=phase,
                 )
+                invalid_replies += 1
+                if invalid_replies >= MAX_INVALID_REPLIES:
+                    break
                 continue
+            invalid_replies = 0
             actions = list(turn.get("actions") or [])
             if (
                 len(actions) == 1
@@ -1666,6 +1672,7 @@ class TeamworkEngine:
             TurnRequest(
                 agent_id=agent.id, round_index=round_index, goal=goal,
                 max_tokens=config.max_tokens, max_work_steps=MAX_TOOL_STEPS,
+                max_invalid_replies=MAX_INVALID_REPLIES,
                 profile=TurnProfile(
                     build_prompt=build_prompt, supplement=recap_text,
                     supplement_chars=CRITIQUE_CHARS if revision else RECAP_CHARS,
