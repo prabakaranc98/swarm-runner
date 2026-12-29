@@ -11,13 +11,16 @@ export function RunAnalysisCard({
   analyzing,
   error,
   onRetry,
+  teamwork = false,
 }: {
   analysis: RunAnalysis | null;
   live: boolean;
   analyzing: boolean;
   error: string | null;
   onRetry?: () => void;
+  teamwork?: boolean;
 }) {
+  const legacyTeamwork = teamwork && !!analysis && !analysis.evidence;
   if (live) {
     return (
       <EmptyState
@@ -26,10 +29,10 @@ export function RunAnalysisCard({
       />
     );
   }
-  if (analyzing && !analysis) {
+  if (analyzing && (!analysis || legacyTeamwork)) {
     return <LoadingState label="Analyzing how the agents did…" />;
   }
-  if (error && !analysis) {
+  if (error && (!analysis || legacyTeamwork)) {
     return (
       <ErrorState
         title="Analysis unavailable"
@@ -38,12 +41,17 @@ export function RunAnalysisCard({
       />
     );
   }
-  if (!analysis) {
+  if (!analysis || legacyTeamwork) {
     return (
-      <EmptyState
-        title="No analysis yet"
-        detail="Finished runs are scored from the stored trace. Retry if this stays empty."
-      />
+      <div className="flex flex-col gap-3">
+        <EmptyState
+          title={analysis ? "Legacy teamwork analysis" : "No analysis yet"}
+          detail={analysis ? "Regenerate from the stored trace to see evidence without heuristic verdicts." : "Analysis is available after the run finishes."}
+        />
+        {onRetry ? (
+          <div><Button type="button" variant="outline" onClick={onRetry}>Analyze stored trace</Button></div>
+        ) : null}
+      </div>
     );
   }
 
@@ -55,7 +63,9 @@ export function RunAnalysisCard({
         </Badge>
         <span className="text-xs text-muted-foreground">
           {analysis.provider} · {analysis.model}
-          {analysis.source === "mock"
+          {analysis.evidence
+            ? " · no quality verdict"
+            : analysis.source === "mock"
             ? " · scripted analysis, not a quality score"
             : ` · score ${analysis.score.toFixed(2)}`}
         </span>
@@ -85,7 +95,35 @@ export function RunAnalysisCard({
           <AnalysisField label="Presentation" value={analysis.presentation} />
         ) : null}
       </dl>
-      {analysis.figured_out && analysis.figured_out.length > 0 ? (
+      {analysis.evidence ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium">Recorded evidence</h3>
+          <ul className="space-y-2">
+            {analysis.evidence.map((fact) => (
+              <li key={fact.label} className="rounded-lg border px-3 py-2 text-sm">
+                <p className="font-medium">{fact.label}</p>
+                <p>{fact.detail}</p>
+                {Object.keys(fact.counts).length > 0 ? (
+                  <p>{Object.entries(fact.counts).map(([outcome, count]) => `${count} ${outcome}`).join(" · ")}</p>
+                ) : null}
+                {fact.provenance ? (
+                  <p className="break-all font-mono text-xs">Source: {fact.provenance.path} · {fact.provenance.provider} · write {fact.provenance.write_id}</p>
+                ) : null}
+                {fact.refs.length > 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    Trace examples: {fact.refs.map((ref) => `#${ref.seq} ${ref.kind} (${ref.outcome})`).join(" · ")}
+                  </p>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <h3 className="text-sm font-medium">Not verified by this analysis</h3>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {(analysis.unverified ?? []).map((item) => <li key={item}>{item}</li>)}
+          </ul>
+        </section>
+      ) : null}
+      {!analysis.evidence && analysis.figured_out && analysis.figured_out.length > 0 ? (
         <div>
           <p className="text-xs text-muted-foreground">Figured out</p>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
@@ -95,10 +133,10 @@ export function RunAnalysisCard({
           </ul>
         </div>
       ) : null}
-      {analysis.dispositions?.summary ? (
+      {!analysis.evidence && analysis.dispositions?.summary ? (
         <p className="text-sm leading-6">{analysis.dispositions.summary}</p>
       ) : null}
-      {analysis.unresolved && analysis.unresolved.length > 0 ? (
+      {!analysis.evidence && analysis.unresolved && analysis.unresolved.length > 0 ? (
         <div>
           <p className="text-xs text-muted-foreground">Unresolved</p>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">

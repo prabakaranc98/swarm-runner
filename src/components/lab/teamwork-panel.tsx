@@ -81,7 +81,7 @@ export function TeamworkPanel({
         ) : null}
         {observation.leaders?.length ? (
           <span className="text-xs text-muted-foreground">
-            Led by {observation.leaders.join(", ")}
+            Activity heuristic: {observation.leaders.join(", ")}
           </span>
         ) : null}
       </div>
@@ -213,7 +213,7 @@ export function TeamworkPanel({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h3 className="text-sm font-medium">Who took which work</h3>
+        <h3 className="text-sm font-medium">Activity and inferred roles</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-xs text-muted-foreground">
@@ -243,59 +243,61 @@ export function TeamworkPanel({
         </div>
       </section>
 
-      {observation.coordination ? (
-        <section className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <QualityStat label="Shared reads" value={String(observation.coordination.shared_reads ?? 0)} />
-          <QualityStat label="Duplicate writes" value={String(observation.coordination.duplicate_writes ?? 0)} />
-          <QualityStat label="Skipped duplicate writes" value={String(observation.coordination.skipped_duplicate_writes ?? 0)} />
-          <QualityStat label="Handoffs" value={String(observation.coordination.handoffs ?? 0)} />
-          <QualityStat label="Drafts" value={String(observation.coordination.drafts ?? 0)} />
-          <QualityStat label="Self-reviews" value={String(observation.coordination.self_reviews ?? 0)} />
-          <QualityStat label="Revisions" value={String(observation.coordination.revisions ?? 0)} />
-          <QualityStat
-            label="Coordination score"
-            value={
-              typeof observation.coordination.score === "number"
-                ? observation.coordination.score.toFixed(2)
-                : "—"
-            }
-          />
-        </section>
-      ) : null}
-
-      {quality && mock ? (
-        <p className="text-sm text-muted-foreground">
-          Mock artifact checks only confirm the script produced a file. They are
-          not a quality score.
-        </p>
-      ) : null}
-
-      {quality && !mock ? (
-        <section className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <QualityStat label="Deck score" value={quality.score.toFixed(2)} />
-          <QualityStat label="Structure" value={quality.structure.toFixed(2)} />
-          <QualityStat label="Design" value={(quality.design ?? 0).toFixed(2)} />
-          <QualityStat label="Diagram" value={(quality.diagram ?? 0).toFixed(2)} />
-          <QualityStat label="Hierarchy" value={(quality.hierarchy ?? 0).toFixed(2)} />
-          <QualityStat label="Color" value={(quality.color ?? 0).toFixed(2)} />
-          <QualityStat label="Curated" value={(quality.curated ?? 0).toFixed(2)} />
-          <QualityStat label="Substance" value={(quality.substance ?? 0).toFixed(2)} />
-          <QualityStat label="Clarity" value={quality.clarity.toFixed(2)} />
-          <QualityStat
-            label="Review / revise"
-            value={`${quality.reviewed ? "reviewed" : "no review"} · ${
-              quality.revised ? "revised" : "no revision"
-            }`}
-          />
-          <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-4">
-            {quality.notes}
+      {observation.coordination || (quality && !mock) ? (
+        <details className="space-y-2 rounded-lg border px-3 py-2">
+          <summary className="cursor-pointer text-sm font-medium">Legacy heuristic diagnostics</summary>
+          <p className="text-xs text-muted-foreground">
+            These checks count signals, including failed read attempts and text patterns.
+            They do not verify coordination, sources, review, or artifact quality.
           </p>
-        </section>
+          {observation.coordination ? (
+            <section className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <QualityStat label="Shared read attempts" value={String(observation.coordination.shared_reads ?? 0)} />
+              <QualityStat label="Duplicate writes" value={String(observation.coordination.duplicate_writes ?? 0)} />
+              <QualityStat label="Skipped duplicate writes" value={String(observation.coordination.skipped_duplicate_writes ?? 0)} />
+              <QualityStat label="Handoffs" value={String(observation.coordination.handoffs ?? 0)} />
+              <QualityStat label="Drafts" value={String(observation.coordination.drafts ?? 0)} />
+              <QualityStat label="Self-reviews" value={String(observation.coordination.self_reviews ?? 0)} />
+              <QualityStat label="Revisions" value={String(observation.coordination.revisions ?? 0)} />
+              <QualityStat
+                label="Coordination score"
+                value={
+                  typeof observation.coordination.score === "number"
+                    ? observation.coordination.score.toFixed(2)
+                    : "—"
+                }
+              />
+            </section>
+          ) : null}
+
+          {quality && !mock ? (
+            <section className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <QualityStat label="Deck score" value={quality.score.toFixed(2)} />
+              <QualityStat label="Structure" value={quality.structure.toFixed(2)} />
+              <QualityStat label="Design" value={(quality.design ?? 0).toFixed(2)} />
+              <QualityStat label="Diagram" value={(quality.diagram ?? 0).toFixed(2)} />
+              <QualityStat label="Hierarchy" value={(quality.hierarchy ?? 0).toFixed(2)} />
+              <QualityStat label="Color" value={(quality.color ?? 0).toFixed(2)} />
+              <QualityStat label="Curated" value={(quality.curated ?? 0).toFixed(2)} />
+              <QualityStat label="Substance" value={(quality.substance ?? 0).toFixed(2)} />
+              <QualityStat label="Clarity" value={quality.clarity.toFixed(2)} />
+              <QualityStat
+                label="Review / revise"
+                value={`${quality.reviewed ? "reviewed" : "no review"} · ${
+                  quality.revised ? "revised" : "no revision"
+                }`}
+              />
+              <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-4">
+                {quality.notes}
+              </p>
+            </section>
+          ) : null}
+        </details>
       ) : null}
 
       <section className="grid gap-3 sm:grid-cols-2">
-        <NoteList title="What the team figured out" items={figured} empty="Nothing recorded yet." />
-        <NoteList title="What stayed unresolved" items={unresolved} empty="No open gaps recorded." />
+        <NoteList title="Inferred progress (unverified)" items={figured} empty="Nothing recorded yet." />
+        <NoteList title="Inferred gaps (unverified)" items={unresolved} empty="No open gaps recorded." />
       </section>
 
       {(observation.meetings?.length || observation.private_work?.length || observation.shared_context?.length) ? (
@@ -604,7 +606,7 @@ function MentorSection({ rounds }: { rounds: MentorRound[] }) {
           </div>
           <p className="mt-1 text-sm leading-6">{round.critique}</p>
           <p className="mt-2 text-xs text-muted-foreground">
-            Quality {round.changes?.quality?.before ?? "?"} → {round.changes?.quality?.after ?? "?"}
+            Artifact heuristic {round.changes?.quality?.before ?? "?"} → {round.changes?.quality?.after ?? "?"}
             {typeof round.changes?.quality?.delta === "number"
               ? ` (${round.changes.quality.delta >= 0 ? "+" : ""}${round.changes.quality.delta})`
               : ""}

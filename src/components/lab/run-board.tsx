@@ -242,6 +242,15 @@ export function RunBoard({
   const isCapstone = run.config.experiment === "capstone_roundup";
   const live = isLiveStatus(run.status);
   const observation = replay.teamwork ?? replay.capstone ?? null;
+  const isTeamwork = !!observation || [
+    "capstone_roundup",
+    "lunchbox_design",
+    "open_collective",
+    "social_meetup",
+    "market_exchange",
+    "mechanism_vote",
+  ].includes(run.config.experiment);
+  const currentAnalysis = analysis ?? run.analysis ?? replay.analysis ?? null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -521,28 +530,19 @@ export function RunBoard({
         </CardContent>
       </Card>
 
-      {observation ||
-      [
-        "capstone_roundup",
-        "lunchbox_design",
-        "open_collective",
-        "social_meetup",
-        "market_exchange",
-        "mechanism_vote",
-      ].includes(run.config.experiment) ? (
+      {isTeamwork ? (
         <Card>
           <CardHeader>
             <CardTitle>Teamwork observation</CardTitle>
             <CardDescription>
-              Prompt condition, emergent roles, subgoals, deck quality, and how
-              taste, judgment, and agency moved. Roles are observed after the
-              run; they are not assigned in advance.
+              Shared artifacts and recorded activity. Legacy heuristics are
+              diagnostics, not evaluations of team or artifact quality.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <TeamworkPanel
               observation={observation}
-              analysis={analysis ?? run.analysis ?? replay.analysis ?? null}
+              analysis={currentAnalysis}
               promptCondition={run.config.prompt_condition}
               live={live}
               mock={run.config.provider === "mock"}
@@ -570,14 +570,15 @@ export function RunBoard({
           <CardHeader>
             <CardTitle>Analysis</CardTitle>
             <CardDescription>
-              How the agents communicated, handed work off, and changed stance.
-              Uses the configured LLM when a key is present, otherwise a
-              deterministic mock analysis.
+              {isTeamwork
+                ? "Documented trace outcomes and artifact provenance. No model request or quality verdict."
+                : "How the agents communicated, handed work off, and changed stance."}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <RunAnalysisCard
-              analysis={analysis ?? run.analysis ?? replay.analysis ?? null}
+              analysis={currentAnalysis}
+              teamwork={isTeamwork}
               live={live}
               analyzing={analyzing}
               error={analysisError}
@@ -585,8 +586,8 @@ export function RunBoard({
             />
           </CardContent>
         </Card>
-      ) : analysis || run.analysis ? (
-        <p className="text-sm">{(analysis ?? run.analysis)?.summary}</p>
+      ) : currentAnalysis && (!isTeamwork || currentAnalysis.evidence) ? (
+        <p className="text-sm">{currentAnalysis.summary}</p>
       ) : null}
 
       <Card>
@@ -607,8 +608,8 @@ export function RunBoard({
               <Stat label="Polarization" value={run.metrics.polarization.toFixed(2)} />
               <Stat label="Free-riding" value={run.metrics.free_riding.toFixed(2)} />
               <Stat
-                label="Task success"
-                value={run.metrics.task_success ? "yes" : "no"}
+                label={isTeamwork ? "Shared result check (runner only)" : "Task success"}
+                value={run.metrics.task_success ? (isTeamwork ? "present" : "yes") : (isTeamwork ? "absent" : "no")}
               />
             </dl>
           ) : (

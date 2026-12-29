@@ -92,7 +92,7 @@ Agents talk as a collective. The lab does not force a `STANCE:` / `MESSAGE:` rep
 - Cap message length, truncate history, limit concurrency, and enforce token/cost budgets
 - Log prompts, replies, senders, recipients, tokens, latency, and cost to SQLite
 - Store a run trace of communications, handoffs, interactions, tool calls, and file writes
-- Analyze finished runs from the stored trace without an API call. Paid re-analysis is explicit and unavailable for capstone.
+- Analyze finished runs from the stored trace without an API call. Teamwork re-analysis also stays local.
 - Replay a finished or stopped run from that event log
 - Run teamwork studies with a shared workspace, tools, memory, and observation of emergent work
 
@@ -163,11 +163,13 @@ Open [http://127.0.0.1:4317](http://127.0.0.1:4317). The lab UI talks to the eng
 
 A typical mock session: pick an experiment and population, start the run, watch the live board, scrub the replay slider, open the finished run page to read the trace and analysis, save a “what we saw” note, start a second condition, then compare the two runs.
 
-To open the analysis: start or pick a run, wait until it finishes, then stay on `/runs/<id>`. The Analysis card sits under the trace. The default write-up is deterministic and does not use a provider. An explicit re-analysis of a non-capstone live run can use the configured provider and is billed separately.
+To open the analysis: start or pick a run, wait until it finishes, then stay on `/runs/<id>`. The Analysis card sits under the trace. The default write-up is deterministic and does not use a provider. Explicit re-analysis of a live non-teamwork run can use the configured provider and is billed separately.
+
+Teamwork analysis adds `evidence` (recorded outcomes, counts, sample trace refs, and blog write provenance when available) and `unverified` (judgments the trace does not establish). Trace refs point to `seq` and `kind` in the same run's trace. When `evidence` is present, the legacy numeric `score` is a compatibility placeholder, not a measured zero. Older observation scores remain diagnostic only.
 
 ## Start the capstone
 
-From the UI, choose **AI 2026–2027 capstone**, keep 10 agents, pick implicit or explicit prompts, pick work or experiment, and start a mock run. The run page shows the prompt condition, emergent roles, subgoal timeline, who took which work, deck quality, the presentation, the team blog, mentor critiques, and each agent's taste, judgment, and agency.
+From the UI, choose **AI 2026–2027 capstone**, keep 10 agents, pick implicit or explicit prompts, pick work or experiment, and start a mock run. The run page shows the prompt condition, artifacts, traces and recorded outcomes, alongside labeled legacy heuristics.
 
 From the API:
 
@@ -261,7 +263,7 @@ curl -s http://127.0.0.1:8765/runs \
 - `GET /runs/{id}/events` — event log
 - `GET /runs/{id}/trace` — communications, handoffs, interactions, tool calls, and file writes
 - `GET /runs/{id}/analysis` — stored analysis or a local trace summary for a terminal run; never calls a provider
-- `POST /runs/{id}/analyze` — re-run analysis for a finished run; capstone always runs locally
+- `POST /runs/{id}/analyze` — re-run analysis for a finished run; teamwork analysis always runs locally
 - `GET /runs/{id}/replay` — full replay payload from SQLite, including trace, analysis, and teamwork observation
 - `GET /runs/{id}/teamwork` — swarm observation, including deck, blog, meetings, private work, shared context, subgoals, and dispositions
 - `GET /runs/{id}/capstone` — alias of the teamwork observation
