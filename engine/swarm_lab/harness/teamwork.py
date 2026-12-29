@@ -980,10 +980,13 @@ class TeamworkEngine:
         try:
             await self._agent_turn(**kwargs)
         finally:
-            duration_ms = round((time.perf_counter() - started) * 1000, 2)
             agent = kwargs["agent"]
-            trace = kwargs["trace"]
+            space = kwargs["space"]
             locks = kwargs["locks"]
+            async with locks["space"]:
+                space.release_unfulfilled_claims(agent.id)
+            duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            trace = kwargs["trace"]
             seq_box = kwargs["seq_box"]
             async with locks["seq"]:
                 trace.add(

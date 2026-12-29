@@ -15,7 +15,7 @@ COMMON_GOAL = (
 
 TOOLS_HELP = """You have a private workspace, private memory, and tools. The team has a shared context.
 Nobody assigned you a job. Talking does not use up your tools. After you speak, you can still read, write, claim, search, publish, or inspect.
-Claim a path before you write it. A claim you never write expires next round. Read a shared version before you overwrite it. A refused write names the author.
+Claim a path before you write it. A claim that ends without a write of that path is unfulfilled, and the file stays missing. Read a shared version before you overwrite it. A refused write names the author.
 fs_write must name scope shared or private. A write that omits scope is rejected.
 A handed file is copied into your private workspace. Read it and use it.
 If slides.md is missing, write it. Do not keep reading a missing file.

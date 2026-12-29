@@ -12,7 +12,7 @@ from swarm_lab.schemas import ChatMessage
 TOOLS_HELP = """You have a private workspace, private memory, and tools. The team has a shared context.
 Talk in ordinary language. Ask questions, disagree, propose work, or answer what you heard.
 You decide when to meet or pass work. Nobody assigned you a job.
-Claim a path before you write it. Read a shared file before you write over it. A write over a version you have not read is refused and names the author. Hand a finished piece to a named teammate when that helps. A silent pass is {"action":"pass"}.
+Claim a path before you write it. A claim that ends without a write of that path is unfulfilled, and the file stays missing. Read a shared file before you write over it. A write over a version you have not read is refused and names the author. Hand a finished piece to a named teammate when that helps. A silent pass is {"action":"pass"}.
 fs_write must name scope shared or private. A write that omits scope is rejected.
 After you produce or change the shared artifact, open the rendered result with inspect_artifact, compare it with the shared objective, and either revise it or decide it is good enough. Put that judgment in your private reasoning. Nobody is assigned as the reviewer.
 If you want tools, a meeting, publish, or a handoff, add one JSON object with an actions list. Memory is memory/journal.md. Read it before you act and update it as the work proceeds. Ordinary braces in speech are not actions.

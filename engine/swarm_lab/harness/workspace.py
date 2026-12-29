@@ -272,6 +272,18 @@ class SwarmSpace:
             return False
         return (self.shared.last_author(path) or "") == agent_id
 
+    def release_unfulfilled_claims(self, agent_id: str) -> list[str]:
+        """Drop this agent's claims that ended without a write of the claimed path."""
+        released: list[str] = []
+        for key, record in list(self.claims.items()):
+            if str(record.get("agent_id") or "") != agent_id:
+                continue
+            if self.path_written_by(agent_id, key):
+                continue
+            self.claims.pop(key, None)
+            released.append(key)
+        return released
+
     def expire_unused_claims(self, round_index: int) -> list[str]:
         """Drop a claim the holder never wrote, so the path is free next round."""
         released: list[str] = []
