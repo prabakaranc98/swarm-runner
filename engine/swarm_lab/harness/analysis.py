@@ -113,6 +113,10 @@ def build_digest(
     }
     if teamwork is not None or is_teamwork_experiment(record.config.experiment):
         digest["teamwork_evidence"] = [fact.model_dump() for fact in teamwork_evidence(traces, teamwork or {})]
+        digest["tools_attempted"] = sorted({
+            entry.payload["tool"] for entry in traces
+            if entry.kind == "tool_call" and isinstance(entry.payload.get("tool"), str)
+        })
     return digest
 
 
@@ -380,6 +384,16 @@ def _teamwork_analysis(digest: dict[str, Any]) -> RunAnalysis:
     outcome = f"Runner status: {status}" + (f" ({stop_reason})." if stop_reason else ".")
     facts = digest.get("teamwork_evidence") or []
     artifact = " ".join(fact["detail"] for fact in facts if fact["label"] in ("Shared result", "Team blog"))
+    findings = [outcome]
+    if artifact:
+        findings.append(artifact)
+    if counts.get("reasoning") or counts.get("memory"):
+        findings.append(
+            f"The trace contains {counts.get('reasoning', 0)} reasoning rows "
+            f"and {counts.get('memory', 0)} memory rows. These are row counts only."
+        )
+    if digest.get("tools_attempted"):
+        findings.append("Tools used (recorded attempts): " + ", ".join(digest["tools_attempted"]) + ".")
     return RunAnalysis(
         source="mock",
         provider="mock",
@@ -393,7 +407,7 @@ def _teamwork_analysis(digest: dict[str, Any]) -> RunAnalysis:
         handoffs=f"{handoffs} handoff rows were recorded. Delivery does not demonstrate use.",
         interactions=f"{interactions} interaction rows were recorded. These do not measure understanding.",
         agent_performance="Coordination quality and individual contributions were not evaluated.",
-        findings=[outcome, artifact] if artifact else [outcome],
+        findings=findings,
         score=0.0,
         evidence=facts,
         unverified=[
