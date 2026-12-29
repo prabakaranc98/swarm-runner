@@ -5,7 +5,7 @@ import json
 import re
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine, Iterable
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -13,10 +13,11 @@ from typing import Any
 from swarm_lab.experiments.plugin import TeamworkPlugin
 from swarm_lab.experiments.registry import get_teamwork_plugin
 from swarm_lab.harness.agent_harness import AgentHarness
+from swarm_lab.harness.agents import agent_id
 from swarm_lab.harness.primitives import PARALLEL_EXECUTION
 from swarm_lab.harness.swarm_harness import SwarmHarness
 from swarm_lab.harness.layout import storage_layout
-from swarm_lab.harness.budget import Budget, token_cost
+from swarm_lab.harness.budget import Budget, strict_capstone, token_cost
 from swarm_lab.harness.memory import MEMORY_FILE, consolidate_memory, note_memory
 from swarm_lab.harness.models import (
     LUNA_MODEL,
@@ -89,6 +90,41 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def validate_strict_backends(config: RunConfig, registry: ProviderRegistry) -> None:
+    if not strict_capstone(config):
+        return
+    assignments = assign_agent_models(config, [agent_id(index) for index in range(config.n_agents)])
+    backends = {
+        (provider_for_model(model, config.provider), model, min(config.max_tokens, 1024))
+        for model in assignments.values()
+    }
+    if config.mentor_enabled:
+        backend, model, _ = choose_mentor_backend(registry, run_provider=config.provider, run_model=config.model)
+        if backend != "mock":
+            backends.add((backend, model, max(config.max_tokens, 400)))
+    for backend, model, output in sorted(backends, key=str):
+        provider = registry.get(backend)
+        bound = getattr(provider, "strict_bound", None)
+        limit = bound(model, output) if callable(bound) else None
+        if not callable(getattr(provider, "complete_once", None)) or type(limit) is not int or limit <= 0:
+            raise ProviderError(f"No verified single-attempt token bound for {backend}/{model}")
+        if limit > config.budget_tokens:
+            raise ProviderError(f"Token budget cannot admit a verified {backend}/{model} attempt")
+
+
+async def _settle_turns(turns: Iterable[Coroutine[Any, Any, None]]) -> None:
+    """Do not publish a terminal state while sibling attempts can still settle."""
+    tasks = [asyncio.create_task(turn) for turn in turns]
+    try:
+        await asyncio.gather(*tasks)
+    except (Exception, asyncio.CancelledError):
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
+
+
 class TeamworkEngine:
     """General swarm runner.
 
@@ -116,6 +152,47 @@ class TeamworkEngine:
         should_stop: Callable[[], bool],
         plugin: TeamworkPlugin | None = None,
     ) -> tuple[str, RunMetrics]:
+        budget = Budget(config)
+        trace = TraceLog(self.store, run_id)
+        try:
+            return await self._run(
+                run_id, config, should_stop=should_stop, plugin=plugin, budget=budget, trace=trace,
+            )
+        except (Exception, asyncio.CancelledError) as exc:
+            cancelled = isinstance(exc, asyncio.CancelledError)
+            status = "stopped" if cancelled else "failed"
+            reason = "provider_error" if isinstance(exc, ProviderError) else "error"
+            if budget.bound_violated:
+                reason = "provider_bound_violation"
+            if cancelled:
+                reason = "cancelled"
+            snapshot = budget.snapshot()
+            finished_at = utc_now()
+            self.store.update_run(
+                run_id,
+                status=status,
+                finished_at=finished_at,
+                stop_reason=reason,
+                error=None if cancelled else str(exc),
+                budget=snapshot,
+                terminal_event=SwarmEvent(
+                    seq=self.store.next_seq(run_id), run_id=run_id, ts=finished_at,
+                    kind="run_stopped" if cancelled else "run_failed",
+                    payload={"status": status, "stop_reason": reason, "budget": snapshot.model_dump(), "error": str(exc)},
+                ),
+            )
+            raise
+
+    async def _run(
+        self,
+        run_id: str,
+        config: RunConfig,
+        *,
+        should_stop: Callable[[], bool],
+        plugin: TeamworkPlugin | None,
+        budget: Budget,
+        trace: TraceLog,
+    ) -> tuple[str, RunMetrics]:
         plugin = plugin or get_teamwork_plugin(config.experiment)
         agents = plugin.build_agents(config)
         assigned = assign_agent_models(config, [agent.id for agent in agents])
@@ -126,7 +203,7 @@ class TeamworkEngine:
             agent.secondary_incentive = (config.secondary_incentives or {}).get(agent.id)
             if config.agent_goals and agent.id in config.agent_goals:
                 agent.private_goal = config.agent_goals[agent.id]
-            if agent.provider == "mistral" and config.provider != "mock":
+            if agent.provider == "mistral" and config.provider != "mock" and not budget.strict_tokens:
                 try:
                     self.registry.get("mistral")
                 except ProviderError:
@@ -142,9 +219,7 @@ class TeamworkEngine:
         swarm = SwarmHarness(space, agents, config, plugin)
         kit = swarm.kit
         harnesses = swarm.harnesses
-        budget = Budget(config)
         seq = self.store.next_seq(run_id)
-        trace = TraceLog(self.store, run_id)
         messages: list[SwarmMessage] = []
         inbox: dict[str, list[str]] = {agent.id: [] for agent in agents}
         rounds_completed = 0
@@ -248,7 +323,7 @@ class TeamworkEngine:
                             should_stop=should_stop,
                         )
 
-                await asyncio.gather(*(run_one(agent) for agent in agents))
+                await _settle_turns(run_one(agent) for agent in agents)
                 seq = seq_box["seq"]
                 seq = self._record_disagreements(run_id, seq, round_index, messages, trace)
                 if round_index % 3 == 0:
@@ -414,7 +489,7 @@ class TeamworkEngine:
                             follow_rounds=follow_up.rounds,
                         )
 
-                    await asyncio.gather(*(run_follow(agent) for agent in agents))
+                    await _settle_turns(run_follow(agent) for agent in agents)
                     seq = seq_box["seq"]
                     rounds_completed = round_index
                     self.store.save_snapshot(run_id, round_index, agents)
@@ -575,7 +650,7 @@ class TeamworkEngine:
                                 critique_round=critique_round,
                             )
 
-                        await asyncio.gather(*(run_revision(agent) for agent in agents))
+                        await _settle_turns(run_revision(agent) for agent in agents)
                         seq = seq_box["seq"]
                         rounds_completed = round_index
                         self.store.save_snapshot(run_id, round_index, agents)
@@ -645,12 +720,10 @@ class TeamworkEngine:
                             round_index=rounds_completed,
                             trace=trace,
                         )
-        except Exception as exc:  # noqa: BLE001
-            status = "failed"
-            stop_reason = "error"
-            self.store.update_run(run_id, status="failed", error=str(exc), finished_at=utc_now())
-            self._event(run_id, self.store.next_seq(run_id), "run_failed", payload={"error": str(exc)})
-            raise
+        finally:
+            # Keep the settled budget available even if local artifact/trace
+            # finalization fails before the atomic terminal write.
+            self.store.update_run(run_id, budget=budget.snapshot())
 
         if budget.exhausted and status == "completed":
             status = "budget_exhausted"
@@ -798,25 +871,26 @@ class TeamworkEngine:
             cost_usd=budget.cost_usd,
             rounds_completed=rounds_completed,
         )
-        finished_kind = "run_stopped" if status == "stopped" else "run_finished"
-        self._event(
-            run_id,
-            seq,
-            finished_kind,
-            payload={
-                "status": status,
-                "stop_reason": stop_reason,
-                "metrics": metrics.model_dump(),
-                "deck_produced": observation.get("deck_produced"),
-            },
-        )
+        snapshot = budget.snapshot()
+        finished_at = utc_now()
         self.store.update_run(
             run_id,
             status=status,  # type: ignore[arg-type]
-            finished_at=utc_now(),
+            finished_at=finished_at,
             stop_reason=stop_reason,
             metrics=metrics,
-            budget=budget.snapshot(),
+            budget=snapshot,
+            terminal_event=SwarmEvent(
+                seq=seq, run_id=run_id, ts=finished_at,
+                kind="run_stopped" if status == "stopped" else "run_finished",
+                payload={
+                    "status": status,
+                    "stop_reason": stop_reason,
+                    "metrics": metrics.model_dump(),
+                    "budget": snapshot.model_dump(),
+                    "deck_produced": observation.get("deck_produced"),
+                },
+            ),
         )
         return status, metrics
 
@@ -1129,6 +1203,8 @@ class TeamworkEngine:
                 try:
                     turn_provider = self.registry.get(agent.provider)  # type: ignore[arg-type]
                 except ProviderError:
+                    if budget.strict_tokens:
+                        raise
                     turn_provider = provider
             if turn_provider is None:
                 raise ProviderError(f"{config.provider} is unavailable")
@@ -1144,6 +1220,8 @@ class TeamworkEngine:
                 lock=locks["budget"],
                 provider_name=agent.provider or config.provider,
                 should_stop=should_stop,
+                attempt_trace=lambda payload: trace.add("model_attempt", payload),
+                attempt_context={"round": round_index, "agent_id": agent.id, "phase": phase, "call": "turn"},
             )
             if result is None:
                 return
@@ -1163,6 +1241,8 @@ class TeamworkEngine:
                     lock=locks["budget"],
                     provider_name=agent.provider or config.provider,
                     should_stop=should_stop,
+                    attempt_trace=lambda payload: trace.add("model_attempt", payload),
+                    attempt_context={"round": round_index, "agent_id": agent.id, "phase": phase, "call": "length_recovery"},
                 )
                 if retry is None:
                     return
@@ -1742,6 +1822,11 @@ class TeamworkEngine:
                 lock=budget_lock,
                 provider_name=provider_name,
                 should_stop=should_stop,
+                attempt_trace=lambda payload: trace.add("model_attempt", payload),
+                attempt_context={
+                    "round": run_round, "agent_id": "mentor", "phase": "mentor",
+                    "call": "critique", "critique_round": critique_round,
+                },
             )
             if result is None:
                 text = mock_critique(critique_round=critique_round, deck=deck, blog=blog)

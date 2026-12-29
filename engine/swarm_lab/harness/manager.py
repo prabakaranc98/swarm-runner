@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from swarm_lab.config import Settings, get_settings
-from swarm_lab.harness.analysis import analyze_run
+from swarm_lab.harness.analysis import analyze_run, local_analysis
 from swarm_lab.harness.budget import estimate_cost
 from swarm_lab.harness.engine import SwarmEngine
 from swarm_lab.harness.observe import observe_teamwork, score_blog
@@ -58,6 +58,9 @@ class RunManager:
         config = resolve_run_config(config)
         if config.provider != "mock":
             self.registry.get(config.provider)
+            from swarm_lab.harness.teamwork import validate_strict_backends
+
+            validate_strict_backends(config, self.registry)
         model = self._default_model(config)
         run_id = uuid.uuid4().hex
         record = RunRecord(
@@ -86,13 +89,15 @@ class RunManager:
             if config.purpose != "work":
                 await self._analyze_quietly(run_id)
         except ProviderError as exc:
-            self.store.update_run(
-                run_id,
-                status="failed",
-                finished_at=utc_now(),
-                stop_reason="provider_error",
-                error=str(exc),
-            )
+            current = self.store.get_run(run_id)
+            if current and current.status != "failed":
+                self.store.update_run(
+                    run_id,
+                    status="failed",
+                    finished_at=utc_now(),
+                    stop_reason="provider_error",
+                    error=str(exc),
+                )
             await self._analyze_quietly(run_id)
         except Exception as exc:  # noqa: BLE001
             current = self.store.get_run(run_id)
@@ -107,6 +112,7 @@ class RunManager:
             await self._analyze_quietly(run_id)
         finally:
             self._tasks.pop(run_id, None)
+            self._stop_flags.pop(run_id, None)
 
     def get(self, run_id: str) -> RunRecord | None:
         return self.store.get_run(run_id)
@@ -145,6 +151,9 @@ class RunManager:
         if live:
             try:
                 self.registry.get(config.provider)
+                from swarm_lab.harness.teamwork import validate_strict_backends
+
+                validate_strict_backends(config, self.registry)
             except ProviderError as exc:
                 provider_ready = False
                 reason = str(exc)
@@ -175,13 +184,15 @@ class RunManager:
             raise KeyError(run_id)
         if record.status in {"queued", "running", "stopping"}:
             raise ValueError("analysis is available after the run finishes")
-        if record.analysis is not None and not force:
-            return record.analysis
+        if not force:
+            return record.analysis or local_analysis(self.store, record)
         return await analyze_run(self.store, self.registry, run_id)
 
     async def _analyze_quietly(self, run_id: str) -> None:
         try:
-            await self.analyze(run_id, force=True)
+            record = self.store.get_run(run_id)
+            if record and record.analysis is None:
+                self.store.save_analysis(run_id, local_analysis(self.store, record))
         except Exception:  # noqa: BLE001 - analysis must not hide the run result
             return
 

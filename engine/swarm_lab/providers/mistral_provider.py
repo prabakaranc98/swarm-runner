@@ -4,6 +4,7 @@ from mistralai.client import Mistral
 
 from swarm_lab.config import Settings
 from swarm_lab.providers.base import ProviderError
+from swarm_lab.providers.bounded import AttemptReply, chat_once, strict_context_bound
 from swarm_lab.schemas import ChatMessage, CompletionResult, ProviderStatus
 
 
@@ -17,6 +18,14 @@ class MistralProvider:
 
     def available(self) -> bool:
         return self._client is not None
+
+    def strict_bound(self, model: str | None, max_tokens: int) -> int | None:
+        return strict_context_bound("mistral", model, max_tokens)
+
+    async def complete_once(
+        self, messages: list[ChatMessage], *, model: str, max_tokens: int
+    ) -> AttemptReply:
+        return await chat_once("mistral", self._api_key, messages, model=model, max_tokens=max_tokens)
 
     def status(self) -> ProviderStatus:
         if self.available():

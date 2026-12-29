@@ -158,6 +158,7 @@ class RunStore:
         error: str | None = None,
         notes: str | None = None,
         analysis: RunAnalysis | None = None,
+        terminal_event: SwarmEvent | None = None,
     ) -> None:
         fields: list[str] = []
         values: list[Any] = []
@@ -179,12 +180,13 @@ class RunStore:
         if not fields:
             return
         values.append(run_id)
-        with self._lock:
+        with self._lock, self._conn:
             self._conn.execute(
                 f"UPDATE runs SET {', '.join(fields)} WHERE id = ?",
                 values,
             )
-            self._conn.commit()
+            if terminal_event is not None:
+                self._insert_event(terminal_event)
 
     def get_run(self, run_id: str) -> RunRecord | None:
         with self._lock:
@@ -202,22 +204,24 @@ class RunStore:
         return [self._row_to_run(row) for row in rows]
 
     def append_event(self, event: SwarmEvent) -> None:
-        with self._lock:
-            self._conn.execute(
-                """
-                INSERT INTO events (run_id, seq, ts, kind, agent_id, payload_json)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    event.run_id,
-                    event.seq,
-                    event.ts,
-                    event.kind,
-                    event.agent_id,
-                    json.dumps(event.payload),
-                ),
-            )
-            self._conn.commit()
+        with self._lock, self._conn:
+            self._insert_event(event)
+
+    def _insert_event(self, event: SwarmEvent) -> None:
+        self._conn.execute(
+            """
+            INSERT INTO events (run_id, seq, ts, kind, agent_id, payload_json)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                event.run_id,
+                event.seq,
+                event.ts,
+                event.kind,
+                event.agent_id,
+                json.dumps(event.payload),
+            ),
+        )
 
     def next_seq(self, run_id: str) -> int:
         with self._lock:

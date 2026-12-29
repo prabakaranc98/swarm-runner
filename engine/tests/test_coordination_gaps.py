@@ -15,6 +15,7 @@ import swarm_lab.harness.tools as tools_module
 from swarm_lab.config import Settings
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.teamwork import TeamworkEngine
+from swarm_lab.providers.bounded import AttemptReply
 from swarm_lab.providers.registry import ProviderRegistry
 from swarm_lab.schemas import CompletionResult, ProviderStatus
 from swarm_lab.experiments.capstone.mock import SLIDES_REVISED
@@ -44,13 +45,17 @@ class Stub:
     def status(self):
         return ProviderStatus(name="openai", available=True, default_model="stub")
 
-    async def complete(self, messages, *, model=None, max_tokens=256):
+    def strict_bound(self, model, max_tokens):
+        return 2_000
+
+    async def complete_once(self, messages, *, model, max_tokens):
         me = re.search(r"You are (a\d+)", messages[0].content).group(1)
         n = sum(call["me"] == me for call in self.calls)
         self.calls.append({"me": me, "n": n, "user": messages[-1].content})
         await asyncio.sleep(0.03)
         text = self.policy(me, n, messages, max_tokens)
-        return CompletionResult(text=text, provider="openai", model="stub", input_tokens=300, output_tokens=50, latency_ms=1)
+        completion = CompletionResult(text=text, provider="openai", model=model, input_tokens=300, output_tokens=50, latency_ms=1)
+        return AttemptReply(model, (300, 50), None, completion)
 
 
 def execute(policy=None, **overrides):

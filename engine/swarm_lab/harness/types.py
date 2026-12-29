@@ -69,6 +69,7 @@ EventKind = Literal[
 ]
 TraceKind = Literal[
     "communication",
+    "model_attempt",
     "handoff",
     "interaction",
     "tool_call",
@@ -85,7 +86,9 @@ TraceKind = Literal[
     "self_review",
     "revision",
 ]
-AnalysisSource = Literal["llm", "mock"]
+AnalysisSource = Literal["llm", "mock", "local"]
+
+CAPSTONE_TOKEN_CAP = 400_000
 
 DEFAULT_VOCABULARY = ("amber", "cobalt", "dax", "ember", "flint")
 
@@ -229,6 +232,11 @@ class BudgetSnapshot(BaseModel):
     cost_by_model: dict[str, float] = Field(default_factory=dict)
     tokens_reserved: int = 0
     cost_reserved: float = 0.0
+    strict_tokens: bool = False
+    tokens_unknown: int = 0
+    cost_unknown: float = 0.0
+    unknown_attempts: int = 0
+    bound_violated: bool = False
 
 
 class CostEstimate(BaseModel):

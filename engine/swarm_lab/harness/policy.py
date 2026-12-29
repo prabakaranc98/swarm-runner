@@ -260,32 +260,100 @@ async def complete_admitted(
     lock: asyncio.Lock,
     provider_name: str,
     should_stop: Any = None,
+    attempt_trace: Any = None,
+    attempt_context: dict[str, Any] | None = None,
 ) -> CompletionResult | None:
     """Reserve prompt plus allowed completion before the provider is called.
 
     Returns None when the remaining budget cannot admit the call. Pending
     reservations wait instead of marking the budget exhausted. Reported usage
-    is committed even if later handling fails. A provider error releases the
-    reservation when no usage was returned.
+    is committed even if later handling fails. Legacy runs release on provider
+    error; strict capstone retains the full bound for unknown usage.
     """
-    from swarm_lab.harness.budget import estimate_call_reservation, token_cost
+    from swarm_lab.harness.budget import estimate_call_reservation, rates_for, token_cost
 
-    reserved_tokens, reserved_cost = estimate_call_reservation(
-        messages,
-        max_tokens=max_tokens,
-        provider=provider_name,
-        model=model,
-    )
+    strict = budget.strict_tokens
+    context = {**(attempt_context or {}), "provider": provider.name, "model": model, "max_output_tokens": max_tokens}
+    complete_once = None
+    if strict:
+        bound = getattr(provider, "strict_bound", None)
+        complete_once = getattr(provider, "complete_once", None)
+        limit = bound(model, max_tokens) if callable(bound) and callable(complete_once) else None
+        if type(limit) is not int or limit <= 0 or attempt_trace is None:
+            if attempt_trace is not None:
+                attempt_trace({**context, "state": "denied", "reason": "unverified provider/model bound"})
+            raise ProviderError(f"No verified single-attempt token bound for {provider.name}/{model}")
+        reserved_tokens = limit
+        in_rate, out_rate = rates_for(provider.name, model)
+        reserved_cost = round(reserved_tokens * max(in_rate, out_rate), 8)
+    else:
+        reserved_tokens, reserved_cost = estimate_call_reservation(
+            messages, max_tokens=max_tokens, provider=provider_name, model=model,
+        )
     reservation_id: str | None = None
     while reservation_id is None:
         if should_stop is not None and should_stop():
             return None
         async with lock:
+            if should_stop is not None and should_stop():
+                return None
             reservation_id, status = budget.try_reserve(reserved_tokens, reserved_cost)
             if status == "exhausted":
+                if strict:
+                    attempt_trace({**context, "state": "denied", "bound_tokens": reserved_tokens, "reason": budget.reason})
                 return None
         if reservation_id is None:
             await asyncio.sleep(0.005)
+    if strict:
+        # No await between reserving, journaling and starting the one request.
+        # Settling is synchronous so cancellation cannot release an unknown debit.
+        context.update(attempt_id=reservation_id, bound_tokens=reserved_tokens)
+        try:
+            attempt_trace({**context, "state": "dispatch"})
+        except BaseException:
+            budget.release(reservation_id)
+            raise
+        reply = None
+        failure = None
+        try:
+            reply = await complete_once(messages, model=model, max_tokens=max_tokens)
+        except BaseException as exc:
+            failure = type(exc).__name__
+            raise
+        finally:
+            known = reply.usage if reply is not None else None
+            if known is not None and (len(known) != 2 or any(type(n) is not int or n < 0 for n in known)):
+                known = None
+            actual_model = reply.model if reply is not None else None
+            violated = actual_model is not None and actual_model != model
+            if known is None:
+                budget.allocate_unknown(reservation_id)
+            else:
+                inp, out = known
+                violated |= inp + out > reserved_tokens or out > max_tokens or actual_model is None
+                budget.commit(
+                    reservation_id, inp + out,
+                    token_cost(provider.name, inp, out, actual_model or model), actual_model or model,
+                )
+            if violated:
+                budget.violate_bound()
+            attempt_trace({
+                **context,
+                "state": "settled",
+                "usage": "unknown" if known is None else "reported",
+                "input_tokens": known[0] if known is not None else None,
+                "output_tokens": known[1] if known is not None else None,
+                "allocated_unknown_tokens": reserved_tokens if known is None else 0,
+                "request_id": reply.request_id if reply is not None else None,
+                "reported_model": actual_model,
+                "bound_violated": violated,
+                "error": failure or ("invalid or incomplete response" if reply is None or reply.completion is None else None),
+            })
+        if violated:
+            raise ProviderError(budget.reason)
+        if reply is None or reply.completion is None or known is None:
+            raise ProviderError("Provider did not return a usable reply with valid usage")
+        return reply.completion
     try:
         result = await complete_with_backoff(
             provider,

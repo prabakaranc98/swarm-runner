@@ -334,6 +334,13 @@ export function RunBoard({
           This run is scripted. No model was called. Mock scores only check that
           the plumbing ran. They are not evidence of quality.
         </p>
+      ) : run.budget?.strict_tokens ? (
+        <p className="text-xs text-muted-foreground">
+          {run.budget.tokens_used.toLocaleString()} provider-reported tokens
+          {" + "}{(run.budget.tokens_unknown ?? 0).toLocaleString()} allocated for unknown usage
+          {" of "}{run.budget.budget_tokens.toLocaleString()} allowed.
+          {run.budget.bound_violated ? " The provider reported a bound violation." : ""}
+        </p>
       ) : (
         <p className="text-xs text-muted-foreground">
           Cost is priced by each call&apos;s own model. A dollar cap stops the

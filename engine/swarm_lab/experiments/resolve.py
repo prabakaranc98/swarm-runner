@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from swarm_lab.experiments.catalog import experiment_defaults, scale_defaults
 from swarm_lab.experiments.registry import is_teamwork_experiment, teamwork_default_n
 from swarm_lab.harness.types import (
+    CAPSTONE_TOKEN_CAP,
     SCALE_PRESETS,
     ExperimentName,
     IncentiveKind,
@@ -112,6 +113,9 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
 
     merged["n_agents"] = n_agents
     merged["experiment"] = experiment
+    if experiment == "capstone_roundup" and merged["provider"] != "mock":
+        if (merged.get("budget_tokens") or 0) > CAPSTONE_TOKEN_CAP:
+            raise ValueError(f"Live capstone token budget cannot exceed {CAPSTONE_TOKEN_CAP:,}")
     if experiment == "public_goods":
         merged["target"] = _resolve_target(merged)
     if experiment == "majority":

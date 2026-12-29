@@ -7,6 +7,7 @@ import type { TraceEntry } from "@/lib/lab-types";
 
 const KIND_LABELS: Record<TraceEntry["kind"], string> = {
   communication: "Communication",
+  model_attempt: "Model attempt",
   handoff: "Handoff",
   interaction: "Interaction",
   tool_call: "Tool call",
@@ -139,6 +140,15 @@ function Count({ label, value }: { label: string; value: number }) {
 
 function describeTrace(entry: TraceEntry): string {
   const payload = entry.payload;
+  if (entry.kind === "model_attempt") {
+    const attempt = `${String(payload.phase)} / ${String(payload.agent_id)} / ${String(payload.call)}`;
+    if (payload.state === "denied") return `${attempt}: not dispatched (${String(payload.reason)}).`;
+    if (payload.state === "dispatch") return `${attempt}: reserved ${Number(payload.bound_tokens).toLocaleString()} tokens before dispatch.`;
+    const usage = payload.usage === "reported"
+      ? `${Number(payload.input_tokens).toLocaleString()} input + ${Number(payload.output_tokens).toLocaleString()} output tokens reported`
+      : `${Number(payload.allocated_unknown_tokens).toLocaleString()} tokens allocated; actual usage unknown`;
+    return `${attempt}: ${usage}${payload.bound_violated ? " (bound violated)" : ""}.`;
+  }
   if (entry.kind === "communication") {
     const recipients = Array.isArray(payload.recipients) ? payload.recipients.length : 0;
     return `${String(payload.sender ?? "?")} → ${recipients} heard: ${String(payload.text ?? "")}`;

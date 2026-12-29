@@ -12,6 +12,7 @@ from swarm_lab.harness.tools import run_agent_tool
 from swarm_lab.harness.types import RunRecord
 from swarm_lab.harness.workspace import SwarmSpace
 from swarm_lab.providers.base import ProviderError
+from swarm_lab.providers.bounded import AttemptReply
 from swarm_lab.providers.registry import ProviderRegistry
 from swarm_lab.schemas import CompletionResult, ProviderStatus
 
@@ -37,7 +38,7 @@ def test_inspect_artifact_defaults_to_shared_scope(tmp_path) -> None:
     assert outcome["result"]["rendered_path"] == "deck.html"
 
 
-class _Boom:
+class _BoundedStub:
     name = "openai"
     default_model = "stub"
 
@@ -47,28 +48,22 @@ class _Boom:
     def status(self) -> ProviderStatus:
         return ProviderStatus(name="openai", available=True, default_model="stub")
 
-    async def complete(self, messages, *, model=None, max_tokens=256):
+    def strict_bound(self, model, max_tokens):
+        return 2_000
+
+
+class _Boom(_BoundedStub):
+    async def complete_once(self, messages, *, model, max_tokens):
         raise ProviderError("stub provider failure")
 
 
-class _Talk:
-    name = "openai"
-    default_model = "stub"
-
-    def available(self) -> bool:
-        return True
-
-    def status(self) -> ProviderStatus:
-        return ProviderStatus(name="openai", available=True, default_model="stub")
-
-    async def complete(self, messages, *, model=None, max_tokens=256):
-        return CompletionResult(
-            text="ok",
-            provider="openai",
-            model="stub",
-            input_tokens=20,
-            output_tokens=2,
-            latency_ms=1,
+class _Talk(_BoundedStub):
+    async def complete_once(self, messages, *, model, max_tokens):
+        return AttemptReply(
+            model, (20, 2), None,
+            CompletionResult(
+                text="ok", provider="openai", model=model, input_tokens=20, output_tokens=2, latency_ms=1,
+            ),
         )
 
 
