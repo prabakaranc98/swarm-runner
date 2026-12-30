@@ -581,9 +581,13 @@ def read_handler(**kwargs: Any) -> dict[str, Any]:
     offset = kwargs["args"].get("offset", 0)
     if type(offset) is not int or not 0 <= offset <= len(content):
         raise ToolError("offset must be a character position within the file")
+    limit = kwargs["args"].get("limit", 12_000)
+    if type(limit) is not int or not 1 <= limit <= 12_000:
+        raise ToolError("limit must be between 1 and 12000 characters")
     content = content[offset:]
-    if len(content) > 12_000:
-        content = content[:12_000] + f"\n…[truncated] Continue fs_read with offset {offset + 12000}"
+    next_offset = offset + limit if len(content) > limit else None
+    if next_offset is not None:
+        content = content[:limit] + f"\n…[truncated] Continue fs_read with offset {next_offset}"
     if workspace is space.shared:
         space.mark_seen(kwargs["agent_id"], path)
         if content and (write_id := provenance.get("write_id")):
@@ -593,6 +597,7 @@ def read_handler(**kwargs: Any) -> dict[str, Any]:
             "content": content,
             "author": workspace.last_author(path),
             "version": workspace.version(path),
+            **({"next_offset": next_offset} if next_offset is not None else {}),
             **provenance,
         }
     if offset == 0 and provenance.get("handoff_id") and provenance.get("write_id"):

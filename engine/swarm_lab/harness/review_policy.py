@@ -35,7 +35,7 @@ class ReviewPolicy:
 
         # Prevent a checkpoint from silently resuming with different review semantics.
         payload = json.dumps([asdict(self), criteria], sort_keys=True)
-        return "2-" + sha256(payload.encode()).hexdigest()[:16]
+        return "3-" + sha256(payload.encode()).hexdigest()[:16]
 
     def check_team(self, criteria, permissions):
         """Reject proven impossibilities only. Deliberate observation runs bypass this check."""

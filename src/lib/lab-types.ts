@@ -120,6 +120,8 @@ export type ContextPolicy = {
 };
 
 export type RunConfig = {
+  max_tokens: number;
+  agent_max_tokens?: Record<string,number>;
   staged_review?: boolean;
   repair_rounds?: number;
   dispute_panel_size?: number;
@@ -814,6 +816,8 @@ export type StartRunPayload = {
   budget_usd?: number;
   starting_weights?: [number, number];
   budget_tokens?: number;
+  max_tokens?: number;
+  agent_max_tokens?: Record<string,number>;
   shared_brief?: string;
   trial_skills?: Record<string, string>;
   luna_responses?: boolean;

@@ -8,6 +8,8 @@ Checked means the particular capability or measurement exists. It does not certi
 
 ## 1. How one run works
 
+[Live reply limits and rechecks](evaluations/review-progress.md) covers the calendar trials, missing drafts, actual provider output and checklist failures.
+
 ```text
 Operator → study brief, profile overrides, tools, metrics, budgets
              ↓
@@ -53,7 +55,9 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 - [ ] **P0** Guarantee sufficient synthesis and review capacity under token pressure. Test conflicting briefs, partial output and an unavailable original reviewer in a live run.
 - [x] Reconcile retries for the same file operation, supersede keyed notes and measure explicit notes shown again in a later prompt. Separate repeated board appearances from initial delivery.
 - [x] Trace conflicts to specific peer writes during model calls. Expose optional public file leads and focused prompts without publishing private goals.
-- [ ] **P0** Check whether specific parser feedback reduces malformed writes in live runs. Test model-specific output ceilings and prompt costs independently.
+- [x] Configure ordinary live reply limits independently of run budgets. Verify per-agent reservations, length stops, peak outputs, scheduled estimates and versioned read receipts.
+- [ ] **P0** Test parser feedback, prompt cost and output limits independently across multiple seeds. Confirm whether another authorized writer can complete a missing draft and preserve the evidence needed for review.
+- [ ] **P0** Measure ordinary generation deadlines in long synchronized runs. Check whether timely work gets lost, record unknown usage and compare with independent scheduling.
 - [x] Persist a private objective, open question, next action and optional evidence. [Live plan trials](evaluations/personal-plans.md) measure later prompt inclusion, stale revisions and updates after new reads across both schedules.
 - [x] Preserve an eligible public lead's writable turn when the assigned draft is missing. Replay a real stranded lead and test reversed checklist order.
 - [ ] **P0** Test whether a changed source actually changes an agent's decision when appropriate. Compare decisions with a blinded review of the changed content. Count unresolved objections and late revisions without rechecks.

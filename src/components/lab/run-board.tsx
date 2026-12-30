@@ -411,7 +411,14 @@ export function RunBoard({
         />
       </div>
 
-      {run.config.provider !== "mock" && run.budget?.strict_tokens ? (
+      {run.config.provider !== "mock" && run.config.max_tokens && (
+        <p className="text-xs text-muted-foreground break-words">
+          Output per reply · {run.config.max_tokens.toLocaleString()} tokens
+          {Object.entries(run.config.agent_max_tokens ?? {}).map(([actor,limit]) =>
+            <span key={actor}> · {actor} up to {limit.toLocaleString()}</span>)}
+        </p>
+      )}
+      {run.config.provider !== "mock" && run.budget && (run.budget.strict_tokens || !!run.budget.tokens_unknown) ? (
         <p className="text-xs text-muted-foreground">
           {run.budget.tokens_used.toLocaleString()} provider-reported tokens
           {" + "}{(run.budget.tokens_unknown ?? 0).toLocaleString()} allocated for unknown usage

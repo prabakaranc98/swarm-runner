@@ -245,6 +245,26 @@ class Budget:
             setattr(self, field, getattr(usage, field))
 
 
+def scheduled_team(config: RunConfig):
+    """Yield each scheduled actor, assigned model and estimated activation count."""
+    from swarm_lab.experiments.registry import get_teamwork_plugin
+    from swarm_lab.harness.models import assign_agent_models
+    from swarm_lab.harness.team_speakers import main_participation
+
+    plugin = get_teamwork_plugin(config.experiment)
+    plan = main_participation(config, plugin.build_agents(config))
+    assignments = assign_agent_models(config, list(plan))
+    follow_up = getattr(plugin, "follow_up", None)
+    extra = int(config.blog_rounds or follow_up.rounds or 0) if follow_up else 0
+    mentor = getattr(plugin, "mentor", None)
+    if mentor and config.mentor_enabled:
+        extra += int(config.mentor_critique_rounds or mentor.critique_rounds or 0) * int(
+            config.mentor_revision_rounds or mentor.revision_rounds or 0)
+    for actor, assigned in assignments.items():
+        if turns := len(plan[actor]) + extra:
+            yield actor, assigned, turns
+
+
 def estimate_cost(config: RunConfig, model: str) -> CostEstimate:
     if config.speak_policy == "all":
         speakers = config.n_agents
@@ -257,22 +277,25 @@ def estimate_cost(config: RunConfig, model: str) -> CostEstimate:
 
     if is_teamwork_experiment(config.experiment):
         from swarm_lab.experiments.registry import get_teamwork_plugin
-
-        extra = 0
-        follow_up = getattr(get_teamwork_plugin(config.experiment), "follow_up", None)
-        if follow_up is not None:
-            extra = int(config.blog_rounds or getattr(follow_up, "rounds", 0) or 0)
         mentor = getattr(get_teamwork_plugin(config.experiment), "mentor", None)
-        mentor_calls = 0
-        if mentor is not None and config.mentor_enabled:
-            critiques = int(config.mentor_critique_rounds or getattr(mentor, "critique_rounds", 0) or 0)
-            revisions = int(config.mentor_revision_rounds or getattr(mentor, "revision_rounds", 0) or 0)
-            extra += critiques * revisions
-            mentor_calls = critiques
-        calls = config.n_agents * (config.rounds + extra) * 3 + mentor_calls
-    tokens_per_call = 120 + config.max_tokens
-    estimated_tokens = calls * tokens_per_call
-    estimated_usd = _estimate_usd(config, model, calls)
+        mentor_calls = int(config.mentor_critique_rounds or mentor.critique_rounds or 0) if mentor and config.mentor_enabled else 0
+        # Three calls per scheduled activation is a planning heuristic. Admission
+        # uses the actual messages and requested output on every model attempt.
+        calls = mentor_calls
+        mentor_limit = max(config.max_tokens, 400)
+        estimated_tokens = mentor_calls * (120 + mentor_limit)
+        estimated_usd = token_cost(config.provider, mentor_calls * 120, mentor_calls * mentor_limit, model)
+        for actor, assigned, turns in scheduled_team(config):
+            count = 3 * turns
+            calls += count
+            limit = config.reply_limit(actor)
+            estimated_tokens += count * (120 + limit)
+            backend = provider_for_model(assigned, config.provider)
+            estimated_usd += token_cost(backend, count * 120, count * limit, assigned)
+        estimated_usd = round(estimated_usd, 8)
+    else:
+        estimated_tokens = calls * (120 + config.max_tokens)
+        estimated_usd = token_cost(config.provider, calls * 120, calls * config.max_tokens, model)
     return CostEstimate(
         estimated_calls=calls,
         estimated_tokens=estimated_tokens,
@@ -280,30 +303,3 @@ def estimate_cost(config: RunConfig, model: str) -> CostEstimate:
         provider=config.provider,
         model=model,
     )
-
-
-def _estimate_usd(config: RunConfig, model: str, calls: int) -> float:
-    if config.provider == "mock":
-        return 0.0
-    mix = config.model_mix
-    if mix is None and not config.model and config.experiment == "capstone_roundup" and config.n_agents == 10:
-        mix = "luna_sol"
-    shares: list[tuple[str, float]]
-    if config.agent_models:
-        from collections import Counter
-        from swarm_lab.harness.models import assign_agent_models
-
-        agents = [f"a{i:03d}" for i in range(config.n_agents)]
-        counts = Counter(assign_agent_models(config, agents).values())
-        shares = [(name, count / config.n_agents) for name, count in counts.items()]
-    elif mix == "luna_sol":
-        shares = [("gpt-6-luna", 0.8), ("gpt-6-sol", 0.2)]
-    elif mix == "luna_sol_mistral":
-        shares = [("gpt-6-luna", 0.7), ("gpt-6-sol", 0.2), ("mistral-small-latest", 0.1)]
-    else:
-        shares = [(model, 1.0)]
-    total = 0.0
-    for name, share in shares:
-        provider = provider_for_model(name, config.provider)
-        total += token_cost(provider, int(calls * share * 120), int(calls * share * config.max_tokens), name)
-    return round(total, 8)

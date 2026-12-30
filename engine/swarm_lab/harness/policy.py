@@ -295,8 +295,8 @@ async def complete_admitted(
 
     Returns None when the remaining budget cannot admit the call. Pending
     reservations wait instead of marking the budget exhausted. Reported usage
-    is committed even if later handling fails. Legacy runs release on provider
-    error; strict capstone retains the full bound for unknown usage.
+    is committed even if later handling fails. Ordinary runs keep the estimate
+    on timeout or cancellation. Strict capstone retains its verified bound.
     """
     from swarm_lab.harness.budget import estimate_call_reservation, rates_for, token_cost
 
@@ -492,8 +492,15 @@ async def complete_admitted(
             record_transport=record_transport if attempt_trace is not None else None,
         )
     except BaseException as exc:
-        budget.release(reservation_id)
-        record_transport({"state": "settled", "usage": "unknown", "error": type(exc).__name__})
+        # A deadline or cancellation after dispatch does not prove that the
+        # provider stopped generating. Preserve this attempt's estimate.
+        timed_out = is_generation_timeout(exc)
+        if timed_out or isinstance(exc, asyncio.CancelledError):
+            budget.allocate_unknown(reservation_id)
+        else:
+            budget.release(reservation_id)
+        record_transport({"state": "settled", "usage": "unknown",
+                          "error": "generation_timeout" if timed_out else type(exc).__name__})
         raise
     actual_tokens = result.input_tokens + result.output_tokens
     actual_cost = token_cost(provider_name, result.input_tokens, result.output_tokens, result.model or model)
@@ -520,11 +527,14 @@ async def complete_with_backoff(
         if record_transport is not None:
             record_transport({"state": "transport_started", "invocation": attempt + 1})
         try:
-            reply = await provider.complete(messages, model=model, max_tokens=max_tokens)
+            reply = await await_generate_deadline(
+                provider.complete(messages, model=model, max_tokens=max_tokens),
+                label="Model generation",
+            )
         except BaseException as exc:
             if record_transport is not None:
                 record_transport({"state": "transport_failed", "invocation": attempt + 1, "error": type(exc).__name__})
-            if not isinstance(exc, ProviderError):
+            if not isinstance(exc, ProviderError) or is_generation_timeout(exc):
                 raise
             last_error = exc
             text = str(exc).lower()

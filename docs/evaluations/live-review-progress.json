@@ -1,0 +1,654 @@
+{
+  "scope": "Engine only. Direct API probes excluded. Historical checks vary by run.",
+  "totals": {
+    "tokens": 3958295,
+    "estimated_usd": 1.36491297,
+    "unknown_usd": 0.0,
+    "firecrawl_credits": 12
+  },
+  "runs": [
+    {
+      "plans": [
+        {
+          "agent": "a005",
+          "recalled": 1,
+          "stale": 0,
+          "saved": 1,
+          "linked": 0,
+          "refreshed": 0,
+          "retired": 0,
+          "rejected": 0,
+          "omitted": 0
+        },
+        {
+          "agent": "a008",
+          "recalled": 1,
+          "stale": 0,
+          "saved": 1,
+          "linked": 0,
+          "refreshed": 0,
+          "retired": 0,
+          "rejected": 0,
+          "omitted": 0
+        }
+      ],
+      "parallel": {
+        "peak_turns": 10,
+        "peak_calls": 10,
+        "occupancy": 0.2837,
+        "same_agent_overlaps": 0,
+        "turns_completed": 37,
+        "turns_open": 0,
+        "failed_calls": 0,
+        "unmatched_transports": 0,
+        "longest_call": {
+          "agent": "a001",
+          "model": "mistral-large-latest",
+          "round": 1,
+          "start": "2026-12-30T16:43:36.079677+00:00",
+          "limit": 2300,
+          "seconds": 20.102
+        }
+      },
+      "focus_work": true,
+      "fresh_board": true,
+      "public_leads": 4,
+      "panel_source": null,
+      "panel_size": 2,
+      "steps": 4,
+      "concurrency": 10,
+      "seed": 7,
+      "seconds": 240.07,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "3495f23af24747b6b5b8bfd0bcf4bbaf",
+      "study": "newsletter",
+      "n": 10,
+      "schedule": "rounds",
+      "max_tokens": 2300,
+      "agent_max_tokens": {},
+      "largest_output_by_agent": {
+        "a006": 234,
+        "a007": 1831,
+        "a008": 2300,
+        "a001": 2296,
+        "a002": 329,
+        "a004": 364,
+        "a000": 435,
+        "a009": 2300,
+        "a003": 893,
+        "a005": 1412
+      },
+      "truncated_by_agent": {
+        "a008": 5,
+        "a009": 3
+      },
+      "provider_length_stops_by_agent": {
+        "a008": 5,
+        "a009": 3
+      },
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "review_limit",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 15,
+      "polarization": null,
+      "communication": {
+        "messages": 15,
+        "single_recipient": 11,
+        "addressed": 47,
+        "prompt_matches": 47,
+        "no_later_prompt": 0,
+        "tagged_deliveries": 47,
+        "prompt_ids": 47,
+        "excerpt_only": 0,
+        "inbox_shown": 16,
+        "replied": 47,
+        "cited_deliveries": 1,
+        "single_tagged": 11,
+        "single_full": 11,
+        "single_no_later_prompt": 0,
+        "repeat_board_inputs": 23,
+        "handoffs_in": 1,
+        "acknowledged": 1,
+        "handoffs_read": 1,
+        "verified_handoffs": 1,
+        "handoffs_accepted": 1,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 34,
+        "mistral-5-0-flash": 78,
+        "mistral-5-0-nano": 44,
+        "mistral-large-latest": 23
+      },
+      "prompts": 179,
+      "replies": {
+        "gpt-6-luna": 34,
+        "mistral-5-0-flash": 78,
+        "mistral-5-0-nano": 44,
+        "mistral-large-latest": 23
+      },
+      "invalid": 15,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a002": 3,
+        "a000": 1,
+        "a003": 2,
+        "a001": 6
+      },
+      "behavior": {
+        "linked_writes": 7,
+        "peer_reads": 98,
+        "expired_claims": 0
+      },
+      "tools": {
+        "inbox_read": 16,
+        "plan_update": 2,
+        "fs_list": 5,
+        "fs_write": 15,
+        "memory_write": 2,
+        "fs_read": 133,
+        "handoff_ack": 2,
+        "peer_check": 27,
+        "skill_read": 2
+      },
+      "failed_tools": {
+        "handoff_ack": 1,
+        "peer_check": 2,
+        "fs_read": 4,
+        "fs_write": 1
+      },
+      "checks": 25,
+      "search_sources": {},
+      "tokens": 577948,
+      "estimated_usd": 0.17863431,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "plans": [],
+      "parallel": {
+        "peak_turns": 10,
+        "peak_calls": 10,
+        "occupancy": 0.2864,
+        "same_agent_overlaps": 0,
+        "turns_completed": 55,
+        "turns_open": 0,
+        "failed_calls": 0,
+        "unmatched_transports": 0,
+        "longest_call": {
+          "agent": "a003",
+          "model": "mistral-5-0-flash",
+          "round": 6,
+          "start": "2026-12-30T16:49:33.820373+00:00",
+          "limit": 4096,
+          "seconds": 33.132
+        }
+      },
+      "focus_work": true,
+      "fresh_board": true,
+      "public_leads": 5,
+      "panel_source": null,
+      "panel_size": 2,
+      "steps": 6,
+      "concurrency": 10,
+      "seed": 7,
+      "seconds": 339.74,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 2,
+      "flag_reasons": {
+        "No earlier shared write": 2,
+        "Similar recent message": 1
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "9be355aaca1b4617b7124e1269a2c76e",
+      "study": "calendar_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "max_tokens": 4096,
+      "agent_max_tokens": {},
+      "largest_output_by_agent": {
+        "a009": 4096,
+        "a004": 372,
+        "a002": 4096,
+        "a006": 326,
+        "a003": 4096,
+        "a005": 4033,
+        "a001": 4096,
+        "a007": 460,
+        "a008": 2361,
+        "a000": 989
+      },
+      "truncated_by_agent": {
+        "a002": 6,
+        "a009": 1,
+        "a001": 2,
+        "a003": 1
+      },
+      "provider_length_stops_by_agent": {
+        "a002": 6,
+        "a009": 1,
+        "a001": 2,
+        "a003": 1
+      },
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 22,
+      "polarization": null,
+      "communication": {
+        "messages": 22,
+        "single_recipient": 10,
+        "addressed": 118,
+        "prompt_matches": 107,
+        "no_later_prompt": 11,
+        "tagged_deliveries": 118,
+        "prompt_ids": 107,
+        "excerpt_only": 0,
+        "inbox_shown": 1,
+        "replied": 107,
+        "cited_deliveries": 0,
+        "single_tagged": 10,
+        "single_full": 10,
+        "single_no_later_prompt": 0,
+        "repeat_board_inputs": 56,
+        "handoffs_in": 1,
+        "acknowledged": 1,
+        "handoffs_read": 1,
+        "verified_handoffs": 1,
+        "handoffs_accepted": 1,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-5-0-nano": 29,
+        "gpt-6-luna": 80,
+        "mistral-5-0-flash": 71,
+        "mistral-large-latest": 41
+      },
+      "prompts": 221,
+      "replies": {
+        "mistral-5-0-nano": 29,
+        "gpt-6-luna": 80,
+        "mistral-5-0-flash": 71,
+        "mistral-large-latest": 41
+      },
+      "invalid": 24,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a005": 4,
+        "a000": 2,
+        "a001": 1,
+        "a002": 1
+      },
+      "behavior": {
+        "linked_writes": 2,
+        "peer_reads": 85,
+        "expired_claims": 0
+      },
+      "tools": {
+        "fs_list": 19,
+        "inbox_read": 16,
+        "work_list": 6,
+        "web_search": 17,
+        "claim": 1,
+        "fs_write": 10,
+        "fs_read": 143,
+        "firecrawl_search": 2,
+        "peer_check": 26,
+        "handoff_ack": 7,
+        "python": 2
+      },
+      "failed_tools": {
+        "web_search": 3,
+        "fs_write": 2,
+        "fs_read": 3,
+        "handoff_ack": 1,
+        "peer_check": 1,
+        "python": 2
+      },
+      "checks": 25,
+      "search_sources": {
+        "firecrawl": 2,
+        "briefing": 5,
+        "web": 9
+      },
+      "tokens": 1049770,
+      "estimated_usd": 0.35213369,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 4
+    },
+    {
+      "plans": [],
+      "parallel": {
+        "peak_turns": 10,
+        "peak_calls": 10,
+        "occupancy": 0.2276,
+        "same_agent_overlaps": 0,
+        "turns_completed": 56,
+        "turns_open": 0,
+        "failed_calls": 0,
+        "unmatched_transports": 0,
+        "longest_call": {
+          "agent": "a001",
+          "model": "mistral-large-latest",
+          "round": 5,
+          "start": "2026-12-30T16:54:56.097987+00:00",
+          "limit": 4096,
+          "seconds": 42.522
+        }
+      },
+      "focus_work": true,
+      "fresh_board": true,
+      "public_leads": 5,
+      "panel_source": null,
+      "panel_size": 2,
+      "steps": 6,
+      "concurrency": 10,
+      "seed": 7,
+      "seconds": 549.0,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 1,
+      "flag_reasons": {
+        "No earlier shared write": 3
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "e4f222601312455c8c02b1aef1182659",
+      "study": "calendar_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "max_tokens": 4096,
+      "agent_max_tokens": {},
+      "largest_output_by_agent": {
+        "a007": 1360,
+        "a004": 323,
+        "a002": 4096,
+        "a009": 4096,
+        "a006": 345,
+        "a001": 4096,
+        "a003": 4096,
+        "a008": 2556,
+        "a005": 1552,
+        "a000": 1068
+      },
+      "truncated_by_agent": {
+        "a002": 2,
+        "a009": 1,
+        "a001": 9,
+        "a003": 4
+      },
+      "provider_length_stops_by_agent": {
+        "a002": 2,
+        "a009": 1,
+        "a001": 9,
+        "a003": 4
+      },
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_invalid",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 20,
+      "polarization": null,
+      "communication": {
+        "messages": 20,
+        "single_recipient": 9,
+        "addressed": 108,
+        "prompt_matches": 95,
+        "no_later_prompt": 13,
+        "tagged_deliveries": 108,
+        "prompt_ids": 95,
+        "excerpt_only": 0,
+        "inbox_shown": 1,
+        "replied": 95,
+        "cited_deliveries": 0,
+        "single_tagged": 9,
+        "single_full": 8,
+        "single_no_later_prompt": 1,
+        "repeat_board_inputs": 36,
+        "handoffs_in": 1,
+        "acknowledged": 1,
+        "handoffs_read": 1,
+        "verified_handoffs": 1,
+        "handoffs_accepted": 1,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-5-0-flash": 82,
+        "gpt-6-luna": 64,
+        "mistral-5-0-nano": 33,
+        "mistral-large-latest": 39
+      },
+      "prompts": 218,
+      "replies": {
+        "mistral-5-0-flash": 82,
+        "gpt-6-luna": 64,
+        "mistral-5-0-nano": 33,
+        "mistral-large-latest": 39
+      },
+      "invalid": 23,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 3,
+        "a001": 1,
+        "a005": 1,
+        "a002": 2
+      },
+      "behavior": {
+        "linked_writes": 2,
+        "peer_reads": 83,
+        "expired_claims": 0
+      },
+      "tools": {
+        "fs_list": 19,
+        "inbox_read": 12,
+        "work_list": 2,
+        "web_search": 20,
+        "memory_read": 1,
+        "fs_write": 12,
+        "fs_read": 130,
+        "firecrawl_search": 3,
+        "peer_check": 30,
+        "python": 3,
+        "handoff_ack": 4
+      },
+      "failed_tools": {
+        "web_search": 5,
+        "fs_read": 3,
+        "peer_check": 7,
+        "firecrawl_search": 1,
+        "handoff_ack": 1
+      },
+      "checks": 23,
+      "search_sources": {
+        "firecrawl": 2,
+        "web": 13,
+        "briefing": 2
+      },
+      "tokens": 1065579,
+      "estimated_usd": 0.39641703,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 4
+    },
+    {
+      "plans": [
+        {
+          "agent": "a003",
+          "recalled": 1,
+          "stale": 0,
+          "saved": 1,
+          "linked": 0,
+          "refreshed": 0,
+          "retired": 0,
+          "rejected": 0,
+          "omitted": 0
+        }
+      ],
+      "parallel": {
+        "peak_turns": 10,
+        "peak_calls": 10,
+        "occupancy": 0.172,
+        "same_agent_overlaps": 0,
+        "turns_completed": 54,
+        "turns_open": 0,
+        "failed_calls": 0,
+        "unmatched_transports": 0,
+        "longest_call": {
+          "agent": "a009",
+          "model": "mistral-5-0-nano",
+          "round": 4,
+          "start": "2026-12-30T16:56:09.161485+00:00",
+          "limit": 4096,
+          "seconds": 180.51
+        }
+      },
+      "focus_work": true,
+      "fresh_board": true,
+      "public_leads": 5,
+      "panel_source": null,
+      "panel_size": 2,
+      "steps": 6,
+      "concurrency": 10,
+      "seed": 7,
+      "seconds": 758.9,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 1,
+      "flag_reasons": {
+        "No earlier shared write": 1
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "aeb719221b424669b2a8cb9c7b3f61c2",
+      "study": "calendar_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "max_tokens": 4096,
+      "agent_max_tokens": {
+        "a001": 8192,
+        "a002": 16384,
+        "a003": 8192
+      },
+      "largest_output_by_agent": {
+        "a002": 3825,
+        "a006": 261,
+        "a009": 3877,
+        "a004": 56,
+        "a008": 1314,
+        "a003": 595,
+        "a001": 8192,
+        "a005": 1572,
+        "a000": 869,
+        "a007": 2156
+      },
+      "truncated_by_agent": {
+        "a001": 3
+      },
+      "provider_length_stops_by_agent": {
+        "a001": 3
+      },
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 17,
+      "polarization": null,
+      "communication": {
+        "messages": 17,
+        "single_recipient": 12,
+        "addressed": 57,
+        "prompt_matches": 55,
+        "no_later_prompt": 2,
+        "tagged_deliveries": 57,
+        "prompt_ids": 55,
+        "excerpt_only": 0,
+        "inbox_shown": 9,
+        "replied": 55,
+        "cited_deliveries": 0,
+        "single_tagged": 12,
+        "single_full": 12,
+        "single_no_later_prompt": 0,
+        "repeat_board_inputs": 27,
+        "handoffs_in": 1,
+        "acknowledged": 1,
+        "handoffs_read": 1,
+        "verified_handoffs": 1,
+        "handoffs_accepted": 1,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 55,
+        "mistral-5-0-nano": 49,
+        "mistral-5-0-flash": 101,
+        "mistral-large-latest": 39
+      },
+      "prompts": 244,
+      "replies": {
+        "gpt-6-luna": 55,
+        "mistral-5-0-nano": 49,
+        "mistral-5-0-flash": 101,
+        "mistral-large-latest": 39
+      },
+      "invalid": 9,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 2,
+        "a001": 2,
+        "a005": 1,
+        "a002": 1
+      },
+      "behavior": {
+        "linked_writes": 2,
+        "peer_reads": 121,
+        "expired_claims": 1
+      },
+      "tools": {
+        "fs_list": 17,
+        "inbox_read": 18,
+        "web_search": 16,
+        "fs_read": 179,
+        "fs_write": 9,
+        "firecrawl_search": 2,
+        "plan_update": 1,
+        "claim": 1,
+        "peer_check": 24,
+        "handoff_ack": 4,
+        "work_list": 1
+      },
+      "failed_tools": {
+        "web_search": 1,
+        "fs_read": 2
+      },
+      "checks": 24,
+      "search_sources": {
+        "firecrawl": 2,
+        "briefing": 3,
+        "web": 12
+      },
+      "tokens": 1264998,
+      "estimated_usd": 0.43772794,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 4
+    }
+  ]
+}

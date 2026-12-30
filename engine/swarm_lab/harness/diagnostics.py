@@ -18,6 +18,7 @@ def diagnose(db, run_id, communication=None, routes=None):
     issues = {}
     rejected_attempts = set()
     usage = defaultdict(Counter)
+    outputs = defaultdict(Counter)
     active_stages = {}
     counts = Counter()
     terminal = db.execute("SELECT status FROM runs WHERE id=?", (run_id,)).fetchone()
@@ -54,6 +55,9 @@ def diagnose(db, run_id, communication=None, routes=None):
                     record("context", "prompt_clipped", "event", seq, actor, p, "warning")
         elif kind == "reply":
             counts["replies"] += 1
+            if actor and (p.get("finish_reason") or "").lower() in {"length", "max_tokens"}:
+                outputs[actor]["length_stops"] += 1
+                outputs[actor]["invalid_at_limit"] += p.get("parse") == "invalid"
             counts["shorthand_actions"] += len(p.get("shorthand") or [])
             if p.get("parse") == "invalid":
                 if p.get("attempt_id"):
@@ -120,6 +124,8 @@ def diagnose(db, run_id, communication=None, routes=None):
                     counts["input_tokens"] += p["input_tokens"]
                     counts["output_tokens"] += p["output_tokens"]
                     counts["peak_input_tokens"] = max(counts["peak_input_tokens"], p["input_tokens"])
+                    if actor:
+                        outputs[actor]["peak"] = max(outputs[actor]["peak"], p["output_tokens"])
             if state == "denied":
                 record("admission", "denied", "trace", seq, actor, p)
         elif kind == "file_write" and p.get("scope") == "shared":
@@ -145,7 +151,8 @@ def diagnose(db, run_id, communication=None, routes=None):
             elif (p.get("tool") == "fs_read" and p.get("ok") and actor and p.get("round") is not None
                   and result.get("write_id") and isinstance(p.get("args"), dict)):
                 counts["versioned_reads"] += 1
-                page = (actor, p["round"], result["write_id"], str(p["args"].get("offset", 0)))
+                page = (actor, p["round"], result["write_id"], str(p["args"].get("offset", 0)),
+                        str(p["args"].get("limit", 12000)))
                 if page in read_pages:
                     counts["repeated_reads"] += 1
                     record("context", "same_page_same_round", "trace", seq, actor, p, "warning")
@@ -190,6 +197,7 @@ def diagnose(db, run_id, communication=None, routes=None):
                                     if metrics["repair_writes"] else None)
     by_stage = [dict(round=tick, stage=stage, **row) for (tick, stage), row in usage.items()]
     return {"metrics": metrics, "prompt_audit": prompt_audit, "repair_cycles": cycles, "usage_by_stage": by_stage,
+            "output_by_agent": {actor: dict(values) for actor, values in outputs.items()},
             "findings": sorted(issues.values(), key=lambda x: (x["level"], -x["count"]))}
 
 

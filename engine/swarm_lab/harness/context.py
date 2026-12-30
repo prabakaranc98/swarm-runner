@@ -85,7 +85,7 @@ def project_result(raw: str, current: dict[str, str] | None) -> tuple[str, bool]
                                                      "bytes", "verdict") if key in result}
     if row.get("ok") and row.get("public_message"):
         row["public_message"] = "Sent"
-    return json.dumps({k: v for k, v in row.items() if v is not None}, ensure_ascii=True), False
+    return json.dumps({k: v for k, v in row.items() if v is not None}, ensure_ascii=False), False
 
 
 KEEP_PREFIXES = (

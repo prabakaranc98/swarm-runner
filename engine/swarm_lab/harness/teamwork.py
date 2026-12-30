@@ -5,7 +5,7 @@ import json
 import re
 import time
 import uuid
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable
 from contextlib import ExitStack
 from datetime import datetime, timezone
 from pathlib import Path
@@ -92,6 +92,7 @@ from swarm_lab.harness.tools import resolve_agent_tool_scope, run_agent_tool  # 
 from swarm_lab.harness.topologies import neighbors_for_agent
 from swarm_lab.harness.trace import TraceLog
 from swarm_lab.harness.work_board import WORK_UPDATE, WORK_WAIT, wait_from_outcome, work_topic
+from swarm_lab.harness.team_speakers import main_participation as _main_participation, speakers as _speakers
 from swarm_lab.harness.types import AgentState, RunConfig, RunMetrics, SwarmEvent, SwarmMessage
 from swarm_lab.harness.workspace import SwarmSpace
 from swarm_lab.providers.base import ChatProvider, ProviderError
@@ -466,6 +467,8 @@ class TeamworkEngine:
                 payload["review_stage"] = item.context["review_stage"]
             if job := item.context.get("repair_job"):
                 payload["targets"] = [t.summary() for t in job.targets]
+                if isinstance(job, repair.ReserveAssignment):
+                    payload["reserve_review"] = True
             if event.detail:
                 payload["detail"] = event.detail
             trace.add("agent_turn", payload)
@@ -617,6 +620,7 @@ class TeamworkEngine:
                     seq = self._record_disagreements(run_id, seq, tick, messages, trace)
 
             main_ticks = range(1, config.rounds + 1) if config.scheduling == "rounds" else ()
+            draft_attempts: dict[str, set[str]] = {}
             for round_index in main_ticks:
                 if should_stop():
                     status = "stopped"
@@ -648,14 +652,16 @@ class TeamworkEngine:
                         batches = review_batches(speakers, review_state(), permissions, leads=config.file_leads)
                     else:
                         before = review_state()
-                        corrections, blocked = repair.plan_corrections(before, permissions, leads=config.file_leads)
+                        corrections, blocked = repair.plan_corrections(
+                            before, permissions, leads=config.file_leads, previous_drafts=draft_attempts)
                         cycle = {"index": round_index - review_round, "before": repair.summary(before),
                                  "blocked": blocked}
                         batches = [("correct", list(corrections)), ("recheck", [])]
+                        occupied = set(corrections)
                         if config.dispute_panel_size and round_index == config.rounds:
                             batches.append(("panel", []))
                             cycle["panel_size"] = config.dispute_panel_size
-                            occupied = set(corrections)
+                        batches.append(("reserve", []))
                 seq = self._event(
                     run_id,
                     seq,
@@ -679,11 +685,12 @@ class TeamworkEngine:
                             if stop_scheduling():
                                 break
                             jobs, unavailable = repair.plan_rechecks(before, review_state(), permissions, corrections)
+                            primary_checks = jobs
                             blocked.update(unavailable)
                             batch = list(jobs)
+                            occupied.update(batch)
                             remaining_speakers = len(batch)
                             if cycle.get("panel_size"):
-                                occupied.update(batch)
                                 remaining_speakers += min(len(speakers) - len(occupied), cycle["panel_size"])
                         if stage == "panel":
                             if stop_scheduling():
@@ -691,6 +698,14 @@ class TeamworkEngine:
                             jobs, unavailable = plan_panels(review_state(), permissions, occupied,
                                 cycle["panel_size"], {a.id: a.provider for a in agents})
                             blocked.update(unavailable)
+                            batch = list(jobs)
+                            occupied.update(batch)
+                            remaining_speakers = len(batch)
+                        if stage == "reserve":
+                            if stop_scheduling():
+                                break
+                            jobs = repair.plan_uncovered(review_state(), permissions, occupied, primary_checks)
+                            stage = "recheck"
                             batch = list(jobs)
                             remaining_speakers = len(batch)
                         if not batch:
@@ -708,6 +723,11 @@ class TeamworkEngine:
                         should_stop=stop_scheduling,
                     )
                     remaining_speakers -= len(batch)
+                    if stage == "correct":
+                        for who, job in jobs.items():
+                            for target in job.targets:
+                                if target.state == "missing":
+                                    draft_attempts.setdefault(target.path, set()).add(who)
                 seq = seq_box["seq"]
                 seq = self._record_disagreements(run_id, seq, round_index, messages, trace)
                 if round_index % 3 == 0:
@@ -1760,7 +1780,7 @@ class TeamworkEngine:
             if turn_provider is None:
                 raise ProviderError(f"{config.provider} is unavailable")
             started = time.perf_counter()
-            call_cap = config.max_tokens
+            call_cap = config.reply_limit(agent.id)
             accepted_attempt: dict[str, Any] = {}
 
             def _trace_attempt(payload: dict[str, Any], *, call: str) -> None:
@@ -1795,43 +1815,6 @@ class TeamworkEngine:
             call_model = result.model or agent.model or config.model
             cost = token_cost(agent.provider or config.provider, result.input_tokens, result.output_tokens, call_model)
             turn = parse_turn(result.text, finish_reason=result.finish_reason)
-            truncated = (result.finish_reason or "").lower() in {"length", "max_tokens"}
-            if truncated and (turn.get("broken") or not result.text.strip()) and call_cap < config.max_tokens:
-                retry = await complete_admitted(
-                    turn_provider,
-                    prompt,
-                    model=agent.model or config.model,
-                    max_tokens=config.max_tokens,
-                    attempts=config.retry_attempts,
-                    budget=budget,
-                    lock=locks["budget"],
-                    provider_name=agent.provider or config.provider,
-                    use_luna_responses=config.luna_responses,
-                    should_stop=should_stop,
-                    attempt_trace=lambda payload: _trace_attempt(payload, call="length_recovery"),
-                    attempt_context={
-                        "round": round_index,
-                        "agent_id": agent.id,
-                        "phase": phase,
-                        "call": "length_recovery",
-                        "turn_id": turn_id,
-                    },
-                )
-                if retry is None:
-                    return
-                retry_tokens = retry.input_tokens + retry.output_tokens
-                retry_model = retry.model or call_model
-                retry_cost = token_cost(
-                    agent.provider or config.provider,
-                    retry.input_tokens,
-                    retry.output_tokens,
-                    retry_model,
-                )
-                result = retry
-                tokens += retry_tokens
-                cost = round(cost + retry_cost, 8)
-                call_model = retry_model
-                turn = parse_turn(result.text, finish_reason=result.finish_reason)
             async with locks["seq"]:
                 seq_box["seq"] = self._event(
                     run_id,
@@ -2023,6 +2006,9 @@ class TeamworkEngine:
         from swarm_lab.harness.coordination import compact_listing, deliverable_notice
 
         prompt_agent = repair_job.prompt_agent(agent) if repair_job else agent
+        rechecking = repair_job is not None and repair_job.stage == "recheck"
+        review_progress = repair.ReviewProgress()
+        review_gate = None
         goal = prompt_agent.private_goal or "shared team goal"
         artifact_names = plugin.observation.artifact_names
         focus_work = config.context_policy.focus_work
@@ -2043,6 +2029,7 @@ class TeamworkEngine:
 
         async def context() -> ContextSnapshot:
             nonlocal assessed_writes, deliverable, reviewed_writes, review_notice
+            nonlocal prompt_agent, review_gate
             heard = [] if isinstance(repair_job, PanelJob) else await channel.inbox(agent.id)
             async with locks["space"]:
                 harness.review_notice = ""
@@ -2054,13 +2041,18 @@ class TeamworkEngine:
                                     panel_size=config.dispute_panel_size, policy=policy)
                     if repair_job:
                         from swarm_lab.harness.acceptance import notice as gate_notice
-                        harness.review_notice = gate_notice(gate, budget, focus={t.path for t in repair_job.targets})
+                        pending = repair_job.pending(submissions) if rechecking else repair_job
+                        harness.review_notice = gate_notice(gate, budget, focus={t.path for t in pending.targets})
                     else:
                         harness.review_notice = shared_digest(gate, space, budget, policy)
                     if config.staged_review or repair_job:
                         from swarm_lab.harness.acceptance import review_instructions
                         if isinstance(repair_job, PanelJob):
                             instruction = repair_job.instruction(ready=bool(panel_reads))
+                        elif rechecking:
+                            prompt_agent = pending.prompt_agent(agent)
+                            review_gate = gate
+                            instruction = pending.instruction()
                         else:
                             instruction = repair_job.instruction() if repair_job else review_instructions(
                                 review_stage, gate, agent.id, leads=config.file_leads,
@@ -2076,12 +2068,12 @@ class TeamworkEngine:
                         f"\nYour vote for {choice} is recorded and final. Do not vote again. "
                         "Address a counterargument, contribute to the report, or pass if finished."
                     )
-                if "handoff_ack" in harness.permissions:
+                if "handoff_ack" in harness.permissions.difference(omit_tools):
                     notices = self.store.handoff_notices(run_id, agent.id)
                     if notices:
                         harness.review_notice += "\nFile transfers. Read your private copy, then respond.\n" + "\n".join(notices)
                 listing = compact_listing(
-                    space, agent.id, goal=goal, artifacts=() if show_deliverable or focus_work else artifact_names,
+                    space, agent.id, goal=prompt_agent.private_goal or goal, artifacts=() if show_deliverable or focus_work else artifact_names,
                     include_work="work_list" in harness.permissions,
                 )
                 ledger = space.shared.ledger()
@@ -2130,7 +2122,8 @@ class TeamworkEngine:
                 candidate_refs = [claim.get("claim_ref") for claim in space.open_claims()]
                 candidate_refs.extend(item.get("handoff_id") for item in space.received[agent.id])
                 refs = tuple(ref for ref in candidate_refs if ref)
-            return ContextSnapshot(heard, listing, notice, refs, {r["path"]: r.get("write_id") for r in ledger})
+            return ContextSnapshot(heard, listing, notice, refs, {r["path"]: r.get("write_id") for r in ledger},
+                                   assignment_goal=prompt_agent.private_goal if rechecking else None)
 
         revision = phase == "mentor_revision"
         revision_prompt = getattr(plugin, "mentor_revision_messages", None) if revision else None
@@ -2244,6 +2237,11 @@ class TeamworkEngine:
 
         pending_updates = {}
 
+        def review_hint(pages):
+            for page in pages:
+                review_progress.record(page)
+            return review_progress.describe(repair_job.pending(submissions), review_gate)
+
         async def observe(kind: EventKind, payload: dict[str, Any]) -> None:
             async with locks["seq"]:
                 seq_box["seq"] = self._event(run_id, seq_box["seq"], kind, agent_id=agent.id, payload=payload)
@@ -2270,7 +2268,7 @@ class TeamworkEngine:
         return await harness.run_turn(
             TurnRequest(
                 agent_id=agent.id, round_index=round_index, goal=goal,
-                max_tokens=config.max_tokens,
+                max_tokens=config.reply_limit(agent.id),
                 max_work_steps=MAX_TOOL_STEPS,
                 max_invalid_replies=MAX_INVALID_REPLIES,
                 profile=TurnProfile(
@@ -2302,6 +2300,7 @@ class TeamworkEngine:
                                            isolated=isinstance(repair_job, PanelJob)),
                 persistence=turn_persistence,
                 replay_before_projection=replay_before_projection,
+                review_hint=review_hint if rechecking else None,
             ),
         )
 
@@ -2600,7 +2599,7 @@ class TeamworkEngine:
                             "revision": True,
                         },
                     )
-                if tool in {"fs_write", "publish"} and wrote:
+                if tool in {"fs_write", "publish", "assemble_private"} and wrote:
                     work_kind = "shared_context" if scope == "shared" or tool == "publish" else "private_work"
                     trace.add(
                         "file_write",
@@ -2663,6 +2662,7 @@ class TeamworkEngine:
                 "tried": {"action": "tool", "tool": tool, "args": _trim_args(args)},
                 "ok": bool(outcome.get("ok")),
                 "error": outcome.get("error"),
+                **({"error_code": outcome["error_code"]} if outcome.get("error_code") else {}),
                 "result": outcome.get("result"),
                 **({"yield_turn": True} if waits else {}),
                 "_effect_receipt": {
@@ -3408,30 +3408,6 @@ def parse_action(text: str) -> dict[str, Any]:
     if turn.get("speech"):
         action["speech"] = turn["speech"]
     return action
-
-
-def _speakers(config: RunConfig, agents: list[AgentState], round_index: int) -> list[str]:
-    if not agents:
-        return []
-    if config.speak_policy == "round_robin":
-        return [agents[(round_index - 1) % len(agents)].id]
-    if config.speak_policy == "random_subset":
-        count = max(1, len(agents) // 3)
-        start = (round_index - 1) % len(agents)
-        ordered = agents[start:] + agents[:start]
-        return [agent.id for agent in ordered[:count]]
-    return [agent.id for agent in agents]
-
-
-def _main_participation(config: RunConfig, agents: list[AgentState]) -> Mapping[str, Sequence[int]]:
-    ticks = range(1, config.rounds + 1)
-    if config.speak_policy == "all":
-        return {agent.id: ticks for agent in agents}
-    planned: dict[str, list[int]] = {agent.id: [] for agent in agents}
-    for tick in ticks:
-        for identity in _speakers(config, agents, tick):
-            planned[identity].append(tick)
-    return planned
 
 
 def teamwork_metrics(

@@ -21,6 +21,12 @@ The reviewer inspected the changes on top of `91da228`. [Live trials and replay]
 
 Open questions include whether a failed writer should retain the lead after repeated attempts, how to score the quality of a changed decision, and whether additional context earns back its cost across studies.
 
+## Reply limits and review coverage
+
+The read-only reviewer checked the changes after `1ec22f5`. Its counterexample was a one-round dispatch search. An override for a009 changed the estimated cost even when round robin scheduled only a000. Both runtime schedulers and the estimate now share the speaker plan. Additional regressions cover a null default, impossible per-agent or inherited limits and panel evidence from an older policy. An early module name collision with the participation API was caught and removed. The dashboard ignores stale estimates during edits. The report counts provider length stops separately from replies rejected for truncation.
+
+The [live comparison](../evaluations/review-progress.md) separates available tools from actual use. Current peer checks require evidence from a fitted prompt followed by a model reply. A complete page can be a small part of a long file. The runtime cannot infer comprehension. The repair planner can use a spare peer for unanswered reviews and another eligible writer for an absent first draft on a subsequent repair round. Existing authors keep revisions and new peers cannot cancel a recorded objection. The missing-draft change still needs a live repeat.
+
 ## First review
 
 The first pass examined local main at `9d58c83`. The second inspected the implementation changes. The evidence below comes from the original records. Historical outcomes remain as recorded.
@@ -55,11 +61,11 @@ In the repeat, a007 read teacher v1 at trace 677. A revision landed at 718. The 
 
 The [output](http://127.0.0.1:4317/runs/0798e43938094c4a9afd48599e6b03a5#artifacts) still illustrates a quality gap. Multiple reviewers repeated a one-word overrun already measured by the host. The owner edition went from 181 to 179 words. The editor opened the private counterproposal after writing the pitch and acknowledged it, but made no subsequent pitch edit. Passing this checklist demonstrates neither creative quality nor uptake of feedback. Both runs missed the 5% invalid-reply target. Two samples with several simultaneous changes cannot isolate the effect of a prompt.
 
-To verify the latest records locally without provider calls, run the following from the project root.
+The newsletter above used a historical policy. To verify recorded version 3 decisions without provider calls, use these local studies from the project root.
 
 ```bash
 cd engine
-SWARM_REVIEW_IDS=0798e43938094c4a9afd48599e6b03a5 .venv/bin/python -m pytest -q tests/test_review_policy.py
+SWARM_REVIEW_IDS="9be355aaca1b4617b7124e1269a2c76e e4f222601312455c8c02b1aef1182659" .venv/bin/python -m pytest -q tests/test_review_policy.py
 ```
 
 ## Adding a different study

@@ -176,6 +176,8 @@ def test_live_reviews_follow_actual_reads_and_final_versions(run):
         policy = plugin.review_policy
         gate = observation["acceptance"]
         assert gate["policy_version"] == policy.version(plugin.criteria)
+        from scripts.review_audit import audit
+        assert audit(db, run)["missing_prior_display"] == 0
         reads, reviews = set(), {}
         for seq, raw in db.execute("SELECT seq, payload_json FROM traces WHERE run_id=? AND kind='tool_call' ORDER BY seq", (run,)):
             payload = json.loads(raw)

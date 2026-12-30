@@ -45,12 +45,14 @@ class ToolSpec:
     default_enabled: bool = True
     version: str = "1"
     requires_scope: bool = False
+    prior_reads: bool = False
 
     def describe(self) -> dict[str, Any]:
         return {
             "name": self.name, "description": self.description, "scope": self.scope,
             "effect": self.effect, "default_enabled": self.default_enabled, "version": self.version,
             **({"requires_scope": True} if self.requires_scope else {}),
+            **({"prior_reads": True} if self.prior_reads else {}),
             "reference_field": self.reference_field, "asynchronous": self.asynchronous,
         }
 

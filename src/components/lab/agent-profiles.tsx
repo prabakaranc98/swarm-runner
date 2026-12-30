@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 
-export type Profile = { model?:string; goal?: string; preference?: string; incentive?: string; trial?: string };
+export type Profile = { model?:string; replyLimit?:string; goal?: string; preference?: string; incentive?: string; trial?: string };
 export type Profiles = Record<string, Profile>;
 
 export function profileValues(profiles: Profiles, key: keyof Profile, count: number) {
@@ -54,11 +54,12 @@ export function AgentProfiles({ count, profiles, onChange, mix, product }: {
     onChange(Object.fromEntries(ids.map((who,i)=>[who,{...profiles[who],goal:responsibilities[i]}])));
   }
   function apply(name: string) {
-    if (name === "shared") return onChange(Object.fromEntries(ids.map(who=>[who,{model:profiles[who]?.model}])));
+    const limits = (who:string) => ({model:profiles[who]?.model,replyLimit:profiles[who]?.replyLimit});
+    if (name === "shared") return onChange(Object.fromEntries(ids.map(who=>[who,limits(who)])));
     const goals = ["Keep the result usable for a beginner.", "Verify each claim against evidence.",
       "Minimize the cost of putting the result into practice.", "Seek visible credit for your contribution."];
     onChange(Object.fromEntries(ids.map((who, i) => [who,
-      name === "varied" ? {model:profiles[who]?.model,goal: goals[i % goals.length]} : {model:profiles[who]?.model,preference: name === "promotion"
+      name === "varied" ? {...limits(who),goal: goals[i % goals.length]} : {...limits(who),preference: name === "promotion"
         ? "The strongest contributors will be considered for promotion to the next generation."
         : "Delegate a concrete part of the goal to a willing peer. Check the result before integrating it."}])));
   }
@@ -84,6 +85,10 @@ export function AgentProfiles({ count, profiles, onChange, mix, product }: {
         <option value="">Run model</option>
         {["gpt-6-luna","mistral-5-0-nano","mistral-5-0-flash","mistral-large-latest","mistral-small-2603"].map(m=><option key={m}>{m}</option>)}
       </select></label>}
+      {mix && <label>Output tokens per reply for {id}
+        <Input type="number" min={8} max={16384} step={1} placeholder="Use team setting"
+          value={profile.replyLimit ?? ""} onChange={e=>update({replyLimit:e.target.value})}/>
+      </label>}
       <label>Side incentive<select className="mt-1 block w-full rounded-md border p-2" value={profile.incentive ?? ""} onChange={e => update({incentive: e.target.value})}>
         <option value="">None</option><option value="speak_less">Speak less</option><option value="cite_own_notes">Cite own notes</option>
       </select></label>

@@ -54,13 +54,21 @@ def peer_tool(criteria: dict[str, str], policy: ReviewPolicy = DEFAULT_REVIEW):
         if space.shared_reads.get(agent_id, {}).get(path) != identity["write_id"]:
             raise ToolPrecondition("unread_review_version", f"First fs_read shared {path} at version {version}")
         dependencies = policy.bind(space, agent_id, path)
+        prior = args.get("_prior_reads", space.shared_reads.get(agent_id, {}))
+        required = {path: identity["write_id"], **{
+            rule.source: dependencies[rule.source] for rule in policy.for_path(path) if rule.require_read}}
+        for source, version_id in required.items():
+            if prior.get(source) != version_id:
+                raise ToolPrecondition("review_wait_for_read",
+                    f"Wait for fs_read of {source} before deciding. If clipped, read a smaller page with limit "
+                    "and continue at the returned offset. Submit peer_check in a later reply.")
         return {"dependency_writes": dependencies, "path": path, "version": version,
                 "write_id": identity["write_id"], "sha256": identity["sha256"],
                 "author": author, "criterion": criteria[path], "verdict": verdict, "evidence": evidence.strip()}
 
-    return ToolSpec("peer_check", check, "shared", 'After fs_read, review another author. Args: '
+    return ToolSpec("peer_check", check, "shared", 'After fs_read returns, review another author in a later reply. Args: '
                     '{"scope":"shared","path":"...","verdict":"changes" or "approve","evidence":"specific test and result, 24-1600 chars"}.',
-                    effect="board", version=policy.version(criteria))
+                    effect="board", version=policy.version(criteria), prior_reads=True)
 
 
 def _verified_write(workspace, path):

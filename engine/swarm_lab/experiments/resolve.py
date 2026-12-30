@@ -14,6 +14,7 @@ from swarm_lab.harness.types import (
     CAPSTONE_TOKEN_CAP,
     MAX_SOCIAL_AGENTS,
     MAX_TEAMWORK_AGENTS,
+    ReplyLimit,
     SCALE_PRESETS,
     ExperimentName,
     IncentiveKind,
@@ -63,7 +64,8 @@ class StartRunRequest(BaseModel):
     stop_on_consensus: bool | None = None
     vocabulary: list[str] | None = None
     roles: list[str] | None = None
-    max_tokens: int | None = Field(default=None, ge=8, le=4096)
+    max_tokens: ReplyLimit | None = None
+    agent_max_tokens: dict[str, ReplyLimit] = Field(default_factory=dict, max_length=MAX_TEAMWORK_AGENTS)
     retry_attempts: int | None = Field(default=None, ge=1, le=8)
     committed_fraction: float | None = Field(default=None, ge=0.0, le=0.49)
     target: str | None = None
@@ -99,6 +101,8 @@ class StartRunRequest(BaseModel):
 def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) -> RunConfig:
     request = as_run_request(payload)
     provided = request.model_dump(exclude_unset=True, exclude={"context_documents"})
+    if request.max_tokens is None:
+        provided.pop("max_tokens", None)
     experiment: ExperimentName = request.experiment or "generic"
 
     if experiment != "generic" and experiment not in EXPERIMENT_IDS and not is_teamwork_experiment(experiment):
@@ -160,6 +164,14 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
 
     merged["n_agents"] = n_agents
     merged["experiment"] = experiment
+    if request.agent_max_tokens and (not is_teamwork_experiment(experiment) or merged["provider"] == "mock"):
+        raise ValueError("Per-agent reply limits require a live teamwork study")
+    if experiment == "capstone_roundup" and merged["provider"] != "mock":
+        from swarm_lab.providers.luna_responses import MIN_OUTPUT, LAB_MAX_OUTPUT
+        if request.agent_max_tokens or merged["max_tokens"] > LAB_MAX_OUTPUT:
+            raise ValueError("Strict roundup runs use one verified reply limit up to 4096 tokens")
+        if merged.get("luna_responses") and merged["max_tokens"] < MIN_OUTPUT:
+            raise ValueError(f"Counted Luna replies require at least {MIN_OUTPUT} output tokens")
     if request.output_constraints:
         plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
         criteria = getattr(plugin, "criteria", None) or {}
@@ -245,7 +257,8 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         _reject_unbounded_notes(merged.get("agent_behavior"), "agent behavior")
         selections = merged.get("agent_skills") or {}
         grants = merged.get("tool_permissions") or {}
-        profile_ids = set(merged.get("agent_models") or {}) | set(incentives) | set(merged.get("agent_goals") or {}) | set(merged.get("agent_behavior") or {})
+        profile_ids = (set(merged.get("agent_models") or {}) | set(incentives) | set(request.agent_max_tokens)
+                       | set(merged.get("agent_goals") or {}) | set(merged.get("agent_behavior") or {}))
         trials = merged.get("trial_skills") or {}
         plugin = get_teamwork_plugin(experiment)
         check_team = (merged["purpose"] == "work" and not merged["panel_source"]
@@ -285,7 +298,19 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
                     who: permissions_for(config, who, kit) for who in identities
                 })
 
-    return RunConfig.model_validate(merged)
+    config = RunConfig.model_validate(merged)
+    if config.provider != "mock" and experiment != "capstone_roundup":
+        from swarm_lab.harness.budget import scheduled_team, token_cost
+        from swarm_lab.harness.models import provider_for_model
+
+        assignments = scheduled_team(config) if is_teamwork_experiment(experiment) else [("team", config.model, 1)]
+        for actor, assigned, _ in assignments:
+            limit = config.reply_limit(actor)
+            backend = provider_for_model(assigned, config.provider) if assigned else config.provider
+            if limit >= config.budget_tokens or (config.budget_usd > 0 and
+                    token_cost(backend, 1, limit, assigned) > config.budget_usd):
+                raise ValueError(f"Reply limit for {actor} cannot fit the run budget with input")
+    return config
 
 
 def _reject_unbounded_notes(notes: dict[str, str] | None, label: str) -> None:

@@ -132,7 +132,8 @@ class AgentHarness:
         self.last_inspect: dict[str, Any] | None = None
         self.read_shared_paths: set[str] = set()
         self.store = self.environment.database
-        self._plan_reads: dict[str, str] = {}
+        self._prior_reads: dict[str, str] = {}
+        self._shown_reads: dict[str, str] = {}
         self._turn_lock = asyncio.Lock()
 
     def describe(self) -> dict[str, Any]:
@@ -170,6 +171,11 @@ class AgentHarness:
             notes.append(work_guidance(self.permissions.difference(omit_tools), independent_panel))
 
         allowed = self.permissions.difference(omit_tools)
+        if {"fs_write", "assemble_private"} <= allowed:
+            notes.append("For work larger than one reply, fs_write short parts in private scope, one per reply. "
+                         "Join them in order with assemble_private using path and parts. "
+                         + ("After success, publish the same path to share the complete file."
+                            if "publish" in allowed else "The assembled draft stays private."))
         if "plan_update" in allowed and not independent_panel:
             notes.append(
                 "For unresolved work across turns, keep one private plan with plan_update. "
@@ -282,9 +288,11 @@ class AgentHarness:
             builder = environment_prompt
         return replace(request, profile=replace(profile, available_tools=frozenset(tools), build_prompt=builder))
 
-    def _plan_ports(self, request: TurnRequest, ports: TurnPorts) -> TurnPorts:
-        self._plan_reads = {}
-        if "plan_update" not in self.permissions.intersection(request.profile.available_tools or ()):
+    def _evidence_ports(self, request: TurnRequest, ports: TurnPorts) -> TurnPorts:
+        self._prior_reads = {}
+        tools = {name for name in self.permissions.intersection(request.profile.available_tools or ())
+                 if (spec := self.kit.get(name)) and spec.prior_reads}
+        if not tools:
             return ports
         from swarm_lab.harness.personal_plan import project_plan
 
@@ -292,24 +300,45 @@ class AgentHarness:
             snapshot = await ports.context()
             # Freeze prior receipts before dispatch. A read in the same reply cannot
             # retroactively supply evidence for a decision the model already made.
-            self._plan_reads = dict(self.space.shared_reads.get(self.agent_id, {}))
+            self._prior_reads = dict(self.space.shared_reads.get(self.agent_id, {}))
+            if "plan_update" not in tools:
+                return snapshot
             plan = await asyncio.to_thread(lambda: project_plan(self.store.plan(), self.space.shared))
             return replace(snapshot, personal_plan=plan)
+
+        pending_pages = {}
+
+        async def observe(kind, payload):
+            if kind == "prompt":
+                pending_pages[payload["turn_id"]] = payload.get("shared_pages", ())
+            elif kind == "reply":
+                for page in pending_pages.pop(payload["turn_id"], ()):
+                    self._shown_reads[page["path"]] = page["write_id"]
+                self._prior_reads = dict(self._shown_reads)
+            await ports.observe(kind, payload)
+
+        async def tool(call):
+            outcome = await ports.tool(call)
+            if call.action.get("tool") == "fs_read" and outcome.get("ok") and outcome.get("result"):
+                outcome["result"]["read_ref"] = call.action_id
+            return outcome
 
         persistence = ports.persistence
         if persistence is not None:
             if cursor := persistence.resume:
                 cursor.verify(request)
-                self._plan_reads = dict(cursor.plan_reads)
+                self._prior_reads = dict(cursor.plan_reads)
+                self._shown_reads.update(self._prior_reads)
 
             def save(cursor):
                 pending = cursor.calls[cursor.next_action:]
-                if any(c.action.get("tool") == "plan_update" for c in pending):
-                    cursor = cursor.model_copy(update={"plan_reads": self._plan_reads})
+                if any(isinstance(name := c.action.get("tool"), str) and name in tools for c in pending):
+                    # Retain the original serialized field for existing checkpoints.
+                    cursor = cursor.model_copy(update={"plan_reads": self._prior_reads})
                 persistence.save(cursor)
 
-            return replace(ports, context=context, persistence=replace(persistence, save=save))
-        return replace(ports, context=context)
+            return replace(ports, context=context, observe=observe, tool=tool, persistence=replace(persistence, save=save))
+        return replace(ports, context=context, observe=observe, tool=tool)
 
     async def run_turn(self, request: TurnRequest, ports: TurnPorts) -> TurnResult:
         """Run the reusable action loop in this agent's private environment."""
@@ -317,7 +346,7 @@ class AgentHarness:
             raise ValueError("turn belongs to a different agent")
         async with self._turn_lock:
             request = self._bind_request(request)
-            return await run_turn(request, self._plan_ports(request, ports))
+            return await run_turn(request, self._evidence_ports(request, ports))
 
     async def run_activation(
         self, activation: Activation, request: TurnRequest, ports: TurnPorts,
@@ -330,7 +359,7 @@ class AgentHarness:
             raise ValueError("turn belongs to a different agent")
         async with self._turn_lock:
             request = self._bind_request(request, include_environment=True)
-            return await run_durable_turn(activation, request, self._plan_ports(request, ports), peers=peers, decide=decide)
+            return await run_durable_turn(activation, request, self._evidence_ports(request, ports), peers=peers, decide=decide)
 
     def resolve_delivery(self, action):
         """A successful interaction clears only the matching outstanding reminder."""
@@ -386,8 +415,8 @@ class AgentHarness:
     ) -> dict[str, Any]:
         """Run one tool off the event loop. Bash, search, and Python can block."""
         spec = self.kit.get(tool)
-        if tool == "plan_update":
-            args = {**args, "_prior_reads": self._plan_reads}
+        if spec and spec.prior_reads:
+            args = {**args, "_prior_reads": dict(self._prior_reads)}
         if spec and spec.asynchronous:
             from swarm_lab.harness.tools import resolve_agent_tool_scope
 

@@ -81,6 +81,7 @@ type FormState = {
   profiles: Profiles;
   startingWeights?: [number, number];
   tokenLimit: string;
+  replyLimit: string;
   costLimit: string;
   brief: string;
   toolGrants: Record<string, string[]>;
@@ -152,6 +153,7 @@ function defaultsFor(
     profiles: bothAvailable && provider!=="mock" && spec?.runner==="teamwork" && experiment!=="capstone_roundup" &&
       (spec.default_n_agents ?? 10)===10 ? mixedTeam() : {},
     tokenLimit: "",
+    replyLimit: "",
     costLimit: "",
     brief: "",
     toolGrants: {},
@@ -177,7 +179,7 @@ export function ConfigForm({
   const [form, setForm] = useState<FormState>(() =>
     ({...defaultsFor(catalog, initialStudy, 8, initialProvider, bothAvailable), startingWeights, seed: initialSeed}),
   );
-  const [estimate, setEstimate] = useState<EstimateResponse | null>(null);
+  const [quote, setQuote] = useState<{payload: StartRunPayload; result: EstimateResponse} | null>(null);
   const [estimateError, setEstimateError] = useState<string | null>(null);
   const [estimating, setEstimating] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -238,6 +240,10 @@ export function ConfigForm({
       budget_usd: form.costLimit ? Number(form.costLimit) : undefined,
       agent_models: teamwork && form.provider!=="mock" && !strictCapstone ? profileValues(form.profiles, "model", form.nAgents) : undefined,
       budget_tokens: form.tokenLimit ? Number(form.tokenLimit) : undefined,
+      max_tokens: form.provider !== "mock" && form.replyLimit ? Number(form.replyLimit) : undefined,
+      agent_max_tokens: teamwork && form.provider!=="mock" && !strictCapstone
+        ? Object.fromEntries(Object.entries(profileValues(form.profiles, "replyLimit", form.nAgents) ?? {})
+            .map(([actor,limit])=>[actor,Number(limit)])) : undefined,
       shared_brief: teamwork ? form.brief.trim() || undefined : undefined,
       rounds: form.rounds,
       scheduling: teamwork ? form.scheduling : "rounds",
@@ -264,6 +270,7 @@ export function ConfigForm({
     [form, teamwork, strictCapstone, hasDocuments, canStage, canPace, canPanel, canFocus],
   );
 
+  const estimate = quote?.payload === payload ? quote.result : null;
   useEffect(() => {
     if (documentError) return;
     let cancelled = false;
@@ -276,11 +283,11 @@ export function ConfigForm({
           context_documents: payload.context_documents?.map((doc) => ({ ...doc, content: "Run document" })),
         });
         if (!cancelled) {
-          setEstimate(next);
+          setQuote({ payload, result: next });
         }
       } catch (err) {
         if (!cancelled) {
-          setEstimate(null);
+          setQuote(null);
           setEstimateError(
             err instanceof Error ? err.message : "Could not estimate cost.",
           );
@@ -326,6 +333,7 @@ export function ConfigForm({
   }
 
   async function launch() {
+    if (form.provider !== "mock" && (!estimate?.provider_ready || documentError || estimating)) return;
     setStarting(true);
     setStartError(null);
     try {
@@ -942,6 +950,13 @@ export function ConfigForm({
               onChange={e => setForm(current => ({...current, costLimit:e.target.value}))}/>
             <p className="text-xs text-muted-foreground">Local model rates. External tool credits are separate.</p>
           </Field>
+          {form.provider !== "mock" && <Field label="Output tokens per reply">
+            <Input type="number" aria-label="Output tokens per reply" min={payload.luna_responses ? 16 : 8} step={1}
+              max={strictCapstone ? 4096 : 16384} value={form.replyLimit}
+              placeholder={estimate ? "Study default · " + estimate.config.max_tokens.toLocaleString() : "Study default"}
+              onChange={e => setForm(current=>({...current,replyLimit:e.target.value}))}/>
+            <p className="text-xs text-muted-foreground">Each model call can generate up to this many tokens. Larger limits reserve more of the shared budget per call. {strictCapstone ? "Roundup maximum 4,096." : "Lab maximum 16,384. Provider limits may be lower."}</p>
+          </Field>}
           <Field label="Run token limit">
             <Input type="number" min={1} step={1} max={strictCapstone ? 8000000 : undefined} value={form.tokenLimit}
               placeholder={estimate ? "Study default · " + estimate.config.budget_tokens.toLocaleString() : "Study default"}
@@ -1004,6 +1019,10 @@ export function ConfigForm({
           {estimate ? (
             <>
               <Metric label="Run token limit" value={estimate.config.budget_tokens.toLocaleString()} />
+              {form.provider !== "mock" && <Metric label="Output per reply" value={estimate.config.max_tokens.toLocaleString()} />}
+              {!!Object.keys(estimate.config.agent_max_tokens ?? {}).length && <p className="text-xs break-words">
+                Reply overrides · {Object.entries(estimate.config.agent_max_tokens ?? {}).map(([id,n])=>id+" · "+n.toLocaleString()).join(", ")}
+              </p>}
               <Metric label="Dollar cap" value={estimate.config.budget_usd ? formatUsd(estimate.config.budget_usd) : "Off"} />
               <Metric label="Calls" value={String(estimate.estimate.estimated_calls)} />
               <Metric
@@ -1046,6 +1065,9 @@ export function ConfigForm({
                 : "Confirm the live provider and estimated cost before the swarm starts."}
             </DialogDescription>
               {payload.agent_models && <p className="break-words text-sm">Agent overrides · {Object.entries(payload.agent_models).map(([who,m])=>who+" "+m).join(" · ")}</p>}
+              {estimate && <p className="break-words text-sm">Output per reply · {estimate.config.max_tokens.toLocaleString()} tokens
+                {Object.entries(estimate.config.agent_max_tokens ?? {}).map(([id,limit])=>
+                  <span key={id}> · {id} up to {limit.toLocaleString()}</span>)}</p>}
             {hasDocuments ? (
               <p className="text-sm text-muted-foreground">Document excerpts that agents read may be sent to their assigned providers and recorded in the run trace.</p>
             ) : null}
@@ -1058,7 +1080,7 @@ export function ConfigForm({
             >
               Cancel
             </Button>
-            <Button type="button" onClick={() => void launch()} disabled={starting}>
+            <Button type="button" onClick={() => void launch()} disabled={starting || !!documentError || estimating || !estimate?.provider_ready}>
               {starting ? "Starting…" : "Start live run"}
             </Button>
           </DialogFooter>

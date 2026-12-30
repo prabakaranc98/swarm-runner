@@ -20,8 +20,15 @@ class RepairAudit:
         if kind == "agent_turn" and data.get("review_stage") in ("correct", "recheck", "panel"):
             for target in data.get("targets", []):
                 if item := files.get(target["path"]):
-                    item["turns"][actor] = dict(agent=actor, role=data["review_stage"],
-                                                 stage=data["stage"], outcome=data.get("outcome"))
+                    turn = item["turns"].setdefault(actor, dict(agent=actor, role=data["review_stage"]))
+                    turn.update(stage=data["stage"], outcome=data.get("outcome"),
+                                reserve=bool(data.get("reserve_review")))
+        if kind == "prompt" and "shared_pages" in data:
+            for row in data.get("review_progress", ()):
+                turn = files.get(row["path"], {}).get("turns", {}).get(actor)
+                if turn and turn["role"] == "recheck":
+                    turn["progress"] = row["state"]
+                    turn["decision_prompts"] = turn.get("decision_prompts", 0) + int(row["state"] == "decide")
         if kind == "round_ended" and (end := data.get("repair_result")):
             cycle["status"] = "finished"
             for target in end["after"]:
@@ -61,6 +68,17 @@ class RepairAudit:
                 target = before["state"] != "approved"
                 counts["repair_targets"] += target
                 counts["blocked_targets"] += bool(item["blocked"])
+                for turn in item["turns"].values():
+                    if turn["role"] != "recheck":
+                        continue
+                    checked = any(c["agent"] == turn["agent"] for c in item["checks"])
+                    turn["checked"] = checked
+                    counts["assigned_rechecks"] += 1
+                    counts["submitted_rechecks"] += checked
+                    counts["reserve_rechecks"] += turn.get("reserve", False)
+                    counts["reserve_submissions"] += turn.get("reserve", False) and checked
+                    counts["ready_without_verdict"] += bool(status == "finished" and not checked
+                                                              and turn.get("progress") == "decide")
                 if after:
                     counts["resolved_targets"] += target and after["state"] == "approved"
                     counts["approved_regressions"] += not target and after["state"] != "approved"
@@ -92,6 +110,8 @@ class RepairAudit:
             cycles.append({**cycle, "status": status, "files": rows})
         metrics = {key: counts[key] for key in ("repair_targets", "blocked_targets", "resolved_targets",
                                                  "approved_regressions", "repair_writes", "rechecked_revisions",
+                                                 "assigned_rechecks", "submitted_rechecks", "reserve_rechecks",
+                                                 "reserve_submissions", "ready_without_verdict",
                                                  "panels", "panels_dismissed", "panels_upheld",
                                                  "panels_incomplete", "panel_votes")}
         metrics["repair_cycles"] = len(cycles)

@@ -12,6 +12,7 @@ def measure(db, run):
     config = json.loads(row[0])
     slots = config.get("concurrency", 1)
     active, calls = {}, {}
+    longest = None
     seconds, call_seconds = Counter(), Counter()
     models, agents = defaultdict(Counter), defaultdict(list)
     waits, closed = [], []
@@ -51,11 +52,16 @@ def measure(db, run):
             strict = p.get("reservation_kind") == "verified"
             state = p.get("state")
             if state == "transport_started" or (strict and state == "dispatch"):
-                calls[key] = actor
+                calls[key] = dict(agent=actor, model=p.get("model"), round=p.get("round"),
+                                  start=stamp, limit=p.get("max_output_tokens"))
                 peak_calls = max(peak_calls, len(calls))
             elif state in ("transport_returned", "transport_failed") or (strict and state == "settled"):
                 failed_calls += int(state == "transport_failed" or bool(p.get("error")))
-                calls.pop(key, None)
+                call = calls.pop(key, None)
+                if call:
+                    elapsed = (now - datetime.fromisoformat(call["start"])).total_seconds()
+                    if elapsed >= 0 and (longest is None or elapsed > longest["seconds"]):
+                        longest = dict(**call, seconds=round(elapsed, 3))
             if state == "settled" and p.get("reported_model"):
                 models[actor][p["reported_model"]] += 1
     total = sum(seconds.values())
@@ -66,4 +72,5 @@ def measure(db, run):
                 seconds_by_active_turns={k: round(v, 2) for k,v in seconds.items()},
                 median_queue_ms=round(median(waits), 2) if waits else None, max_queue_ms=max(waits, default=0),
                 same_agent_overlaps=overlaps, turns_completed=len(closed), turns_open=len(active),
-                unmatched_transports=len(calls), models=models, timeline=agents)
+                unmatched_transports=len(calls), open_calls=list(calls.values()), longest_call=longest,
+                models=models, timeline=agents)

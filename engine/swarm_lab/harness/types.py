@@ -89,6 +89,7 @@ CAPSTONE_TOKEN_CAP = 8_000_000
 CAPSTONE_DEFAULT_BUDGET_TOKENS = 2_000_000
 MAX_SOCIAL_AGENTS = 100
 MAX_TEAMWORK_AGENTS = 1_000
+ReplyLimit = Annotated[int, Field(ge=8, le=16_384)]
 
 DEFAULT_VOCABULARY = ("amber", "cobalt", "dax", "ember", "flint")
 
@@ -115,7 +116,8 @@ class RunConfig(BaseModel):
     stop_on_consensus: bool = False
     vocabulary: list[str] = Field(default_factory=lambda: list(DEFAULT_VOCABULARY))
     roles: list[str] | None = None
-    max_tokens: int = Field(default=180, ge=8, le=4096)
+    max_tokens: ReplyLimit = 180
+    agent_max_tokens: dict[str, ReplyLimit] = Field(default_factory=dict, max_length=MAX_TEAMWORK_AGENTS)
     retry_attempts: int = Field(default=4, ge=1, le=8)
     committed_fraction: float = Field(default=0.0, ge=0.0, le=0.49)
     target: str | None = None
@@ -145,6 +147,9 @@ class RunConfig(BaseModel):
     mentor_revision_rounds: int | None = Field(default=None, ge=1, le=4)
     tool_permissions: dict[str, list[str]] | None = None
     agent_skills: dict[str, list[str]] | None = None
+
+    def reply_limit(self, actor: str) -> int:
+        return self.agent_max_tokens.get(actor, self.max_tokens)
 
 
 class AgentState(BaseModel):

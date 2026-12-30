@@ -31,7 +31,8 @@ type Finding = {layer:string;code:string;count:number;level:string;
 type Revision = {version:number; state:string; objectors:string[]};
 type RepairCycle = {round:number; status:string; files:{
   path:string; before:Revision; after:Revision|null; blocked:string|null;
-  turns:{agent:string;role:string;stage:string;outcome:string|null}[];
+  turns:{agent:string;role:string;stage:string;outcome:string|null;reserve?:boolean;checked?:boolean;
+    progress?:"read"|"blocked"|"decide";decision_prompts?:number}[];
   writes:{agent:string;seq:number}[];
   checks:{agent:string;seq:number;version:number;verdict:string}[];
 }[]};
@@ -43,7 +44,8 @@ type PromptAudit = {
   conflicts:{agent:string; peer:string; turn:string; dispatch:number; write:number; rejected:number; tool:string}[];
   memory:{agent:string; summaries:number; memory_read:number; memory_write:number; replacements:number; inbox_read:number; notes_shown:number|null}[];
 };
-type Page = { diagnostics?:{prompt_audit?:PromptAudit; usage_by_stage?:PhaseUsage[]; repair_cycles?:RepairCycle[]; findings:Finding[]; metrics:Record<string, number|null>}; roundup?:Roundup; communication:Delivery & { messages:number; single_recipient:number }; gate?:Gate; agents: Person[]; items: Item[]; more: boolean };
+type AgentOutput = { peak?: number; length_stops?: number; invalid_at_limit?: number };
+type Page = { diagnostics?:{prompt_audit?:PromptAudit; output_by_agent?:Record<string, AgentOutput>; usage_by_stage?:PhaseUsage[]; repair_cycles?:RepairCycle[]; findings:Finding[]; metrics:Record<string, number|null>}; roundup?:Roundup; communication:Delivery & { messages:number; single_recipient:number }; gate?:Gate; agents: Person[]; items: Item[]; more: boolean };
 const describe = (values: Record<string,number>) => Object.entries(values).map(([k,v]) => k + " × " + v).join(" · ");
 
 export function Participation({run, live}: {run: RunRecord; live:boolean}) {
@@ -56,6 +58,7 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
   const usage = page?.diagnostics?.metrics;
   const audit = page?.diagnostics?.prompt_audit;
   const person = page?.agents.find(a => a.id === actor);
+  const output = page?.diagnostics?.output_by_agent?.[actor];
   useEffect(() => {
     const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
@@ -229,9 +232,16 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
           {file.before.objectors.length > 0 && <p>Changes requested by {file.before.objectors.join(", ")}</p>}
           <div className="flex flex-wrap gap-x-3 gap-y-1">
             {file.turns.map(t => <button type="button" className="underline" key={t.agent} onClick={()=>select(t.agent)}>
-              {t.agent} · {t.role} · {(t.outcome || t.stage).replaceAll("_"," ")}
+              {t.agent} · {t.reserve ? "reserve review" : t.role} · {(t.outcome || t.stage).replaceAll("_"," ")}
             </button>)}
           </div>
+          {file.turns.filter(t=>t.role==="recheck" && t.checked===false).map(t=>
+            <p key={t.agent} className="text-muted-foreground">
+              {t.agent} · {cycle.status==="in progress" ? "Awaiting verdict" : "No verdict recorded"}
+              {t.progress==="decide" && ` · All required pages shown · ${t.decision_prompts} decision prompts`}
+              {t.progress==="read" && " · Required pages still missing from the last prompt"}
+              {t.progress==="blocked" && " · Missing shared input"}
+            </p>)}
           {file.writes.map(w => <p key={w.seq}>#{w.seq} · {w.agent} saved a revision</p>)}
           {file.checks.map(c => <p key={c.seq}>#{c.seq} · {c.agent} checked v{c.version} · {c.verdict === "approve" ? "approved" : "changes requested"}</p>)}
           {file.blocked && <p className="font-medium">{file.blocked}</p>}
@@ -270,6 +280,7 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
           {run.config.agent_goals?.[actor] && <span>{run.config.agent_goals[actor]}</span>}
           <span>{person.prompt_matches??0}/{person.addressed??0} incoming deliveries matched {person.tagged_deliveries ? `· ${person.excerpt_only} excerpt only · ${person.cited_deliveries} cited in shared writes` : ""} · {person.handoffs_in??0} handoffs received · {person.acknowledged??0} acknowledged</span>
           <span>{person.tokens.toLocaleString()} tokens in replies · {person.invalid} invalid · {person.empty} empty</span>
+          {output && <span>Peak output · {output.peak?.toLocaleString() ?? "unreported"} tokens · reply limit {(run.config.agent_max_tokens?.[actor] ?? run.config.max_tokens)?.toLocaleString()} · {output.length_stops ?? 0} provider length stops · {output.invalid_at_limit ?? 0} invalid at limit</span>}
           <span>{describe(person.tools) || "No tool attempts recorded"}</span>
         </div>}
         <div className="flex items-center justify-between gap-2"><b>{actor || "Board updates, files and messages"}</b>

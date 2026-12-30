@@ -22,6 +22,7 @@ def summarize(db, row):
     team = json.loads(artifact[0]) if artifact else {}
     behavior = team.get("behavior", {})
     models, actions, failed, sources, writes = (Counter() for _ in range(5))
+    largest_output, truncated, length_stops = Counter(), Counter(), Counter()
     checks, invalid, empty_native, credits, prompts = 0, 0, 0, 0, 0
     empty_shared_writes = 0
     evidence = []
@@ -37,6 +38,9 @@ def summarize(db, row):
             evidence.append(SimpleNamespace(kind=kind, payload=p, seq=len(evidence)))
         if kind == "model_attempt" and p.get("state") == "settled":
             models[p.get("reported_model") or "unreported"] += 1
+            if p.get("agent_id") and p.get("output_tokens") is not None:
+                actor = p["agent_id"]
+                largest_output[actor] = max(largest_output[actor], p["output_tokens"])
         if kind == "file_write" and p.get("scope") == "shared" and p.get("tool") in ("fs_write", "publish"):
             writes[p["agent_id"]] += 1
             empty_shared_writes += int(p.get("bytes") == 0)
@@ -62,6 +66,10 @@ def summarize(db, row):
                 audit.event(actor, kind, p)
         else:
             replies[p.get("model") or "unreported"] += 1
+            if p.get("reason") == "truncated":
+                truncated[actor] += 1
+            if (p.get("finish_reason") or "").lower() in {"length", "max_tokens"}:
+                length_stops[actor] += 1
             invalid += int(p.get("parse") == "invalid")
             empty_native += int(p.get("finish_reason") == "tool_calls" and bool(p.get("provider_text_empty")))
     flags = message_flags(db, ident) if team else {}
@@ -78,7 +86,7 @@ def summarize(db, row):
     if parallel["peak_turns"] or parallel["peak_calls"]:
         extra["parallel"] = {k: parallel[k] for k in (
             "peak_turns", "peak_calls", "occupancy", "same_agent_overlaps", "turns_completed",
-            "turns_open", "failed_calls", "unmatched_transports")}
+            "turns_open", "failed_calls", "unmatched_transports", "longest_call")}
     return {
         **extra,
         "focus_work": config.get("context_policy", {}).get("focus_work", False),
@@ -93,6 +101,9 @@ def summarize(db, row):
         "empty_shared_writes": empty_shared_writes, "roundup_review": roundup,
         "improved": trial["candidate_cost"] < trial["baseline_cost"] if trial else None,
         "id": ident, "study": config["experiment"], "n": config["n_agents"], "schedule": config["scheduling"],
+        "max_tokens": config.get("max_tokens"), "agent_max_tokens": config.get("agent_max_tokens", {}),
+        "largest_output_by_agent": dict(largest_output), "truncated_by_agent": dict(truncated),
+        "provider_length_stops_by_agent": dict(length_stops),
         "topology": config["topology"], "goals": len(config.get("agent_goals") or {}),
         "status": row["status"], "stop": row["stop_reason"], "study_check": metrics.get("task_success"),
         "peer_accepted": (team.get("acceptance") or {}).get("accepted"),

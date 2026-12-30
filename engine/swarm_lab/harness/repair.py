@@ -1,5 +1,5 @@
 """Plan bounded feedback rounds from current versions, actual authors and granted tools."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 
 
@@ -47,7 +47,7 @@ class Assignment:
             ]
         else:
             lines = [
-                "Independently recheck only the assigned paths. Read each current shared file with fs_read. "
+                "Independently recheck only the pending paths. Use the current read receipts below. "
                 "Compare it with the original objections, the brief and the current criteria. Record peer_check "
                 "on each assigned file with a specific test. Approve only if earned. Otherwise request changes. "
                 "Before claiming anything is missing, check the complete relevant section, including its ending. "
@@ -61,6 +61,9 @@ class Assignment:
         for path, actor, evidence in issues:
             lines.append(f"{path} · {actor} · {evidence[:limit]}" + (" [excerpt]" if len(evidence) > limit else ""))
         return "\n".join(lines)
+
+    def pending(self, completed):
+        return Assignment(self.stage, tuple(t for t in self.targets if t.path not in completed))
 
     def disabled(self, kit, grants):
         allowed = "fs_write" if self.stage == "correct" else "peer_check"
@@ -77,11 +80,62 @@ class Assignment:
         return None
 
 
+class ReserveAssignment(Assignment):
+    """A spare peer reviewing an unanswered assignment."""
+
+
 def assignments(stage, grouped):
     return {actor: Assignment(stage, tuple(items)) for actor, items in grouped.items()}
 
 
-def plan_corrections(gate, permissions, *, leads=None):
+def missing_sources(check, checks):
+    return [d["path"] for d in check.get("dependencies", ())
+            if not checks.get(d["path"], {}).get("write_id")]
+
+
+class ReviewProgress:
+    """Only the current assignment's observed pages, keyed by the host's write identity."""
+    def __init__(self):
+        self.pages = {}
+
+    def record(self, page):
+        key = page["path"], page["write_id"]
+        self.pages.setdefault(key, {})[page["offset"]] = page["next_offset"]
+
+    def describe(self, job, gate):
+        checks = {item["path"]: item for item in gate["checks"]}
+        lines, states = [], []
+        for target in job.targets:
+            check = checks[target.path]
+            required = [target.path, *(d["path"] for d in check.get("dependencies", ()) if d["require_read"])]
+            missing, unread, opened = missing_sources(check, checks), [], []
+            for path in required:
+                current = checks.get(path, {}).get("write_id")
+                if not current:
+                    if path not in missing:
+                        missing.append(path)
+                    continue
+                pages = self.pages.get((path, current), {})
+                offset = 0
+                while offset in pages and pages[offset] is not None and pages[offset] > offset:
+                    offset = pages[offset]
+                if offset not in pages:
+                    unread.append(path + (f" offset {offset}" if offset else ""))
+                else:
+                    opened.append(path)
+            if missing:
+                state, action = "blocked", "Missing input. Defer this check. " + ", ".join(missing)
+            elif unread:
+                state, action = "read", "Use fs_read shared for " + ", ".join(unread)
+            else:
+                state, action = "decide", "Use peer_check now if evidence suffices, or pass if uncertain."
+            states.append({"path": target.path, "state": state})
+            lines.append(f"{target.path} v{check['version']} · {action}" +
+                         (" Already opened this turn: " + ", ".join(opened) if opened else ""))
+        return states, "Finish one check at a time. A new read requires a later reply before deciding.\n" + "\n".join(lines)
+
+
+def plan_corrections(gate, permissions, *, leads=None, previous_drafts=None):
     """Do not infer file ownership from names, role descriptions or agent indices."""
     writers = [who for who, grants in permissions.items() if {"fs_read", "fs_write"} <= grants]
     grouped = defaultdict(list)
@@ -93,7 +147,13 @@ def plan_corrections(gate, permissions, *, leads=None):
         author = target.author
         if author is None and writers:
             lead = (leads or {}).get(target.path)
-            author = lead if lead in writers else min(writers, key=lambda who: len(grouped.get(who, ())))
+            previous = (previous_drafts or {}).get(target.path, ())
+            # Only for still-absent files. Leave revisions with their actual author.
+            # Preserve a scarce reviewer when choosing a substitute writer.
+            author = min(writers, key=lambda who: (
+                who in previous, who != lead, len(grouped.get(who, ())),
+                "peer_check" in permissions[who],
+            ))
         if author not in writers:
             blocked[target.path] = "No scheduled author with read and write access"
             continue
@@ -104,6 +164,7 @@ def plan_corrections(gate, permissions, *, leads=None):
 def plan_rechecks(before, after, permissions, editors):
     """Recompute after edits. Any newly invalidated dependent files also need a review."""
     old = {c["path"]: Target.from_check(c) for c in before["checks"]}
+    current = {c["path"]: c for c in after["checks"]}
     peers = [who for who, grants in permissions.items()
              if who not in editors and {"fs_read", "peer_check"} <= grants]
     grouped = defaultdict(list)
@@ -114,6 +175,9 @@ def plan_rechecks(before, after, permissions, editors):
             continue
         if check["state"] == "missing":
             blocked[path] = "No file to review"
+            continue
+        if missing := missing_sources(check, current):
+            blocked[path] = "Missing review inputs " + ", ".join(missing)
             continue
         # A new basis invalidates old objections as well as approvals.
         target = (Target.from_check(check) if check["state"] == "recheck dependencies"
@@ -133,7 +197,44 @@ def plan_rechecks(before, after, permissions, editors):
             continue
         actor = min(eligible, key=lambda who: len(grouped.get(who, ())))
         grouped[actor].append(target)
+    # Begin with the least-covered files. Keep every original dissenting peer.
+    coverage = Counter(t.path for targets in grouped.values() for t in targets)
+    first = Counter()
+    for targets in sorted(grouped.values(), key=len):
+        targets.sort(key=lambda t: (first[t.path], coverage[t.path]))
+        first[targets[0].path] += 1
     return assignments("recheck", grouped), blocked
+
+
+def plan_uncovered(gate, permissions, occupied, jobs):
+    """Offer an unanswered check once to a spare peer. Never shop for another verdict."""
+    assigned = {t.path: t for job in jobs.values() for t in job.targets}
+    current = {c["path"]: c for c in gate["checks"]}
+    available = [who for who, grants in permissions.items()
+                 if who not in occupied and {"fs_read", "peer_check"} <= grants]
+    cases = []
+    for check in gate["checks"]:
+        path = check["path"]
+        if (path not in assigned or not check.get("write_id") or check["reviews"] or missing_sources(check, current)
+                or check["state"] not in ("needs review", "recheck dependencies")):
+            continue
+        candidates = [who for who in available if who != check["author"]]
+        cases.append((assigned[path], candidates))
+    matched = {}
+
+    def assign(case, seen):
+        for actor in case[1]:
+            if actor in seen:
+                continue
+            seen.add(actor)
+            if actor not in matched or assign(matched[actor], seen):
+                matched[actor] = case
+                return True
+        return False
+
+    for case in sorted(cases, key=lambda pair: len(pair[1])):
+        assign(case, set())
+    return {actor: ReserveAssignment("recheck", (case[0],)) for actor, case in matched.items()}
 
 
 def summary(gate):

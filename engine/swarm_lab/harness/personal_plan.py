@@ -96,5 +96,5 @@ def update_plan(*, space, workspace, agent_id, args, round_index, **_):
 PLAN_TOOL = ToolSpec(
     "plan_update", update_plan, "private",
     "Replace your private plan. Use revision, objective, question, next and optional sources (shared paths).",
-    effect="private_memory", default_enabled=False,
+    effect="private_memory", default_enabled=False, prior_reads=True,
 )

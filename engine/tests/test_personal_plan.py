@@ -41,7 +41,7 @@ async def snapshot(agent, tick=1, restricted=False):
     request = TurnRequest(agent.agent_id, tick, "Review the allocations", 100, profile)
     # Only exercise the host's context port. No completion, reply or model action is created.
     ports = TurnPorts(current, agent.memory_port(list, round_index=tick), None, None, None, None, None)
-    return (await agent._plan_ports(request, ports).context()).personal_plan
+    return (await agent._evidence_ports(request, ports).context()).personal_plan
 
 
 async def tool(agent, name="plan_update", tick=1, **args):
@@ -187,7 +187,7 @@ async def test_resume_preserves_pre_dispatch_evidence(tmp_path, mid_batch):
                               TurnProfile(agent.with_environment, available_tools=agent.permissions))
         ports = TurnPorts(context, agent.memory_port(list, round_index=2), None, None, None, None, None,
                           persistence=TurnPersistence(saved.append, saved.clear))
-        bound = agent._plan_ports(request, ports)
+        bound = agent._evidence_ports(request, ports)
         await bound.context()
         calls = tuple(ActionCall(dict(action="tool", tool=name), "2.reviewer.1", f"2.reviewer.1.{i}",
                                   "openai", [], 1, 0, 0)
@@ -204,7 +204,7 @@ async def test_resume_preserves_pre_dispatch_evidence(tmp_path, mid_batch):
         agent.close()
         agent = harness(space)
         from dataclasses import replace
-        agent._plan_ports(request, replace(ports, persistence=replace(ports.persistence, resume=restored)))
+        agent._evidence_ports(request, replace(ports, persistence=replace(ports.persistence, resume=restored)))
         assert not (await tool(agent, **PLAN, sources=["during"]))["ok"]
         assert (await tool(agent, **PLAN, sources=["before"]))["ok"]
     finally:

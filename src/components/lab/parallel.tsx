@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 
 type Turn = { round:number; phase:string; start:number; end?:number; queue_ms:number };
+type Invocation = { agent?: string; model?: string; round?: number; limit?: number; start: string };
 type Audit = {
   id:string; slots:number; schedule:string; peak_turns:number; peak_calls:number; seconds:number;
   occupancy:number | null; median_queue_ms:number | null; max_queue_ms:number;
   turns_open:number; unmatched_transports:number; same_agent_overlaps:number;
+  open_calls?:Invocation[]; longest_call?:Invocation & {seconds:number};
   seconds_by_active_calls:Record<string,number>;
   timeline:Record<string,Turn[]>; models:Record<string,Record<string,number>>;
 };
@@ -15,6 +17,7 @@ const waitTime = (ms:number) => ms<1000 ? ms.toFixed(2)+" ms" : (ms/1000).toFixe
 export function Parallel({id,live,select}:{id:string;live:boolean;select:(agent:string)=>void}) {
   const [open,setOpen] = useState(false);
   const [audit,setAudit] = useState<Audit>();
+  const [sampleTime,setSampleTime] = useState(0);
   const [error,setError] = useState(false);
   useEffect(()=>{
     if (!open) return;
@@ -25,7 +28,7 @@ export function Parallel({id,live,select}:{id:string;live:boolean;select:(agent:
         const res = await fetch("/engine/runs/"+id+"/parallel",{signal:controller.signal,cache:"no-store"});
         if (!res.ok) throw Error();
         const a:Audit = await res.json();
-        if (!controller.signal.aborted) { setAudit(a); setError(false); }
+        if (!controller.signal.aborted) { setSampleTime(Date.now()); setAudit(a); setError(false); }
       } catch { if (!controller.signal.aborted) setError(true); }
       if (live && !controller.signal.aborted) timer = setTimeout(refresh,5000);
     }
@@ -34,6 +37,11 @@ export function Parallel({id,live,select}:{id:string;live:boolean;select:(agent:
   },[open,live,id]);
   const data = audit?.id===id ? audit : undefined;
   const duration = Math.max(0.001,data?.seconds ?? 0);
+  function describe(call:Invocation) {
+    return <>{call.agent && <button className="font-mono underline" onClick={()=>select(call.agent!)}>{call.agent}</button>}
+      {call.round != null && " · round "+call.round} · {call.model || "unknown model"}
+      {call.limit != null && " · output limit "+call.limit.toLocaleString()}</>;
+  }
   return <details className="mb-3 rounded-lg border p-3 text-xs tabular-nums" onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary className="cursor-pointer font-semibold">Parallel execution · turns, model calls and queue time</summary>
     {error && <p role="status">Could not refresh the timeline.</p>}
@@ -41,6 +49,12 @@ export function Parallel({id,live,select}:{id:string;live:boolean;select:(agent:
     {open && data && (data.peak_turns===0 ? <p className="mt-2">No individual turn intervals recorded.</p> : <>
       <p className="mt-3 font-semibold">{data.schedule} · peak {data.peak_turns}/{data.slots} slots · {data.peak_calls} simultaneous model calls · {data.occupancy==null?"–":(data.occupancy*100).toFixed(1)+"%"} slot use</p>
       <p className="my-2">Median queue {waitTime(data.median_queue_ms??0)} · longest queue {waitTime(data.max_queue_ms)} · {data.same_agent_overlaps} overlapping turns for the same agent</p>
+      {data.longest_call && <p className="mb-2 break-words">Longest closed call · {data.longest_call.seconds.toFixed(1)} s · {describe(data.longest_call)}</p>}
+      {!!data.open_calls?.length && <div className="mb-2 max-h-36 overflow-auto rounded bg-muted p-2">
+        <strong>{live ? "Awaiting model responses" : "Calls without closing events"}</strong>
+        {data.open_calls.map((call,i)=><p className="break-words" key={i}>{describe(call)}
+          {live && " · "+Math.max(0,Math.round((sampleTime-Date.parse(call.start))/1000))+" s at last refresh"}</p>)}
+      </div>}
       <p className="mb-2">{data.schedule==="rounds"?"Each round waits for its last agent.":"Each agent advances on its own clock."} Bars show turns. Gaps can include queue time and waiting for peers. Select a bar to inspect that agent below.</p>
       <div className="max-h-72 overflow-auto">
         <div className="min-w-[360px]">

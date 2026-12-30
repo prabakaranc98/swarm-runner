@@ -43,6 +43,7 @@ async def main():
         config = report["config"]
         print(json.dumps(dict(study=config["experiment"], agents=config["n_agents"],
                               scheduling=config["scheduling"], models=report["model_counts"],
+                              max_tokens=config["max_tokens"], agent_max_tokens=config["agent_max_tokens"],
                               tokens=config["budget_tokens"], estimated_ceiling_usd=config["budget_usd"],
                               ready=report["provider_ready"])), flush=True)
         if not args.live:

@@ -607,6 +607,7 @@ def _validate_recovery_capabilities(
         saved.setdefault("require_roundup_evidence", False)
         saved.setdefault("output_constraints", [])
         saved.setdefault("file_leads", {})
+        saved.setdefault("agent_max_tokens", {})
         saved.setdefault("staged_review", False)
         saved.setdefault("repair_rounds", 0)
         saved.setdefault("dispute_panel_size", 0)

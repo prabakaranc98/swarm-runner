@@ -62,6 +62,7 @@ class ContextSnapshot:
     displayed_refs: tuple[str, ...] = ()
     shared_versions: dict[str, str] | None = None
     personal_plan: tuple[str, dict[str, Any]] | None = None
+    assignment_goal: str | None = None
 
 
 @dataclass(frozen=True)
@@ -162,6 +163,7 @@ class TurnPorts:
     # A selected port can replay its operation by action ID. It must invalidate
     # the cursor before starting any projection that cannot safely run twice.
     replay_before_projection: Callable[[ActionCall], bool] = lambda _call: False
+    review_hint: Callable[[list[dict]], tuple[list[dict], str]] | None = None
 
 
 @dataclass(frozen=True)
@@ -227,7 +229,7 @@ def repeated_reads(receipts, current):
         if not result.get("write_id") or stale_result(result, current):
             continue
         args = item.call.action.get("args") or {}
-        key = (result["write_id"], str(args.get("offset", 0)))
+        key = (result["write_id"], str(args.get("offset", 0)), str(args.get("limit", 12000)))
         if key in seen:
             repeated.add(item.call.action_id)
         seen.add(key)
@@ -329,6 +331,31 @@ def failed_delivery(receipts: list[ActionReceipt]) -> str | None:
     return None
 
 
+def fitted_pages(receipts, projected, user_text):
+    """Only credit full current read results present in this fitted model request."""
+    by_id = {item.call.action_id: item for item in receipts if item.call.action.get("tool") == "fs_read"}
+    pages = []
+    for line, stale in projected:
+        if stale or not by_id or not line or line not in user_text:
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(row, dict) or row.get("tool") != "fs_read" or not row.get("ok"):
+            continue
+        result = row.get("result")
+        if not isinstance(result, dict) or result.get("scope") != "shared" or not result.get("content"):
+            continue
+        ref = result.get("read_ref")
+        item = by_id.get(ref) if isinstance(ref, str) else None
+        if not item or not item.outcome.get("ok") or not result.get("write_id") or item.outcome.get("result") != result:
+            continue
+        pages.append(dict(path=result["path"], write_id=result["write_id"], ref=ref,
+                          offset=item.call.action["args"].get("offset", 0), next_offset=result.get("next_offset")))
+    return pages
+
+
 def fit_with_plan(messages, plan, *, keep, limit):
     """Fit optional personal context intact. Never truncate a task to keep a partial plan."""
     fitted = fit_messages(messages, keep=keep, limit=limit)
@@ -350,7 +377,6 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
     policy = profile.context_policy
     used_tokens = measured_calls = 0
     replay = []
-    goal = f"Goal: {request.goal}"
     persistence = ports.persistence
     resumed = persistence.resume if persistence is not None else None
     if resumed is not None:
@@ -404,6 +430,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             if persistence is not None:
                 persistence.invalidate()
             snapshot = await ports.context()
+            goal = f"Goal: {snapshot.assignment_goal or request.goal}"
             heard, prior_heard = latest_teammate_updates(snapshot.heard, previous=prior_heard)
             notice = snapshot.change_notice
             listing = bound_text(
@@ -493,6 +520,16 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             if plan_input and plan_input["shown"]:
                 # A reference repeated inside a personal note cannot serve as a board or read receipt.
                 user_text = user_text.replace(snapshot.personal_plan[0], "", 1)
+            pages = fitted_pages(receipts, projected, user_text)
+            review_inputs = []
+            hint_chars = 0
+            if ports.review_hint:
+                states, hint = ports.review_hint(pages)
+                remaining = (32000 if profile.review_context else PROMPT_CHARS) - prompt_chars(messages)
+                if messages and messages[-1].role == "user" and len(hint) + 1 <= remaining:
+                    messages[-1] = messages[-1].model_copy(update={"content": messages[-1].content + "\n" + hint})
+                    review_inputs = states
+                    hint_chars = len(hint) + 1
             inputs = message_inputs(bounded_heard, user_text, raw_result)
             input_refs = visible_refs(snapshot.displayed_refs, user_text, raw_result)
             input_refs.extend(f"msg-{item}" for item in inputs)
@@ -508,8 +545,10 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             await ports.observe("prompt", {
                 "round": request.round_index, "turn_id": turn_id, "input_refs": input_refs, "message_inputs": inputs,
                 "memory_inputs": memory_inputs(memory_notes, user_text),
+                "shared_pages": pages,
+                **({"review_progress": review_inputs} if review_inputs else {}),
                 **({"plan_input": plan_input} if plan_input else {}),
-                "context": {"assembled_chars": prompt_chars(assembled) + (len(snapshot.personal_plan[0]) + 1 if snapshot.personal_plan else 0),
+                "context": {"assembled_chars": prompt_chars(assembled) + hint_chars + (len(snapshot.personal_plan[0]) + 1 if snapshot.personal_plan else 0),
                             "fitted_chars": prompt_chars(messages),
                             "repeated_reads": len(repeats), "raw_feedback_chars": sum(map(len, raw)), "projected_feedback_chars": sum(len(x) for x, _ in projected),
                             "stale_results_suppressed": sum(stale for _, stale in projected)},
@@ -517,8 +556,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             })
 
             started = time.perf_counter()
-            call_cap = request.max_tokens
-            reply = await ports.complete(CompletionCall(turn_id, messages, call_cap, "turn"))
+            reply = await ports.complete(CompletionCall(turn_id, messages, request.max_tokens, "turn"))
             if reply is None:
                 return finish(ports.stop() or "denied")
             result = reply.completion
@@ -527,16 +565,11 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             parsed = parse_actions(result.text, tools=tools, shorthand=profile.allow_tool_shorthand)
             truncated = (result.finish_reason or "").lower() in {"length", "max_tokens"}
             if truncated and (parsed.get("broken") or not (result.text or "").strip()):
-                parsed = _reject("truncated", "Output limit reached. Nothing executed. Use the evidence already here and retry one short action.")
-            if truncated and (parsed.get("broken") or not result.text.strip()) and call_cap < request.max_tokens:
-                retry = await ports.complete(CompletionCall(turn_id, messages, request.max_tokens, "length_recovery"))
-                if retry is None:
-                    return finish(ports.stop() or "denied")
-                reply = retry
-                result = retry.completion
-                tokens += result.input_tokens + result.output_tokens
-                cost = round(cost + retry.cost_usd, 8)
-                parsed = parse_actions(result.text, tools=tools, shorthand=profile.allow_tool_shorthand)
+                recovery = ("Use fs_write private for one short part now. Assemble the parts with assemble_private "
+                            "and publish the finished path after success."
+                            if {"fs_write", "assemble_private", "publish"} <= tools else
+                            "Use the evidence already here and retry one short action.")
+                parsed = _reject("truncated", "Output limit reached. Nothing executed. " + recovery)
             if result.finish_reason == "tool_calls" and not result.text.strip():
                 parsed = _reject("native_tool_call", "Use a JSON actions array in your answer. Native calls did not execute.")
             actions = parsed["actions"]
