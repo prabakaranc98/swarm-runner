@@ -4,6 +4,13 @@ from dataclasses import dataclass
 from swarm_lab.harness.failures import ToolPrecondition
 
 
+def active_criteria(plugin, *, staged, panel=False):
+    """Studies may offer an optional review phase alongside an unreviewed baseline."""
+    if getattr(plugin, "review_when_staged", False) and not (staged or panel):
+        return None
+    return getattr(plugin, "criteria", None)
+
+
 @dataclass(frozen=True)
 class Dependency:
     source: str

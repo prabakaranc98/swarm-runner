@@ -99,7 +99,7 @@ from swarm_lab.providers.base import ChatProvider, ProviderError
 from swarm_lab.providers.luna_responses import LUNA_MODEL
 from swarm_lab.providers.registry import ProviderRegistry
 from swarm_lab.schemas import ChatMessage
-from swarm_lab.harness.review_policy import policy_for
+from swarm_lab.harness.review_policy import active_criteria, policy_for
 
 JSON_FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
 MAX_TOOL_STEPS = 12
@@ -423,7 +423,7 @@ class TeamworkEngine:
         seq_box = {"seq": seq}
         agent_index = {agent.id: agent for agent in agents}
 
-        criteria = getattr(plugin, "criteria", None)
+        criteria = active_criteria(plugin, staged=config.staged_review, panel=config.panel_source)
 
         def review_state():
             from swarm_lab.harness.acceptance import evaluate
@@ -2034,9 +2034,13 @@ class TeamworkEngine:
             nonlocal prompt_agent, review_gate
             heard = [] if isinstance(repair_job, PanelJob) else await channel.inbox(agent.id)
             drafts = ()
+            contribution = None
             async with locks["space"]:
                 harness.review_notice = ""
-                if criteria := getattr(plugin, "criteria", None):
+                if (config.context_policy.focus_work and not review_stage and not repair_job
+                        and phase == "main" and (pending_work := getattr(plugin, "pending_contribution", None))):
+                    contribution = pending_work(space, agent.id)
+                if criteria := active_criteria(plugin, staged=config.staged_review, panel=config.panel_source):
                     from swarm_lab.harness.acceptance import evaluate, shared_digest
                     policy = policy_for(plugin)
                     gate = evaluate(criteria, space, self.store.review_receipts(run_id),
@@ -2136,6 +2140,7 @@ class TeamworkEngine:
             versions = {r["path"]: r.get("write_id") for r in ledger}
             return ContextSnapshot(heard, listing, notice, refs, versions,
                                    missing_drafts=drafts,
+                                   contribution=contribution,
                                    review_refs=review_progress.complete_refs(repair_job.pending(submissions), versions)
                                    if rechecking else (),
                                    evidence_queries=(repair_job.pending(submissions).evidence_queries(criteria)
@@ -2307,7 +2312,8 @@ class TeamworkEngine:
                     available_tools=frozenset(name for name in harness.permissions.difference(omit_tools)
                                               if harness.kit.get(name)),
                     allow_tool_shorthand=True,
-                    review_context=bool(getattr(plugin, "criteria", None)) or config.require_roundup_evidence,
+                    review_context=bool(active_criteria(plugin, staged=config.staged_review, panel=config.panel_source))
+                    or config.require_roundup_evidence,
                     talk_follow_up=("Sent. Continue only if you have unfinished work in your current role. Otherwise pass."
                                     if focus_work else
                         "Your message was sent. Tools are still available this turn. "
@@ -3459,6 +3465,7 @@ def teamwork_metrics(
             (observation.get("decision") or {}).get("accepted", True)
             and (observation.get("acceptance") or {}).get("accepted", True)
             and observation.get("roundup_evidence_ok", True)
+            and ("objective_result" not in observation or observation["objective_result"].get("passed") is True)
         ),
         polarization=0.0,
         cost_usd=cost_usd,

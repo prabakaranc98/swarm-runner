@@ -61,6 +61,7 @@ class MistralProvider:
         *,
         model: str | None = None,
         max_tokens: int = 256,
+        structured_once: bool = False,
     ) -> CompletionResult:
         if self._client is None:
             raise ProviderError("MISTRAL_API_KEY is not set")
@@ -77,6 +78,8 @@ class MistralProvider:
         # call without a text body would otherwise look like a voluntary pass.
         if any(m.role == "system" and ('"actions"' in m.content or "JSON actions" in m.content) for m in messages):
             options.update(response_format={"type": "json_object"}, tool_choice="none")
+        if structured_once:
+            options.update(response_format={"type": "json_object"}, tool_choice="none", retries=None)
         payload = [message.model_dump() for message in messages]
         try:
             complete_async = getattr(self._client.chat, "complete_async", None)

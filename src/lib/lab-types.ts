@@ -432,6 +432,8 @@ export type TeamworkObservation = {
   acceptance?: { accepted: boolean };
   regression_models?:{agent:string;features:string[];ridge:number;radius:number;reason:string;validation:RegressionScore}[];
   regression_test?:RegressionScore & {agent:string;reference:RegressionScore};
+  objective_result?: { name:string; passed:boolean; value:number; baseline:number; direction:"lower"|"higher" };
+  roundup_evidence_ok?: boolean;
   pixel_panels?: {path:string;author:string;image:string;caption:string}[];
   lunchbox_concepts?: ProductModel[];
   skill_proposals?: {agent: string; version: string; observation: string; instructions: string}[];

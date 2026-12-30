@@ -219,6 +219,14 @@ def run_outputs(run_id: str, archive: str | None = None):
     except (OSError, RuntimeError, ValueError) as exc:
         raise HTTPException(status_code=409, detail="Shared submissions unavailable") from exc
     if archive is None:
+        if record.finished_at:
+            result["evaluation"] = manager.store.output_review(run_id, result["snapshot"])
+            if saved and saved.get("common_goal"):
+                from contextlib import closing
+                import sqlite3
+                from swarm_lab.harness.goal_audit import goal_audit
+                with closing(sqlite3.connect(manager.store.path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+                    result["coordination"] = goal_audit(db, run_id, record.config.model_dump(), saved["common_goal"])
         return result
     if archive != result["snapshot"]:
         raise HTTPException(status_code=409, detail="Outputs changed. Refresh before downloading.")
@@ -238,7 +246,8 @@ def participation(run_id: str, actor: str | None = None, before: int | None = Qu
     from swarm_lab.experiments.registry import get_teamwork_plugin, is_teamwork_experiment
     study = record.config.experiment
     plugin = get_teamwork_plugin(study) if is_teamwork_experiment(study) else None
-    if getattr(plugin, "criteria", None):
+    from swarm_lab.harness.review_policy import active_criteria
+    if active_criteria(plugin, staged=record.config.staged_review, panel=record.config.panel_source):
         from swarm_lab.harness.acceptance import evaluate
         from swarm_lab.harness.review_policy import policy_for
         from swarm_lab.harness.workspace import SwarmSpace

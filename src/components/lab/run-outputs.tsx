@@ -75,6 +75,60 @@ function DocumentView({file, onSelect}: {file: OutputFile; onSelect: (path: stri
   </div>;
 }
 
+function OutcomeReview({run, result, observation}: {
+  run: RunRecord; result: OutputSet; observation: TeamworkObservation | null;
+}) {
+  const {evaluation, coordination} = result;
+  const objective = observation?.objective_result;
+  const delivery = observation?.deliverable;
+  const exposure = coordination?.first_answered_system_prompt;
+  const before = coordination?.before_first_shared_write;
+  const blockers = result.files.filter(file=>["changes","needs review","recheck dependencies","missing"].includes(file.state));
+  return <div className="grid min-w-0 gap-3 text-sm wrap-anywhere">
+    <section className="grid gap-2 rounded-lg border bg-muted/40 p-4">
+      <h3 className="font-semibold">{!run.metrics ? "Goal unscored" : run.metrics.task_success ? "Recorded goal checks passed" : "Why the goal was unmet"}</h3>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs font-medium">
+        <span>Delivery · {delivery?.state ?? "unscored"}</span>
+        <span>Peer review · {observation?.acceptance ? observation.acceptance.accepted ? "accepted" : "incomplete" : "unscored"}</span>
+        <span>Run · {(run.stop_reason || run.status).replaceAll("_"," ")}</span>
+      </div>
+      {delivery && delivery.state !== "present" && <p>{delivery.detail || delivery.path}</p>}
+      {observation?.acceptance && !observation.acceptance.accepted && blockers.length > 0 &&
+        <p>{blockers.map(f=>f.path+" · "+labels[f.state]).join(" / ")}</p>}
+      {observation?.decision && !observation.decision.accepted && <p>No option reached the required vote threshold of {observation.decision.threshold}.</p>}
+      {observation?.roundup_evidence_ok === false && <p>Required source coverage was incomplete.</p>}
+      {objective && <p className="tabular-nums">{objective.name} · {objective.value} vs {objective.baseline} baseline · {objective.direction} wins · <b>{objective.passed ? "target met" : "target missed"}</b></p>}
+      {!objective && observation?.regression_test && <p>The original goal checks did not include held-out performance. See the validation leaderboard below.</p>}
+      {coordination && !exposure && <p>Goal exposure unscored · missing links between prompts and replies.</p>}
+      {coordination && exposure && <details className="border-t pt-2">
+        <summary className="cursor-pointer font-medium">Coordination · {coordination.speakers} speakers · {coordination.agents_with_plan_saved} agents saved plans · {coordination.shared_writers} shared writers</summary>
+        <p className="mt-2">{coordination.agents_with_answered_prompt} of {coordination.team_size} agents answered a prompt. Exact text in their first system instructions</p>
+        <ul className="my-1 list-inside list-disc">{Object.entries(exposure).filter(([,v])=>v.expected).map(([k,v])=>
+          <li key={k}>{k.replaceAll("_"," ")} · {v.exact} of {v.expected}</li>)}</ul>
+        {before && <p>Before the first shared write · {before.messages} messages and {before.plan_updates} saved plan updates.</p>}
+        <p>Turn outcomes · {Object.entries(coordination.turn_outcomes).map(([k,v])=>v+" "+k.replaceAll("_"," ")).join(" · ")}</p>
+        <p className="mt-1 text-xs text-muted-foreground">Only explicit plan saves count. Prompt visibility cannot establish understanding.</p>
+      </details>}
+    </section>
+    {evaluation && <section className="grid min-w-0 gap-2 rounded-lg border border-teal-800/25 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">Independent output review · {evaluation.verdict}</h3>
+        <span className="text-xs text-muted-foreground">{evaluation.model} · {evaluation.files} files · ${evaluation.cost_usd.toFixed(4)} estimated</span>
+      </div>
+      <p>{evaluation.summary}</p>
+      {evaluation.findings.map(f=><details key={f.dimension} className="min-w-0 border-t pt-2">
+        <summary className="cursor-pointer font-medium capitalize">{f.dimension} · {f.rating}</summary>
+        <p className="my-2">{f.assessment}</p>
+        <blockquote className="border-l-2 border-teal-600 pl-3 text-xs text-muted-foreground">
+          <p className="mb-1 font-medium">{f.source}</p>{f.quote}
+        </blockquote>
+      </details>)}
+      <p className="mt-1 rounded-lg bg-muted p-3"><b>Next test</b> · {evaluation.next_test}</p>
+      <p className="text-xs text-muted-foreground">Advisory model judgment · {evaluation.version} · {evaluation.excerpts.length} shortened sources · {evaluation.omitted} omitted files. Quotes match the supplied evidence. Interpretations need checking.</p>
+    </section>}
+  </div>;
+}
+
 export function RunOutputs({run, live, observation}: {
   run: RunRecord; live: boolean; observation: TeamworkObservation | null;
 }) {
@@ -141,6 +195,7 @@ export function RunOutputs({run, live, observation}: {
     </div>
     {error && <p role="alert" className="px-4 pt-3 text-sm">Couldn’t refresh shared files. <button type="button" className="underline" onClick={()=>setRetry(retry+1)}>Retry</button></p>}
     <div className="grid min-w-0 gap-4 p-3 sm:p-5">
+      {!live && result && !error && <OutcomeReview run={run} observation={observation} result={result}/>}
       {(overview || files.length > 0) && <div role="group" aria-label="Choose an output" className="grid max-h-52 min-w-0 grid-cols-2 gap-1 overflow-y-auto pb-1 sm:flex sm:flex-wrap">
         {overview && <button type="button" aria-pressed={!selected} className={option} onClick={()=>setChosen("")}>
           <span className="flex items-center gap-2 font-medium"><LayoutGrid size={15}/> Run preview</span>

@@ -4,6 +4,8 @@
 
 ## Problem and data
 
+The first four trials below predate the [two reviewed runs and independent output evaluation](output-review.md). Their original success flags measured delivery. New runs require beating the held-out baseline as well.
+
 R. Quinlan (1993), [Auto MPG](https://doi.org/10.24432/C5859H), UCI Machine Learning Repository. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Starting with the 398 observations in the UCI file auto-mpg.data, we omitted vehicle names, converted whitespace to CSV, used blank fields for unknown horsepower, added headers and split by model year. No rows were dropped.
 
 | File | Years | Cars | Availability |

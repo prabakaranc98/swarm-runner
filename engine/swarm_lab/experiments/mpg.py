@@ -10,6 +10,7 @@ from statistics import mean, median
 
 from swarm_lab.experiments.swarm_studies import StudySpec, SwarmStudyPlugin, _obs
 from swarm_lab.harness.kit import ToolSpec
+from swarm_lab.harness.review_policy import ReviewPolicy
 
 FEATURES = "weight cylinders displacement horsepower acceleration year us japan inv_weight weight_sq year_weight".split()
 BRIEF = (
@@ -160,11 +161,15 @@ def fit(*, args, **_):
 def candidates(space):
     models = []
     for path in space.shared.list_files("models"):
-        actor = space.shared.last_author(path)
+        write = space.shared.last_write(path)
+        actor = write.get("agent_id")
         if actor not in space.private or path != f"models/{actor}.json":
             continue
         try:
-            data = json.loads(space.shared.read(path))
+            raw, identity = space.shared.read_version(path)
+            if not identity.get("write_id") or identity["write_id"] != write.get("write_id"):
+                continue
+            data = json.loads(raw)
             if not isinstance(data, dict) or set(data) != {
                 "features",
                 "ridge",
@@ -194,6 +199,10 @@ def candidates(space):
 class FuelEconomy(SwarmStudyPlugin):
     live_only = True
     turn_protocol = "actions"
+    review_when_staged = True
+    criteria = {"report.md": "Verify the validation leader, numerical comparisons, interval tradeoff, "
+                "and drift limitations against public evidence. Test disputed claims with fit_mpg."}
+    review_policy = ReviewPolicy(reviewers=2, require_revision=False)
 
     def __init__(self):
         super().__init__(
@@ -221,7 +230,8 @@ class FuelEconomy(SwarmStudyPlugin):
         return self.style_prompt(agent, config) + (
             f"\nSubmit your model by fs_write in shared scope at models/{agent.id}.json. "
             "Pass args.content as an object with exactly features, ridge, radius and reason (10-600 characters). "
-            "Test at most three configurations before submitting. Use only measured scores. After submitting, say what you found and pass when done."
+            "Test at most three configurations before submitting. Use only measured scores. "
+            "During assigned review or repair, pause model submission and follow the assignment."
         )
 
     def extra_tools(self):
@@ -247,6 +257,16 @@ class FuelEconomy(SwarmStudyPlugin):
 
     def is_submission_path(self, path):
         return path == "report.md" or path.startswith("models/")
+
+    def pending_contribution(self, space, agent_id):
+        from swarm_lab.harness.agent_turn import Contribution
+        if any(row["agent"] == agent_id for row in candidates(space)):
+            return None
+        return Contribution(
+            f"models/{agent_id}.json", "fit_mpg",
+            "If the fit is valid, use fs_write in shared scope now with your measured features, ridge, radius "
+            "and reason. Negative findings count. You can revise after comparing evidence.",
+        )
 
     def canonical_artifact(self, space):
         return {"text": space.shared.artifact(("report.md",))}
@@ -305,6 +325,7 @@ class FuelEconomy(SwarmStudyPlugin):
                 ok=False,
                 path="report.md",
                 reason="missing",
+                repair={"report.md": "Confirm a valid candidate and write a comparison of at least 100 characters."},
                 detail=f"{len(models)} valid models. Need a model and report.md of at least 100 characters.",
             )
         selection = self.selection(models[0])
@@ -318,6 +339,7 @@ class FuelEconomy(SwarmStudyPlugin):
                 ok=False,
                 path="report.md",
                 reason="structure",
+                repair={"report.md": "Correct the winner and reconcile the analysis. Use exactly " + selection},
                 detail="Update the single selection line to match the validation leader: "
                 + selection,
             )
@@ -342,4 +364,13 @@ class FuelEconomy(SwarmStudyPlugin):
                 agent=winner["agent"],
                 reference=score(("weight", "year"), 1, 7, "test"),
                 **score(*spec(winner), "test"),
+            )
+            test = observation["regression_test"]
+            observation["evaluation_evidence"] = dict(
+                held_out=test, validation={m["agent"]: m["validation"] for m in models},
+            )
+            observation["objective_result"] = dict(
+                name="Held-out prediction score", direction="lower",
+                value=test["objective"], baseline=test["reference"]["objective"],
+                passed=test["objective"] < test["reference"]["objective"],
             )

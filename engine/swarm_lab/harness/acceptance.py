@@ -140,6 +140,10 @@ def evaluate(criteria, space, traces, structure, *, constraints=(), panel_size=0
         if state == "needs review" and path in stale:
             state = "recheck dependencies"
         criterion = criteria[path]
+        # A peer vote cannot waive a failed, path-specific study check.
+        if not structure.get("ok") and state != "missing" and path in structure.get("repair", {}):
+            state = "changes"
+            criterion += " " + structure["repair"][path][:500]
         dependencies = [{"path": d.source, "version": space.shared.version(d.source),
                          "require_read": d.require_read} for d in policy.for_path(path)]
         for item in sizes:

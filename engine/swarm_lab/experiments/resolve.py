@@ -10,6 +10,7 @@ from swarm_lab.experiments.registry import get_teamwork_plugin, is_teamwork_expe
 from swarm_lab.harness.capabilities import study_kit
 from swarm_lab.harness.context_documents import ContextDocument, ContextPack, MAX_CONTEXT_DOCUMENTS
 from swarm_lab.harness.skills import study_skills
+from swarm_lab.harness.review_policy import active_criteria
 from swarm_lab.harness.types import (
     CAPSTONE_TOKEN_CAP,
     MAX_SOCIAL_AGENTS,
@@ -172,9 +173,9 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
             raise ValueError("Strict roundup runs use one verified reply limit up to 4096 tokens")
         if merged.get("luna_responses") and merged["max_tokens"] < MIN_OUTPUT:
             raise ValueError(f"Counted Luna replies require at least {MIN_OUTPUT} output tokens")
+    plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
+    criteria = active_criteria(plugin, staged=merged["staged_review"], panel=merged["panel_source"]) or {}
     if request.output_constraints:
-        plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
-        criteria = getattr(plugin, "criteria", None) or {}
         if any(rule.path not in criteria for rule in request.output_constraints):
             raise ValueError("Output constraint must name a declared review file")
     if request.context_policy.fresh_board and (
@@ -184,7 +185,7 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         raise ValueError("Board filtering requires live action agents")
     if request.context_policy.focus_work or request.file_leads or request.context_policy.recall_pages:
         plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
-        if (not getattr(plugin, "criteria", None) or getattr(plugin, "turn_protocol", "") != "actions"
+        if (not criteria or getattr(plugin, "turn_protocol", "") != "actions"
                 or merged["provider"] == "mock"):
             raise ValueError("Focused work requires live action agents with a delivery checklist")
         if set(request.file_leads) - set(plugin.criteria):
@@ -263,7 +264,7 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
                        | set(merged.get("agent_goals") or {}) | set(merged.get("agent_behavior") or {}))
         trials = merged.get("trial_skills") or {}
         plugin = get_teamwork_plugin(experiment)
-        check_team = (merged["purpose"] == "work" and not merged["panel_source"]
+        check_team = (bool(criteria) and merged["purpose"] == "work" and not merged["panel_source"]
                       and getattr(plugin, "review_policy", None) is not None)
         if selections or grants or request.context_documents or profile_ids or trials or request.file_leads or check_team:
             config = RunConfig.model_validate(merged)
@@ -282,6 +283,7 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
                     raise ValueError(f"Unknown agent in audience for document {document.id}")
             kit = study_kit(
                 plugin, enable_wait=config.scheduling == "independent", context=ContextPack(documents), trials=trials,
+                include_review=bool(criteria),
             )
             tool_names = set(kit.names())
             from swarm_lab.harness.kit import permissions_for

@@ -192,7 +192,21 @@ export type OutputFile = {
   reviews?: { reviewer: string; verdict: string; evidence: string }[];
 };
 
-export type OutputSet = { files: OutputFile[]; accepted: boolean; snapshot: string; omitted: number };
+type GoalExposure = { expected:number; exact:number };
+export type OutputSet = {
+  files: OutputFile[]; accepted: boolean; snapshot: string; omitted: number;
+  coordination?: {
+    team_size:number; agents_with_answered_prompt:number | null; agents_with_plan_saved:number;
+    first_answered_system_prompt: Record<string,GoalExposure> | null; speakers:number; shared_writers:number;
+    before_first_shared_write: {messages:number; plan_updates:number} | null;
+    turn_outcomes: Record<string,number>;
+  };
+  evaluation?: {
+    model:string; version:string; verdict:string; summary:string; next_test:string;
+    files:number; omitted:number; excerpts:string[]; cost_usd:number;
+    findings: { dimension:string; rating:string; assessment:string; source:string; quote:string }[];
+  } | null;
+};
 
 export function fetchOutputs(id: string, signal: AbortSignal) {
   return request<OutputSet>("/runs/" + encodeURIComponent(id) + "/outputs", {signal});

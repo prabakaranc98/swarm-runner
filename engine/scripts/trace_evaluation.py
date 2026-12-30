@@ -13,15 +13,23 @@ from swarm_lab.harness.diagnostics import assess, diagnose
 
 def score_run(db, run, rules):
     report = diagnose(db, run)
+    from swarm_lab.harness.goal_audit import goal_audit
+    config, goal = db.execute("""SELECT config_json,json_extract(t.payload_json,'$.common_goal')
+        FROM runs r LEFT JOIN teamwork_artifacts t ON r.id=t.run_id WHERE r.id=?""", (run,)).fetchone()
+    if goal:
+        report["coordination"] = goal_audit(db, run, json.loads(config), goal)
+        report["metrics"].update({k:v for k,v in report["coordination"].items() if type(v) is int})
     row = db.execute("""SELECT status,budget_json,metrics_json,
-        json_extract(t.payload_json, '$.acceptance') FROM runs r
+        json_extract(t.payload_json, '$.acceptance'), json_extract(t.payload_json, '$.objective_result') FROM runs r
         LEFT JOIN teamwork_artifacts t ON r.id=t.run_id WHERE r.id=?""", (run,)).fetchone()
-    budget, result, gate = [json.loads(raw or "{}") for raw in row[1:]]
+    budget, result, gate, objective = [json.loads(raw or "{}") for raw in row[1:]]
     checks = gate.get("checks") or []
     report["metrics"].update(
         completed=int(row[0] == "completed"), task_success=result.get("task_success"),
         estimated_usd=budget.get("cost_usd"), unknown_usd=budget.get("cost_unknown"),
         peer_accepted=gate.get("accepted"),
+        objective_passed=objective.get("passed"), objective_value=objective.get("value"),
+        objective_baseline=objective.get("baseline"),
         missing_files=sum(c["state"] == "missing" for c in checks) if checks else None,
         approved_files=sum(c["state"] == "approved" for c in checks) if checks else None,
     )

@@ -55,6 +55,14 @@ MAX_INVALID_REPLIES = 2
 
 
 @dataclass(frozen=True)
+class Contribution:
+    """An outstanding public submission, defined by the study that validates it."""
+    path: str
+    evidence_tool: str
+    instruction: str
+
+
+@dataclass(frozen=True)
 class ContextSnapshot:
     """Inputs available to this agent, not the underlying shared state."""
 
@@ -68,6 +76,7 @@ class ContextSnapshot:
     evidence_queries: dict[str, str] | None = None
     review_refs: tuple[str, ...] = ()
     missing_drafts: tuple[str, ...] = ()
+    contribution: Contribution | None = None
 
 
 @dataclass(frozen=True)
@@ -354,6 +363,23 @@ def recent_evidence(receipts: list[ActionReceipt], latest: str, limit: int = 560
         if len(lines) == 8:
             break
     return "\n".join(lines)
+
+
+def contribution_hint(target, receipts, remaining, tools):
+    if not target or remaining <= 0:
+        return None
+    evidence = [item for item in receipts if item.call.action.get("tool") == target.evidence_tool
+                and item.outcome.get("ok")]
+    if not evidence:
+        if target.evidence_tool not in tools:
+            return f"Your contribution {target.path} needs a tool you lack. Report the blocker or request a handoff."
+        return (f"Your public contribution {target.path} is pending. No successful {target.evidence_tool} "
+                f"call yet this turn. {remaining} tool actions left. Use earlier evidence if sufficient, "
+                "otherwise test a claim now. Before passing, submit a supported result or name the blocker.")
+    return (f"Your contribution is still missing from shared storage: {target.path}. "
+            f"{len(evidence)} successful {target.evidence_tool} calls this turn. {remaining} tool actions left. "
+            f"{target.instruction} If unsupported, tell the team the specific blocker. "
+            "A private file, plan or message alone does not submit the work.")
 
 
 def synthesis_hint(path, remaining):
@@ -656,6 +682,15 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                     messages[-1] = messages[-1].model_copy(update={"content": messages[-1].content + "\n" + cue})
                     hint_chars += len(cue) + 1
                     synthesis = {"path": snapshot.missing_drafts[0], "actions_left": left}
+            contribution = None
+            if snapshot.contribution and "fs_write" in tools and not ports.review_hint:
+                left = request.max_work_steps - work_used
+                cue = contribution_hint(snapshot.contribution, receipts, left, tools)
+                if (cue and messages and messages[-1].role == "user"
+                        and prompt_chars(messages) + len(cue) + 1 <= (32000 if profile.review_context else PROMPT_CHARS)):
+                    messages[-1] = messages[-1].model_copy(update={"content": messages[-1].content + "\n" + cue})
+                    hint_chars += len(cue) + 1
+                    contribution = {"path": snapshot.contribution.path, "actions_left": left}
             inputs = message_inputs(bounded_heard, user_text, raw_result)
             input_refs = visible_refs(snapshot.displayed_refs, user_text, raw_result, recalled=recalled)
             input_refs.extend(f"msg-{item}" for item in inputs)
@@ -674,6 +709,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 "shared_pages": pages,
                 **({"transfer_pages": transfers} if transfers else {}),
                 **({"drafting_focus": synthesis} if synthesis else {}),
+                **({"pending_contribution": contribution} if contribution else {}),
                 **({"rejected_draft": {"action_id": draft_ref, "chars": len(draft_note)}} if draft_shown else {}),
                 **({"recalled_pages": [p.receipt() for p in recalled if p.line in user_text],
                     "recall_candidates": len(recalled)} if policy.recall_pages else {}),

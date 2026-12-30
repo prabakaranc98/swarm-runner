@@ -18,6 +18,7 @@ from swarm_lab.harness.work_board import WorkBoard
 def study_kit(
     plugin: Any, *, enable_wait: bool, skill_selections: dict[str, list[str]] | None = None,
     context: ContextPack | None = None, trials: dict[str, str] | None = None,
+    include_review: bool = True,
 ) -> ToolKit:
     """Build the same registry for discovery, validation and tool execution."""
     from swarm_lab.config import get_settings
@@ -26,7 +27,7 @@ def study_kit(
 
     from swarm_lab.harness.communication_audit import inbox_read, handoff_ack
 
-    kit = kit_for(plugin)
+    kit = kit_for(plugin, include_review=include_review)
     if getattr(plugin, "turn_protocol", None) == "actions":
         from swarm_lab.harness.assembly import ASSEMBLE
         from swarm_lab.harness.personal_plan import PLAN_TOOL
@@ -111,9 +112,11 @@ def resolve_capabilities(
     plugin: Any, config: RunConfig, identities: Iterable[str], *, documents: Sequence[ContextDocument] = (),
 ) -> AgentCapabilities:
     context = ContextPack(documents)
+    from swarm_lab.harness.review_policy import active_criteria
     kit = study_kit(
         plugin, enable_wait=config.scheduling == "independent", skill_selections=config.agent_skills, context=context,
         trials=config.trial_skills,
+        include_review=bool(active_criteria(plugin, staged=config.staged_review, panel=config.panel_source)),
     )
     skills = study_skills(plugin)
     selections = config.agent_skills or {}

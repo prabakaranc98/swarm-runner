@@ -86,6 +86,16 @@ class RunStore:
                     notes TEXT NOT NULL DEFAULT '',
                     analysis_json TEXT
                 );
+                CREATE TABLE IF NOT EXISTS output_reviews (
+                    id INTEGER PRIMARY KEY,
+                    run_id TEXT NOT NULL,
+                    snapshot TEXT NOT NULL,
+                    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                    reserved_usd REAL NOT NULL,
+                    cost_usd REAL,
+                    payload_json TEXT
+                );
+                CREATE INDEX IF NOT EXISTS reviews_by_run ON output_reviews(run_id, snapshot, id);
                 CREATE TABLE IF NOT EXISTS events (
                     run_id TEXT NOT NULL,
                     seq INTEGER NOT NULL,
@@ -769,6 +779,23 @@ class RunStore:
                 (run_id, json.dumps(payload)),
             )
             self._conn.commit()
+
+    def reserve_output_review(self, run_id, snapshot, reserve):
+        with self._lock, self._conn:
+            return self._conn.execute("INSERT INTO output_reviews(run_id,snapshot,reserved_usd) VALUES(?,?,?)",
+                                      (run_id, snapshot, reserve)).lastrowid
+
+    def settle_output_review(self, key, cost, result=None):
+        with self._lock, self._conn:
+            self._conn.execute("UPDATE output_reviews SET cost_usd=?,payload_json=? WHERE id=? AND cost_usd IS NULL",
+                               (cost, json.dumps(result) if result else None, key))
+
+    def output_review(self, run_id, snapshot):
+        with self._lock:
+            row = self._conn.execute("""SELECT payload_json FROM output_reviews
+                WHERE run_id=? AND snapshot=? AND payload_json IS NOT NULL ORDER BY id DESC LIMIT 1""",
+                (run_id, snapshot)).fetchone()
+        return json.loads(row[0]) if row else None
 
     def get_teamwork(self, run_id: str) -> dict[str, Any] | None:
         with self._lock:

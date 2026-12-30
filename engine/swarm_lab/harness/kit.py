@@ -188,13 +188,13 @@ def default_kit() -> ToolKit:
     return kit
 
 
-def kit_for(plugin: Any) -> ToolKit:
+def kit_for(plugin: Any, *, include_review: bool = True) -> ToolKit:
     kit = default_kit()
     extra = getattr(plugin, "extra_tools", None)
     if callable(extra):
         for spec in extra() or []:
             kit.register(spec)
-    if hasattr(plugin, "review_policy"):
+    if include_review and hasattr(plugin, "review_policy"):
         from swarm_lab.harness.acceptance import peer_tool
         from swarm_lab.harness.review_policy import policy_for
         if kit.get("peer_check"):

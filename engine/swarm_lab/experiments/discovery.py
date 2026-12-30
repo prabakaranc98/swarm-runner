@@ -155,3 +155,9 @@ class Discovery(SwarmStudyPlugin):
             baseline_cost=score(*baseline, split), candidate_cost=score(best["a"], best["b"], split),
             split=split, instances=12,
         )
+        trial = observation["policy_trial"]
+        observation["objective_result"] = dict(
+            name="Held-out scheduling cost", direction="lower",
+            value=trial["candidate_cost"], baseline=trial["baseline_cost"],
+            passed=trial["candidate_cost"] < trial["baseline_cost"],
+        )

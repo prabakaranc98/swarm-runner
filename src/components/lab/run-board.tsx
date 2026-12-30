@@ -618,8 +618,8 @@ export function RunBoard({
               <Stat label="Polarization" value={run.metrics.polarization.toFixed(2)} />
               <Stat label="Free-riding" value={run.metrics.free_riding.toFixed(2)} />
               <Stat
-                label={isTeamwork ? "Shared result check (runner only)" : "Task success"}
-                value={run.metrics.task_success ? (isTeamwork ? "present" : "yes") : (isTeamwork ? "absent" : "no")}
+                label={isTeamwork ? "Recorded goal checks" : "Task success"}
+                value={run.metrics.task_success ? "Passed" : "Unmet"}
               />
             </dl>
           ) : (

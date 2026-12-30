@@ -65,16 +65,37 @@ def plan():
     )
 
 
+def reviewed_plan(*, focus=False):
+    config = plan()
+    config.update(
+        rounds=4, staged_review=True, repair_rounds=1, file_leads={"report.md": "a005"},
+        budget_usd=1.15, budget_tokens=1_500_000, max_tokens=2400, agent_max_tokens={"a005": 3600},
+        context_policy=dict(pace_tokens=True, fresh_board=True, recall_pages=True, focus_work=focus),
+        shared_brief="Independently test and publish your own candidate in the first round. "
+        "Share measured evidence including negative results. In round two challenge and retest. "
+        "Only the report lead edits report.md. Explain disagreements and risks for later years. "
+        "Then follow review and correction assignments. Use peer_check for supported findings. "
+        "Never claim to have tested hidden data.",
+        tool_permissions={a: tools + ["peer_check", "plan_update"] for a, tools in config["tool_permissions"].items()},
+    )
+    return config
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--review", action="store_true", help="Reserve peer review and correction rounds")
+    parser.add_argument("--focus", action="store_true", help="Use focused work with pending contribution reminders")
     args = parser.parse_args()
-    resolve_run_config(plan())
-    print("10 mixed agents. Estimated cap $1.25.", flush=True)
+    if args.focus and not args.review:
+        parser.error("--focus requires --review")
+    study = reviewed_plan(focus=args.focus) if args.review else plan()
+    config = resolve_run_config(study)
+    print(f"{config.n_agents} mixed agents. Estimated cap ${config.budget_usd:.2f}.", flush=True)
     if args.live:
         manager = RunManager(get_settings().swarm_db_path, ProviderRegistry())
         try:
-            record = await manager.start(plan())
+            record = await manager.start(study)
             print(record.id, flush=True)
             await manager._tasks[record.id]
             print(manager.get(record.id).status, flush=True)

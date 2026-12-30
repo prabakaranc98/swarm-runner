@@ -8,6 +8,8 @@ Checked means the particular capability or measurement exists. It does not certi
 
 ## 1. How one run works
 
+[Independent output review and goal delivery](evaluations/output-review.md) covers five live teams, measured outcomes, actual prompt exposure, planning, publication and evaluator errors.
+
 [From a failed turn to a tested change](evaluations/feedback-loop.md) covers shared outputs, paired provider trials, interrupted jobs and repeatable evaluation. Open [approved newsletter editions](http://127.0.0.1:4317/runs/42e32e39b9a541d8b847b400f072810e#artifacts) or [partial calendar work](http://127.0.0.1:4317/runs/f69c9373d14f4731a71415fa91bb60d3#artifacts).
 
 [Live reply limits and rechecks](evaluations/review-progress.md) covers the calendar trials, missing drafts, actual provider output and checklist failures.
@@ -125,7 +127,7 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 | [Newsletter](evaluations/context.md) | Five context trials, [three correction trials](evaluations/repair.md), [one further full run and three live re-reviews](evaluations/panels.md), [four prompt and memory trials](evaluations/memory.md) | All current files accepted and independent readers able to use each example |
 | Pixel stories | Six rendered shots in each of two drafts, shared cast and text previews | Resolve ambiguous poses, approve latest cast and frames |
 | Social reasoning | Real ring and broadcast comparison, rule election and incentive trial | Replicated seeds, withheld information and calibrated influence measures |
-| [Fuel economy](evaluations/forecast.md) | Four mixed trials, ten concurrent calls, model submissions, held-out scoring and a corrected report | Fresh test period, rolling calibration, solo control and independent review of numerical claims |
+| [Fuel economy](evaluations/forecast.md) | Four initial mixed trials and [two with independent output review](evaluations/output-review.md). Ten concurrent calls, one versus nine published models, verified scoring | Fresh test period, rolling calibration, solo control and a controlled trial of early contribution guidance |
 | Discovery | Solo and group policy submissions with held-out scoring | Equal-cost ablations, independent baselines and generalization across tasks |
 
 ## 7. Release checks for every new study
