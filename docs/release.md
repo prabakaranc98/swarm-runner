@@ -1,5 +1,7 @@
 # Live swarm lab · release assessment
 
+[Forward release and experiment plan](release-plan.md) · [SDK and scheduling trials](evaluations/sdk-and-contributions.md) · [Architecture patterns](swarm-architecture-patterns.md)
+
 **December 30, 2026. Local research preview.** The lab supports real independent agents, shared work and experiments. The teams still lose evidence between research, drafting and revision. Treat the artifacts as drafts until a person checks them.
 
 Use [Configure](http://127.0.0.1:4317/configure), [Primitives](http://127.0.0.1:4317/primitives) and [Live evaluations](http://127.0.0.1:4317/evaluations) with the local services running. Open **Who did what**, select an agent and expand a row to inspect the action, result, recipient and recorded excerpt. Switch to the shared board to see the order of writes, reviews and messages. Private workspace visibility here belongs to the local operator. Peers have separate permissions.

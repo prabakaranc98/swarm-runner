@@ -59,6 +59,8 @@ export type ExperimentPreset = {
 
 export type ExperimentSpec = {
   review_files?: string[];
+  review_when_staged?: boolean;
+  contribution_pattern?: string;
   supports_token_pacing?: boolean;
   live_only?: boolean;
   id: ExperimentId;
@@ -124,6 +126,7 @@ export type RunConfig = {
   max_tokens: number;
   agent_max_tokens?: Record<string,number>;
   staged_review?: boolean;
+  min_contributors?: number;
   repair_rounds?: number;
   dispute_panel_size?: number;
   panel_source?: string | null;
@@ -811,6 +814,7 @@ export type RunContextDocument = {
 
 export type StartRunPayload = {
   staged_review?: boolean;
+  min_contributors?: number;
   repair_rounds?: number;
   dispute_panel_size?: number;
   panel_source?: string | null;

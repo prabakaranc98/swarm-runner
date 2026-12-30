@@ -86,6 +86,8 @@ class AgentCapabilities:
     permissions: dict[str, frozenset[str]]
     skills: dict[str, tuple[Skill, ...]]
     context: ContextPack
+    contribution_contract: tuple | None = None
+    document_contract: tuple | None = None
 
     def fingerprint(self) -> str:
         """Identify the resolved contracts that affect this run's prompts and actions."""
@@ -105,6 +107,10 @@ class AgentCapabilities:
         }
         if self.context.documents:
             evidence["context_documents"] = self.context.fingerprint_entries()
+        if self.contribution_contract:
+            evidence["contribution_contract"] = self.contribution_contract
+        if self.document_contract:
+            evidence["document_contract"] = self.document_contract
         return sha256(json.dumps(evidence, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
@@ -132,4 +138,8 @@ def resolve_capabilities(
         if CONTEXT_READ in allowed and not context.has_access(identity):
             allowed = allowed - {CONTEXT_READ}
         permissions[identity] = allowed
-    return AgentCapabilities(kit, permissions, assigned, context)
+    contract = None
+    if config.min_contributors:
+        rule = plugin.contribution_rule
+        contract = (config.min_contributors, rule.pattern, rule.evidence_tool, rule.instruction, rule.version)
+    return AgentCapabilities(kit, permissions, assigned, context, contract, getattr(plugin, "document_contract", None))

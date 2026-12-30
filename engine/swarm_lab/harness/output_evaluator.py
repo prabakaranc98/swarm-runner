@@ -71,7 +71,8 @@ def validate_review(text, sources):
         if not any(f.quote in segment for segment in sources.get(f.source, "").split("\n[excerpt omitted]\n")) or (
                 "[excerpt omitted]" in f.quote):
             raise ValueError(f"Unverified excerpt for {f.dimension}")
-        if f.dimension == "collaboration" and f.source not in {"process", "reviews", "activity", "coordination", "contributions"}:
+        if f.dimension == "collaboration" and f.source not in {
+                "process", "reviews", "activity", "coordination", "contributions", "submission_checks"}:
             raise ValueError("Missing process evidence")
         if f.dimension == "usefulness" and any(k.startswith("file:") for k in sources) and not f.source.startswith("file:"):
             raise ValueError("Missing product evidence")
@@ -119,6 +120,8 @@ def evidence(db, run, root):
         research=obs.get("roundup_evidence_ok")))
     add("process", report["metrics"], 5200)
     add("coordination", goal_audit(db, run, config, obs.get("common_goal")), 2200)
+    if report_card := obs.get("contribution_report"):
+        add("submission_checks", {k: report_card[k] for k in ("submitted", "eligible", "minimum", "met")}, 512)
     # Only aggregate success counts. Never project tool arguments or private results.
     usage = db.execute("""SELECT json_extract(payload_json,'$.tool') AS tool,
             count(DISTINCT json_extract(payload_json,'$.agent_id')),count(*) FROM traces
@@ -135,6 +138,8 @@ def evidence(db, run, root):
                     for check in gate.get("checks", [])], 12000)
     if obs.get("evaluation_evidence"):
         add("measurements", obs["evaluation_evidence"], 6000)
+    elif obs.get("policy_trial"):
+        add("measurements", obs["policy_trial"], 6000)
     available = [f for f in files["files"] if "text" in f]
     for f in available:
         recorded = activity.get(f["path"], {})

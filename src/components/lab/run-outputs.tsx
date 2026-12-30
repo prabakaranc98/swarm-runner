@@ -129,6 +129,26 @@ function OutcomeReview({run, result, observation}: {
   </div>;
 }
 
+function Contributions({report, live}: {report: NonNullable<OutputSet["contributions"]>; live:boolean}) {
+  const rows = [...report.items].sort((a,b)=>Number(a.state==="submitted")-Number(b.state==="submitted"));
+  return <section className="min-w-0 rounded-lg border p-4 text-sm" aria-label="Team submissions">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="font-semibold">{live ? "Live" : "Recorded"} submissions · {report.submitted} of {report.eligible} writers</h3>
+      <span className={report.met ? "text-teal-800 dark:text-teal-300" : "text-amber-800 dark:text-amber-300"}>
+        Minimum {report.minimum} · {report.met ? "met" : live ? "pending" : "unmet"}
+      </span>
+    </div>
+    <progress aria-label="Verified submissions" className="my-2 h-2 w-full accent-teal-700" value={report.submitted} max={report.eligible}/>
+    <p className="text-xs text-muted-foreground">Each file must match its assigned author and pass the study’s format checks. Quality is evaluated separately.</p>
+    <ul className="mt-3 grid max-h-48 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2">
+      {rows.map(row=><li key={row.actor} className="flex min-w-0 flex-wrap items-center justify-between gap-1 rounded bg-muted px-2 py-1.5 text-xs">
+        <span className="wrap-anywhere">{row.actor} · {row.path}</span>
+        <span className={row.state==="submitted"?"text-muted-foreground":"font-semibold"}>{row.state}</span>
+      </li>)}
+    </ul>
+  </section>;
+}
+
 export function RunOutputs({run, live, observation}: {
   run: RunRecord; live: boolean; observation: TeamworkObservation | null;
 }) {
@@ -195,6 +215,7 @@ export function RunOutputs({run, live, observation}: {
     </div>
     {error && <p role="alert" className="px-4 pt-3 text-sm">Couldn’t refresh shared files. <button type="button" className="underline" onClick={()=>setRetry(retry+1)}>Retry</button></p>}
     <div className="grid min-w-0 gap-4 p-3 sm:p-5">
+      {!error && result?.contributions && <Contributions report={result.contributions} live={live}/>}
       {!live && result && !error && <OutcomeReview run={run} observation={observation} result={result}/>}
       {(overview || files.length > 0) && <div role="group" aria-label="Choose an output" className="grid max-h-52 min-w-0 grid-cols-2 gap-1 overflow-y-auto pb-1 sm:flex sm:flex-wrap">
         {overview && <button type="button" aria-pressed={!selected} className={option} onClick={()=>setChosen("")}>

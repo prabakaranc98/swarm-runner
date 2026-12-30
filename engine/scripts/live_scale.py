@@ -32,6 +32,17 @@ def condition(n, steps, mode, model, seed):
     )
 
 
+def contribution_pairs(seed):
+    """Reverse treatment order on the second seed. All agents receive the same publication goal."""
+    for offset in (0, 1):
+        for enabled in ((False, True) if not offset else (True, False)):
+            spec = condition(10, 2, "independent", "gpt-6-luna", seed + offset)
+            spec.update(agent_models=mixed_ten(), concurrency=10, budget_tokens=800000, max_tokens=1800)
+            if enabled:
+                spec["min_contributors"] = spec["n_agents"]
+            yield spec
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="gpt-6-luna", choices=["gpt-6-luna", "mistral-small-2603",
@@ -39,7 +50,29 @@ async def main():
     parser.add_argument("--seed", default=7, type=int)
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--baseline", action="store_true", help="Reproduce the historical single-model matrix")
+    parser.add_argument("--contributions", action="store_true", help="Two matched pairs with and without verified submissions")
     args = parser.parse_args()
+    if args.contributions:
+        from swarm_lab.experiments.resolve import resolve_run_config
+        if args.baseline:
+            parser.error("Select one experiment")
+        studies = list(contribution_pairs(args.seed))
+        for spec in studies:
+            config = resolve_run_config(spec)
+            print("preview", config.seed, config.min_contributors, config.budget_usd, flush=True)
+        if not args.live:
+            return
+        manager = RunManager(get_settings().swarm_db_path, ProviderRegistry())
+        try:
+            for spec in studies:
+                record = await manager.start(spec)
+                print("started", record.id, record.config.seed, record.config.min_contributors, flush=True)
+                await manager._tasks[record.id]
+                result = manager.get(record.id)
+                print("finished", result.status, result.stop_reason, flush=True)
+        finally:
+            manager.close()
+        return
     if not args.baseline:
         print("Two sequential mixed 10-agent studies. Four vs ten slots. Estimated aggregate cap $0.40.", flush=True)
         if not args.live:

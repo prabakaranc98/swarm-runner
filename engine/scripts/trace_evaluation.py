@@ -20,9 +20,10 @@ def score_run(db, run, rules):
         report["coordination"] = goal_audit(db, run, json.loads(config), goal)
         report["metrics"].update({k:v for k,v in report["coordination"].items() if type(v) is int})
     row = db.execute("""SELECT status,budget_json,metrics_json,
-        json_extract(t.payload_json, '$.acceptance'), json_extract(t.payload_json, '$.objective_result') FROM runs r
+        json_extract(t.payload_json, '$.acceptance'), json_extract(t.payload_json, '$.objective_result'),
+        json_extract(t.payload_json, '$.contribution_report') FROM runs r
         LEFT JOIN teamwork_artifacts t ON r.id=t.run_id WHERE r.id=?""", (run,)).fetchone()
-    budget, result, gate, objective = [json.loads(raw or "{}") for raw in row[1:]]
+    budget, result, gate, objective, contributions = [json.loads(raw or "{}") for raw in row[1:]]
     checks = gate.get("checks") or []
     report["metrics"].update(
         completed=int(row[0] == "completed"), task_success=result.get("task_success"),
@@ -30,6 +31,8 @@ def score_run(db, run, rules):
         peer_accepted=gate.get("accepted"),
         objective_passed=objective.get("passed"), objective_value=objective.get("value"),
         objective_baseline=objective.get("baseline"),
+        required_contributors=contributions.get("minimum"), verified_contributors=contributions.get("submitted"),
+        contributions_met=contributions.get("met"),
         missing_files=sum(c["state"] == "missing" for c in checks) if checks else None,
         approved_files=sum(c["state"] == "approved" for c in checks) if checks else None,
     )

@@ -1,0 +1,98 @@
+"""No model doubles. Check local registration, preflight and actual workspace bytes."""
+from contextlib import closing
+import json
+import os
+from pathlib import Path
+import sqlite3
+
+import pytest
+
+from swarm_lab import sdk
+from swarm_lab.experiments.registry import REGISTERED_STUDIES, TEAMWORK_PLUGINS
+from swarm_lab.harness.workspace import SwarmSpace
+
+
+@pytest.fixture
+def study():
+    key = "external_essay"
+    try:
+        yield sdk.register_document(key, goal="Write a brief", output="docs/brief.txt",
+                                    check=lambda text: None if text.endswith("!") else "Add an ending")
+    finally:
+        REGISTERED_STUDIES.pop(key, None)
+        TEAMWORK_PLUGINS.pop(key, None)
+
+
+def options(study):
+    return dict(experiment=study, provider="mistral", model="mistral-5-0-flash", budget_usd=0.10)
+
+
+def test_free_preflight(study, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    plan = sdk.preview(**options(study))
+    assert plan["config"]["experiment"] == study
+    assert plan["budget_usd"] == 0.1 and plan["estimate"]["estimated_calls"] > 0
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("override", [dict(budget_usd=None), dict(budget_usd=0), dict(provider="mock"),
+                                      dict(budget_usd=float("inf")), dict(experiment=None),
+                                      dict(buget=2), dict(model=" ")])
+def test_preflight_rejects_implicit_or_invalid_choices(study, override):
+    with pytest.raises(ValueError):
+        sdk.preview(**(options(study) | override))
+
+
+def test_check_uses_recorded_version(study, tmp_path):
+    space = SwarmSpace(tmp_path, ["a000"])
+    grade = TEAMWORK_PLUGINS[study].required_artifact_report
+    assert not grade(space)["ok"]
+    space.shared.write("docs/brief.txt", "draft", agent_id="a000", round_index=1)
+    assert grade(space)["detail"] == "Add an ending"
+    space.shared.write("docs/brief.txt", "final!", agent_id="a000", round_index=2)
+    assert grade(space)["ok"]
+    space.shared.resolve("docs/brief.txt").write_text("unrecorded!")
+    assert not grade(space)["ok"]
+
+
+@pytest.mark.parametrize("path", ["../x", "/tmp/unrelated", ".ledger.jsonl", "x//y"])
+def test_unsafe_paths(path):
+    with pytest.raises(ValueError):
+        sdk.register_document("unsafe", goal="Text", output=path)
+
+
+def test_recall_needs_explicit_private_measurement():
+    with pytest.raises(ValueError, match="private local_read"):
+        sdk.register_document("bad_tool", goal="Draft", output="out.txt", evidence_tool="fs_read")
+
+
+def test_early_exit_requires_an_objective_check(study):
+    assert not TEAMWORK_PLUGINS[study].stop_on_valid_artifact
+    with pytest.raises(ValueError, match="requires a document check"):
+        sdk.register_document("empty_check", goal="Draft", output="out.txt", stop_when_valid=True)
+
+
+def test_live_measurement_replay():
+    """Rebuild the correction cue from actual recorded measurements, with no provider calls."""
+    from swarm_lab.harness.agent_turn import ActionCall, ActionReceipt, Contribution, contribution_hint
+    if not (path := os.getenv("SWARM_PROGRAMME_DB")):
+        pytest.skip("Supply SWARM_PROGRAMME_DB from a live external study")
+    with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        run = db.execute("""select id from runs where json_extract(config_json,'$.experiment')='event_programme'
+                            order by created_at desc limit 1""").fetchone()[0]
+        records = [json.loads(p) for p, in db.execute("""select payload_json from traces
+            where run_id=? and kind='tool_call' and json_extract(payload_json,'$.tool')='score_sessions'
+            and json_extract(payload_json,'$.agent_id')='a000' and json_extract(payload_json,'$.ok')=1
+            order by seq""", (run,))]
+    assert records
+    activation = records[0]["round"]
+    receipts = [ActionReceipt(ActionCall({"tool": d["tool"], "args": d["args"]}, d["turn_id"], d["action_id"],
+                                         d["provider"], d["uses"], 0, 0, d["latency_ms"]), d)
+                for d in records if d["round"] == activation]
+    target = Contribution("programme.json", "score_sessions", "Verify and write", "invalid", True)
+    hint = contribution_hint(target, receipts, 1, {"score_sessions", "fs_write"})
+    lines = hint.splitlines()[1:]
+    assert 1 <= len(lines) <= 4 and len(set(lines)) == len(lines)
+    assert len("\n".join(lines)) <= 640
+    assert json.loads(lines[0]) == [receipts[-1].call.action["args"], receipts[-1].outcome["result"]]
+    assert not contribution_hint(target, receipts, 0, {"score_sessions", "fs_write"})

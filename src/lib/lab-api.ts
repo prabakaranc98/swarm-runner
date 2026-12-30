@@ -195,6 +195,10 @@ export type OutputFile = {
 type GoalExposure = { expected:number; exact:number };
 export type OutputSet = {
   files: OutputFile[]; accepted: boolean; snapshot: string; omitted: number;
+  contributions?: {
+    eligible:number; submitted:number; minimum:number; met:boolean;
+    items:{actor:string; path:string; state:string; write_id?:string}[];
+  } | null;
   coordination?: {
     team_size:number; agents_with_answered_prompt:number | null; agents_with_plan_saved:number;
     first_answered_system_prompt: Record<string,GoalExposure> | null; speakers:number; shared_writers:number;

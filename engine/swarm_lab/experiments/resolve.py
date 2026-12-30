@@ -86,6 +86,7 @@ class StartRunRequest(BaseModel):
     context_policy: ContextPolicy = Field(default_factory=ContextPolicy)
     output_constraints: list[OutputConstraint] = Field(default_factory=list, max_length=64)
     file_leads: dict[str, str] = Field(default_factory=dict, max_length=64)
+    min_contributors: int | None = Field(default=None, ge=1, strict=True)
     staged_review: bool = False
     panel_source: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
     dispute_panel_size: int = Field(default=0, ge=0, le=1000, strict=True)
@@ -175,6 +176,10 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
             raise ValueError(f"Counted Luna replies require at least {MIN_OUTPUT} output tokens")
     plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
     criteria = active_criteria(plugin, staged=merged["staged_review"], panel=merged["panel_source"]) or {}
+    if merged["min_contributors"] is not None and (
+        not getattr(plugin, "contribution_rule", None) or merged["provider"] == "mock" or merged["panel_source"]
+    ):
+        raise ValueError("Minimum contributors requires a live study with individual submissions")
     if request.output_constraints:
         if any(rule.path not in criteria for rule in request.output_constraints):
             raise ValueError("Output constraint must name a declared review file")
@@ -266,9 +271,11 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         plugin = get_teamwork_plugin(experiment)
         check_team = (bool(criteria) and merged["purpose"] == "work" and not merged["panel_source"]
                       and getattr(plugin, "review_policy", None) is not None)
-        if selections or grants or request.context_documents or profile_ids or trials or request.file_leads or check_team:
+        if (selections or grants or request.context_documents or profile_ids or trials or request.file_leads
+                or check_team or merged["min_contributors"]):
             config = RunConfig.model_validate(merged)
-            identities = {agent.id for agent in plugin.build_agents(config)}
+            roster = plugin.build_agents(config)
+            identities = {agent.id for agent in roster}
             if (profile_ids | set(trials)) - identities:
                 raise ValueError("Unknown agent in profile")
             available = study_skills(plugin)
@@ -287,6 +294,11 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
             )
             tool_names = set(kit.names())
             from swarm_lab.harness.kit import permissions_for
+            if config.min_contributors:
+                from swarm_lab.harness.contributions import writers
+                eligible = writers(config, roster, {who: permissions_for(config, who, kit) for who in identities})
+                if config.min_contributors > len(eligible):
+                    raise ValueError(f"Minimum contributors exceeds {len(eligible)} scheduled writers with fs_write")
             for lead in set(request.file_leads.values()):
                 if lead not in identities or not {"fs_read", "fs_write"} <= permissions_for(config, lead, kit):
                     raise ValueError("File leads must be team members with read and write grants")

@@ -43,6 +43,10 @@ class SwarmHarness:
         self.capability_fingerprint = capabilities.fingerprint()
         self.work_board = WorkBoard(space.root / "work-board.sqlite", space.private)
         self.space.work_board = self.work_board
+        if config.min_contributors:
+            from swarm_lab.harness.contributions import ContributionBoard, writers
+            space.contributions = ContributionBoard(space.shared, plugin.contribution_rule,
+                                                    writers(config, agents, self.permissions), config.min_contributors)
         self.execution = PARALLEL_EXECUTION
         self.harnesses: dict[str, AgentHarness] = {}
 

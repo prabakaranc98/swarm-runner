@@ -9,6 +9,10 @@ A lab for studying how agent swarms communicate, respond to different goals, and
 This repository holds a custom Python FastAPI engine, mock / OpenAI / Mistral providers, four social experiments, a reusable teamwork runner for independent agents, and a Next.js exploration UI.
 
 Current implementation guide: [independent-agent architecture](docs/architecture.md).
+Build your own study with the [private Python SDK quickstart](examples/README.md).
+Read the [live SDK and ten-agent results](docs/evaluations/sdk-and-contributions.md),
+[swarm architecture comparison](docs/swarm-architecture-patterns.md) and
+[release gates and experiment plan](docs/release-plan.md).
 Testing and behavioral evidence: [evaluation guide](docs/evaluations.md).
 Proposed platform evolution: [design RFC](docs/design/platform-rfc.md) and
 [primary references](docs/design/references.md).

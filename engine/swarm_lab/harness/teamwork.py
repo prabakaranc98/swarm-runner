@@ -425,11 +425,27 @@ class TeamworkEngine:
 
         criteria = active_criteria(plugin, staged=config.staged_review, panel=config.panel_source)
 
+        def contributions_met():
+            return space.contributions is None or space.contributions.report()["met"]
+
+        def submission_progress():
+            if space.contributions is None:
+                return {}
+            report = space.contributions.report()
+            return {"contributions": {k: report[k] for k in ("eligible", "submitted", "minimum", "met")}}
+
         def review_state():
             from swarm_lab.harness.acceptance import evaluate
 
             return evaluate(criteria, space, self.store.review_receipts(run_id), required_artifact_report(plugin, space),
                             constraints=config.output_constraints, panel_size=config.dispute_panel_size, policy=policy_for(plugin))
+
+        def ready_to_finish():
+            # Only a study with an explicit objective check may close without a review checklist.
+            if criteria:
+                return review_state()["accepted"] and contributions_met()
+            return bool(getattr(plugin, "stop_on_valid_artifact", False)
+                        and contributions_met() and required_artifact_report(plugin, space)["ok"])
 
         async def dispatch(assignment: TurnAssignment) -> str | Wait:
             harness = swarm.harness(assignment.agent_id)
@@ -586,13 +602,13 @@ class TeamworkEngine:
                     if completed <= main_completed:
                         return
                     main_completed = completed
-                    if criteria:
-                        converged = review_state()["accepted"]
+                    converged = ready_to_finish()
                     rounds_completed = completed
                     self.store.save_snapshot(run_id, completed, agents)
                     seq_box["seq"] = self._event(
                         run_id, seq_box["seq"], "round_ended",
                         payload={"round": completed, "scheduling": "independent",
+                                 **submission_progress(),
                                  "clock": "agent-local", "agent_ticks": positions,
                                  "budget": budget.snapshot().model_dump()},
                     )
@@ -764,6 +780,7 @@ class TeamworkEngine:
                     payload={
                         "round": round_index,
                         "files": space.all_files(),
+                        **submission_progress(),
                         "budget": budget.snapshot().model_dump(),
                         **({"repair_result": {"after": repair.summary(review_state()), "blocked": blocked}}
                            if cycle else {}),
@@ -771,8 +788,12 @@ class TeamworkEngine:
                 )
                 seq = self._event(run_id, seq, "budget", payload=budget.snapshot().model_dump())
 
-                if criteria and review_state()["accepted"]:
+                if ready_to_finish():
+                    converged = True
                     break
+
+            if converged and not criteria and status == "completed":
+                stop_reason = "artifact_validated"
 
             if summarize_main and status == "completed" and not should_stop():
                 seq = self._consolidate_round(
@@ -1162,6 +1183,13 @@ class TeamworkEngine:
                     stop_reason = "panel_unresolved" if config.panel_source else "review_limit"
                     self.store.update_run(run_id, error="Review remains unresolved." if config.panel_source else
                                           "Draft delivered. Round limit reached before peer acceptance.")
+        if space.contributions is not None:
+            coverage = observation["contribution_report"] = space.contributions.report()
+            if status == "completed" and not coverage["met"] and config.purpose == "work":
+                status, stop_reason = "failed", "contribution_shortfall"
+                self.store.update_run(run_id, error=(
+                    f"Verified {coverage['submitted']} contributors. The configured minimum is {coverage['minimum']}."
+                ))
         decision = observation.get("decision")
         if status == "completed" and decision and not decision["accepted"]:
             stop_reason = decision["state"]
@@ -2029,7 +2057,10 @@ class TeamworkEngine:
         reviewed_writes: tuple[tuple[str, str], ...] = ()
         review_notice = ""
 
+        pending_delivery = None
+
         async def context() -> ContextSnapshot:
+            nonlocal pending_delivery
             nonlocal assessed_writes, deliverable, reviewed_writes, review_notice
             nonlocal prompt_agent, review_gate
             heard = [] if isinstance(repair_job, PanelJob) else await channel.inbox(agent.id)
@@ -2037,7 +2068,7 @@ class TeamworkEngine:
             contribution = None
             async with locks["space"]:
                 harness.review_notice = ""
-                if (config.context_policy.focus_work and not review_stage and not repair_job
+                if (space.contributions is None and config.context_policy.focus_work and not review_stage and not repair_job
                         and phase == "main" and (pending_work := getattr(plugin, "pending_contribution", None))):
                     contribution = pending_work(space, agent.id)
                 if criteria := active_criteria(plugin, staged=config.staged_review, panel=config.panel_source):
@@ -2072,6 +2103,10 @@ class TeamworkEngine:
                         harness.review_notice = instruction + "\n" + harness.review_notice
                 if isinstance(repair_job, PanelJob):
                     return ContextSnapshot([], goal, "", (), {r["path"]: r.get("write_id") for r in space.shared.ledger()})
+                if space.contributions is not None:
+                    contribution_notice, contribution = space.contributions.context(
+                        agent.id, writable=phase == "main" and not repair_job and not review_stage)
+                    harness.review_notice = contribution_notice + "\n" + harness.review_notice
                 if progress := getattr(plugin, "shared_progress", None):
                     # Study-specific public measurements only, never per-agent private results.
                     harness.review_notice += "\n" + progress(space, agent.id)
@@ -2116,7 +2151,10 @@ class TeamworkEngine:
                     if key != assessed_writes:
                         report = artifact_status(required_artifact_report(plugin, space))
                         deliverable = deliverable_notice(report, artifact_names, last_main_turn=last_main_turn)
+                        if phase == "main" and (pending := getattr(plugin, "pending_deliverable", None)):
+                            pending_delivery = pending(report)
                         assessed_writes = key
+                    contribution = contribution or pending_delivery
                 if show_review and assessed_writes and assessed_writes != reviewed_writes:
                     try:
                         gaps = [check["label"] for check in review_draft(space.shared) if not check["met"]]
@@ -3465,6 +3503,7 @@ def teamwork_metrics(
             (observation.get("decision") or {}).get("accepted", True)
             and (observation.get("acceptance") or {}).get("accepted", True)
             and observation.get("roundup_evidence_ok", True)
+            and observation.get("contribution_report", {}).get("met", True)
             and ("objective_result" not in observation or observation["objective_result"].get("passed") is True)
         ),
         polarization=0.0,

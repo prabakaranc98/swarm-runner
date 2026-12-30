@@ -1,0 +1,138 @@
+"""Public local Python entry points. Preview is offline. Only run() starts a paid study."""
+import asyncio
+from contextlib import closing
+from dataclasses import dataclass
+import math
+from pathlib import Path
+from typing import Callable
+
+from swarm_lab.config import get_settings
+from swarm_lab.experiments.plugin import ObservationSpec
+from swarm_lab.experiments.registry import get_teamwork_plugin, is_teamwork_experiment, register_study
+from swarm_lab.experiments.resolve import StartRunRequest, resolve_run_config
+from swarm_lab.experiments.swarm_studies import StudySpec, SwarmStudyPlugin
+from swarm_lab.harness.budget import estimate_cost
+from swarm_lab.harness.kit import ToolSpec
+from swarm_lab.harness.manager import RunManager
+from swarm_lab.harness.outputs import collect_outputs
+from swarm_lab.harness.types import RunRecord
+from swarm_lab.providers import ProviderRegistry
+
+__all__ = ["Result", "ToolSpec", "preview", "register_document", "register_study", "run"]
+
+
+@dataclass(frozen=True)
+class Result:
+    record: RunRecord
+    files: dict[str, str]
+    observation: dict
+
+
+def register_document(
+    study_id: str, *, goal: str, output: str, check: Callable[[str], str | None] | None = None,
+    tools: tuple[ToolSpec, ...] = (), name: str | None = None, evidence_tool: str | None = None,
+    stop_when_valid: bool = False, version: str = "1",
+) -> str:
+    """Register trusted Python code once per process. A check returns None or actionable feedback."""
+    from swarm_lab.harness.outputs import _safe_name
+    if not goal.strip() or not _safe_name(output) or output != output.strip():
+        raise ValueError("Specify a goal and a visible relative output path")
+    if not isinstance(stop_when_valid, bool) or (stop_when_valid and not callable(check)):
+        raise ValueError("stop_when_valid requires a document check")
+    if not version.strip() or (check is not None and not callable(check)):
+        raise ValueError("Specify a version and a callable check")
+    if evidence_tool is not None and not any(t.name == evidence_tool and t.effect == "local_read"
+                                              and t.scope == "private" for t in tools):
+        raise ValueError("evidence_tool must name a private local_read tool in this study")
+
+    class Document(SwarmStudyPlugin):
+        live_only = True
+        turn_protocol = "actions"
+        stop_on_valid_artifact = stop_when_valid
+        document_contract = (version, goal, output, evidence_tool, stop_when_valid, check is not None)
+
+        def extra_tools(self):
+            return tools
+
+        def system_prompt(self, agent, config):
+            return self.style_prompt(agent, config) + (
+                f"\nThe team must publish shared {output}. If granted fs_write, read any existing version "
+                "before editing. When a check fails, use verified evidence to correct the file before passing. "
+                "If you cannot write, send specific evidence to a writer. Avoid repeating identical checks."
+            )
+
+        def pending_deliverable(self, report):
+            from swarm_lab.harness.agent_turn import Contribution
+            if evidence_tool and report["state"] != "present":
+                return Contribution(output, evidence_tool,
+                                    "If supported, use fs_write in shared scope now and verify the saved version.",
+                                    state="missing" if report["state"] == "missing" else "failing its check",
+                                    recall_measurements=True)
+            return None
+
+        def required_artifact_report(self, space):
+            try:
+                text, version = space.shared.read_version(output)
+            except (ValueError, OSError):
+                text, version = "", {}
+            if not text.strip() or not version.get("write_id"):
+                return dict(ok=False, path=output, reason="missing", detail=f"Publish shared {output}.")
+            problem = check(text) if check else None
+            if problem is not None and (not isinstance(problem, str) or not problem.strip()):
+                raise ValueError("The document check must return None or a nonempty issue")
+            return dict(ok=problem is None, path=output, reason="structure" if problem else None,
+                        detail=problem[:700] if problem else "Document checks passed.")
+
+    label = name or study_id.replace("_", " ").title()
+    spec = StudySpec(id=study_id, kind="document", name=label, common_goal=goal, artifact=output,
+                     default_n_agents=3, voices=(), mock_artifact="",
+                     observation=ObservationSpec(subgoals=(), subgoal_patterns={}, file_hints={},
+                                                 artifact_names=(output,)))
+    register_study(Document(spec), name=label, summary=goal, defaults={"rounds": 3, "mentor_enabled": False})
+    return study_id
+
+
+def _request(options):
+    if unknown := options.keys() - StartRunRequest.model_fields.keys():
+        raise ValueError(f"Unknown run options: {sorted(unknown)}")
+    request = StartRunRequest.model_validate(options)
+    if not request.experiment:
+        raise ValueError("Specify an experiment")
+    if request.provider not in ("mistral", "openai") or not (request.model or "").strip():
+        raise ValueError("Specify a live provider and model")
+    if not request.budget_usd or request.budget_usd <= 0 or not math.isfinite(request.budget_usd):
+        raise ValueError("Specify a finite positive budget_usd")
+    config = resolve_run_config(request)
+    if config.budget_usd != request.budget_usd:
+        raise ValueError("The study changed the requested budget")
+    return request, config
+
+
+def preview(**options) -> dict:
+    """Validate and estimate without launching models, writing files or requiring credentials."""
+    _, config = _request(options)
+    return {"config": config.model_dump(mode="json"),
+            "budget_usd": config.budget_usd,
+            "notice": "Planning estimate only. Tool loops, context and retries can increase usage. "
+                      "The run budget uses local estimates and is not a provider billing guarantee.",
+            "estimate": estimate_cost(config, config.model).model_dump(mode="json")}
+
+
+async def run(*, directory: str | Path | None = None, **options) -> Result:
+    """Run a live study through the same scheduler and budget as the dashboard."""
+    request, config = _request(options)
+    db = Path(directory).resolve() / "runs.sqlite" if directory is not None else Path(get_settings().swarm_db_path)
+    with closing(RunManager(db, ProviderRegistry())) as manager:
+        started = await manager.start(request)
+        try:
+            record = await manager.wait(started.id)
+        except asyncio.CancelledError:
+            await manager.stop(started.id)
+            await manager.wait(started.id)
+            raise
+        observation = manager.store.get_teamwork(record.id) or {}
+        files = {}
+        if is_teamwork_experiment(config.experiment):
+            shared = collect_outputs(manager.workspace_root, record.id, get_teamwork_plugin(config.experiment), observation)
+            files = {f["path"]: f["text"] for f in shared["files"] if "text" in f}
+        return Result(record, files, observation)

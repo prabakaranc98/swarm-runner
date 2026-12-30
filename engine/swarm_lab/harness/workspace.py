@@ -25,6 +25,7 @@ class Workspace:
         self.ledger_path = self.root / ".ledger.jsonl"
         self._ledger_lock = threading.Lock()
         self._ledger_rows: list[dict] | None = None
+        self._latest_writes: dict[str, dict] = {}
         self._ledger_sig: tuple[int, int, int] | None = None
         if initialize:
             self.initialize()
@@ -174,10 +175,8 @@ class Workspace:
     def last_write(self, relative: str) -> dict[str, Any]:
         path = self._rel(self.resolve(relative))
         with self._ledger_lock:
-            for row in reversed(self._ledger_locked()):
-                if row.get("path") == path:
-                    return dict(row)
-        return {}
+            self._ledger_locked()
+            return dict(self._latest_writes.get(path, {}))
 
     def read_version(self, relative: str) -> tuple[str, dict[str, Any]]:
         """Return the exact bytes as text and identify the ledger write only if they match."""
@@ -203,6 +202,11 @@ class Workspace:
             return None
         return (stat.st_ino, stat.st_mtime_ns, stat.st_size)
 
+    def ledger_revision(self):
+        """Cache key for in-process prompt projections only."""
+        with self._ledger_lock:
+            return self._ledger_signature()
+
     def _parse_ledger_file(self) -> list[dict]:
         if not self.ledger_path.is_file():
             return []
@@ -220,6 +224,7 @@ class Workspace:
         for _ in range(3):
             signature = self._ledger_signature()
             rows = self._parse_ledger_file()
+            self._latest_writes = {row["path"]: row for row in rows if row.get("path")}
             if self._ledger_signature() == signature:
                 self._ledger_rows = rows
                 self._ledger_sig = signature
@@ -275,6 +280,7 @@ class SwarmSpace:
         self.shared_reads: dict[str, dict[str, str]] = {}
         self.received: dict[str, list[dict[str, str]]] = {agent_id: [] for agent_id in agent_ids}
         self.work_board: WorkBoard | None = None
+        self.contributions = None
         self.inbox_page = None
 
     def agent(self, agent_id: str) -> Workspace:

@@ -393,6 +393,9 @@ def get_experiment(name: str) -> dict[str, Any]:
         spec["live_only"] = bool(getattr(plugin, "live_only", False))
         spec["tools"] = study_kit(plugin, enable_wait=True).descriptors()
         spec["review_files"] = list(getattr(plugin, "criteria", None) or {})
+        spec["review_when_staged"] = bool(getattr(plugin, "review_when_staged", False))
+        if rule := getattr(plugin, "contribution_rule", None):
+            spec["contribution_pattern"] = rule.pattern
         spec["supports_token_pacing"] = getattr(plugin, "turn_protocol", "") == "actions"
         spec["skills"] = [
             {"name": skill.name, "version": skill.version, "description": skill.description}

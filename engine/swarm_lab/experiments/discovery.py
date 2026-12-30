@@ -8,6 +8,7 @@ from statistics import mean
 
 from swarm_lab.experiments.swarm_studies import StudySpec, SwarmStudyPlugin, VOICES, _obs
 from swarm_lab.harness.kit import ToolSpec
+from swarm_lab.harness.contributions import ContributionRule
 from swarm_lab.harness.skills import Skill
 
 BRIEF = (
@@ -47,28 +48,34 @@ def audit(*, args, **_):
     return dict(a=a, b=b, cost=score(a, b, "train"), baseline=score(0, 0, "train"))
 
 
+def parse_policy(raw):
+    data = json.loads(raw)
+    a, b = weights(data)
+    if (set(data) != {"a", "b", "lesson"} or not isinstance(data["lesson"], str)
+            or not 10 <= len(data["lesson"].strip()) <= 480):
+        raise ValueError("Invalid policy lesson")
+    return a, b, data["lesson"]
+
+
+SUBMISSION = ContributionRule(
+    "strategies/{agent}.json", "audit_strategy",
+    "Use fs_write in shared scope with your measured a, b and lesson. Explain the evidence. "
+    "Compare alternatives after publishing.",
+    parse_policy,
+)
+
+
 def candidates(space):
-    rows = []
-    for path in space.shared.list_files("strategies"):
-        identity = path.removeprefix("strategies/").removesuffix(".json")
-        if identity not in space.private or path != f"strategies/{identity}.json":
-            continue
-        try:
-            text, version = space.shared.read_version(path)
-            if not version.get("write_id") or space.shared.last_author(path) != identity:
-                continue
-            data = json.loads(text)
-            a, b = weights(data)
-            if set(data) != {"a", "b", "lesson"} or not isinstance(data["lesson"], str) or not 10 <= len(data["lesson"].strip()) <= 480:
-                continue
-        except (ValueError, OSError, RecursionError):
-            continue
-        rows.append(dict(agent=identity, path=path, version=version["write_id"], a=a, b=b,
-                         lesson=data["lesson"], validation=score(a, b, "validation")))
+    rows = [
+        dict(agent=item["actor"], path=item["path"], version=item["write_id"], a=a, b=b,
+             lesson=lesson, validation=score(a, b, "validation"))
+        for item, (a, b, lesson) in SUBMISSION.submissions(space)
+    ]
     return sorted(rows, key=lambda row: (row["validation"], row["agent"]))
 
 
 class Discovery(SwarmStudyPlugin):
+    contribution_rule = SUBMISSION
     turn_protocol = "actions"
     skills = (Skill("policy_audit", "1", "Audit one change at a time.",
                     "Record a baseline. Change a single weight and score it on identical jobs. "

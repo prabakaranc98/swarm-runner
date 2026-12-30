@@ -203,6 +203,18 @@ class RunManager:
     def get(self, run_id: str) -> RunRecord | None:
         return self.store.get_run(run_id)
 
+    async def wait(self, run_id: str) -> RunRecord:
+        """Join a run owned by this manager, including its final persistence."""
+        task = self._tasks.get(run_id)
+        if task is not None:
+            await asyncio.shield(task)
+        record = self.get(run_id)
+        if record is None:
+            raise KeyError(run_id)
+        if record.status in {"queued", "running", "stopping"}:
+            raise RuntimeError("Run is active in another worker or needs recovery")
+        return record
+
     def list(self, *, limit: int = 50) -> list[RunRecord]:
         return self.store.list_runs(limit=limit)
 
@@ -643,6 +655,7 @@ def _validate_recovery_capabilities(
         saved.setdefault("require_roundup_evidence", False)
         saved.setdefault("output_constraints", [])
         saved.setdefault("file_leads", {})
+        saved.setdefault("min_contributors", None)
         saved.setdefault("agent_max_tokens", {})
         saved.setdefault("staged_review", False)
         saved.setdefault("repair_rounds", 0)

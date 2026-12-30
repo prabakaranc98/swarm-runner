@@ -3,12 +3,14 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+ENGINE = Path(__file__).resolve().parents[1]
+IN_CHECKOUT = ENGINE.name == "engine" and (ENGINE / "pyproject.toml").is_file()
+DATA = ENGINE / "data" if IN_CHECKOUT else Path.cwd() / ".swarm-lab"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=(REPO_ROOT / ".env", Path(".env")),
+        env_file=(ENGINE.parent / ".env", Path(".env")) if IN_CHECKOUT else Path(".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -24,8 +26,8 @@ class Settings(BaseSettings):
     engine_host: str = "127.0.0.1"
     engine_port: int = 8765
     lab_ui_origin: str = "http://127.0.0.1:4317"
-    swarm_db_path: str = str(REPO_ROOT / "engine" / "data" / "runs.sqlite")
-    swarm_workspace_path: str = str(REPO_ROOT / "engine" / "data" / "workspaces")
+    swarm_db_path: str = str(DATA / "runs.sqlite")
+    swarm_workspace_path: str = str(DATA / "workspaces")
 
 
 @lru_cache

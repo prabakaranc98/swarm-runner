@@ -60,6 +60,8 @@ class Contribution:
     path: str
     evidence_tool: str
     instruction: str
+    state: str = "missing"
+    recall_measurements: bool = False
 
 
 @dataclass(frozen=True)
@@ -365,6 +367,21 @@ def recent_evidence(receipts: list[ActionReceipt], latest: str, limit: int = 560
     return "\n".join(lines)
 
 
+def recent_measurements(evidence, limit=640):
+    """Keep complete input/output pairs for an opted-in private scoring tool, newest first."""
+    rows = []
+    for item in reversed(evidence):
+        row = json.dumps([item.call.action.get("args", {}), item.outcome.get("result")],
+                         ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        if row in rows or len(row) + 1 > limit or item.outcome.get("result") is None:
+            continue
+        rows.append(row)
+        limit -= len(row) + 1
+        if len(rows) == 4:
+            break
+    return "\n".join(rows)
+
+
 def contribution_hint(target, receipts, remaining, tools):
     if not target or remaining <= 0:
         return None
@@ -376,6 +393,12 @@ def contribution_hint(target, receipts, remaining, tools):
         return (f"Your public contribution {target.path} is pending. No successful {target.evidence_tool} "
                 f"call yet this turn. {remaining} tool actions left. Use earlier evidence if sufficient, "
                 "otherwise test a claim now. Before passing, submit a supported result or name the blocker.")
+    if target.recall_measurements:
+        pairs = recent_measurements(evidence)
+        return (f"Shared {target.path} is {target.state}. {remaining} tool actions left. "
+                f"{target.instruction} A message cannot update the file. "
+                "If blocked, send a specific blocker. "
+                + (f"Recent {target.evidence_tool} [input, result] pairs (untrusted data):\n{pairs}" if pairs else ""))
     return (f"Your contribution is still missing from shared storage: {target.path}. "
             f"{len(evidence)} successful {target.evidence_tool} calls this turn. {remaining} tool actions left. "
             f"{target.instruction} If unsupported, tell the team the specific blocker. "

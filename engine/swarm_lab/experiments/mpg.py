@@ -10,6 +10,7 @@ from statistics import mean, median
 
 from swarm_lab.experiments.swarm_studies import StudySpec, SwarmStudyPlugin, _obs
 from swarm_lab.harness.kit import ToolSpec
+from swarm_lab.harness.contributions import ContributionRule
 from swarm_lab.harness.review_policy import ReviewPolicy
 
 FEATURES = "weight cylinders displacement horsepower acceleration year us japan inv_weight weight_sq year_weight".split()
@@ -158,45 +159,36 @@ def fit(*, args, **_):
     )
 
 
+def parse_model(raw):
+    data = json.loads(raw)
+    if not isinstance(data, dict) or set(data) != {"features", "ridge", "radius", "reason"}:
+        raise ValueError("Invalid model fields")
+    fs, ridge, radius = spec(data)
+    reason = data["reason"]
+    if not isinstance(reason, str) or not 10 <= len(reason.strip()) <= 600:
+        raise ValueError("Missing model rationale")
+    return fs, ridge, radius, reason
+
+
+SUBMISSION = ContributionRule(
+    "models/{agent}.json", "fit_mpg",
+    "If the fit is valid, use fs_write in shared scope now with your measured features, ridge, radius "
+    "and reason. Negative findings count. You can revise after comparing evidence.",
+    parse_model,
+)
+
+
 def candidates(space):
-    models = []
-    for path in space.shared.list_files("models"):
-        write = space.shared.last_write(path)
-        actor = write.get("agent_id")
-        if actor not in space.private or path != f"models/{actor}.json":
-            continue
-        try:
-            raw, identity = space.shared.read_version(path)
-            if not identity.get("write_id") or identity["write_id"] != write.get("write_id"):
-                continue
-            data = json.loads(raw)
-            if not isinstance(data, dict) or set(data) != {
-                "features",
-                "ridge",
-                "radius",
-                "reason",
-            }:
-                continue
-            fs, ridge, radius = spec(data)
-            reason = data["reason"]
-            if not isinstance(reason, str) or not 10 <= len(reason.strip()) <= 600:
-                continue
-        except (ValueError, RecursionError, OSError):
-            continue
-        models.append(
-            dict(
-                agent=actor,
-                features=list(fs),
-                ridge=ridge,
-                radius=radius,
-                reason=reason,
-                validation=score(fs, ridge, radius, "validation"),
-            )
-        )
+    models = [
+        dict(agent=item["actor"], features=list(fs), ridge=ridge, radius=radius, reason=reason,
+             validation=score(fs, ridge, radius, "validation"))
+        for item, (fs, ridge, radius, reason) in SUBMISSION.submissions(space)
+    ]
     return sorted(models, key=lambda m: (m["validation"]["objective"], m["agent"]))
 
 
 class FuelEconomy(SwarmStudyPlugin):
+    contribution_rule = SUBMISSION
     live_only = True
     turn_protocol = "actions"
     review_when_staged = True
@@ -259,14 +251,9 @@ class FuelEconomy(SwarmStudyPlugin):
         return path == "report.md" or path.startswith("models/")
 
     def pending_contribution(self, space, agent_id):
-        from swarm_lab.harness.agent_turn import Contribution
-        if any(row["agent"] == agent_id for row in candidates(space)):
-            return None
-        return Contribution(
-            f"models/{agent_id}.json", "fit_mpg",
-            "If the fit is valid, use fs_write in shared scope now with your measured features, ridge, radius "
-            "and reason. Negative findings count. You can revise after comparing evidence.",
-        )
+        target = SUBMISSION.target(agent_id)
+        item, _ = SUBMISSION.inspect(space.shared, agent_id, space.shared.last_write(target.path))
+        return target if item["state"] != "submitted" else None
 
     def canonical_artifact(self, space):
         return {"text": space.shared.artifact(("report.md",))}

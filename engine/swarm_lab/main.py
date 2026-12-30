@@ -219,6 +219,21 @@ def run_outputs(run_id: str, archive: str | None = None):
     except (OSError, RuntimeError, ValueError) as exc:
         raise HTTPException(status_code=409, detail="Shared submissions unavailable") from exc
     if archive is None:
+        if record.config.min_contributors:
+            if record.finished_at:
+                # Terminal status belongs to the frozen observation even after a local file edit.
+                result["contributions"] = (saved or {}).get("contribution_report")
+            else:
+                from swarm_lab.harness.contributions import ContributionBoard, writers
+                from swarm_lab.harness.kit import kit_for, permissions_for
+                from swarm_lab.harness.workspace import Workspace
+                kit = kit_for(plugin)
+                roster = plugin.build_agents(record.config)
+                perms = {agent.id: permissions_for(record.config, agent.id, kit) for agent in roster}
+                shared = Workspace(manager.workspace_root / record.id / "shared", initialize=False)
+                result["contributions"] = ContributionBoard(
+                    shared, plugin.contribution_rule, writers(record.config, roster, perms), record.config.min_contributors,
+                ).report()
         if record.finished_at:
             result["evaluation"] = manager.store.output_review(run_id, result["snapshot"])
             if saved and saved.get("common_goal"):

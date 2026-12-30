@@ -1,5 +1,12 @@
 # General-purpose swarm runner · master checklist
 
+[Release gates and experiment plan](release-plan.md) · [SDK for external studies](../examples/README.md) · [Architecture patterns](swarm-architecture-patterns.md) · [Measured collaboration and SDK trials](evaluations/sdk-and-contributions.md)
+
+- [x] Build a private wheel, test a custom experiment outside the checkout and trace an attributed correction to a graded file.
+- [x] Expose optional verified contribution minimums in scheduling and forecasting, including recorded outcomes.
+- [ ] P0 Track outstanding corrections through acknowledged ownership, a saved revision and independent recheck. Measure wasted calls after validation.
+- [ ] P1 Compare onboarding with fresh developers, match single-agent and swarm budgets, and verify scaling across provider limits.
+
 **Release status · local research preview, December 30, 2026.** One main branch. A study defines a goal, permissions and judging rules. Live models choose their actions. One agent and ten agents should work through the same private harness. Increasing population is useful only when the measured outcome improves at an acceptable cost.
 
 [Memory, prompts and handoffs](evaluations/memory.md) · [Live dispute reviews and final corrections](evaluations/panels.md) · [Repair trials and costs](evaluations/repair.md) · [Trace audit and context trials](evaluations/context.md) · [Parallel execution](evaluations/parallel.md) · [Agent-drawn storyboards](evaluations/storyboards.md) · [System design](architecture.md) · [Audit, use cases and evaluation procedure](release.md) · [Live campaign](evaluations/live-release.json) · [Local run explorer](http://127.0.0.1:4317/evaluations) · [Configure a study](http://127.0.0.1:4317/configure)

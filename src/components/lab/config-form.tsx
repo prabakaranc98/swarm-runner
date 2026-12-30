@@ -62,6 +62,7 @@ type FormState = {
   rounds: number;
   scheduling: SchedulingMode;
   stagedReview: boolean;
+  minContributors: number;
   repairRounds: number;
   panelSize: number;
   constraints: OutputConstraint[];
@@ -98,11 +99,11 @@ function documentAudience(value: string) {
   return value.split(/[\s,]+/).filter(Boolean);
 }
 
-function grantsInTeam(grants: Record<string, string[]>, count: number, allowWait = true, allowContext = true) {
+function grantsInTeam(grants: Record<string, string[]>, count: number, allowWait = true, allowContext = true, allowReview = true) {
   const entries = Object.entries(grants)
     .filter(([id]) => agentInTeam(id, count))
     .map(([id, names]) => [id, names.filter((name) =>
-      (allowWait || name !== "work_wait") && (allowContext || name !== "context_read")
+      (allowWait || name !== "work_wait") && (allowContext || name !== "context_read") && (allowReview || name !== "peer_check")
     )]);
   return entries.length ? Object.fromEntries(entries) : undefined;
 }
@@ -135,6 +136,7 @@ function defaultsFor(
     rounds: experiment==="fuel_economy" ? 2 : experiment==="storyboard" ? 4 : experiment==="newsletter" ? 5 : spec?.live_only ? 9 : presetRow?.rounds ?? (spec?.defaults.prompt_condition ? 8 : 6),
     scheduling: "rounds",
     stagedReview: false,
+    minContributors: 0,
     repairRounds: 0,
     panelSize: 0,
     constraints: [],
@@ -196,7 +198,12 @@ export function ConfigForm({
   const teamwork = spec?.runner === "teamwork";
   const populationMax = catalog.teamwork_population_max ?? 100;
   const hasDocuments = teamwork && form.documents.length > 0;
-  const tools = (spec?.tools ?? []).filter((tool) => tool.name !== "work_wait" || form.scheduling === "independent");
+  const liveRounds = form.provider !== "mock" && form.scheduling === "rounds";
+  const canStage = liveRounds && form.rounds >= 2 && !!spec?.review_files?.length;
+  const reviewEnabled = !spec?.review_when_staged || (canStage && form.stagedReview);
+  const canRequireContributions = !!spec?.contribution_pattern && form.provider !== "mock";
+  const tools = (spec?.tools ?? []).filter((tool) =>
+    (tool.name !== "work_wait" || form.scheduling === "independent") && (tool.name !== "peer_check" || reviewEnabled));
   if (form.profiles[capabilityAgent]?.trial?.trim() && !tools.some(t => t.name === "skill_read")) {
     tools.push({name: "skill_read", scope:"private", effect:"local_read", default_enabled:true, version:"1", description:"Read trial instructions"});
   }
@@ -211,9 +218,7 @@ export function ConfigForm({
       : null);
   const knownAgent = agentInTeam(capabilityAgent, form.nAgents);
   const strictCapstone = form.experiment === "capstone_roundup" && form.provider !== "mock";
-  const liveRounds = form.provider !== "mock" && form.scheduling === "rounds";
-  const canFocus = form.provider !== "mock" && !!spec?.review_files?.length;
-  const canStage = liveRounds && form.rounds >= 2 && !!spec?.review_files?.length;
+  const canFocus = reviewEnabled && form.provider !== "mock" && !!spec?.review_files?.length;
   const canPanel = canStage && form.stagedReview && form.rounds >= 3 && form.repairRounds > 0 && form.nAgents >= 5;
   const canPace = liveRounds && !!spec?.supports_token_pacing;
   const payload: StartRunPayload = useMemo(
@@ -226,10 +231,11 @@ export function ConfigForm({
       provider: form.provider,
       model: form.model || null,
       staged_review: (canStage && form.stagedReview) || undefined,
+      min_contributors: canRequireContributions && form.minContributors ? form.minContributors : undefined,
       repair_rounds: canStage && form.stagedReview && form.repairRounds
         ? Math.min(form.repairRounds, form.rounds - 2) : undefined,
       dispute_panel_size: canPanel && form.panelSize ? Math.min(form.panelSize, form.nAgents - 3) : undefined,
-      output_constraints: form.constraints.length ? form.constraints : undefined,
+      output_constraints: reviewEnabled && form.constraints.length ? form.constraints : undefined,
       file_leads: canFocus && Object.keys(form.fileLeads).length
         ? Object.fromEntries(Object.entries(form.fileLeads).filter(([,id]) => agentInTeam(id, form.nAgents))) : undefined,
       context_policy: (canPace && form.paceTokens) || (canFocus && (form.focusWork || form.freshBoard || form.recallPages))
@@ -263,13 +269,13 @@ export function ConfigForm({
       trial_skills: teamwork ? profileValues(form.profiles, "trial", form.nAgents) : undefined,
       agent_goals: teamwork ? profileValues(form.profiles, "goal", form.nAgents) : undefined,
       agent_behavior: teamwork ? profileValues(form.profiles, "preference", form.nAgents) : undefined,
-      tool_permissions: teamwork ? grantsInTeam(form.toolGrants, form.nAgents, form.scheduling === "independent", hasDocuments) : undefined,
+      tool_permissions: teamwork ? grantsInTeam(form.toolGrants, form.nAgents, form.scheduling === "independent", hasDocuments, reviewEnabled) : undefined,
       agent_skills: teamwork ? grantsInTeam(form.skillGrants, form.nAgents) : undefined,
       context_documents: hasDocuments ? form.documents.map(({id, title, content, audience: recipients}) => ({
         id, title: title.trim(), content, agents: recipients.trim() ? documentAudience(recipients) : undefined,
       })) : undefined,
     }),
-    [form, teamwork, strictCapstone, hasDocuments, canStage, canPace, canPanel, canFocus],
+    [form, teamwork, strictCapstone, hasDocuments, canStage, canPace, canPanel, canFocus, reviewEnabled, canRequireContributions],
   );
 
   const estimate = quote?.payload === payload ? quote.result : null;
@@ -730,6 +736,14 @@ export function ConfigForm({
                 <p className="text-xs text-muted-foreground">Use Open collective goal for custom projects. The selected study still defines the output checks. Scripted runs use fixed examples.</p>
               </Field>
               {form.experiment==="fuel_economy" ? <p className="text-sm">Use the 1970–78 cars to predict fuel economy and calibrate 90% intervals on 1979–80. Choose an editor for report.md. The validation winner faces 60 unseen cars from 1981–82.</p> : form.experiment==="storyboard" ? <p className="text-sm text-muted-foreground">Give the team a story in the brief. It draws a shared cast and six pixel panels, then reviews them for continuity.</p> : form.experiment==="newsletter" ? <p className="text-sm text-muted-foreground">Create one pitch and three reader editions. Assign distinct reader perspectives or let the agents choose. Two reviewers and a revision are needed for acceptance.</p> : spec?.live_only && <p className="text-sm text-muted-foreground">The team must plan, compare evidence, build one consistent product and revise after feedback. Two peers must approve across the current files. Rounds and budget set the upper limits.</p>}
+              {canRequireContributions && <Field label="Minimum contributors">
+                <Input type="number" min={0} max={form.nAgents} aria-label="Minimum contributors"
+                  value={form.minContributors}
+                  onChange={e=>{const value=Math.max(0, Math.floor(Number(e.target.value)||0));
+                    setForm(current=>({...current,minContributors:value}));}}/>
+                <p className="text-xs text-muted-foreground">Set 0 to disable. Each writer can submit one valid <code>{spec?.contribution_pattern}</code>.
+                  The team sees missing submissions. The goal requires at least this many distinct writers.</p>
+              </Field>}
               {canFocus && <details className="rounded-lg border p-3 text-sm">
                 <summary className="cursor-pointer font-medium">Public drafting leads · {Object.keys(payload.file_leads ?? {}).length} assigned</summary>
                 <p className="my-2 text-xs text-muted-foreground">Show teammates who is drafting each file during open work. This guidance leaves permissions and private goals unchanged. Unassigned files stay open for negotiation.</p>
@@ -743,7 +757,7 @@ export function ConfigForm({
                   </select>
                 </label>)}
               </details>}
-              {!!spec?.review_files?.length && <details className="rounded-lg border p-3 text-sm">
+              {reviewEnabled && !!spec?.review_files?.length && <details className="rounded-lg border p-3 text-sm">
                 <summary className="cursor-pointer font-medium">Output size checks · {form.constraints.length} enabled</summary>
                 <p className="my-2 text-xs text-muted-foreground">These limits apply to the complete file, including headings. Words are separated by whitespace. A failed check blocks acceptance.</p>
                 {spec.review_files.map(path => {
