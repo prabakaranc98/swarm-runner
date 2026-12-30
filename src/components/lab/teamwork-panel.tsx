@@ -26,6 +26,7 @@ export function TeamworkPanel({
   live,
   mock = false,
   focusedAgent,
+  showOutput = true,
 }: {
   observation: TeamworkObservation | null;
   analysis: RunAnalysis | null;
@@ -33,13 +34,8 @@ export function TeamworkPanel({
   live: boolean;
   mock?: boolean;
   focusedAgent?: string | null;
+  showOutput?: boolean;
 }) {
-  const test = observation?.regression_test;
-  const deck = observation?.deck_markdown ?? null;
-  const viewHtml = observation?.view_html ?? null;
-  const deckHtml = observation?.deck_html ?? null;
-  const presentation = observation?.presentation;
-
   if (!observation && live) {
     return (
       <EmptyState
@@ -62,11 +58,6 @@ export function TeamworkPanel({
   const retrieval = artifactChecks?.find(check=>check.label==="Retrieved before this draft")
     ?? artifactChecks?.find(check=>check.label==="Pinned source links");
   const deliverable = observation.deliverable;
-  const designNote = observation.design_note ?? observation.current?.design_note;
-  const packout = observation.packout_fit;
-  const noteText = packout?.state === "evaluated" && designNote
-    ? designNote.split(/\r?\n/).filter((_, index) => index < packout.source_lines[0] || index >= packout.source_lines[1]).join("\n")
-    : designNote;
   const subgoals = observation.subgoals ?? analysis?.subgoals ?? [];
   const workSplit = observation.work_split ?? analysis?.work_split ?? [];
   const storage = observation.storage?.agents ?? [];
@@ -97,7 +88,7 @@ export function TeamworkPanel({
         </Badge>
         <Badge variant={observation.deck_produced ? "default" : "outline"}>
           {observation.deck_produced ? artifactChecks ? "Draft present" : "Shared result produced"
-            : deliverable?.state === "invalid" ? "Draft needs changes" : "No shared result yet"}
+            : deliverable?.state === "invalid" ? "Draft needs changes" : "Required output incomplete"}
         </Badge>
         {observation.artifact_identity?.path ? (
           <Badge variant="outline">
@@ -171,95 +162,7 @@ export function TeamworkPanel({
         </section>
       ) : null}
 
-      {observation.pixel_panels && <section className="grid gap-4">
-        <h3 className="font-semibold">Storyboard · {observation.pixel_panels.length} of 6 panels</h3>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {observation.pixel_panels.map(panel=><figure key={panel.path} className="min-w-0">
-            <div role="img" aria-label={panel.caption} className="aspect-[3/2] rounded-lg bg-stone-100 bg-contain bg-no-repeat"
-              style={{backgroundImage:panel.image.startsWith("data:image/svg+xml;base64,") ? "url("+panel.image+")" : undefined, imageRendering:"pixelated"}} />
-            <figcaption className="mt-2 text-sm"><span className="block text-xs text-muted-foreground">{panel.path} · {panel.author} · <a className="underline" download={panel.path+".svg"} href={panel.image}>Save SVG</a></span>{panel.caption}</figcaption>
-          </figure>)}
-        </div>
-      </section>}
-      {observation.lunchbox_concepts?.length ? <ProductViewer models={observation.lunchbox_concepts} /> : null}
-      {packout && packout.state !== "missing" ? <PackoutFitPanel report={packout} /> : null}
-      {observation.regression_models ? <div className="grid min-w-0 gap-3 text-sm">
-        <h3 className="font-semibold">Auto MPG · validation leaderboard</h3>
-        <p>Ranked by worst annual mean absolute error plus 10% of the interval score. Lower is better. Only the validation winner faces the test years.</p>
-        {test && <section className="rounded-lg border bg-muted p-3">
-          <h4 className="font-semibold">1981–82 · {test.n} unseen cars · {test.agent}</h4>
-          <p>Score {test.objective.toFixed(2)} · reference {test.reference.objective.toFixed(2)} · {test.objective<test.reference.objective?"beat reference":"did not beat reference"}</p>
-          <p>Mean absolute error {test.mae.toFixed(2)} mpg · signed bias {test.bias.toFixed(2)} mpg · interval coverage {(test.coverage*100).toFixed(1)}% (target 90%)</p>
-        </section>}
-        {observation.regression_models.length===0 && <p>No valid model submitted yet.</p>}
-        {observation.regression_models.map((m,i)=><details key={m.agent} className="rounded-lg border p-2">
-          <summary className="cursor-pointer">#{i+1} · {m.agent} · {m.validation.objective.toFixed(3)} validation score · {(m.validation.coverage*100).toFixed(1)}% coverage</summary>
-          <p className="mt-2">{m.features.join(", ")} · ridge {m.ridge} · ±{m.radius} mpg</p>
-          <p className="my-1">Agent rationale · {m.reason}</p>
-        </details>)}
-        <h4 className="font-semibold">Team report · agent claims require verification</h4>
-        <p className="whitespace-pre-wrap wrap-anywhere">{deck || "No shared report."}</p>
-      </div> : observation.pixel_panels ? null : observation.studio_files ? <StudioView files={observation.studio_files} /> : observation.policies ? <div className="grid gap-2">
-        <p className="text-sm">Policies ranked by validation cost · lower is better</p>
-        {observation.policies.map(row => <div key={row.version} className="rounded-lg border p-3 text-sm">
-          <b>{row.agent} · {row.a}, {row.b} · cost {row.validation}</b><p>{row.lesson}</p>
-        </div>)}
-      </div> : ["course", "newsletter"].includes(observation.artifact_kind ?? "") ? (
-        <div className="grid gap-3">{deck ? deck.split(/(?=^# )/m).map((lesson, i) => (
-          <article className="rounded-lg border p-4 text-sm" key={i}>
-            <h4 className="mb-2 font-semibold">{lesson.split("\n")[0].replace(/^# /, "")}</h4>
-            <p className="whitespace-pre-wrap">{lesson.slice(lesson.indexOf("\n")+1).trim()}</p>
-          </article>
-        )) : "Waiting for the first draft."}</div>
-      ) : viewHtml ? (
-        <>
-          <ArtifactView
-            html={viewHtml}
-            title={webApp ? "Planner app" : "Shared design view"}
-            planner={webApp}
-            tallOnMobile={observation.experiment === "lunchbox_design"}
-          />
-          {webApp ? <Button type="button" variant="outline" onClick={() => downloadHtml(viewHtml, "planner.html")}>Download planner</Button> : null}
-          {noteText ? (
-            <section className="grid gap-2 rounded-lg border p-3">
-              <h3 className="text-sm font-semibold">Design rationale</h3>
-              <div className="grid gap-3 text-sm leading-6">
-                {noteText.trim().split(/\n\s*\n/).filter(Boolean).map((block, index) => {
-                  const [first, ...lines] = block.split("\n");
-                  const heading = first.match(/^#{1,4}\s+(.+)/)?.[1];
-                  const body = heading ? lines.join("\n") : block;
-                  return (
-                    <div key={index} className="wrap-anywhere">
-                      {heading ? <h4 className="font-medium">{heading}</h4> : null}
-                      {body ? <p className="whitespace-pre-wrap text-muted-foreground">{body}</p> : null}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ) : null}
-        </>
-      ) : webApp ? (
-        <EmptyState title="No planner preview" detail={deliverable?.detail ?? observation.artifact_validation?.detail ?? "The team has not published a valid planner design."} />
-      ) : presentation?.slides.length ? (
-        <DeckPlayer deck={presentation} />
-      ) : deckHtml ? (
-        <ArtifactView html={deckHtml} title="Stored deck" />
-      ) : observation.artifact_kind !== "slides" ? (
-        deck ? <article className="whitespace-pre-wrap wrap-anywhere rounded-lg border p-4 text-sm">{deck}</article>
-          : <EmptyState title="No shared output yet" detail={deliverable?.detail ?? "Waiting for the first contribution."} />
-      ) : (
-        <EmptyState title="No deck yet" detail="The team can publish a presentation as Marp Markdown." />
-      )}
-      {deck && !observation.studio_files && (!viewHtml || webApp) ? (
-        <details className="rounded-lg border px-3 py-2">
-          <summary className="cursor-pointer text-sm font-medium">{webApp ? "Planner design JSON" : "Markdown source"}</summary>
-          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
-            {deck}
-          </pre>
-        </details>
-      ) : null}
-
+      {showOutput && <TeamPreview observation={observation} />}
       {observation.follow_up || observation.experiment === "capstone_roundup" ? (
         <TeamBlog observation={observation} live={live} mock={mock} />
       ) : null}
@@ -520,6 +423,113 @@ export function TeamworkPanel({
       <DispositionSection dispositions={scopedDispositions} />
     </div>
   );
+}
+
+export function TeamPreview({ observation }: { observation: TeamworkObservation }) {
+  const test = observation?.regression_test;
+  const deck = observation?.deck_markdown ?? null;
+  const viewHtml = observation?.view_html ?? null;
+  const deckHtml = observation?.deck_html ?? null;
+  const presentation = observation?.presentation;
+
+  const webApp = observation.artifact_kind === "web_app";
+  const deliverable = observation.deliverable;
+  const designNote = observation.design_note ?? observation.current?.design_note;
+  const packout = observation.packout_fit;
+  const noteText = packout?.state === "evaluated" && designNote
+    ? designNote.split(/\r?\n/).filter((_, index) => index < packout.source_lines[0] || index >= packout.source_lines[1]).join("\n")
+    : designNote;
+  return <div className="grid min-w-0 gap-4">
+      {observation.pixel_panels && <section className="grid gap-4">
+        <h3 className="font-semibold">Storyboard · {observation.pixel_panels.length} of 6 panels</h3>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {observation.pixel_panels.map(panel=><figure key={panel.path} className="min-w-0">
+            <div role="img" aria-label={panel.caption} className="aspect-[3/2] rounded-lg bg-stone-100 bg-contain bg-no-repeat"
+              style={{backgroundImage:panel.image.startsWith("data:image/svg+xml;base64,") ? "url("+panel.image+")" : undefined, imageRendering:"pixelated"}} />
+            <figcaption className="mt-2 text-sm"><span className="block text-xs text-muted-foreground">{panel.path} · {panel.author} · <a className="underline" download={panel.path+".svg"} href={panel.image}>Save SVG</a></span>{panel.caption}</figcaption>
+          </figure>)}
+        </div>
+      </section>}
+      {observation.lunchbox_concepts?.length ? <ProductViewer models={observation.lunchbox_concepts} /> : null}
+      {packout && packout.state !== "missing" ? <PackoutFitPanel report={packout} /> : null}
+      {observation.regression_models ? <div className="grid min-w-0 gap-3 text-sm">
+        <h3 className="font-semibold">Auto MPG · validation leaderboard</h3>
+        <p>Ranked by worst annual mean absolute error plus 10% of the interval score. Lower is better. Only the validation winner faces the test years.</p>
+        {test && <section className="rounded-lg border bg-muted p-3">
+          <h4 className="font-semibold">1981–82 · {test.n} unseen cars · {test.agent}</h4>
+          <p>Score {test.objective.toFixed(2)} · reference {test.reference.objective.toFixed(2)} · {test.objective<test.reference.objective?"beat reference":"did not beat reference"}</p>
+          <p>Mean absolute error {test.mae.toFixed(2)} mpg · signed bias {test.bias.toFixed(2)} mpg · interval coverage {(test.coverage*100).toFixed(1)}% (target 90%)</p>
+        </section>}
+        {observation.regression_models.length===0 && <p>No valid model submitted yet.</p>}
+        {observation.regression_models.map((m,i)=><details key={m.agent} className="rounded-lg border p-2">
+          <summary className="cursor-pointer">#{i+1} · {m.agent} · {m.validation.objective.toFixed(3)} validation score · {(m.validation.coverage*100).toFixed(1)}% coverage</summary>
+          <p className="mt-2">{m.features.join(", ")} · ridge {m.ridge} · ±{m.radius} mpg</p>
+          <p className="my-1">Agent rationale · {m.reason}</p>
+        </details>)}
+        <h4 className="font-semibold">Team report · agent claims require verification</h4>
+        <p className="whitespace-pre-wrap wrap-anywhere">{deck || "No shared report."}</p>
+      </div> : observation.pixel_panels ? null : observation.studio_files ? <StudioView files={observation.studio_files} /> : observation.policies ? <div className="grid gap-2">
+        <p className="text-sm">Policies ranked by validation cost · lower is better</p>
+        {observation.policies.map(row => <div key={row.version} className="rounded-lg border p-3 text-sm">
+          <b>{row.agent} · {row.a}, {row.b} · cost {row.validation}</b><p>{row.lesson}</p>
+        </div>)}
+      </div> : ["course", "newsletter"].includes(observation.artifact_kind ?? "") ? (
+        <div className="grid gap-3">{deck ? deck.split(/(?=^# )/m).map((lesson, i) => (
+          <article className="rounded-lg border p-4 text-sm" key={i}>
+            <h4 className="mb-2 font-semibold">{lesson.split("\n")[0].replace(/^# /, "")}</h4>
+            <p className="whitespace-pre-wrap">{lesson.slice(lesson.indexOf("\n")+1).trim()}</p>
+          </article>
+        )) : "Waiting for the first draft."}</div>
+      ) : viewHtml ? (
+        <>
+          <ArtifactView
+            html={viewHtml}
+            title={webApp ? "Planner app" : "Shared design view"}
+            planner={webApp}
+            tallOnMobile={observation.experiment === "lunchbox_design"}
+          />
+          {webApp ? <Button type="button" variant="outline" onClick={() => downloadHtml(viewHtml, "planner.html")}>Download planner</Button> : null}
+          {noteText ? (
+            <section className="grid gap-2 rounded-lg border p-3">
+              <h3 className="text-sm font-semibold">Design rationale</h3>
+              <div className="grid gap-3 text-sm leading-6">
+                {noteText.trim().split(/\n\s*\n/).filter(Boolean).map((block, index) => {
+                  const [first, ...lines] = block.split("\n");
+                  const heading = first.match(/^#{1,4}\s+(.+)/)?.[1];
+                  const body = heading ? lines.join("\n") : block;
+                  return (
+                    <div key={index} className="wrap-anywhere">
+                      {heading ? <h4 className="font-medium">{heading}</h4> : null}
+                      {body ? <p className="whitespace-pre-wrap text-muted-foreground">{body}</p> : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+        </>
+      ) : webApp ? (
+        <EmptyState title="No planner preview" detail={deliverable?.detail ?? observation.artifact_validation?.detail ?? "The team has not published a valid planner design."} />
+      ) : presentation?.slides.length ? (
+        <DeckPlayer deck={presentation} />
+      ) : deckHtml ? (
+        <ArtifactView html={deckHtml} title="Stored deck" />
+      ) : observation.artifact_kind !== "slides" ? (
+        deck ? <article className="whitespace-pre-wrap wrap-anywhere rounded-lg border p-4 text-sm">{deck}</article>
+          : <EmptyState title="No shared output yet" detail={deliverable?.detail ?? "Waiting for the first contribution."} />
+      ) : (
+        <EmptyState title="No deck yet" detail="The team can publish a presentation as Marp Markdown." />
+      )}
+      {deck && !observation.studio_files && (!viewHtml || webApp) ? (
+        <details className="rounded-lg border px-3 py-2">
+          <summary className="cursor-pointer text-sm font-medium">{webApp ? "Planner design JSON" : "Markdown source"}</summary>
+          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
+            {deck}
+          </pre>
+        </details>
+      ) : null}
+
+  </div>;
 }
 
 function TeamBlog({

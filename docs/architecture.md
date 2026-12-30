@@ -6,15 +6,37 @@ Target evolution: [agent platform RFC](design/platform-rfc.md) and
 [primary design references](design/references.md). This page describes the
 implemented one-service system; the RFC describes proposed changes.
 
-This is the current implementation guide for the refactor on top of `1774182`.
-The older reports in the workspace's `lab-docs/` folder describe specific earlier
-commits and live runs. Their measurements and unresolved issues must be read
-against those pins, rather than assumed to describe this working tree.
+For current trials see the [master checklist](master-checklist.md) and the
+[trace-to-change procedure](evaluations/feedback-loop.md). Earlier reports in
+`lab-docs/` describe the commits and runs they identify.
 
-The design keeps agents responsible for their own actions. A scheduler grants
-execution capacity; it does not decompose the goal, assign jobs, choose tools,
-or appoint a leader. Agents collaborate through shared files, claims, addressed
-messages, public messages, meetings, and handoffs.
+## Who controls what
+
+| Layer | Responsibility | Evidence to inspect |
+| --- | --- | --- |
+| Study plugin | Goal, optional roles, tools, criteria, dependencies, submission paths and evaluator | Resolved configuration, study request and recorded policy version |
+| Agent harness | Build a private working set, invoke a model, validate its requested actions and route feedback | Fitted prompt, model attempt, read reference and action outcome |
+| Shared runtime | Admit concurrent work, apply permissions, deliver messages and files, bind effects to versions | Scheduler events, ledger, receipts, time intervals and budget |
+| Coordination policy | Optional repair assignments, peer checks and independent review of disputes | File lead, assignee, actual writer, objection and current verdict |
+| Observation and evaluation | Preserve results, show current submissions, score trace rules and compare trials | Outputs, agent participation, per-stage usage, run status and independent acceptance tests |
+
+The scheduler grants execution capacity. Agents can work independently or collaborate
+through shared files, claims, addressed messages, public messages, meetings and handoffs.
+The operator may set goals and file leads. A study can enable host-planned correction
+and recheck rounds. Those assignments constrain which files can change. The model still
+chooses the content, tools and verdict, and can abstain. A passing team result can
+coexist with missing individual decisions.
+
+The owner acquires a local process lock before a teamwork run becomes active. Other
+managers observe the same database and may request a stop. Recoverable independent
+runs have checkpoints. An abandoned synchronized round requires usage reconciliation
+and a new trial. No timed-out process is assumed dead solely from log age.
+
+The dashboard reads declared shared submissions via `GET /runs/{run_id}/outputs`.
+Passing its snapshot identifier in `?archive=` requests a ZIP. A changed snapshot
+returns HTTP 409. The file's current ledger identity and recorded dependencies
+govern whether an approval is displayed. File and review status are separate from
+human acceptance and the release checks supplied to the trace evaluator.
 
 ## Private context and communication
 

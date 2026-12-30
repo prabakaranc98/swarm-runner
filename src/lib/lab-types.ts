@@ -112,6 +112,7 @@ export type ContextPolicy = {
   pace_tokens?: boolean;
   focus_work?: boolean;
   fresh_board?: boolean;
+  recall_pages?: boolean;
   message_chars?: number;
   evidence_chars?: number;
   excerpt_chars?: number;
@@ -194,6 +195,7 @@ export type BudgetSnapshot = {
 };
 
 export type RunRecord = {
+  teamwork?: boolean;
   id: string;
   status: RunStatus;
   config: RunConfig;
@@ -427,6 +429,7 @@ export type RegressionScore = {
 };
 
 export type TeamworkObservation = {
+  acceptance?: { accepted: boolean };
   regression_models?:{agent:string;features:string[];ridge:number;radius:number;reason:string;validation:RegressionScore}[];
   regression_test?:RegressionScore & {agent:string;reference:RegressionScore};
   pixel_panels?: {path:string;author:string;image:string;caption:string}[];

@@ -1,0 +1,27 @@
+{
+  "run": "22e246beede84c2f8896476e68bf112b",
+  "dispatches": 164,
+  "legacy": true,
+  "budget": {
+    "tokens_used": 535063,
+    "cost_usd": 0.1502237,
+    "budget_tokens": 850000,
+    "budget_usd": 1.15,
+    "exhausted": false,
+    "reason": null,
+    "cost_by_model": {
+      "gpt-6-luna": 0.011925,
+      "mistral-5-0-nano": 0.02333996,
+      "mistral-5-0-flash": 0.05832174,
+      "mistral-large-latest": 0.056637
+    },
+    "tokens_reserved": 0,
+    "cost_reserved": 0.0,
+    "strict_tokens": false,
+    "tokens_unknown": 16240,
+    "cost_unknown": 0.0052044,
+    "unknown_attempts": 2,
+    "bound_violated": false
+  },
+  "closed": true
+}

@@ -8,6 +8,8 @@ Checked means the particular capability or measurement exists. It does not certi
 
 ## 1. How one run works
 
+[From a failed turn to a tested change](evaluations/feedback-loop.md) covers shared outputs, paired provider trials, interrupted jobs and repeatable evaluation. Open [approved newsletter editions](http://127.0.0.1:4317/runs/42e32e39b9a541d8b847b400f072810e#artifacts) or [partial calendar work](http://127.0.0.1:4317/runs/f69c9373d14f4731a71415fa91bb60d3#artifacts).
+
 [Live reply limits and rechecks](evaluations/review-progress.md) covers the calendar trials, missing drafts, actual provider output and checklist failures.
 
 ```text
@@ -41,6 +43,10 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 - [ ] **P1** Add run-wide restart-safe tool credits, per-provider queues and tool latency/error dashboards.
 
 ## 3. Agent loop, prompts and context
+
+- [x] Trace matching earlier passages to a real read, clip to the shared allowance and withhold credit for omitted context. Return one whole rejected draft when it fits, with an exact size delta.
+- [x] Compare the same provider input with one intervention and retain the original decisions. Track whether a correction reached a file and whether a ready reviewer gave a verdict.
+- [ ] **P0** Measure repeatability across seeds and unrelated tasks. Check decisions against independent evidence before adopting the change generally.
 
 - [x] Assemble system objective, private goal, preferences, capabilities, current task, recent messages and bounded tool feedback.
 - [x] Normalize and validate model actions. Avoid sending placeholders for missing message text. Reject ambiguous recipient fields.
@@ -120,6 +126,9 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 | Discovery | Solo and group policy submissions with held-out scoring | Equal-cost ablations, independent baselines and generalization across tasks |
 
 ## 7. Release checks for every new study
+
+- [x] Display saved outputs before diagnostics and bind approval badges to the version and its dependencies. Test single files and relative paths in the ZIP.
+- [x] Compare two recorded runs with study-specific rules. Fail on missing evidence under enforcement. Preserve reported and unknown charges when reconciling an interrupted round job.
 
 - [ ] Define the intended user, deliverable, forbidden effects, success conditions, allowed disagreement and failure conditions before spending.
 - [ ] Validate input, outcome and permission boundaries for every primitive. Test failure, cancellation, retries and stale versions.

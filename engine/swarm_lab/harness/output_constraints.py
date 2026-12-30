@@ -43,7 +43,15 @@ def submission_error(path, content, constraints):
     errors = []
     for rule in constraints:
         if rule.path == path and not (test := rule.inspect(content))["met"]:
-            errors.append(f'{test["observed"]} {rule.unit}, required {rule.minimum}–{rule.maximum}')
+            observed = test["observed"]
+            excess = observed > rule.maximum
+            delta = observed - rule.maximum if excess else rule.minimum - observed
+            margin = (rule.maximum - rule.minimum) // 5
+            target = rule.maximum - margin if excess else rule.minimum + margin
+            counting = " Count every whitespace-separated token, including headings." if rule.unit == "words" else ""
+            errors.append(f'{observed} {rule.unit}, required {rule.minimum}–{rule.maximum}. '
+                          f'{"Remove" if excess else "Add"} at least {delta} {rule.unit}. '
+                          f'Aim for {target} {rule.unit} total.{counting}'.rstrip("."))
     if errors:
         return f'{path} was not saved. ' + ". ".join(errors) + ". Revise and resubmit the full file."
     return None

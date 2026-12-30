@@ -5,6 +5,9 @@ from collections import Counter
 class RepairAudit:
     def __init__(self):
         self.cycles = {}
+        self.read_counts = Counter()
+        self.last_action = {}
+        self.attempts = Counter()
 
     def event(self, kind, actor, data):
         tick = data.get("round")
@@ -17,6 +20,8 @@ class RepairAudit:
         if not (cycle := self.cycles.get(tick)):
             return
         files = cycle["files"]
+        if kind == "action" and isinstance(data.get("tried"), dict):
+            self.last_action[tick, actor] = data["tried"].get("action")
         if kind == "agent_turn" and data.get("review_stage") in ("correct", "recheck", "panel"):
             for target in data.get("targets", []):
                 if item := files.get(target["path"]):
@@ -40,6 +45,12 @@ class RepairAudit:
         if not (cycle := self.cycles.get(data.get("round"))):
             return
         actor = data.get("agent_id")
+        if kind == "tool_call":
+            if data.get("tool") == "fs_read" and data.get("ok"):
+                self.read_counts[data["round"], actor] += 1
+            if (data.get("tool") == "fs_write" and data.get("scope") == "shared"
+                    and isinstance(args := data.get("args"), dict) and isinstance(args.get("path"), str)):
+                self.attempts[data["round"], actor, args["path"]] += 1
         if kind == "file_write" and data.get("scope") == "shared":
             if item := cycle["files"].get(data.get("path")):
                 item["writes"].append(dict(seq=seq, agent=actor, write_id=data.get("write_id")))
@@ -58,6 +69,7 @@ class RepairAudit:
     def report(self, closed):
         counts = Counter()
         cycles = []
+        previous = {}
         for cycle in self.cycles.values():
             status = cycle["status"]
             if closed and status == "in progress":
@@ -69,6 +81,23 @@ class RepairAudit:
                 counts["repair_targets"] += target
                 counts["blocked_targets"] += bool(item["blocked"])
                 for turn in item["turns"].values():
+                    if turn["role"] == "correct":
+                        actor, path, tick = turn["agent"], item["path"], cycle["round"]
+                        submitted = any(w["agent"] == actor and w["write_id"] for w in item["writes"])
+                        missing = before["state"] == "missing"
+                        reassigned = missing and path in previous and previous[path] != actor
+                        turn.update(submitted=submitted, turn_reads=self.read_counts[tick,actor],
+                                    write_attempts=self.attempts[tick,actor,path],
+                                    passed=self.last_action.get((tick,actor)) == "pass")
+                        counts["correction_assignments"] += 1
+                        counts["correction_submissions"] += submitted
+                        counts["unsubmitted_corrections"] += status == "finished" and not submitted
+                        if reassigned:
+                            turn["previous_writer"] = previous[path]
+                            counts["reassigned_drafts"] += 1
+                            counts["reassigned_submissions"] += submitted
+                        if missing:
+                            previous[path] = actor
                     if turn["role"] != "recheck":
                         continue
                     checked = any(c["agent"] == turn["agent"] for c in item["checks"])
@@ -110,6 +139,8 @@ class RepairAudit:
             cycles.append({**cycle, "status": status, "files": rows})
         metrics = {key: counts[key] for key in ("repair_targets", "blocked_targets", "resolved_targets",
                                                  "approved_regressions", "repair_writes", "rechecked_revisions",
+                                                 "correction_assignments", "correction_submissions", "unsubmitted_corrections",
+                                                 "reassigned_drafts", "reassigned_submissions",
                                                  "assigned_rechecks", "submitted_rechecks", "reserve_rechecks",
                                                  "reserve_submissions", "ready_without_verdict",
                                                  "panels", "panels_dismissed", "panels_upheld",

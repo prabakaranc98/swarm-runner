@@ -1,0 +1,430 @@
+{
+  "runs": 92,
+  "stops": {
+    "rounds_completed": 22,
+    "consensus": 1,
+    "token budget exhausted": 5,
+    "required_artifact_missing": 22,
+    "required_artifact_invalid": 4,
+    "review_limit": 19,
+    "error": 2,
+    "undecided": 4,
+    "roundup_evidence_missing": 1,
+    "peer_accepted": 8,
+    "panel_resolved": 1,
+    "panel_unresolved": 2,
+    "worker_interrupted": 1
+  },
+  "findings": [
+    {
+      "finding": "warning \u00b7 context \u00b7 same_page_same_round",
+      "occurrences": 3035,
+      "runs": 69
+    },
+    {
+      "finding": "warning \u00b7 turn \u00b7 step_limit",
+      "occurrences": 706,
+      "runs": 62
+    },
+    {
+      "finding": "error \u00b7 response \u00b7 invalid_json",
+      "occurrences": 414,
+      "runs": 68
+    },
+    {
+      "finding": "error \u00b7 response \u00b7 truncated",
+      "occurrences": 406,
+      "runs": 41
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 fs_read \u00b7 rejected",
+      "occurrences": 395,
+      "runs": 34
+    },
+    {
+      "finding": "error \u00b7 response \u00b7 bare_tool",
+      "occurrences": 315,
+      "runs": 41
+    },
+    {
+      "finding": "warning \u00b7 review \u00b7 repeated_verdict",
+      "occurrences": 294,
+      "runs": 34
+    },
+    {
+      "finding": "error \u00b7 turn \u00b7 failed",
+      "occurrences": 259,
+      "runs": 54
+    },
+    {
+      "finding": "warning \u00b7 context \u00b7 excerpt_only",
+      "occurrences": 233,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 response \u00b7 empty_actions",
+      "occurrences": 213,
+      "runs": 14
+    },
+    {
+      "finding": "warning \u00b7 context \u00b7 no_later_prompt",
+      "occurrences": 189,
+      "runs": 20
+    },
+    {
+      "finding": "error \u00b7 response \u00b7 unsupported_action",
+      "occurrences": 175,
+      "runs": 25
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 fs_write \u00b7 rejected",
+      "occurrences": 171,
+      "runs": 35
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 say \u00b7 permission_denied",
+      "occurrences": 118,
+      "runs": 7
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 peer_check \u00b7 rejected",
+      "occurrences": 107,
+      "runs": 10
+    },
+    {
+      "finding": "error \u00b7 response \u00b7 not_actions",
+      "occurrences": 91,
+      "runs": 10
+    },
+    {
+      "finding": "warning \u00b7 review \u00b7 current_version_objected",
+      "occurrences": 74,
+      "runs": 26
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 source_reference \u00b7 rejected",
+      "occurrences": 60,
+      "runs": 1
+    },
+    {
+      "finding": "warning \u00b7 context \u00b7 absent_from_later_prompts",
+      "occurrences": 59,
+      "runs": 8
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 fs_read \u00b7 file_missing",
+      "occurrences": 56,
+      "runs": 15
+    },
+    {
+      "finding": "warning \u00b7 context \u00b7 prompt_clipped",
+      "occurrences": 55,
+      "runs": 5
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 claim \u00b7 rejected",
+      "occurrences": 52,
+      "runs": 13
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 firecrawl_search \u00b7 rejected",
+      "occurrences": 51,
+      "runs": 9
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 fs_write \u00b7 unread_write_version",
+      "occurrences": 51,
+      "runs": 8
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 peer_check \u00b7 unread_review_version",
+      "occurrences": 46,
+      "runs": 18
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 publish \u00b7 permission_denied",
+      "occurrences": 39,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 peer_check \u00b7 review_requires_peer",
+      "occurrences": 35,
+      "runs": 16
+    },
+    {
+      "finding": "error \u00b7 communication \u00b7 say_rejected",
+      "occurrences": 22,
+      "runs": 11
+    },
+    {
+      "finding": "error \u00b7 outcome \u00b7 required_artifact_missing",
+      "occurrences": 22,
+      "runs": 22
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 work_update \u00b7 rejected",
+      "occurrences": 20,
+      "runs": 6
+    },
+    {
+      "finding": "error \u00b7 outcome \u00b7 review_limit",
+      "occurrences": 19,
+      "runs": 19
+    },
+    {
+      "finding": "error \u00b7 turn \u00b7 denied",
+      "occurrences": 17,
+      "runs": 4
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 work_list \u00b7 rejected",
+      "occurrences": 16,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 web_search \u00b7 rejected",
+      "occurrences": 16,
+      "runs": 5
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 fs_read \u00b7 wrong_workspace",
+      "occurrences": 16,
+      "runs": 9
+    },
+    {
+      "finding": "warning \u00b7 scheduler \u00b7 skipped",
+      "occurrences": 14,
+      "runs": 3
+    },
+    {
+      "finding": "error \u00b7 response \u00b7 invalid_action",
+      "occurrences": 13,
+      "runs": 10
+    },
+    {
+      "finding": "warning \u00b7 scheduler \u00b7 failed",
+      "occurrences": 12,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 bash \u00b7 nonzero_exit",
+      "occurrences": 11,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 handoff_ack \u00b7 rejected",
+      "occurrences": 11,
+      "runs": 10
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 python \u00b7 rejected",
+      "occurrences": 11,
+      "runs": 5
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 fs_write \u00b7 output_constraint",
+      "occurrences": 11,
+      "runs": 7
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 peer_check \u00b7 outside_assignment",
+      "occurrences": 10,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 response \u00b7 invalid_message",
+      "occurrences": 8,
+      "runs": 4
+    },
+    {
+      "finding": "error \u00b7 response \u00b7 native_tool_call",
+      "occurrences": 8,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 bash \u00b7 rejected",
+      "occurrences": 6,
+      "runs": 5
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 python \u00b7 nonzero_exit",
+      "occurrences": 6,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 outcome \u00b7 token budget exhausted",
+      "occurrences": 5,
+      "runs": 5
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 inspect_artifact \u00b7 rejected",
+      "occurrences": 5,
+      "runs": 3
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 check_packout \u00b7 rejected",
+      "occurrences": 5,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 pass \u00b7 permission_denied",
+      "occurrences": 5,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 communication \u00b7 handoff_rejected",
+      "occurrences": 5,
+      "runs": 3
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 cast_vote \u00b7 rejected",
+      "occurrences": 5,
+      "runs": 3
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 course_review \u00b7 permission_denied",
+      "occurrences": 4,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 outcome \u00b7 required_artifact_invalid",
+      "occurrences": 4,
+      "runs": 4
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 unknown \u00b7 permission_denied",
+      "occurrences": 4,
+      "runs": 3
+    },
+    {
+      "finding": "error \u00b7 outcome \u00b7 undecided",
+      "occurrences": 4,
+      "runs": 4
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 web_search \u00b7 permission_denied",
+      "occurrences": 4,
+      "runs": 2
+    },
+    {
+      "finding": "warning \u00b7 workspace \u00b7 empty_write",
+      "occurrences": 4,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 pixel_preview \u00b7 rejected",
+      "occurrences": 4,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 peer_check \u00b7 panel_evidence",
+      "occurrences": 4,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 repair \u00b7 size_rejection_without_revision",
+      "occurrences": 4,
+      "runs": 4
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 plan_update \u00b7 plan_unread",
+      "occurrences": 4,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 peer_check \u00b7 unread_dependency",
+      "occurrences": 4,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 memory_write \u00b7 rejected",
+      "occurrences": 3,
+      "runs": 3
+    },
+    {
+      "finding": "error \u00b7 admission \u00b7 denied",
+      "occurrences": 3,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 plan_update \u00b7 plan_conflict",
+      "occurrences": 3,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 outcome \u00b7 error",
+      "occurrences": 2,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 fs_claim \u00b7 permission_denied",
+      "occurrences": 2,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 inspect_artifact \u00b7 permission_denied",
+      "occurrences": 2,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 outcome \u00b7 panel_unresolved",
+      "occurrences": 2,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 peer_check \u00b7 missing_dependency",
+      "occurrences": 2,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 plan_update \u00b7 rejected",
+      "occurrences": 2,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 peer_check \u00b7 review_wait_for_read",
+      "occurrences": 2,
+      "runs": 1
+    },
+    {
+      "finding": "warning \u00b7 provider \u00b7 dispatch_without_settlement",
+      "occurrences": 2,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 read_artifact \u00b7 permission_denied",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 web_write \u00b7 permission_denied",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 outcome \u00b7 roundup_evidence_missing",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 inbox_read \u00b7 rejected",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 skill_read \u00b7 rejected",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 claim \u00b7 invalid_scope",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 outcome \u00b7 worker_interrupted",
+      "occurrences": 1,
+      "runs": 1
+    }
+  ]
+}

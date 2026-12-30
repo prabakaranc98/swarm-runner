@@ -174,6 +174,10 @@ async def test_recheck_needs_a_prior_displayed_page_and_current_basis(tmp_path):
         line = project_result(json.dumps(tail.outcome), versions)
         progress.record(fitted_pages([tail], [line], line[0])[0])
         assert progress.describe(job, gate)[0][0]["state"] == "decide"
+        assert not progress.complete_refs(job, versions)  # Two pages cannot become a single read.
+        progress.record(dict(path="rows.tsv",write_id=versions["rows.tsv"],offset=0,next_offset=None,ref="single"))
+        assert progress.complete_refs(job, versions) == ("single",)
+        assert not progress.complete_refs(job, {"rows.tsv":"newer"})
         row["write_id"] = "changed"
         assert progress.describe(job, gate)[0][0]["state"] == "read"
         space.write_shared("writer", "schema", "new", round_index=3)
@@ -212,11 +216,14 @@ async def test_submission_error_reaches_agent_after_intervening_read(tmp_path):
         assert read.outcome["ok"]
         latest = project_result(json.dumps(read.outcome), None)[0]
         reminder = pending_submission([rejected, read], latest)
+        from swarm_lab.harness.agent_turn import rejected_draft
+        assert "over the limit" in rejected_draft([rejected, read], 500)[1]
         prompts = plugin.messages(agent=agent, config=config, round_index=1, heard=[], workspace_listing="",
                                   memory_notes=[], last_tool_result=latest+"\n"+reminder)
         assert "3 words" in prompts[-1].content
         saved = await send("fs_write", "student.md", content="fits")
         assert saved.outcome["ok"] and not pending_submission([rejected, read, saved], "")
+        assert rejected_draft([rejected, read, saved], 500) == ("", "")
     finally:
         store.close()
         harness.close()

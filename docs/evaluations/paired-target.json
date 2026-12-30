@@ -1,0 +1,85 @@
+{
+  "run": "f1b9be181237453e9ebbecd4f96dcc4f",
+  "prompt_event": 980,
+  "provider": "openai",
+  "model": "gpt-6-luna",
+  "output_limit": 2300,
+  "pairs": 4,
+  "offset": 0,
+  "chars": 1025,
+  "estimated_max_usd": 0.0137456,
+  "responses": [
+    {
+      "condition": "base",
+      "proposed": [
+        "read",
+        "other"
+      ],
+      "input": 2440,
+      "output": 39
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "approve",
+        "other"
+      ],
+      "input": 2593,
+      "output": 189
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "approve",
+        "other"
+      ],
+      "input": 2593,
+      "output": 154
+    },
+    {
+      "condition": "base",
+      "proposed": [
+        "read",
+        "other"
+      ],
+      "input": 2440,
+      "output": 67
+    },
+    {
+      "condition": "base",
+      "proposed": [
+        "other"
+      ],
+      "input": 2440,
+      "output": 18
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "approve",
+        "other"
+      ],
+      "input": 2593,
+      "output": 170
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "approve",
+        "other"
+      ],
+      "input": 2593,
+      "output": 178
+    },
+    {
+      "condition": "base",
+      "proposed": [
+        "read",
+        "other"
+      ],
+      "input": 2440,
+      "output": 37
+    }
+  ],
+  "estimated_usd": 0.0024392
+}

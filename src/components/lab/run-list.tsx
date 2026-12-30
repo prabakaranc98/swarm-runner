@@ -65,6 +65,12 @@ export function RunList({
               ) : null}
             </div>
             <div className="flex items-center gap-2">
+              {!selectable && run.teamwork && (
+                <Link href={`/runs/${run.id}#artifacts`}
+                  className="rounded-lg border px-3 py-1.5 text-sm font-medium hover:bg-muted">
+                  Outputs
+                </Link>
+              )}
               {selectable ? (
                 <ButtonToggle
                   selected={selected}

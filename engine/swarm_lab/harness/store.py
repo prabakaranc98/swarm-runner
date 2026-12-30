@@ -204,6 +204,25 @@ class RunStore:
             row = self._conn.execute("SELECT documents_json FROM run_context WHERE run_id = ?", (run_id,)).fetchone()
         return [ContextDocument.model_validate(item) for item in json.loads(row["documents_json"])] if row else []
 
+    def mark_running(self, run_id: str, started_at: str) -> bool:
+        with self._lock, self._conn:
+            return self._conn.execute(
+                "UPDATE runs SET status='running', started_at=? WHERE id=? AND status='queued'",
+                (started_at, run_id),
+            ).rowcount == 1
+
+    def request_stop(self, run_id: str) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE runs SET status='stopping' WHERE id=? AND status IN ('queued','running')", (run_id,)
+            )
+
+    def stop_requested(self, run_id: str) -> bool:
+        with self._lock:
+            return self._conn.execute(
+                "SELECT 1 FROM runs WHERE id=? AND status='stopping'", (run_id,)
+            ).fetchone() is not None
+
     def update_run(
         self,
         run_id: str,

@@ -144,7 +144,9 @@ async def estimate_run(payload: StartRunRequest, request: Request) -> dict:
 @app.get("/runs")
 async def list_runs(limit: int = 50, compact: bool = False) -> dict:
     records = _manager().list(limit=max(1, min(limit, 200)))
-    return {"runs": [record.model_dump(exclude={"analysis"} if compact else None) for record in records]}
+    from swarm_lab.experiments.registry import is_teamwork_experiment
+    return {"runs": [{**record.model_dump(exclude={"analysis"} if compact else None),
+                      "teamwork": is_teamwork_experiment(record.config.experiment)} for record in records]}
 
 
 @app.get("/activity")
@@ -167,6 +169,8 @@ async def stop_run(run_id: str, request: Request) -> dict:
         record = await _manager().stop(run_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Run not found") from exc
+    except StudyRecoveryError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return record.model_dump()
 
 
@@ -196,6 +200,32 @@ def parallel(run_id: str):
     if result is None:
         raise HTTPException(status_code=404, detail="Run not found")
     return result
+
+
+@app.get("/runs/{run_id}/outputs")
+def run_outputs(run_id: str, archive: str | None = None):
+    from fastapi.responses import Response
+    from swarm_lab.experiments.registry import get_teamwork_plugin, is_teamwork_experiment
+    from swarm_lab.harness.outputs import collect_outputs, output_zip
+
+    manager = _manager()
+    record = manager.get(run_id)
+    if record is None or not is_teamwork_experiment(record.config.experiment):
+        raise HTTPException(status_code=404, detail="Team run not found")
+    plugin = get_teamwork_plugin(record.config.experiment)
+    saved = manager.store.get_teamwork(run_id) if record.finished_at else None
+    try:
+        result = collect_outputs(manager.workspace_root, record.id, plugin, saved)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=409, detail="Shared submissions unavailable") from exc
+    if archive is None:
+        return result
+    if archive != result["snapshot"]:
+        raise HTTPException(status_code=409, detail="Outputs changed. Refresh before downloading.")
+    return Response(output_zip(result["files"]), media_type="application/zip", headers={
+        "Content-Disposition": f'attachment; filename="outputs-{record.id[:8]}.zip"',
+        "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+    })
 
 
 @app.get("/runs/{run_id}/participation")

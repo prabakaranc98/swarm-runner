@@ -22,6 +22,7 @@ class PromptAudit:
         self.opens = {}
         self.nested = {}
         self.recovered = []
+        self.passages = {}
 
     def event(self, actor, kind, data):
         if actor and kind == "memory_summary":
@@ -30,6 +31,14 @@ class PromptAudit:
         if not actor or not turn:
             return
         if kind == "prompt":
+            if "recalled_pages" in data:
+                marks = data["recalled_pages"]
+                self.totals["recall_prompts"] += 1
+                self.totals["recall_selected"] += data.get("recall_candidates", 0)
+                self.totals["recall_shown"] += len(marks)
+                self.totals["recall_chars"] += sum(mark["chars"] for mark in marks)
+                if marks:
+                    self.passages[actor, turn] = {mark["ref"] for mark in marks}
             if plan := data.get("plan_input"):
                 if not plan["shown"]:
                     self.plans[actor]["omitted"] += 1
@@ -79,6 +88,10 @@ class PromptAudit:
             self.transfers[data.get("to_agent"),data["handoff_id"]] = (seq,data["recipient_write_id"],data["sha256"])
         if kind == "tool_call" and actor and data.get("ok"):
             tool = data.get("tool")
+            if shown := self.passages.get((actor, turn)):
+                self.totals["checks_with_recall"] += tool == "peer_check"
+                refs = data.get("uses") or []
+                self.totals["tools_citing_recall"] += any(isinstance(ref, str) and ref in shown for ref in refs)
             result = data.get("result") if isinstance(data.get("result"),dict) else {}
             if tool == "fs_read" and result.get("read_ref"):
                 transfer = self.transfers.get((actor,result.get("handoff_id")))
@@ -132,6 +145,9 @@ class PromptAudit:
         metrics = {k: self.totals[k] for k in ("version_conflicts", "linked_conflicts", "concurrent_conflicts")}
         metrics["writes_with_nested_refs"] = self.totals["writes_with_nested_refs"]
         metrics["nested_handoff_links"] = len(self.recovered)
+        for field in ("recall_prompts", "recall_selected", "recall_shown", "recall_chars",
+                      "checks_with_recall", "tools_citing_recall"):
+            metrics[field] = self.totals[field] if self.totals["recall_prompts"] else None
         fields = ("replies", "system_chars", "all_chars", "invalid", "truncated", "empty_truncated", "concurrent_conflicts")
         rows = [dict(model=model, **{k: row[k] for k in fields}) for model, row in sorted(self.models.items())]
         fields = ("summaries", "memory_read", "memory_write", "replacements", "inbox_read", "instrumented_prompts")

@@ -1,0 +1,164 @@
+{
+  "runs": 2,
+  "stops": {
+    "peer_accepted": 1,
+    "review_limit": 1
+  },
+  "findings": [
+    {
+      "finding": "warning \u00b7 context \u00b7 same_page_same_round",
+      "occurrences": 103,
+      "runs": 2
+    },
+    {
+      "finding": "warning \u00b7 context \u00b7 prompt_clipped",
+      "occurrences": 30,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 response \u00b7 truncated",
+      "occurrences": 18,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 response \u00b7 bare_tool",
+      "occurrences": 13,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 peer_check \u00b7 unread_review_version",
+      "occurrences": 4,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 fs_read \u00b7 wrong_workspace",
+      "occurrences": 4,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 peer_check \u00b7 review_requires_peer",
+      "occurrences": 4,
+      "runs": 2
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 fs_read \u00b7 file_missing",
+      "occurrences": 4,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 turn \u00b7 failed",
+      "occurrences": 3,
+      "runs": 2
+    },
+    {
+      "finding": "warning \u00b7 review \u00b7 repeated_verdict",
+      "occurrences": 3,
+      "runs": 2
+    },
+    {
+      "finding": "warning \u00b7 turn \u00b7 step_limit",
+      "occurrences": 2,
+      "runs": 2
+    },
+    {
+      "finding": "warning \u00b7 review \u00b7 current_version_objected",
+      "occurrences": 2,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 tool \u00b7 peer_check \u00b7 unread_dependency",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 response \u00b7 invalid_json",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error \u00b7 outcome \u00b7 review_limit",
+      "occurrences": 1,
+      "runs": 1
+    }
+  ],
+  "comparison": {
+    "baseline": "42e32e39b9a541d8b847b400f072810e",
+    "candidate": "f1b9be181237453e9ebbecd4f96dcc4f",
+    "changed_config_fields": [],
+    "changes": [
+      {
+        "metric": "completed",
+        "before": 1,
+        "after": 0,
+        "previous": "pass",
+        "current": "fail",
+        "op": "==",
+        "target": 1
+      },
+      {
+        "metric": "peer_accepted",
+        "before": true,
+        "after": false,
+        "previous": "pass",
+        "current": "fail",
+        "op": "==",
+        "target": 1
+      },
+      {
+        "metric": "missing_files",
+        "before": 0,
+        "after": 0,
+        "previous": "pass",
+        "current": "pass",
+        "op": "==",
+        "target": 0
+      },
+      {
+        "metric": "unsubmitted_corrections",
+        "before": 0,
+        "after": 0,
+        "previous": "pass",
+        "current": "pass",
+        "op": "==",
+        "target": 0
+      },
+      {
+        "metric": "unresolved_size_rejections",
+        "before": 0,
+        "after": 0,
+        "previous": "pass",
+        "current": "pass",
+        "op": "==",
+        "target": 0
+      },
+      {
+        "metric": "ready_without_verdict",
+        "before": 2,
+        "after": 0,
+        "previous": "fail",
+        "current": "pass",
+        "op": "==",
+        "target": 0
+      },
+      {
+        "metric": "unsettled_dispatches",
+        "before": 0,
+        "after": 0,
+        "previous": "pass",
+        "current": "pass",
+        "op": "==",
+        "target": 0
+      },
+      {
+        "metric": "unknown_usd",
+        "before": 0.0,
+        "after": 0.0,
+        "previous": "pass",
+        "current": "pass",
+        "op": "==",
+        "target": 0
+      }
+    ]
+  },
+  "checks_passed": false
+}

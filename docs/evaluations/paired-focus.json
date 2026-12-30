@@ -1,0 +1,78 @@
+{
+  "run": "42e32e39b9a541d8b847b400f072810e",
+  "prompt_event": 979,
+  "provider": "mistral",
+  "model": "mistral-5-0-nano",
+  "output_limit": 2300,
+  "pairs": 4,
+  "offset": 0,
+  "chars": 350,
+  "estimated_max_usd": 0.01102704,
+  "responses": [
+    {
+      "condition": "base",
+      "proposed": [
+        "other"
+      ],
+      "input": 3057,
+      "output": 2300
+    },
+    {
+      "condition": "plus",
+      "proposed": [],
+      "input": 3125,
+      "output": 1015
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "approve"
+      ],
+      "input": 3125,
+      "output": 544
+    },
+    {
+      "condition": "base",
+      "proposed": [
+        "read",
+        "read"
+      ],
+      "input": 3057,
+      "output": 239
+    },
+    {
+      "condition": "base",
+      "proposed": [
+        "read"
+      ],
+      "input": 3057,
+      "output": 319
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "approve"
+      ],
+      "input": 3125,
+      "output": 468
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "changes"
+      ],
+      "input": 3125,
+      "output": 1407
+    },
+    {
+      "condition": "base",
+      "proposed": [
+        "read",
+        "read"
+      ],
+      "input": 3057,
+      "output": 346
+    }
+  ],
+  "estimated_usd": 0.00458782
+}

@@ -8,6 +8,15 @@ From the repository root, ask Codex to run the reviewer on a change.
 
 The reviewer works read-only. It may inspect existing local evidence. It cannot launch billable work. The [project instructions](../../AGENTS.md) describe how to use the same instructions with a generic subagent.
 
+## Review of changes since `5410637`
+
+The independent reviewer checked the generic outputs reader, activation receipts, runtime ownership and trace checks. The [feedback loop](../evaluations/feedback-loop.md) records evidence from mixed teams. Unrelated checks include a survey report depending on tabular data, a sensor log and a fuel economy study.
+
+- Receipt recovery now checks the actor, round, order and step. Missing historical review IDs produce saved files without a verified approval. Tests cover changing a dependency while preserving the same bytes. The dashboard gets its teamwork flag from the registry.
+- An older capstone with 167 replies and no dispatch journal exposed a false zero. The rule now reports unscored. A missing journal cannot replace existing charges. A real interrupted job retained two unresolved reservations. The failure event reaches the diagnostic report.
+- Lock acquisition precedes the transition to running. A separate dashboard can signal a sleeping owner, retries check cancellation, and a stop request for an already interrupted owner no longer strands its checkpoint in stopping. The local store tests cover the state transitions. In-flight provider cancellation and cross-host ownership remain unverified.
+- The reviewer counted eleven historical files without a digest or write ID. Those are excluded from the verified ZIP. An existing recorded preview can still be shown. No historical votes were recalculated.
+
 ## Follow-up on planning and draft ownership
 
 The reviewer inspected the changes on top of `91da228`. [Live trials and replay](../evaluations/personal-plans.md) cover both editing and optimization. The following checks are local host contracts.

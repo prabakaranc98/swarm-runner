@@ -1,0 +1,100 @@
+{
+  "run": "491d831f7f884c23841eee3ac29a5acb",
+  "rejection": 863,
+  "retry": 870,
+  "provider": "mistral",
+  "model": "mistral-large-latest",
+  "output_limit": 2300,
+  "pairs": 4,
+  "offset": 0,
+  "chars": 1303,
+  "estimated_max_usd": 0.0739032,
+  "responses": [
+    {
+      "condition": "base",
+      "proposed": [
+        {
+          "size_met": false,
+          "observed": {
+            "words": 192
+          }
+        }
+      ],
+      "input": 2631,
+      "output": 2117
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "other"
+      ],
+      "input": 2958,
+      "output": 2300
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        {
+          "size_met": true,
+          "observed": {
+            "words": 180
+          }
+        }
+      ],
+      "input": 2958,
+      "output": 952
+    },
+    {
+      "condition": "base",
+      "proposed": [
+        {
+          "size_met": false,
+          "observed": {
+            "words": 202
+          }
+        }
+      ],
+      "input": 2631,
+      "output": 1402
+    },
+    {
+      "condition": "base",
+      "proposed": [
+        {
+          "size_met": false,
+          "observed": {
+            "words": 194
+          }
+        }
+      ],
+      "input": 2631,
+      "output": 1708
+    },
+    {
+      "condition": "plus",
+      "proposed": [],
+      "input": 2958,
+      "output": 2300
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        {
+          "size_met": true,
+          "observed": {
+            "words": 176
+          }
+        }
+      ],
+      "input": 2958,
+      "output": 1449
+    },
+    {
+      "condition": "base",
+      "proposed": [],
+      "input": 2631,
+      "output": 443
+    }
+  ],
+  "estimated_usd": 0.0422583
+}

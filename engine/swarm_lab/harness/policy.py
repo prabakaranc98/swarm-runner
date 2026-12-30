@@ -490,6 +490,7 @@ async def complete_admitted(
             max_tokens=max_tokens,
             attempts=attempts,
             record_transport=record_transport if attempt_trace is not None else None,
+            should_stop=should_stop,
         )
     except BaseException as exc:
         # A deadline or cancellation after dispatch does not prove that the
@@ -502,6 +503,10 @@ async def complete_admitted(
         record_transport({"state": "settled", "usage": "unknown",
                           "error": "generation_timeout" if timed_out else type(exc).__name__})
         raise
+    if result is None:
+        budget.allocate_unknown(reservation_id)
+        record_transport({"state": "settled", "usage": "unknown", "error": "stopped_before_retry"})
+        return None
     actual_tokens = result.input_tokens + result.output_tokens
     actual_cost = token_cost(provider_name, result.input_tokens, result.output_tokens, result.model or model)
     budget.commit(reservation_id, actual_tokens, actual_cost, result.model or model)
@@ -520,10 +525,13 @@ async def complete_with_backoff(
     max_tokens: int,
     attempts: int,
     record_transport: Callable[[dict[str, Any]], None] | None = None,
-) -> CompletionResult:
+    should_stop: Callable[[], bool] | None = None,
+) -> CompletionResult | None:
     delay = 0.4
     last_error: Exception | None = None
     for attempt in range(attempts):
+        if attempt and should_stop is not None and should_stop():
+            return None
         if record_transport is not None:
             record_transport({"state": "transport_started", "invocation": attempt + 1})
         try:

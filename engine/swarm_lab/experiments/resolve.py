@@ -182,7 +182,7 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         or getattr(get_teamwork_plugin(experiment), "turn_protocol", "") != "actions"
     ):
         raise ValueError("Board filtering requires live action agents")
-    if request.context_policy.focus_work or request.file_leads:
+    if request.context_policy.focus_work or request.file_leads or request.context_policy.recall_pages:
         plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
         if (not getattr(plugin, "criteria", None) or getattr(plugin, "turn_protocol", "") != "actions"
                 or merged["provider"] == "mock"):
@@ -197,6 +197,8 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
     ):
         raise ValueError("Token pacing requires synchronized rounds with live action agents")
     if merged["panel_source"]:
+        if request.context_policy.recall_pages:
+            raise ValueError("Independent panel replay uses its own passage evidence")
         plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
         if (not getattr(plugin, "criteria", None) or getattr(plugin, "turn_protocol", "") != "actions"
                 or getattr(plugin, "follow_up", None) or getattr(plugin, "mentor", None)

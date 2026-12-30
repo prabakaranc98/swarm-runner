@@ -65,6 +65,11 @@ class Assignment:
     def pending(self, completed):
         return Assignment(self.stage, tuple(t for t in self.targets if t.path not in completed))
 
+    def evidence_queries(self, criteria):
+        """Limit search to the assignment's public criteria and already supplied objections."""
+        return {t.path: "\n".join([criteria.get(t.path, ""), *(text for _, text in t.objections)])
+                for t in self.targets}
+
     def disabled(self, kit, grants):
         allowed = "fs_write" if self.stage == "correct" else "peer_check"
         return tuple(sorted(name for name in grants if name != allowed
@@ -97,17 +102,24 @@ class ReviewProgress:
     """Only the current assignment's observed pages, keyed by the host's write identity."""
     def __init__(self):
         self.pages = {}
+        self.complete = {}
 
     def record(self, page):
         key = page["path"], page["write_id"]
         self.pages.setdefault(key, {})[page["offset"]] = page["next_offset"]
+        if page["offset"] == 0 and page["next_offset"] is None and page.get("ref"):
+            self.complete[key] = page["ref"]
+
+    def complete_refs(self, job, current):
+        return tuple(ref for target in job.targets
+                     if (ref := self.complete.get((target.path, current.get(target.path)))))
 
     def describe(self, job, gate):
         checks = {item["path"]: item for item in gate["checks"]}
         lines, states = [], []
         for target in job.targets:
             check = checks[target.path]
-            required = [target.path, *(d["path"] for d in check.get("dependencies", ()) if d["require_read"])]
+            required = [*(d["path"] for d in check.get("dependencies", ()) if d["require_read"]), target.path]
             missing, unread, opened = missing_sources(check, checks), [], []
             for path in required:
                 current = checks.get(path, {}).get("write_id")
@@ -133,6 +145,25 @@ class ReviewProgress:
             lines.append(f"{target.path} v{check['version']} · {action}" +
                          (" Already opened this turn: " + ", ".join(opened) if opened else ""))
         return states, "Finish one check at a time. A new read requires a later reply before deciding.\n" + "\n".join(lines)
+
+
+def decision_focus(states, pages, repeats):
+    """A repeated complete target can anchor one check. Never select a verdict or infer readiness."""
+    if len(states) < 2:
+        return None
+    ready = {s["path"] for s in states if s["state"] == "decide"}
+    for page in pages:
+        path = page["path"]
+        if (path in ready and page["ref"] in repeats and page["offset"] == 0
+                and page["next_offset"] is None):
+            return path, (
+                f"Your next decision is on {path} alone. The complete current file is above. "
+                "Other checks can wait. Compare one specific observation with the criterion. "
+                f"If supported, return one peer_check for {path} with your own verdict and evidence. "
+                "If the evidence is insufficient, pass or obtain a genuinely new input. "
+                "Do not cycle through unchanged files."
+            )
+    return None
 
 
 def plan_corrections(gate, permissions, *, leads=None, previous_drafts=None):

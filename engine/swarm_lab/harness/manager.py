@@ -140,15 +140,30 @@ class RunManager:
         checkpoint: dict | None,
         ownership: BinaryIO | None,
     ) -> None:
+        from swarm_lab.experiments.registry import is_teamwork_experiment
+        held = None
         try:
+            if ownership is None and is_teamwork_experiment(config.experiment):
+                held = lock_study(self.workspace_root / run_id)
             if checkpoint is None:
-                self.store.update_run(run_id, status="running", started_at=utc_now())
-            await self.engine.run(
-                run_id, config, should_stop=stop_flag.is_set, resume_checkpoint=checkpoint, ownership=ownership,
-                stop_event=stop_flag,
-            )
+                if not self.store.mark_running(run_id, utc_now()):
+                    if not self.store.stop_requested(run_id):
+                        return
+                    stop_flag.set()
+            monitor = asyncio.create_task(self._watch_stop(run_id, stop_flag))
+            try:
+                await self.engine.run(
+                    run_id, config, should_stop=stop_flag.is_set, resume_checkpoint=checkpoint, ownership=ownership or held,
+                    stop_event=stop_flag,
+                )
+            finally:
+                monitor.cancel()
+                await asyncio.gather(monitor, return_exceptions=True)
             if config.purpose != "work":
                 await self._analyze_quietly(run_id)
+        except StudyAlreadyOwned:
+            # Another process has the lock. Never overwrite that owner's status.
+            return
         except ProviderError as exc:
             current = self.store.get_run(run_id)
             if current and current.status != "failed":
@@ -172,8 +187,18 @@ class RunManager:
                 )
             await self._analyze_quietly(run_id)
         finally:
+            if held is not None:
+                held.close()
             self._tasks.pop(run_id, None)
             self._stop_flags.pop(run_id, None)
+
+    async def _watch_stop(self, run_id: str, flag: asyncio.Event) -> None:
+        """Wake even an idle scheduler when another dashboard process requests a stop."""
+        while not flag.is_set():
+            if self.store.stop_requested(run_id):
+                flag.set()
+                return
+            await asyncio.sleep(0.25)
 
     def get(self, run_id: str) -> RunRecord | None:
         return self.store.get_run(run_id)
@@ -190,7 +215,9 @@ class RunManager:
         flag = self._stop_flags.get(run_id)
         if flag is not None:
             flag.set()
-        self.store.update_run(run_id, status="stopping")
+        elif record.status == "running" and self._recovery(record) is not None:
+            raise StudyRecoveryError("This worker has already exited. Inspect recovery before changing the run.")
+        self.store.request_stop(run_id)
         task = self._tasks.get(run_id)
         if task is not None:
             try:
@@ -295,6 +322,14 @@ class RunManager:
         }
 
     def _recovery(self, record: RunRecord) -> dict | None:
+        if (record.status in {"running", "stopping"} and record.config.scheduling == "rounds"
+                and record.id not in self._tasks):
+            try:
+                with lock_study(self.workspace_root / record.id, create=False):
+                    return {"available": False, "detail": "Round worker exited. Saved submissions remain available. "
+                            "This schedule cannot resume between actions. Audit the interrupted run before retrying."}
+            except (StudyAlreadyOwned, FileNotFoundError):
+                return None
         if (record.status != "running" or record.config.scheduling != "independent" or record.id in self._tasks):
             return None
         root = self.workspace_root / record.id
@@ -387,7 +422,8 @@ class RunManager:
         if dashboard and teamwork is not None:
             teamwork = _dashboard_observation(teamwork)
         return {
-            "run": record.model_dump(exclude={"analysis"} if dashboard else None),
+            "run": {**record.model_dump(exclude={"analysis"} if dashboard else None),
+                    "teamwork": is_teamwork_experiment(record.config.experiment)},
             "recovery": recovery,
             "phases": phases,
             "agents": [agent.model_dump() for agent in agents],
@@ -616,6 +652,7 @@ def _validate_recovery_capabilities(
         saved.setdefault("context_policy", ContextPolicy().model_dump()).setdefault("pace_tokens", False)
         saved["context_policy"].setdefault("focus_work", False)
         saved["context_policy"].setdefault("fresh_board", False)
+        saved["context_policy"].setdefault("recall_pages", False)
         for key in ("shared_brief", "starting_weights", "trial_skills"):
             saved.setdefault(key, None)
     if saved != config.model_dump(mode="json"):

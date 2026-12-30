@@ -21,6 +21,8 @@ def diagnose(db, run_id, communication=None, routes=None):
     outputs = defaultdict(Counter)
     active_stages = {}
     counts = Counter()
+    size_failures = {}
+    draft_inputs = {}
     terminal = db.execute("SELECT status FROM runs WHERE id=?", (run_id,)).fetchone()
     closed = terminal and terminal[0] in ("completed", "stopped", "failed", "budget_exhausted")
 
@@ -38,11 +40,13 @@ def diagnose(db, run_id, communication=None, routes=None):
             item["examples"].append(ref)
 
     for seq, actor, kind, raw in db.execute("""SELECT seq,agent_id,kind,payload_json FROM events
-        WHERE run_id=? AND kind IN ('round_started','round_ended','prompt','reply','agent_turn','message','memory_summary','action','run_finished') ORDER BY seq""", (run_id,)):
+        WHERE run_id=? AND kind IN ('round_started','round_ended','prompt','reply','agent_turn','message','memory_summary','action','run_finished','run_failed') ORDER BY seq""", (run_id,)):
         p = json.loads(raw)
         repairs.event(kind, actor, p)
         prompts.event(actor, kind, p)
         if kind == "prompt":
+            if draft := p.get("rejected_draft"):
+                draft_inputs[actor, p.get("round"), draft["action_id"]] = seq
             counts["prompts"] += 1
             sizes = [len(m.get("content") or "") for m in p.get("messages", []) if isinstance(m, dict)]
             counts["prompt_chars"] += sum(sizes)
@@ -86,8 +90,8 @@ def diagnose(db, run_id, communication=None, routes=None):
                 record("context", key, "event", seq, actor, p, "warning", route[key])
             missed = route["addressed"] - route["prompt_ids"] - route["no_later_prompt"]
             record("context", "absent_from_later_prompts", "event", seq, actor, p, "warning", missed)
-        elif kind == "run_finished" and p.get("status") in ("failed", "budget_exhausted"):
-            record("outcome", p.get("stop_reason") or p["status"], "event", seq, actor, p)
+        elif kind == "run_failed" or (kind == "run_finished" and p.get("status") in ("failed", "budget_exhausted")):
+            record("outcome", p.get("stop_reason") or p.get("status") or kind, "event", seq, actor, p)
 
     pending, votes, current = {}, {}, {}
     read_pages = set()
@@ -132,6 +136,8 @@ def diagnose(db, run_id, communication=None, routes=None):
             counts["shared_writes"] += 1
             if p.get("path") and p.get("write_id"):
                 current[p["path"]] = p["write_id"]
+                if size_failures.pop((actor, p.get("round"), p["path"]), None):
+                    counts["size_recoveries"] += 1
             if p.get("bytes") == 0:
                 record("workspace", "empty_write", "trace", seq, actor, p, "warning")
         elif kind == "tool_call":
@@ -139,6 +145,14 @@ def diagnose(db, run_id, communication=None, routes=None):
             result = p.get("result")
             result = result if isinstance(result, dict) else {}
             code = p.get("error_code")
+            if (code == "output_constraint" and p.get("tool") == "fs_write" and not p.get("ok")
+                    and p.get("scope") == "shared" and isinstance(p.get("args"), dict)
+                    and isinstance(p["args"].get("path"), str)):
+                key = actor, p.get("round"), p["args"]["path"]
+                counts["size_rejections"] += 1
+                counts["repeated_size_rejections"] += key in size_failures
+                counts["rejected_drafts_shown"] += (actor, p.get("round"), p.get("action_id")) in draft_inputs
+                size_failures[key] = (seq,p)
             if p.get("outcome_unknown"):
                 code = "outcome_unknown"
             elif p.get("permission_denied"):
@@ -163,6 +177,8 @@ def diagnose(db, run_id, communication=None, routes=None):
                     record("review", "repeated_verdict", "trace", seq, actor, p, "warning")
                 votes[vote] = (result["verdict"], seq, p)
     if closed:
+        for (actor, _, _), (seq, p) in size_failures.items():
+            record("repair", "size_rejection_without_revision", "trace", seq, actor, p)
         for seq, actor, p in pending.values():
             record("provider", "dispatch_without_settlement", "trace", seq, actor, p, "warning")
     cycles, repair_metrics = repairs.report(closed)
@@ -174,6 +190,10 @@ def diagnose(db, run_id, communication=None, routes=None):
     metrics = {k: counts[k] for k in ("replies", "invalid_replies", "finished_turns", "dispatches", "settled",
                                       "shared_writes", "tool_calls", "tool_errors", "versioned_reads", "repeated_reads")}
     metrics["interaction_errors"] = counts["interaction_errors"]
+    metrics.update({name: counts[name] for name in ("size_rejections", "repeated_size_rejections",
+                                                     "rejected_drafts_shown", "size_recoveries")})
+    metrics["unresolved_size_rejections"] = len(size_failures) if closed else None
+    metrics["unsettled_dispatches"] = len(pending) if closed and counts["dispatches"] else None
     metrics["shorthand_actions"] = counts["shorthand_actions"]
     metrics["invalid_reply_tokens"] = (counts["invalid_reply_tokens"] if counts["replies"] and
                                        counts["metered_invalid"] == counts["invalid_replies"] else None)

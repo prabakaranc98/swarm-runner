@@ -68,6 +68,7 @@ type FormState = {
   paceTokens: boolean;
   focusWork: boolean;
   freshBoard: boolean;
+  recallPages: boolean;
   fileLeads: Record<string,string>;
   speakPolicy: SpeakPolicy;
   concurrency: number;
@@ -140,6 +141,7 @@ function defaultsFor(
     paceTokens: false,
     focusWork: false,
     freshBoard: false,
+    recallPages: false,
     fileLeads: {},
     speakPolicy: "all",
     concurrency: 8,
@@ -230,9 +232,9 @@ export function ConfigForm({
       output_constraints: form.constraints.length ? form.constraints : undefined,
       file_leads: canFocus && Object.keys(form.fileLeads).length
         ? Object.fromEntries(Object.entries(form.fileLeads).filter(([,id]) => agentInTeam(id, form.nAgents))) : undefined,
-      context_policy: (canPace && form.paceTokens) || (canFocus && (form.focusWork || form.freshBoard))
+      context_policy: (canPace && form.paceTokens) || (canFocus && (form.focusWork || form.freshBoard || form.recallPages))
         ? {pace_tokens:canPace && form.paceTokens, focus_work:canFocus && form.focusWork,
-           fresh_board:canFocus && form.freshBoard} : undefined,
+           fresh_board:canFocus && form.freshBoard, recall_pages:canFocus && form.recallPages} : undefined,
       require_roundup_evidence: strictCapstone || undefined,
       luna_responses: strictCapstone && form.provider === "openai" && form.model === "gpt-6-luna" ? true : undefined,
       seed: form.seed,
@@ -800,6 +802,11 @@ export function ConfigForm({
                 <span>Focus prompts on the current task<br/><span className="text-xs text-muted-foreground">Experimental. Separate team gaps from personal assignments. Ask reviewers to test the team’s promises against the files.</span></span>
               </label>}
               {canFocus && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={form.recallPages}
+                  onChange={e => setForm(current => ({...current, recallPages: e.target.checked}))}/>
+                <span>Recall relevant passages<br/><span className="text-xs text-muted-foreground">Experimental. Keep excerpts matching the task or objections from earlier shared pages read this turn. Uses the existing evidence allowance. Independent panels use their own quotes.</span></span>
+              </label>}
+              {canFocus && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
                 <input type="checkbox" className="mt-1" checked={form.freshBoard}
                   onChange={e => setForm(current => ({...current, freshBoard: e.target.checked}))}/>
                 <span>Reduce repeated board updates<br/><span className="text-xs text-muted-foreground">Experimental. Encourage private decision notes. After a valid reply, retire full updates for agents who can reopen the inbox. Excerpts stay eligible.</span></span>
@@ -1019,6 +1026,7 @@ export function ConfigForm({
           {estimate ? (
             <>
               <Metric label="Run token limit" value={estimate.config.budget_tokens.toLocaleString()} />
+              {estimate.config.context_policy?.recall_pages && <Metric label="Passage recall" value="Enabled" />}
               {form.provider !== "mock" && <Metric label="Output per reply" value={estimate.config.max_tokens.toLocaleString()} />}
               {!!Object.keys(estimate.config.agent_max_tokens ?? {}).length && <p className="text-xs break-words">
                 Reply overrides · {Object.entries(estimate.config.agent_max_tokens ?? {}).map(([id,n])=>id+" · "+n.toLocaleString()).join(", ")}

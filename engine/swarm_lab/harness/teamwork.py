@@ -2122,7 +2122,12 @@ class TeamworkEngine:
                 candidate_refs = [claim.get("claim_ref") for claim in space.open_claims()]
                 candidate_refs.extend(item.get("handoff_id") for item in space.received[agent.id])
                 refs = tuple(ref for ref in candidate_refs if ref)
-            return ContextSnapshot(heard, listing, notice, refs, {r["path"]: r.get("write_id") for r in ledger},
+            versions = {r["path"]: r.get("write_id") for r in ledger}
+            return ContextSnapshot(heard, listing, notice, refs, versions,
+                                   review_refs=review_progress.complete_refs(repair_job.pending(submissions), versions)
+                                   if rechecking else (),
+                                   evidence_queries=(repair_job.pending(submissions).evidence_queries(criteria)
+                                       if repair_job and config.context_policy.recall_pages else None),
                                    assignment_goal=prompt_agent.private_goal if rechecking else None)
 
         revision = phase == "mentor_revision"
@@ -2282,7 +2287,11 @@ class TeamworkEngine:
                     supplement_chars=CRITIQUE_CHARS if revision else RECAP_CHARS,
                     supplement_source=f"mentor_critique event {critique_round}" if revision else "run traces",
                     continue_after_work_message=config.purpose == "work",
-                    context_policy=config.context_policy, token_allowance=token_allowance,
+                    # Panel reads are annotated with quote IDs. Their offsets do not
+                    # describe the original file, and they use a separate evidence rule.
+                    context_policy=(config.context_policy.model_copy(update={"recall_pages": False})
+                                    if isinstance(repair_job, PanelJob) else config.context_policy),
+                    token_allowance=token_allowance,
                     available_tools=frozenset(name for name in harness.permissions.difference(omit_tools)
                                               if harness.kit.get(name)),
                     allow_tool_shorthand=True,

@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { RunOutputs } from "./run-outputs";
 import { Parallel } from "./parallel";
 import { Participation } from "./participation";
 import { Dynamics } from "@/components/lab/dynamics";
@@ -256,15 +257,7 @@ export function RunBoard({
   const independent = run.config.scheduling === "independent";
   const live = isLiveStatus(run.status);
   const recovery = replay.recovery;
-  const isTeamwork = !!observation || [
-    "capstone_roundup",
-    "fuel_economy", "storyboard", "newsletter", "startup_studio", "calendar_studio", "lunchbox_design", "product_3d", "curriculum_2027", "dispatch_search",
-    "mobile_planner",
-    "open_collective",
-    "social_meetup",
-    "market_exchange",
-    "mechanism_vote",
-  ].includes(run.config.experiment);
+  const isTeamwork = !!observation || !!run.teamwork;
   const currentAnalysis = analysis ?? run.analysis ?? replay.analysis ?? null;
   const runtime = observation?.current?.runtime ?? observation?.runtime;
   const scheduledAgents = runtime?.agents_started;
@@ -295,8 +288,8 @@ export function RunBoard({
   const activeSnapshotRound = historical?.snapshot?.round ?? snapshotRound;
   const mainProgress = phases[0]?.completed ?? Math.min(run.config.rounds, run.metrics?.rounds_completed ?? maxRound);
   const navItems = [
-    ...(isTeamwork ? [["work", "Who did what"]] : []), ["activity", "Activity"], ["agents", "Agents"], ["messages", "Messages"],
-    ...(isTeamwork ? [["artifacts", "Artifacts"]] : []), ["trace", "Trace"], ["analysis", "Analysis"],
+    ...(isTeamwork ? [["artifacts", "Outputs"], ["work", "Who did what"]] : []), ["activity", "Activity"], ["agents", "Agents"], ["messages", "Messages"],
+    ...(isTeamwork ? [["teamwork", "Teamwork"]] : []), ["trace", "Trace"], ["analysis", "Analysis"],
   ];
 
   return (
@@ -377,6 +370,7 @@ export function RunBoard({
         </nav>
       ) : null}
 
+      {!compact && isTeamwork && <RunOutputs key={run.id} run={run} observation={observation} live={live} />}
       {!compact && !isTeamwork && <Parallel id={run.id} live={live} select={setSelectedAgent} />}
       {!compact && isTeamwork && <Participation key={runId} run={run} live={live} />}
       {!compact && <Dynamics run={run} observation={activityObservation} team={isTeamwork}
@@ -546,15 +540,16 @@ export function RunBoard({
       </div>
 
       {isTeamwork ? (
-        <Card id={compact ? undefined : "artifacts"} className="min-w-0 scroll-mt-20">
+        <Card id={compact ? undefined : "teamwork"} className="min-w-0 scroll-mt-20">
           <CardHeader>
-            <CardTitle>Artifacts and teamwork</CardTitle>
+            <CardTitle>Checks and teamwork</CardTitle>
             <CardDescription>
-              {isCapstone && observation ? `Team blog · ${TEAM_BLOG_STATUS[getTeamBlog(observation).status]}` : "Published results and file provenance."}
+              {isCapstone && observation ? `Team blog · ${TEAM_BLOG_STATUS[getTeamBlog(observation).status]}` : "Quality checks, provenance and agent workspaces."}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <TeamworkPanel
+              showOutput={compact}
               observation={observation}
               analysis={currentAnalysis}
               promptCondition={run.config.prompt_condition}

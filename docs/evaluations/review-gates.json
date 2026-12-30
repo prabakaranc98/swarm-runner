@@ -1,0 +1,10 @@
+[
+  {"metric":"completed","op":"==","value":1},
+  {"metric":"peer_accepted","op":"==","value":1},
+  {"metric":"missing_files","op":"==","value":0},
+  {"metric":"unsubmitted_corrections","op":"==","value":0},
+  {"metric":"unresolved_size_rejections","op":"==","value":0},
+  {"metric":"ready_without_verdict","op":"==","value":0},
+  {"metric":"unsettled_dispatches","op":"==","value":0},
+  {"metric":"unknown_usd","op":"==","value":0}
+]

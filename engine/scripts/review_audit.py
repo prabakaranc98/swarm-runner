@@ -77,8 +77,12 @@ def audit(db, run):
     report = diagnose(db, run)
     counts = report["metrics"]
     fields = ("assigned_rechecks", "submitted_rechecks", "reserve_rechecks", "reserve_submissions",
+              "correction_assignments", "correction_submissions", "unsubmitted_corrections",
+              "reassigned_drafts", "reassigned_submissions",
               "ready_without_verdict", "repair_writes", "rechecked_revisions", "invalid_replies")
     metrics = {field: counts.get(field, 0) for field in fields}
+    metrics["recall"] = {key:counts.get(key) for key in ("recall_prompts", "recall_selected", "recall_shown",
+                         "recall_chars", "checks_with_recall", "tools_citing_recall")} if counts.get("recall_prompts") else None
     metrics.update({field: actions[field] for field in ("checks", "target_first_opened_same_reply",
                     "target_or_bound_source_first_opened_same_reply", "recheck_reads", "recheck_repeated_pages",
                     "private_assemblies")})

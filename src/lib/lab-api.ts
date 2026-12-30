@@ -180,3 +180,20 @@ export function analyzeRun(
     method: "POST",
   });
 }
+
+export type OutputFile = {
+  path: string;
+  state: string;
+  criterion?: string | null;
+  text?: string;
+  author?: string;
+  size?: number;
+  version?: number;
+  reviews?: { reviewer: string; verdict: string; evidence: string }[];
+};
+
+export type OutputSet = { files: OutputFile[]; accepted: boolean; snapshot: string; omitted: number };
+
+export function fetchOutputs(id: string, signal: AbortSignal) {
+  return request<OutputSet>("/runs/" + encodeURIComponent(id) + "/outputs", {signal});
+}

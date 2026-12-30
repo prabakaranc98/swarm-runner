@@ -24,6 +24,7 @@ async def main():
     parser.add_argument("--dispute-panel-size", type=int, default=0, help="Independent peers to resolve split final votes")
     parser.add_argument("--repair-rounds", type=int, default=0, help="Reserve existing rounds for objections and rechecks")
     parser.add_argument("--fresh-board", action="store_true", help="Retire shown board items and prompt for durable decisions")
+    parser.add_argument("--recall-pages", action="store_true", help="Rank earlier shared passages within the evidence allowance")
     parser.add_argument("--personal-plan", action="store_true", help="Grant each agent a versioned private plan")
     parser.add_argument("--plan", type=Path, help="Editorial goals, limits and grants in JSON")
     parser.add_argument("--file-leads", type=Path, help="JSON object mapping shared paths to public drafting leads")
@@ -52,7 +53,7 @@ async def main():
         config["repair_rounds"] = args.repair_rounds
         config["dispute_panel_size"] = args.dispute_panel_size
         config["context_policy"] = {"pace_tokens": args.pace_tokens, "focus_work": args.focus_work,
-                                    "fresh_board": args.fresh_board}
+                                    "fresh_board": args.fresh_board, "recall_pages": args.recall_pages}
         if args.file_leads:
             config["file_leads"] = json.loads(args.file_leads.read_text(encoding="utf-8"))
         if args.concurrency:

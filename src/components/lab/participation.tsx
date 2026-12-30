@@ -32,6 +32,7 @@ type Revision = {version:number; state:string; objectors:string[]};
 type RepairCycle = {round:number; status:string; files:{
   path:string; before:Revision; after:Revision|null; blocked:string|null;
   turns:{agent:string;role:string;stage:string;outcome:string|null;reserve?:boolean;checked?:boolean;
+    submitted?:boolean; turn_reads?:number; write_attempts?:number; passed?:boolean; previous_writer?:string;
     progress?:"read"|"blocked"|"decide";decision_prompts?:number}[];
   writes:{agent:string;seq:number}[];
   checks:{agent:string;seq:number;version:number;verdict:string}[];
@@ -90,6 +91,10 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
         {usage.invalid_replies} rejected replies{usage.invalid_reply_tokens != null && " · " + usage.invalid_reply_tokens.toLocaleString() + " tokens including their inputs"}
       </p>}
       {!!usage.versioned_reads && <p className="mt-1">{usage.repeated_reads} of {usage.versioned_reads} versioned reads reopened the same page in the same round.</p>}
+      {!!usage.recall_prompts && <p className="mt-1">
+        Passage recall · {usage.recall_shown} of {usage.recall_selected} selected excerpts fit in prompts · {usage.recall_chars?.toLocaleString()} characters.
+        {" "}{usage.checks_with_recall} peer checks followed a prompt with excerpts. {usage.tools_citing_recall} successful tool calls explicitly cited a recalled read.
+      </p>}
       {!!usage.shorthand_actions && <p className="mt-1">{usage.shorthand_actions} shorthand tool requests normalized before validation.</p>}
       {!!page?.diagnostics?.usage_by_stage?.length && <details className="mt-2">
         <summary className="cursor-pointer font-medium">Token use by round and stage</summary>
@@ -232,9 +237,17 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
           {file.before.objectors.length > 0 && <p>Changes requested by {file.before.objectors.join(", ")}</p>}
           <div className="flex flex-wrap gap-x-3 gap-y-1">
             {file.turns.map(t => <button type="button" className="underline" key={t.agent} onClick={()=>select(t.agent)}>
-              {t.agent} · {t.reserve ? "reserve review" : t.role} · {(t.outcome || t.stage).replaceAll("_"," ")}
+              {t.agent} · {t.reserve ? "reserve review" : t.role} · {t.role==="correct" && t.outcome==="acted"
+                ? (t.submitted ? "saved" : t.passed ? "passed" : "finished without a write")
+                : (t.outcome || t.stage).replaceAll("_"," ")}
             </button>)}
           </div>
+          {file.turns.filter(t=>t.role==="correct" && t.submitted!=null).map(t=>
+            <p key={t.agent} className="text-muted-foreground">
+              {t.previous_writer && <>Draft reassigned from {t.previous_writer} to {t.agent} · </>}
+              {t.turn_reads} reads this turn · {t.write_attempts} write attempts for this file
+              {!t.submitted && (cycle.status==="in progress" && !t.outcome ? " · Awaiting submission" : " · No shared write recorded")}
+            </p>)}
           {file.turns.filter(t=>t.role==="recheck" && t.checked===false).map(t=>
             <p key={t.agent} className="text-muted-foreground">
               {t.agent} · {cycle.status==="in progress" ? "Awaiting verdict" : "No verdict recorded"}

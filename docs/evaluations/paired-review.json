@@ -1,0 +1,101 @@
+{
+  "run": "aeb719221b424669b2a8cb9c7b3f61c2",
+  "objection_seq": 1700,
+  "read_seq": 2057,
+  "decision_seq": 2095,
+  "model": "mistral-5-0-flash",
+  "offset": 10032,
+  "characters": 350,
+  "estimated_usd": 0.01141656,
+  "executed_actions": 0,
+  "calls": [
+    {
+      "call": 1,
+      "variant": "base",
+      "tokens": [
+        2958,
+        1915
+      ],
+      "outcomes": [
+        "changes"
+      ]
+    },
+    {
+      "call": 2,
+      "variant": "plus",
+      "tokens": [
+        3131,
+        2636
+      ],
+      "outcomes": [
+        "approve"
+      ]
+    },
+    {
+      "call": 3,
+      "variant": "plus",
+      "tokens": [
+        3131,
+        2218
+      ],
+      "outcomes": [
+        "approve"
+      ]
+    },
+    {
+      "call": 4,
+      "variant": "base",
+      "tokens": [
+        2958,
+        1530
+      ],
+      "outcomes": [
+        "changes"
+      ]
+    },
+    {
+      "call": 5,
+      "variant": "base",
+      "tokens": [
+        2958,
+        645
+      ],
+      "outcomes": [
+        "fs_read"
+      ]
+    },
+    {
+      "call": 6,
+      "variant": "plus",
+      "tokens": [
+        3131,
+        442
+      ],
+      "outcomes": [
+        "fs_read"
+      ]
+    },
+    {
+      "call": 7,
+      "variant": "plus",
+      "tokens": [
+        3131,
+        407
+      ],
+      "outcomes": [
+        "approve"
+      ]
+    },
+    {
+      "call": 8,
+      "variant": "base",
+      "tokens": [
+        2958,
+        710
+      ],
+      "outcomes": [
+        "fs_read"
+      ]
+    }
+  ]
+}
