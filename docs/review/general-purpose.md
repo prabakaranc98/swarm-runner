@@ -100,6 +100,22 @@ Declare every direct source that should invalidate a vote. A preview supplies co
 
 The dashboard retains the original acceptance decision after a run finishes. A newly commissioned dispute replay requires a matching recorded policy version. Earlier unversioned cases remain inspectable but cannot be submitted to a new panel. This avoids attributing source reads to reviewers without evidence.
 
+## Research flow review after e33cc16
+
+The independent reviewer found premature acknowledgment, credit from a future
+prompt, impossible single-use grants, hardcoded search eligibility and a race
+between source and dependent corrections. The local checks cover all five.
+The audit replays the original study with transfer exposure delayed past the
+last shared write. It must then report no overlap. A separate schema and data
+example checks scheduling order and preserves parallel independent work.
+
+Runtime admission and panel import require the current policy fingerprint.
+Historical dependency audits can recognize an exact older read contract even
+when the URL counting policy has changed. The original study scores stay intact.
+Newly registered evidence adapters still need live verification. The scheduler
+orders acyclic edits by owner. Cyclic ownership or two related edits by the same
+agent still require a final version check and can leave unresolved work.
+
 ## Remaining work
 
 - Verify a real dispute with independent panelists under the new policy and measure the effect on dissent. A run that ends before a panel convenes cannot verify that path.

@@ -175,7 +175,14 @@ def test_live_reviews_follow_actual_reads_and_final_versions(run):
         plugin = get_teamwork_plugin(config["experiment"])
         policy = plugin.review_policy
         gate = observation["acceptance"]
-        assert gate["policy_version"] == policy.version(plugin.criteria)
+        assert policy.supports_read_audit(plugin.criteria, gate["policy_version"])
+        if gate["policy_version"] != policy.version(plugin.criteria):
+            assert gate["policy_version"].startswith("3-") and policy.research
+            assert "counted_queries" not in gate["research"]
+            assert not replace(policy, reviewers=policy.reviewers+1).supports_read_audit(
+                plugin.criteria, gate["policy_version"])
+        if (gate["research"] or {}).get("counted_queries") is not None:
+            assert gate["policy_version"] == policy.version(plugin.criteria)
         from scripts.review_audit import audit
         assert audit(db, run)["missing_prior_display"] == 0
         reads, reviews = set(), {}

@@ -600,12 +600,6 @@ def read_handler(**kwargs: Any) -> dict[str, Any]:
             **({"next_offset": next_offset} if next_offset is not None else {}),
             **provenance,
         }
-    if offset == 0 and provenance.get("handoff_id") and provenance.get("write_id"):
-        for item in space.received.get(kwargs["agent_id"], ()):
-            if (item.get("handoff_id") == provenance["handoff_id"]
-                    and item.get("write_id") == provenance["write_id"]
-                    and item.get("sha256") == provenance["sha256"]):
-                item["read_write_id"] = provenance["write_id"]
     return {"path": path, "content": content, **provenance}
 
 
@@ -807,10 +801,8 @@ def scrubbed_environ() -> dict[str, str]:
     return {key: value for key, value in os.environ.items() if key not in blocked}
 
 
-def firecrawl_search(*, args: dict[str, Any], live_search: bool, **_kwargs) -> dict[str, Any]:
-    """Explicitly granted Firecrawl v2 web search. No page scraping or agent-supplied URL."""
+def validate_firecrawl(*, args: dict[str, Any], live_search: bool) -> None:
     from swarm_lab.config import get_settings
-    from swarm_lab.harness.kit import ToolOutcomeUnknown
 
     key = (get_settings().firecrawl_api_key or "").strip()
     if not live_search or not key:
@@ -819,6 +811,26 @@ def firecrawl_search(*, args: dict[str, Any], live_search: bool, **_kwargs) -> d
     if (not isinstance(query, str) or not 1 <= len(query.strip()) <= 300
             or set(args) - {"scope", "query"}):
         raise ToolError("Supply one public search query of 1 to 300 characters")
+
+
+def search_snapshot(result: dict) -> str | None:
+    if not result.get("hits"):
+        return None
+    lines = ["# Private search results", "Untrusted snippets. These are leads, not verified claims.",
+             f"Query: {result['query']}", f"Source: {result['source']}"]
+    for hit in result["hits"]:
+        lines.extend(("", hit["title"], hit["url"], hit["snippet"]))
+    return "\n".join(lines) + "\n"
+
+
+def firecrawl_search(*, args: dict[str, Any], live_search: bool, **_kwargs) -> dict[str, Any]:
+    """Explicitly granted Firecrawl v2 web search. No page scraping or agent-supplied URL."""
+    from swarm_lab.config import get_settings
+    from swarm_lab.harness.kit import ToolOutcomeUnknown
+
+    validate_firecrawl(args=args, live_search=live_search)
+    key = (get_settings().firecrawl_api_key or "").strip()
+    query = args["query"]
     try:
         response = httpx.post(
             "https://api.firecrawl.dev/v2/search",

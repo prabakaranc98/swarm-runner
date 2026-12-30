@@ -6,6 +6,7 @@ from math import isfinite
 
 from swarm_lab.harness.repair_audit import RepairAudit
 from swarm_lab.harness.prompt_audit import PromptAudit
+from swarm_lab.harness.research_audit import ResearchAudit
 
 
 def diagnose(db, run_id, communication=None, routes=None):
@@ -15,6 +16,7 @@ def diagnose(db, run_id, communication=None, routes=None):
         communication, _ = communication_audit(db, run_id, routes=routes)
     repairs = RepairAudit()
     prompts = PromptAudit()
+    research = ResearchAudit()
     issues = {}
     rejected_attempts = set()
     usage = defaultdict(Counter)
@@ -44,7 +46,11 @@ def diagnose(db, run_id, communication=None, routes=None):
         p = json.loads(raw)
         repairs.event(kind, actor, p)
         prompts.event(actor, kind, p)
+        if kind == "reply":
+            research.reply(actor, p)
         if kind == "prompt":
+            research.prompt(actor, p, seq)
+            counts["drafting_focus_prompts"] += bool(p.get("drafting_focus"))
             if draft := p.get("rejected_draft"):
                 draft_inputs[actor, p.get("round"), draft["action_id"]] = seq
             counts["prompts"] += 1
@@ -100,6 +106,7 @@ def diagnose(db, run_id, communication=None, routes=None):
         p = json.loads(raw)
         repairs.trace(seq, kind, p)
         prompts.trace(seq, kind, p)
+        research.trace(kind, p)
         actor = p.get("agent_id")
         assignment = (p.get("round"), actor)
         if kind == "agent_turn":
@@ -190,6 +197,7 @@ def diagnose(db, run_id, communication=None, routes=None):
     metrics = {k: counts[k] for k in ("replies", "invalid_replies", "finished_turns", "dispatches", "settled",
                                       "shared_writes", "tool_calls", "tool_errors", "versioned_reads", "repeated_reads")}
     metrics["interaction_errors"] = counts["interaction_errors"]
+    metrics["drafting_focus_prompts"] = counts["drafting_focus_prompts"]
     metrics.update({name: counts[name] for name in ("size_rejections", "repeated_size_rejections",
                                                      "rejected_drafts_shown", "size_recoveries")})
     metrics["unresolved_size_rejections"] = len(size_failures) if closed else None
@@ -210,6 +218,7 @@ def diagnose(db, run_id, communication=None, routes=None):
     prompt_metrics, prompt_audit = prompts.report()
     metrics.update(prompt_metrics)
     metrics.update(communication)
+    metrics.update(research.report())
     metrics["full_delivery_fraction"] = ((communication["prompt_ids"] - communication["excerpt_only"])
                                          / communication["tagged_deliveries"] if communication["tagged_deliveries"] else None)
     metrics.update(repair_metrics)

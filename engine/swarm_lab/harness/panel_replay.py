@@ -66,4 +66,5 @@ def import_case(store, root, config, criteria, destination, trace):
             result = {"source": result.get("source"), "query": result.get("query"),
                       "hits": [{"url": hit.get("url")} for hit in result.get("hits", []) if isinstance(hit, dict)]}
         trace.add("review_import", dict(source_run=original.id, source_seq=receipt.seq, agent_id=p["agent_id"],
-                                        tool=p["tool"], result=result, ok=True))
+                                        tool=p["tool"], result=result, ok=True,
+                                        **({"research_source":p["research_source"]} if p.get("research_source") else {})))

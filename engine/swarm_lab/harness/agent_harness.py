@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from swarm_lab.harness.agent_turn import MemoryPort, TurnPorts, TurnRequest, TurnResult, run_turn
 from swarm_lab.harness.skills import Skill
+from swarm_lab.harness.single_use import SingleUse
 from swarm_lab.schemas import ChatMessage
 from swarm_lab.harness.primitives import (
     AGENT_ENVIRONMENT,
@@ -143,6 +144,15 @@ class AgentHarness:
                          assignment: str | None = None, focus_work: bool = False,
                          independent_panel: bool = False, fresh_board: bool = False, file_leads: dict[str, str] | None = None) -> list[ChatMessage]:
         lines = []
+        spent = []
+        grants = self.permissions.difference(omit_tools)
+        if not independent_panel:
+            for name in sorted(grants):
+                spec = self.kit.get(name)
+                if spec and isinstance(spec.handler, SingleUse):
+                    if notice := spec.handler.notice(self.store, self.private, grants):
+                        spent.append(notice)
+                        omit_tools = (*omit_tools, name)
         if {"fs_read", "fs_write"} <= self.permissions.difference(omit_tools):
             lines.append(
                 'When a file you read informs a write, put its returned read_ref in the writing action\'s "uses" array.'
@@ -162,6 +172,7 @@ class AgentHarness:
             note for note in self.profile_notes
             if note not in existing and not (assignment and note == self.goal_note)
         ]
+        notes.extend(spent)
         if assignment:
             notes.append("Current assignment overrides standing roles. " + assignment)
 
@@ -239,7 +250,8 @@ class AgentHarness:
                 if "fs_write" in allowed:
                     guidance += " For new work first fs_write in private scope to notes/<name>.md and wait for success."
                 if "handoff_ack" in allowed:
-                    guidance += " Only the recipient uses handoff_ack with a real received ID."
+                    guidance += (" Only the recipient uses handoff_ack. Respond once per status. "
+                                 "After accepting, use the findings or explain why they do not apply.")
         if lines:
             guidance += "\n".join(["", "Capabilities available to this agent:", *lines])[:1800]
         index = next((i for i, message in enumerate(messages) if message.role == "system"), None)
@@ -292,7 +304,7 @@ class AgentHarness:
         self._prior_reads = {}
         tools = {name for name in self.permissions.intersection(request.profile.available_tools or ())
                  if (spec := self.kit.get(name)) and spec.prior_reads}
-        if not tools:
+        if not tools and "handoff_ack" not in (request.profile.available_tools or ()):
             return ports
         from swarm_lab.harness.personal_plan import project_plan
 
@@ -303,15 +315,20 @@ class AgentHarness:
             self._prior_reads = dict(self.space.shared_reads.get(self.agent_id, {}))
             if "plan_update" not in tools:
                 return snapshot
-            plan = await asyncio.to_thread(lambda: project_plan(self.store.plan(), self.space.shared))
+            tick = request.round_index if request.profile.context_policy.focus_work else None
+            plan = await asyncio.to_thread(lambda: project_plan(self.store.plan(), self.space.shared, current_round=tick))
             return replace(snapshot, personal_plan=plan)
 
         pending_pages = {}
+        pending_transfers = {}
 
         async def observe(kind, payload):
             if kind == "prompt":
                 pending_pages[payload["turn_id"]] = payload.get("shared_pages", ())
+                pending_transfers[payload["turn_id"]] = payload.get("transfer_pages", ())
             elif kind == "reply":
+                from swarm_lab.harness.communication_audit import record_transfer_pages
+                record_transfer_pages(self.space, self.agent_id, pending_transfers.pop(payload["turn_id"], ()))
                 for page in pending_pages.pop(payload["turn_id"], ()):
                     self._shown_reads[page["path"]] = page["write_id"]
                 self._prior_reads = dict(self._shown_reads)

@@ -116,6 +116,10 @@ def test_private_transfer_preserves_recipient_content_and_binds_acceptance(tmp_p
         handoff_ack(space=space,agent_id="b",args=args)
     response = run_agent_tool(space,agent_id="b",round_index=2,tool="fs_read",args={"path":target},live_search=False)
     assert response["result"]["content"] == "new"
+    with pytest.raises(ValueError, match="wait for its first page"):
+        handoff_ack(space=space,agent_id="b",args=args)
+    from swarm_lab.harness.communication_audit import record_transfer_pages
+    record_transfer_pages(space, "b", [{**response["result"], "read_ref":"2.b.1.1"}])
     assert handoff_ack(space=space,agent_id="b",args=args)["sha256"] == receipt["sha256"]
     space.agent("b").write(target,"new",agent_id="b",round_index=2)
     with pytest.raises(ValueError,match="changed"):

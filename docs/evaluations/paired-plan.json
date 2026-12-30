@@ -1,0 +1,84 @@
+{
+  "run": "8e072b129135448bb29682a3d0a0d7ab",
+  "prompt_event": 722,
+  "provider": "mistral",
+  "model": "mistral-5-0-flash",
+  "output_limit": 8192,
+  "pairs": 4,
+  "offset": 0,
+  "chars": 299,
+  "estimated_max_usd": 0.06107424,
+  "responses": [
+    {
+      "condition": "base",
+      "proposed": [
+        "fs_read",
+        "fs_read"
+      ],
+      "input": 6067,
+      "output": 396
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "fs_read"
+      ],
+      "input": 6046,
+      "output": 377
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "fs_read",
+        "fs_read"
+      ],
+      "input": 6046,
+      "output": 199
+    },
+    {
+      "condition": "base",
+      "proposed": [
+        "fs_read",
+        "web_search"
+      ],
+      "input": 6067,
+      "output": 323
+    },
+    {
+      "condition": "base",
+      "proposed": [
+        "fs_read"
+      ],
+      "input": 6067,
+      "output": 569
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "fs_read",
+        "web_search"
+      ],
+      "input": 6046,
+      "output": 318
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "fs_read",
+        "fs_read"
+      ],
+      "input": 6046,
+      "output": 354
+    },
+    {
+      "condition": "base",
+      "proposed": [
+        "fs_read",
+        "other"
+      ],
+      "input": 6067,
+      "output": 138
+    }
+  ],
+  "estimated_usd": 0.01177932
+}

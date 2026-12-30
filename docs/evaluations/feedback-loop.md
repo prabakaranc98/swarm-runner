@@ -88,6 +88,6 @@ export SWARM_LEGACY_ID=c9583a8b033e428e95ebff2d742256f1
 
 ## Remaining experiments
 
-- Give research agents a way to hand off cited public findings without exposing their private workspaces. Measure the full path from search to opened transfer to cited claim. Ask a replacement writer to identify missing inputs before giving up. Preserve the option to decline unsupported claims.
+- [Two further trials](research-flow.md) tracked search, transfer, opening, prompt exposure, link overlap and explicit attribution. Verify the first explicitly credited transfer in a final submission. Ask a replacement writer to identify missing inputs before giving up. Preserve the option to decline unsupported claims.
 - Compare one agent, a pair, a communicating team, and a team with isolated assignments at the same cost. Randomize model-to-role assignments across repeated seeds. Measure reviewer disagreement, source coverage, intervention frequency and blind reader preference.
 - Check that incentive changes affect who contributes and whose proposals are adopted. Report author concentration, dissent survival, independent evidence and held-out objective values separately. Do not reward message volume.

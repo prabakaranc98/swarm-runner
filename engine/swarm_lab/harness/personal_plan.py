@@ -15,19 +15,25 @@ def _current(shared, path):
     return identity.get("write_id")
 
 
-def project_plan(saved, shared):
+def project_plan(saved, shared, *, current_round=None):
     """Never present an invalidated question or proposed action as current."""
     revision, body = saved["revision"], saved["body"]
     if not revision:
         return None
     sources = body.get("sources", {})
     changed = [path for path, write in sources.items() if _current(shared, path) != write]
-    state = "retired" if not body else "stale" if changed else "current"
+    prior = bool(current_round and current_round > saved["round"] and not sources)
+    state = "retired" if not body else "stale" if changed else "unverified" if prior else "current"
     header = f"Private plan revision {revision} ({state}, round {saved['round']})."
     if changed:
         text = (header + " Prior contents withheld. Changed shared sources: " +
                 json.dumps(changed, ensure_ascii=False) +
                 ". Reopen changed sources with fs_read, then reconsider and update or retire your plan.")
+    elif prior and body:
+        text = (header + " No source versions were attached. Your earlier objective was "
+                + json.dumps(body["objective"], ensure_ascii=False)
+                + ". The old next step may already be complete. Use the latest evidence and assignment. "
+                "Update the plan if still needed, or retire it.")
     elif body:
         data = {**body, "sources": list(sources)}
         text = header + " Your working notes, subject to the current goal: " + json.dumps(data, ensure_ascii=False)

@@ -30,6 +30,7 @@ from swarm_lab.harness.context import (
 )
 from swarm_lab.schemas import ChatMessage, CompletionResult, ProviderName
 from swarm_lab.harness.recall import recall_pages
+from swarm_lab.harness.research_audit import source_for
 
 CallKind = Literal["turn", "length_recovery"]
 StopReason = Literal["stopped", "denied"]
@@ -66,6 +67,7 @@ class ContextSnapshot:
     assignment_goal: str | None = None
     evidence_queries: dict[str, str] | None = None
     review_refs: tuple[str, ...] = ()
+    missing_drafts: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -282,7 +284,7 @@ def rejected_draft(receipts: list[ActionReceipt], limit: int) -> tuple[str, str]
         if not isinstance(path, str) or path in seen:
             continue
         seen.add(path)
-        if item.outcome.get("ok") or item.outcome.get("error_code") != "output_constraint":
+        if item.outcome.get("ok") or item.outcome.get("error_code") not in {"output_constraint", "revision_conflict"}:
             continue
         body = args.get("content")
         if isinstance(body, str) and body and len(body) <= limit:
@@ -306,7 +308,7 @@ def pending_submission(receipts: list[ActionReceipt], latest: str) -> str:
         if args.get("scope") != "shared" or not isinstance(path, str) or path in seen:
             continue
         seen.add(path)
-        if result.get("ok") or result.get("error_code") != "output_constraint":
+        if result.get("ok") or result.get("error_code") not in {"output_constraint", "revision_conflict"}:
             continue
         error = result.get("error")
         if isinstance(error, str) and error and error not in latest and json.dumps(error)[1:-1] not in latest:
@@ -321,7 +323,7 @@ def recent_evidence(receipts: list[ActionReceipt], latest: str, limit: int = 560
     for item in reversed(receipts):
         action, outcome = item.call.action, item.outcome
         tool = action.get("tool")
-        if tool not in {"fs_read", "source_reference", "web_search", "firecrawl_search", "context_read"}:
+        if tool not in {"fs_read", "source_reference", "context_read"} and not source_for(tool, outcome):
             continue
         result = outcome.get("result") or {}
         if not outcome.get("ok") or not result.get("read_ref"):
@@ -354,6 +356,46 @@ def recent_evidence(receipts: list[ActionReceipt], latest: str, limit: int = 560
     return "\n".join(lines)
 
 
+def synthesis_hint(path, remaining):
+    return (f"You have {remaining} {'tool action' if remaining == 1 else 'tool actions'} left in this turn. The team is waiting for your missing "
+            f"shared draft {path}. You have already reopened unchanged pages. Decide from the evidence above. "
+            "If supportable, submit a complete fs_write now with what you know, exact sources, "
+            "uncertainties and remaining tests. If a fact is essential and missing, identify it and request "
+            "that specific input. Avoid another general search or repeated read.")
+
+
+def drafting_focus(snapshot, tools, repeats, remaining):
+    """For a single missing assignment, spend the last reply on a decision."""
+    if ("fs_write" in tools and len(snapshot.missing_drafts) == 1 and len(repeats) >= 2
+            and 0 < remaining <= 2):
+        return synthesis_hint(snapshot.missing_drafts[0], remaining)
+    return ""
+
+
+def research_progress(receipts: list[ActionReceipt], tools) -> str:
+    """Help a researcher decide when to synthesize. No quota or forced action."""
+    if "fs_write" not in tools:
+        return ""
+    searches = hits = 0
+    for item in reversed(receipts):
+        action, outcome = item.call.action, item.outcome
+        tool = action.get("tool")
+        if outcome.get("ok") and (tool in {"fs_write", "publish"} or action.get("action") == "handoff"):
+            break
+        if source := source_for(tool, outcome):
+            searches += 1
+            result = outcome.get("result") or {}
+            if outcome.get("ok") and result.get("source") == source:
+                hits += bool(result.get("hits"))
+    if searches < 2:
+        return ""
+    return (f"Research since your last write or transfer this turn: {searches} attempts, "
+            f"{hits} returned web leads. What decision would another search change? "
+            "If a teammate needs your findings, write and deliver a concise note now. Include exact links, "
+            "uncertainties and what would change your recommendation. A negative result is useful. "
+            "Distinguish snippets from verified facts. Never invent a source.")
+
+
 def failed_delivery(receipts: list[ActionReceipt]) -> str | None:
     """Return only a definite delivery failure. Never automatically resend an action."""
     failures = []
@@ -372,7 +414,7 @@ def failed_delivery(receipts: list[ActionReceipt]) -> str | None:
     return None
 
 
-def fitted_pages(receipts, projected, user_text):
+def fitted_pages(receipts, projected, user_text, *, transfers=None):
     """Only credit full current read results present in this fitted model request."""
     by_id = {item.call.action_id: item for item in receipts if item.call.action.get("tool") == "fs_read"}
     pages = []
@@ -386,11 +428,16 @@ def fitted_pages(receipts, projected, user_text):
         if not isinstance(row, dict) or row.get("tool") != "fs_read" or not row.get("ok"):
             continue
         result = row.get("result")
-        if not isinstance(result, dict) or result.get("scope") != "shared" or not result.get("content"):
+        if not isinstance(result, dict) or not result.get("content"):
             continue
         ref = result.get("read_ref")
         item = by_id.get(ref) if isinstance(ref, str) else None
         if not item or not item.outcome.get("ok") or not result.get("write_id") or item.outcome.get("result") != result:
+            continue
+        if result.get("scope") != "shared":
+            if (transfers is not None and result.get("scope") == "private" and result.get("handoff_id")
+                    and result.get("sha256") and not item.call.action["args"].get("offset")):
+                transfers.append({k: result[k] for k in ("handoff_id", "path", "write_id", "sha256", "read_ref")})
             continue
         pages.append(dict(path=result["path"], write_id=result["write_id"], ref=ref,
                           offset=item.call.action["args"].get("offset", 0), next_offset=result.get("next_offset")))
@@ -523,6 +570,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                         "Missing text in a partial excerpt is not a defect. Reopen the file if needed before judging. "
                         "Compare with the current versions. Cite exact read_ref values in uses.\n" + earlier)
                     raw_result = (raw_result or "") + "\n" + earlier
+            if profile.review_context and policy.focus_work and (progress := research_progress(receipts, tools)):
+                bounded_result = ((bounded_result or "") + "\n" + progress).strip()
             if profile.review_context and work_used >= request.max_work_steps // 2:
                 bounded_result = (bounded_result or "") + (
                     f"\nYou have used {work_used} tool actions this turn. Apply what you have read now. "
@@ -581,7 +630,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             if plan_input and plan_input["shown"]:
                 # A reference repeated inside a personal note cannot serve as a board or read receipt.
                 user_text = user_text.replace(snapshot.personal_plan[0], "", 1)
-            pages = fitted_pages(receipts, projected, user_text)
+            transfers = []
+            pages = fitted_pages(receipts, projected, user_text, transfers=transfers)
             review_inputs = []
             hint_chars = 0
             if ports.review_hint:
@@ -597,6 +647,15 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                     messages[-1] = messages[-1].model_copy(update={"content": messages[-1].content + "\n" + hint})
                     review_inputs = states
                     hint_chars = len(hint) + 1
+            synthesis = None
+            if policy.focus_work and profile.review_context and not ports.review_hint:
+                left = request.max_work_steps - work_used
+                cue = drafting_focus(snapshot, tools, repeats, left)
+                if (cue and messages and messages[-1].role == "user"
+                        and prompt_chars(messages) + len(cue) + 1 <= 32000):
+                    messages[-1] = messages[-1].model_copy(update={"content": messages[-1].content + "\n" + cue})
+                    hint_chars += len(cue) + 1
+                    synthesis = {"path": snapshot.missing_drafts[0], "actions_left": left}
             inputs = message_inputs(bounded_heard, user_text, raw_result)
             input_refs = visible_refs(snapshot.displayed_refs, user_text, raw_result, recalled=recalled)
             input_refs.extend(f"msg-{item}" for item in inputs)
@@ -613,6 +672,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 "round": request.round_index, "turn_id": turn_id, "input_refs": input_refs, "message_inputs": inputs,
                 "memory_inputs": memory_inputs(memory_notes, user_text),
                 "shared_pages": pages,
+                **({"transfer_pages": transfers} if transfers else {}),
+                **({"drafting_focus": synthesis} if synthesis else {}),
                 **({"rejected_draft": {"action_id": draft_ref, "chars": len(draft_note)}} if draft_shown else {}),
                 **({"recalled_pages": [p.receipt() for p in recalled if p.line in user_text],
                     "recall_candidates": len(recalled)} if policy.recall_pages else {}),

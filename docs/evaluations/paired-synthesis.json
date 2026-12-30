@@ -1,0 +1,81 @@
+{
+  "run": "8e072b129135448bb29682a3d0a0d7ab",
+  "prompt_event": 722,
+  "synthesis": true,
+  "provider": "mistral",
+  "model": "mistral-5-0-flash",
+  "output_limit": 8192,
+  "pairs": 4,
+  "offset": 0,
+  "chars": 425,
+  "estimated_max_usd": 0.06143208,
+  "responses": [
+    {
+      "condition": "base",
+      "proposed": [
+        "fs_read",
+        "fs_read"
+      ],
+      "input": 6067,
+      "output": 327
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "shared_write"
+      ],
+      "input": 6152,
+      "output": 3615
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "shared_write"
+      ],
+      "input": 6152,
+      "output": 5867
+    },
+    {
+      "condition": "base",
+      "proposed": [
+        "fs_read",
+        "fs_read"
+      ],
+      "input": 6067,
+      "output": 423
+    },
+    {
+      "condition": "base",
+      "proposed": [
+        "fs_read"
+      ],
+      "input": 6067,
+      "output": 345
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "shared_write"
+      ],
+      "input": 6152,
+      "output": 2387
+    },
+    {
+      "condition": "plus",
+      "proposed": [
+        "shared_write"
+      ],
+      "input": 6152,
+      "output": 5282
+    },
+    {
+      "condition": "base",
+      "proposed": [
+        "fs_read"
+      ],
+      "input": 6067,
+      "output": 132
+    }
+  ],
+  "estimated_usd": 0.02129076
+}

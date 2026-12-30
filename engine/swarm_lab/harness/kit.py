@@ -46,6 +46,7 @@ class ToolSpec:
     version: str = "1"
     requires_scope: bool = False
     prior_reads: bool = False
+    research_source: str | None = None
 
     def describe(self) -> dict[str, Any]:
         return {
@@ -53,6 +54,7 @@ class ToolSpec:
             "effect": self.effect, "default_enabled": self.default_enabled, "version": self.version,
             **({"requires_scope": True} if self.requires_scope else {}),
             **({"prior_reads": True} if self.prior_reads else {}),
+            **({"research_source": self.research_source} if self.research_source else {}),
             "reference_field": self.reference_field, "asynchronous": self.asynchronous,
         }
 
@@ -79,6 +81,13 @@ class ToolKit:
         self.scripts = ScriptKit()
 
     def register(self, spec: ToolSpec) -> None:
+        from swarm_lab.harness.single_use import SingleUse
+        if isinstance(spec.handler, SingleUse) and (
+                spec.name != spec.handler.name or spec.scope != "private" or spec.asynchronous):
+            raise ValueError("Single-use handlers need the registered name and synchronous private scope")
+        if spec.research_source is not None and (
+                spec.reference_field != "hits" or not spec.research_source.strip() or spec.research_source == "briefing"):
+            raise ValueError("Declare a non-briefing research source and reference_field='hits'")
         self._tools[spec.name] = spec
 
     def names(self) -> tuple[str, ...]:
@@ -159,7 +168,9 @@ def default_kit() -> ToolKit:
     def add(name: str, handler: ToolHandler, effect: ToolEffect, scope: str = "either") -> None:
         kit.register(ToolSpec(name=name, handler=handler, scope=scope, effect=effect))
 
-    add("web_search", tool_impl.search_handler, "network_read", "private")
+    kit.register(ToolSpec("web_search", tool_impl.search_handler, "private",
+                          "Use public terms only. In team runs hits are posted on the shared board.",
+                          effect="network_read", reference_field="hits", research_source="web", version="2"))
     add("fs_list", tool_impl.list_handler, "local_read")
     add("fs_read", tool_impl.read_handler, "local_read")
     kit.register(ToolSpec("fs_write", tool_impl.write_handler, effect="workspace", requires_scope=True))

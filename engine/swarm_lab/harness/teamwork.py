@@ -656,7 +656,9 @@ class TeamworkEngine:
                             before, permissions, leads=config.file_leads, previous_drafts=draft_attempts)
                         cycle = {"index": round_index - review_round, "before": repair.summary(before),
                                  "blocked": blocked}
-                        batches = [("correct", list(corrections)), ("recheck", [])]
+                        waves = repair.correction_batches(corrections, policy_for(plugin))
+                        cycle["correction_batches"] = waves
+                        batches = [("correct", wave) for wave in waves] + [("recheck", [])]
                         occupied = set(corrections)
                         if config.dispute_panel_size and round_index == config.rounds:
                             batches.append(("panel", []))
@@ -724,8 +726,8 @@ class TeamworkEngine:
                     )
                     remaining_speakers -= len(batch)
                     if stage == "correct":
-                        for who, job in jobs.items():
-                            for target in job.targets:
+                        for who in batch:
+                            for target in jobs[who].targets:
                                 if target.state == "missing":
                                     draft_attempts.setdefault(target.path, set()).add(who)
                 seq = seq_box["seq"]
@@ -2031,6 +2033,7 @@ class TeamworkEngine:
             nonlocal assessed_writes, deliverable, reviewed_writes, review_notice
             nonlocal prompt_agent, review_gate
             heard = [] if isinstance(repair_job, PanelJob) else await channel.inbox(agent.id)
+            drafts = ()
             async with locks["space"]:
                 harness.review_notice = ""
                 if criteria := getattr(plugin, "criteria", None):
@@ -2039,6 +2042,11 @@ class TeamworkEngine:
                     gate = evaluate(criteria, space, self.store.review_receipts(run_id),
                                     required_artifact_report(plugin, space), constraints=config.output_constraints,
                                     panel_size=config.dispute_panel_size, policy=policy)
+                    if focus_work and review_stage != "review":
+                        from swarm_lab.harness.acceptance import missing_drafts
+                        leads = ({t.path: agent.id for t in repair_job.targets if t.path not in submissions}
+                                 if repair_job and repair_job.stage == "correct" else config.file_leads)
+                        drafts = tuple(missing_drafts(gate, leads, agent.id))
                     if repair_job:
                         from swarm_lab.harness.acceptance import notice as gate_notice
                         pending = repair_job.pending(submissions) if rechecking else repair_job
@@ -2068,10 +2076,13 @@ class TeamworkEngine:
                         f"\nYour vote for {choice} is recorded and final. Do not vote again. "
                         "Address a counterargument, contribute to the report, or pass if finished."
                     )
-                if "handoff_ack" in harness.permissions.difference(omit_tools):
-                    notices = self.store.handoff_notices(run_id, agent.id)
+                if not repair_job and review_stage != "review":
+                    opened = {t["handoff_id"] for t in space.received[agent.id]
+                              if t.get("shown_write_id") and t.get("handoff_id")}
+                    notices = self.store.handoff_notices(run_id, agent.id, opened=opened,
+                                                         grants=harness.permissions.difference(omit_tools))
                     if notices:
-                        harness.review_notice += "\nFile transfers. Read your private copy, then respond.\n" + "\n".join(notices)
+                        harness.review_notice += "\nFile transfers.\n" + "\n".join(notices)
                 listing = compact_listing(
                     space, agent.id, goal=prompt_agent.private_goal or goal, artifacts=() if show_deliverable or focus_work else artifact_names,
                     include_work="work_list" in harness.permissions,
@@ -2124,6 +2135,7 @@ class TeamworkEngine:
                 refs = tuple(ref for ref in candidate_refs if ref)
             versions = {r["path"]: r.get("write_id") for r in ledger}
             return ContextSnapshot(heard, listing, notice, refs, versions,
+                                   missing_drafts=drafts,
                                    review_refs=review_progress.complete_refs(repair_job.pending(submissions), versions)
                                    if rechecking else (),
                                    evidence_queries=(repair_job.pending(submissions).evidence_queries(criteria)
@@ -2443,6 +2455,8 @@ class TeamworkEngine:
             )
             started_tool = time.perf_counter()
             permission_denied = tool not in harness.permissions
+            spec = harness.kit.get(tool)
+            research_source = spec.research_source if spec else None
             if tool in disabled_tools:
                 outcome = {"ok": False, "tool": tool, "error_code": "stage_restriction",
                            "error": "Tool unavailable in this stage. Follow the assigned task or pass."}
@@ -2453,7 +2467,7 @@ class TeamworkEngine:
                 if tool == "publish" and "fs_write" in harness.permissions:
                     error += ". Use fs_write with scope shared, path and your full text in args.content."
                 outcome = {"ok": False, "tool": tool, "error": error}
-            elif (tool in {"web_search", "firecrawl_search"} and getattr(plugin, "plan_path", None)
+            elif (research_source and getattr(plugin, "plan_path", None)
                   and not space.shared.artifact((plugin.plan_path,))):
                 outcome = {"ok": False, "tool": tool, "error": f"Publish or coordinate the shared {plugin.plan_path} before search."}
             elif tool == "cast_vote" and (choice := self.store.first_ballot(run_id, agent.id)):
@@ -2486,10 +2500,12 @@ class TeamworkEngine:
                         if not panel_receipt or space.shared.last_write(args["path"]).get("write_id") != repair_job.write_id:
                             blocked = {"ok": False, "tool": tool, "error_code": "panel_evidence",
                                        "error": "Use one displayed ID in args.passage or a single exact 12–360 character span in args.quote. Do not join passages. Read the assigned version first if needed."}
-                    if blocked is None and repair_job and tool == "fs_write" and config.output_constraints:
-                        from swarm_lab.harness.output_constraints import submission_error
+                    if blocked is None and repair_job and tool == "fs_write":
+                        from swarm_lab.harness.output_constraints import revision_error, submission_error
                         if error := submission_error(args.get("path"), args.get("content"), config.output_constraints):
                             blocked = {"ok": False, "tool": tool, "error_code": "output_constraint", "error": error}
+                        elif error := revision_error(plugin, space.shared, args.get("path"), args.get("content")):
+                            blocked = {"ok": False, "tool": tool, "error_code": "revision_conflict", "error": error}
                     if blocked is not None:
                         outcome = blocked
                     else:
@@ -2515,7 +2531,8 @@ class TeamworkEngine:
                     notify(work_topic(result["id"]), result["current_revision"])
             if before_projection is not None:
                 before_projection()
-            spec = harness.kit.get(tool)
+            if research_source:
+                outcome["research_source"] = research_source
             if outcome.get("ok") and link.get("action_id") and (
                 tool in {"fs_read", "inspect_artifact", "work_list"}
                 or (tool == "memory_read" and (result.get("value") or result.get("memory_refs")))
@@ -2541,6 +2558,7 @@ class TeamworkEngine:
                             result["private_path"] = private_path
                         if shared_path:
                             result["shared_path"] = shared_path
+                            result["share"] = "Hits posted to the shared board. Later searches may replace them."
                             result["scope"] = "shared"
                         if private_path or shared_path:
                             harness.last_tool = json.dumps({"tool": tool, **outcome}, ensure_ascii=True)
@@ -2569,6 +2587,7 @@ class TeamworkEngine:
                         "tool": tool,
                         "scope": scope,
                         "args": _trim_args(args),
+                        **({"research_source": research_source} if research_source else {}),
                         "ok": outcome.get("ok"),
                         "error": outcome.get("error"),
                         **({"error_code": outcome["error_code"]} if outcome.get("error_code") else {}),

@@ -50,6 +50,35 @@ and records the exact version. Acknowledgement and explicit use are separate eve
 [Audit evidence and limits](evaluations/memory.md) covers prompt fitting, retry
 outcomes, compaction, handoff references and the public drafting map.
 
+### Research and handoffs
+
+Agents see the research tools granted to them. A synchronous private `SingleUse`
+handler validates local inputs before reserving its sole attempt in the agent's
+SQLite database. A competing worker or a later session with the same workspace
+cannot spend it again. An interrupted attempt remains unconfirmed. There is no
+automatic retry. With Firecrawl, the resulting links and snippets are saved in a
+private, versioned text file for optional reopening or transfer. Ordinary
+`web_search` keeps its existing shared-board behavior. Use public terms only.
+
+A host-installed search adapter can declare `research_source` and
+`reference_field="hits"` on its tool specification. Return the matching source
+label, query and list of hits with URL, title and snippet. Only tools registered
+for this purpose contribute to the research gate. Keep a separate label for
+offline briefing data. The review policy can require multiple searches whose
+results include cited links. URL matching does not verify a claim.
+
+The first page of a file transfer must reach the recipient's fitted input and
+receive a model reply before acceptance. A clipped page or a read in the same
+reply is insufficient. Acceptance covers receipt, not a complete review of the
+document. Only a subsequent version-matched write with displayed URLs can earn
+overlap credit in the [research audit](evaluations/research-flow.md).
+The audit tracks explicit attribution separately.
+
+When work focus is enabled, an earlier unlinked plan displays its objective as
+unverified and retains the full saved entry privately. A linked plan is checked
+against the current versions of its declared sources. Neither path can detect
+every change in priorities.
+
 ## Optional review stages
 
 For synchronized studies with a checklist, the teamwork engine can reserve rounds for

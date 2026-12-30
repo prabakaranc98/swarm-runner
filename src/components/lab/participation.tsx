@@ -23,7 +23,7 @@ type Panel = {state:"dismissed"|"upheld"|"incomplete"; members:string[]; votes:{
   reviewer:string; verdict:string; seq:number; quote:string; evidence:string; read_ref:string;
 }[]};
 type Gate = {accepted:boolean; required_reviewers?:number; require_revision?:boolean; revised_after_feedback:boolean; reviewers:string[]; structure?:string;
-  research?:{queries:number;required_queries?:number;required_hosts?:number;retrieved_urls:number;memo_urls:number;matched:number;matched_hosts:string[]};
+  research?:{queries:number;counted_queries?:number;matched_queries?:number;required_queries?:number;required_hosts?:number;retrieved_urls:number;memo_urls:number;matched:number;matched_hosts:string[]};
   checks:{dependencies?:{path:string;version:number;require_read:boolean}[];panel?:Panel|null;author?:string;path:string;criterion:string;version:number;state:string;reviews:{reviewer:string;verdict:string;evidence:string}[]}[]};
 type Roundup = {checks: {label:string;met:boolean;detail:string}[]; notes:{path:string;author:string;version:number;links:number;matched:number}[]};
 type Finding = {layer:string;code:string;count:number;level:string;
@@ -84,6 +84,19 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
     </div>
     <p className="my-2 text-xs text-muted-foreground">Select an agent for its tool history. Counts cover the run so far. Messages describe intentions. Successful writes record changes.</p>
     <Parallel id={run.id} live={live} select={select}/>
+    {usage && !!usage.search_calls && <section className="mb-3 rounded-lg border p-3 text-xs">
+      <h3 className="text-sm font-semibold">Research handoffs</h3>
+      <p className="mt-1">{usage.search_calls} search attempts · {usage.search_errors} failed · {usage.searches_with_hits} returned web links · {usage.search_snapshots_read} of {usage.search_snapshots} tracked private snapshots reopened</p>
+      <ol className="my-3 grid grid-cols-2 gap-2 md:grid-cols-4">
+        {([["Files with links sent",usage.research_transfers],["Opened by recipient",usage.research_transfers_read],
+          ["Link also in shared work",usage.research_transfers_overlap],["Transfer cited",usage.research_transfers_credited]] as const)
+          .map(([label,count])=><li key={label} className="rounded-md bg-muted px-3 py-2">
+            <span className="block text-xl font-semibold tabular-nums">{count ?? "—"}</span>{label}
+          </li>)}
+      </ol>
+      <p className="mb-1">Files with links visible to recipients · {usage.research_transfers_shown} from {usage.research_senders_shown} distinct {usage.research_senders_shown === 1 ? "sender" : "senders"}</p>
+      <p className="text-muted-foreground">Counts track files with links returned to the sender. Overlap requires a displayed link to appear in the recipient’s latest shared write. The writer may also have found it independently. Credit also requires a reference to the transfer or its read. Direct board reads and messages are separate. Check each claim against its source.</p>
+    </section>}
     {usage && !!usage.metered && <div className="mb-3 rounded-lg border p-3 text-xs">
       <strong>Context and tokens</strong> · {usage.metered} metered calls · {usage.input_tokens?.toLocaleString()} input · {usage.output_tokens?.toLocaleString()} output
       <p className="mt-1">{Math.round(usage.mean_input_tokens ?? 0).toLocaleString()} average input per call · {usage.peak_input_tokens?.toLocaleString()} peak</p>
@@ -264,7 +277,7 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
       <div className="flex flex-wrap gap-2 font-medium"><span>{run.finished_at && "Recorded result · "}{page.gate.accepted?(run.config.panel_source?"Checklist passed on replay":"Peer accepted"):"Checklist incomplete"}</span>
         <span>· {page.gate.reviewers.length} of {page.gate.required_reviewers ?? 2} required reviewers · {page.gate.revised_after_feedback?"Revised after feedback":page.gate.require_revision===false?"Revision optional":"Revision still needed"}</span></div>
       {page.gate.research && <p className="mt-2 text-xs">
-        {page.gate.research.queries} of {page.gate.research.required_queries ?? 2} distinct searches · {page.gate.research.retrieved_urls} URLs returned · {page.gate.research.matched}/{page.gate.research.memo_urls} memo links matched · {page.gate.research.matched_hosts.length} of {page.gate.research.required_hosts ?? 2} required source hosts. A matching URL still needs a fact check.
+        {page.gate.research.counted_queries ?? page.gate.research.queries} of {page.gate.research.required_queries ?? 2} required searches counted · {page.gate.research.queries} distinct searches · {page.gate.research.retrieved_urls} URLs returned · {page.gate.research.matched}/{page.gate.research.memo_urls} memo links matched · {page.gate.research.matched_hosts.length} of {page.gate.research.required_hosts ?? 2} required source hosts. A matching URL still needs a fact check.
       </p>}
       {page.gate.structure && <p className="mt-1 text-xs">{page.gate.structure}</p>}
       <div className="mt-2 grid gap-2 sm:grid-cols-2">{page.gate.checks.map(c=>

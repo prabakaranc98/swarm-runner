@@ -86,6 +86,8 @@ def communication_audit(db, run_id, *, routes=None):
             if (who, key) in transfers:
                 version, digest, facts = transfers[who, key]
                 if p.get("tool") == "handoff_ack":
+                    if result.get("skipped"):
+                        continue
                     facts.add("acknowledged")
                     if (result.get("status") == "accepted" and "verified_handoffs" in facts
                             and result.get("recipient_write_id") == version and result.get("sha256") == digest):
@@ -161,6 +163,15 @@ def inbox_read(*, space, agent_id, args, **_):
             "older_offset": offset + 3 if len(records) > 3 else None}
 
 
+def record_transfer_pages(space, agent_id, pages):
+    """Only a fitted first page followed by a model reply establishes exposure."""
+    for page in pages:
+        for item in space.received.get(agent_id, ()):
+            if all(page.get(k) and item.get(k) == page[k] for k in ("handoff_id", "path", "write_id", "sha256")):
+                item["shown_write_id"] = page["write_id"]
+                item["shown_ref"] = page["read_ref"]
+
+
 def handoff_ack(*, space, agent_id, args, **_):
     """An explicit response from the named recipient, distinct from a file read or citation."""
     key = args.get("handoff_id")
@@ -173,33 +184,71 @@ def handoff_ack(*, space, agent_id, args, **_):
     if not item:
         raise ValueError("No such file handoff for this recipient")
     if status == "accepted":
-        if not item.get("write_id") or item.get("read_write_id") != item["write_id"]:
-            raise ValueError("Read the transferred file in private scope before accepting it")
+        if not item.get("write_id") or item.get("shown_write_id") != item["write_id"]:
+            raise ValueError("Read the transferred file in private scope and wait for its first page before accepting it")
         _, provenance = space.agent(agent_id).read_version(item["path"])
         if provenance.get("write_id") != item["write_id"] or provenance.get("sha256") != item.get("sha256"):
             raise ValueError("Transferred file changed. Request a fresh handoff or report blocked.")
+    if item.get("ack_status") == status:
+        return {"handoff_id": key, "status": status, "skipped": True,
+                "note": "Status already recorded. Continue the work or report a changed assessment."}
+    item["ack_status"] = status
     return {"handoff_id": key, "to_agent": item["from_agent"], "path": item["path"],
+            "shown_ref": item.get("shown_ref"),
             "recipient_write_id": item.get("write_id"), "sha256": item.get("sha256"),
             "status": status, "note": note.strip()}
 
 
-def handoff_notices(db, run_id, agent):
+def transfer_notice(agent, sender, recipient, path, key, answer, *, opened=False, grants=None):
+    label = f"{sender} → {recipient} {path} [ref:{key}]"
+    if agent == sender:
+        return f"Sent {label}. " + (f"Recipient reported {answer}" if answer else "Awaiting their response.")
+    if answer:
+        advice = ("Decide how to use the evidence now. If used, cite the read_ref or transfer ID in uses."
+                  if answer.startswith("accepted ") else "Respond again only if the status changes.")
+        return f"Received {label}. You already responded. {advice} Recorded response: {answer}"
+    if grants is not None and "handoff_ack" not in grants:
+        return f"Received {label}. No acknowledgment tool available."
+    if not opened and grants is not None and "fs_read" not in grants:
+        return f"Received {label}. Private reading unavailable. Report blocked with handoff_ack."
+    step = "Copy opened." if opened else "Open the private copy with fs_read and wait for the result before accepting."
+    return f"Received {label}. {step} Send one handoff_ack with the transfer ID and your assessment."
+
+
+def handoff_notices(db, run_id, agent, *, opened=(), grants=None):
+    if not db.execute("SELECT 1 FROM traces WHERE run_id=? AND kind='handoff' LIMIT 1", (run_id,)).fetchone():
+        return []
+    # A single reverse scan binds the most recent later response to the exact
+    # recipient. Keep inbound requests ahead of recaps and outgoing transfers.
     rows = db.execute("""
-      SELECT json_extract(h.payload_json,'$.handoff_id') id,
-       json_extract(h.payload_json,'$.from_agent') sender,
-       json_extract(h.payload_json,'$.to_agent') recipient,
-       json_extract(h.payload_json,'$.path') path,
-       (SELECT json_extract(a.payload_json,'$.result.status') || ' ' || json_extract(a.payload_json,'$.result.note')
-        FROM traces a WHERE a.run_id=h.run_id AND a.kind='tool_call'
-         AND json_extract(a.payload_json,'$.tool')='handoff_ack' AND json_extract(a.payload_json,'$.ok')=1
-         AND json_extract(a.payload_json,'$.agent_id')=json_extract(h.payload_json,'$.to_agent')
-         AND json_extract(a.payload_json,'$.result.handoff_id')=json_extract(h.payload_json,'$.handoff_id')
-        ORDER BY a.seq DESC LIMIT 1) answer
-      FROM traces h WHERE h.run_id=? AND h.kind='handoff' AND json_extract(h.payload_json,'$.path') IS NOT NULL
-       AND ? IN (json_extract(h.payload_json,'$.from_agent'),json_extract(h.payload_json,'$.to_agent'))
-      ORDER BY h.seq DESC LIMIT 4""", (run_id, agent))
-    return [f"{sender} → {recipient} {path} ({key}): {answer or 'awaiting handoff_ack'}"
-            for key, sender, recipient, path, answer in rows if key]
+      SELECT kind, payload_json FROM traces WHERE run_id=? AND (
+        (kind='handoff' AND ? IN (json_extract(payload_json,'$.from_agent'),json_extract(payload_json,'$.to_agent')))
+        OR (kind='tool_call' AND json_extract(payload_json,'$.tool')='handoff_ack'
+         AND json_extract(payload_json,'$.ok')=1
+         AND ? IN (json_extract(payload_json,'$.agent_id'),json_extract(payload_json,'$.result.to_agent'))))
+      ORDER BY seq DESC""", (run_id, agent, agent))
+    answers, waiting, rest = {}, [], []
+    for kind, raw in rows:
+        p = json.loads(raw)
+        if kind == "tool_call":
+            result = p.get("result") or {}
+            if not result.get("skipped"):
+                answers.setdefault((p.get("agent_id"), result.get("handoff_id")),
+                                   f"{result.get('status')} {result.get('note')}")
+            continue
+        key, recipient = p.get("handoff_id"), p.get("to_agent")
+        if not key or not p.get("path"):
+            continue
+        answer = answers.get((recipient, key))
+        row = (p["from_agent"], recipient, p["path"], key, answer)
+        if agent == recipient and not answer:
+            waiting.append(row)
+            if len(waiting) == 4:
+                break
+        elif len(rest) < 4:
+            rest.append(row)
+    return [transfer_notice(agent, sender, recipient, path, key, answer, opened=key in opened, grants=grants)
+            for sender, recipient, path, key, answer in (waiting + rest)[:4]]
 
 
 def message_flags(db, run_id):

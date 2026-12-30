@@ -5,18 +5,21 @@ from urllib.parse import urlsplit
 from swarm_lab.harness.failures import ToolPrecondition
 from swarm_lab.harness.kit import ToolSpec
 from swarm_lab.harness.review_policy import DEFAULT_REVIEW, ReviewPolicy
+from swarm_lab.harness.research_audit import links, source_for
 
 
 def research_receipts(traces, memo):
     """Count exact returned URL matches. This is provenance only, never a fact check."""
     queries = set()
+    origins = {}
     sources = {}
     for entry in traces:
         p = entry.payload
-        if entry.kind not in ("tool_call", "review_import") or p.get("tool") not in {"web_search", "firecrawl_search"} or not p.get("ok"):
+        if entry.kind not in ("tool_call", "review_import") or not p.get("ok"):
             continue
+        source = source_for(p.get("tool"), p)
         result = p.get("result") or {}
-        if result.get("source") not in {"web", "firecrawl"}:
+        if not source or not isinstance(result, dict) or result.get("source") != source:
             continue
         query = str(result.get("query") or "").strip().casefold()
         if query:
@@ -27,11 +30,15 @@ def research_receipts(traces, memo):
                 parsed = urlsplit(url)
                 if parsed.hostname and parsed.scheme in ("http", "https"):
                     sources[url] = parsed.hostname.removeprefix("www.")
+                    if query:
+                        origins.setdefault(url, set()).add(query)
             except ValueError:
                 continue
-    cited = {url.rstrip(".,;:") for url in re.findall(r'https?://[^\s<>"\]\)]+', memo)}
+    cited = links(memo)
     match = cited.intersection(sources)
-    return {"queries": len(queries), "retrieved_urls": len(sources), "memo_urls": len(cited),
+    contributing = set().union(*(origins.get(url, set()) for url in match))
+    return {"queries": len(queries), "matched_queries": len(contributing),
+            "retrieved_urls": len(sources), "memo_urls": len(cited),
             "matched": len(match), "matched_hosts": sorted({sources[url] for url in match})}
 
 
@@ -151,7 +158,8 @@ def evaluate(criteria, space, traces, structure, *, constraints=(), panel_size=0
     if rule := policy.research:
         research = research_receipts(traces, space.shared.artifact((rule.path,)) or "")
         research.update(path=rule.path, required_queries=rule.queries, required_hosts=rule.hosts)
-        accepted = accepted and research["queries"] >= rule.queries and len(research["matched_hosts"]) >= rule.hosts
+        research["counted_queries"] = research["matched_queries" if rule.require_cited_queries else "queries"]
+        accepted = accepted and research["counted_queries"] >= rule.queries and len(research["matched_hosts"]) >= rule.hosts
     return {"accepted": accepted, "policy_version": policy.version(criteria),
             "required_reviewers": policy.reviewers, "require_revision": policy.require_revision,
             "output_constraints": sizes, "research": research, "checks": checks, "revised_after_feedback": revision,
@@ -165,9 +173,12 @@ def notice(gate, budget, *, focus=None):
     lines = [f"Remaining shared budget about {max(0, min(room)):.0%}. "
              + ("Prioritize blockers and rechecks." if min(room) < .25 else "Use evidence, not promises.")]
     if research := gate.get("research"):
-        lines.append(f'{research["queries"]}/{research["required_queries"]} distinct searches. '
-                     f'{research["path"]} cites {len(research["matched_hosts"])}/{research["required_hosts"]} '
-                     "required independent hosts. Check actual support.")
+        lines.append(f'Team searches so far: {research["queries"]} distinct queries, '
+                     f'{research["retrieved_urls"]} links returned. '
+                     f'Only saved citations can match. Current {research["path"]} matches '
+                     f'{research.get("counted_queries", research["queries"])}/{research["required_queries"]} '
+                     f'searches and {len(research["matched_hosts"])}/{research["required_hosts"]} hosts. '
+                     "If evidence is sufficient, cite the exact links in the draft now. Check actual support.")
     if gate["structure"]:
         lines.append(gate["structure"])
     dependencies = {}

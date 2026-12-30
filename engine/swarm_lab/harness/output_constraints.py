@@ -55,3 +55,24 @@ def submission_error(path, content, constraints):
     if errors:
         return f'{path} was not saved. ' + ". ".join(errors) + ". Revise and resubmit the full file."
     return None
+
+
+def revision_error(plugin, shared, path, content):
+    """Evaluate a proposed repair against only its public, declared dependencies.
+
+    Called under the same workspace lock as the write. The optional study hook
+    gets plain text and cannot fetch arbitrary private files via this interface.
+    """
+    from swarm_lab.harness.review_policy import policy_for
+    check = getattr(plugin, "check_revision", None)
+    if not callable(check) or not isinstance(content, str) or not content.strip():
+        return None
+    dependencies = {}
+    for rule in policy_for(plugin).for_path(path):
+        try:
+            dependencies[rule.source] = shared.read_version(rule.source)[0]
+        except FileNotFoundError:
+            continue
+    if error := check(path, content, dependencies):
+        return f"{path} was not saved. {error} Revise and resubmit the full file."
+    return None

@@ -32,6 +32,15 @@ def harness(space, actor="reviewer", granted=True):
     return AgentHarness(actor, space, kit=kit, permissions=frozenset(tools))
 
 
+def test_unlinked_earlier_intention_does_not_become_a_current_instruction():
+    saved = dict(revision=3, round=1, body={**PLAN, "sources":{}})
+    current, now = project_plan(saved, None, current_round=1)
+    prior, later = project_plan(saved, None, current_round=2)
+    assert now["state"] == "current" and PLAN["next"] in current
+    assert later["state"] == "unverified" and PLAN["objective"] in prior
+    assert PLAN["next"] not in prior and saved["body"]["next"] == PLAN["next"]
+
+
 async def snapshot(agent, tick=1, restricted=False):
     async def current():
         return ContextSnapshot([], "Current workspace")

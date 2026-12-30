@@ -1,0 +1,13 @@
+[
+  {"metric":"search_snapshots","op":"==","value":2},
+  {"metric":"search_snapshots_read","op":"==","value":2},
+  {"metric":"research_transfers","op":">=","value":2},
+  {"metric":"research_transfers_shown","op":">=","value":2},
+  {"metric":"research_senders_shown","op":">=","value":2},
+  {"metric":"research_transfers_overlap","op":">=","value":1},
+  {"metric":"research_transfers_credited","op":">=","value":1},
+  {"metric":"missing_files","op":"==","value":0},
+  {"metric":"peer_accepted","op":"==","value":1},
+  {"metric":"unsettled_dispatches","op":"==","value":0},
+  {"metric":"unknown_usd","op":"==","value":0}
+]

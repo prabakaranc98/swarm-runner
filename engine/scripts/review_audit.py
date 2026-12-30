@@ -24,7 +24,7 @@ def audit(db, run):
     saved = db.execute("SELECT payload_json FROM teamwork_artifacts WHERE run_id=?", (run,)).fetchone()
     gate = (json.loads(saved[0]).get("acceptance") if saved else None) or {}
     version = gate.get("policy_version")
-    same_policy = version == policy.version(plugin.criteria)
+    compatible_reads = policy.supports_read_audit(plugin.criteria, version)
     presented, prompts, replies = {}, 0, set()
     for actor, kind, raw in db.execute("SELECT agent_id,kind,payload_json FROM events WHERE run_id=? "
                                        "AND kind IN ('prompt','reply') ORDER BY seq", (run,)):
@@ -63,14 +63,14 @@ def audit(db, run):
             elif event["tool"] == "peer_check":
                 actions["checks"] += 1
                 required = [(who, data["path"], data["write_id"])]
-                if same_policy:
+                if compatible_reads:
                     required.extend((who, rule.source, data.get("dependency_writes", {}).get(rule.source))
                                     for rule in policy.for_path(data["path"]) if rule.require_read)
                 actions["target_first_opened_same_reply"] += reads.get(required[0]) == turn
                 actions["target_or_bound_source_first_opened_same_reply"] += any(
                     reads.get((who, path, write)) == turn
                     for path, write in {**data.get("dependency_writes", {}), data["path"]: data["write_id"]}.items())
-                if prompts and same_policy:
+                if prompts and compatible_reads:
                     actions["missing_prior_display"] += any(key not in projected for key in required)
             elif event["tool"] == "assemble_private":
                 actions["private_assemblies"] += 1
@@ -86,7 +86,7 @@ def audit(db, run):
     metrics.update({field: actions[field] for field in ("checks", "target_first_opened_same_reply",
                     "target_or_bound_source_first_opened_same_reply", "recheck_reads", "recheck_repeated_pages",
                     "private_assemblies")})
-    metrics["missing_prior_display"] = actions["missing_prior_display"] if prompts and same_policy else None
+    metrics["missing_prior_display"] = actions["missing_prior_display"] if prompts and compatible_reads else None
     if not prompts:
         metrics["ready_without_verdict"] = None
     return dict(id=run, study=config["experiment"], policy=version, status=row[1], stop=row[2],

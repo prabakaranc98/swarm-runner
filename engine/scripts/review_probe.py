@@ -203,9 +203,11 @@ def restore_target(db, run, actor, prompt, history, config, base, settled):
     return Pair(config,settled["model"],settled["provider"],settled["max_output_tokens"],path,base,plus,0,len(page["content"]))
 
 
-async def compare(pair, pairs, ceiling, live, *, writer=False):
+async def compare(pair, pairs, ceiling, live, *, writer=False, classify=None):
     require(0 < ceiling < float("inf"), "Set a finite positive estimate ceiling")
-    tokens, cost = estimate_call_reservation(pair.plus, max_tokens=pair.limit, provider=pair.provider, model=pair.model)
+    estimates = [estimate_call_reservation(messages, max_tokens=pair.limit, provider=pair.provider, model=pair.model)
+                 for messages in (pair.base, pair.plus)]
+    tokens, cost = map(max,zip(*estimates))
     require(cost * 2*pairs <= ceiling, "Reduce pairs or explicitly raise the estimate ceiling")
     info = dict(provider=pair.provider, model=pair.model, output_limit=pair.limit, pairs=pairs,
                 offset=pair.start, chars=pair.chars, estimated_max_usd=round(cost*2*pairs,8))
@@ -220,12 +222,15 @@ async def compare(pair, pairs, ceiling, live, *, writer=False):
                                             attempts=1, provider_name=pair.provider, budget=budget, lock=asyncio.Lock())
             require(reply and reply.model == pair.model, "Missing reply or model mismatch")
             tools = frozenset({"fs_read", "fs_write" if writer else "peer_check"})
-            parsed = parse_actions(reply.text, tools=tools, shorthand=True)
+            parsed = (parse_actions(reply.text, shorthand=True) if classify else
+                      parse_actions(reply.text, tools=tools, shorthand=True))
             decisions = []
             for action in parsed.get("actions",()):
                 args = action.get("args") or {}
                 verdict = args.get("verdict")
-                if (writer and action.get("tool") == "fs_write" and args.get("scope") == "shared"
+                if classify:
+                    decisions.append(classify(action))
+                elif (writer and action.get("tool") == "fs_write" and args.get("scope") == "shared"
                         and args.get("path") == pair.path and isinstance(args.get("content"), str)
                         and args["content"].strip()):
                     checks = [rule.inspect(args["content"]) for rule in pair.config.output_constraints

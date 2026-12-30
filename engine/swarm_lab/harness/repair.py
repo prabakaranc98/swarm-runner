@@ -192,6 +192,30 @@ def plan_corrections(gate, permissions, *, leads=None, previous_drafts=None):
     return assignments("correct", grouped), blocked
 
 
+def correction_batches(jobs, policy):
+    """Schedule each editor once, with independent files still repaired concurrently.
+
+    Cyclic ownership cannot be strictly ordered in one turn per actor. Keep those
+    editors in one batch and let the ordinary current-version review gate decide.
+    """
+    owners = {target.path: actor for actor, job in jobs.items() for target in job.targets}
+    waits = {actor: {owners[rule.source] for target in job.targets for rule in policy.for_path(target.path)
+                     if rule.source in owners and owners[rule.source] != actor}
+             for actor, job in jobs.items()}
+    batches = []
+    while waits:
+        ready = [actor for actor, dependencies in waits.items() if not dependencies]
+        if not ready:
+            batches.append(list(waits))
+            break
+        batches.append(ready)
+        for actor in ready:
+            del waits[actor]
+        for dependencies in waits.values():
+            dependencies.difference_update(ready)
+    return batches
+
+
 def plan_rechecks(before, after, permissions, editors):
     """Recompute after edits. Any newly invalidated dependent files also need a review."""
     old = {c["path"]: Target.from_check(c) for c in before["checks"]}

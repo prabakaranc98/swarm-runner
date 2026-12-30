@@ -34,6 +34,8 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 - [x] Reject missing write content. Reject invalid scopes. Preserve evidence IDs through normalized actions.
 - [x] Per-agent databases, Markdown journals, context document access lists and assigned skills.
 - [x] Search with labeled fallback briefings, pinned references and opt-in Firecrawl. Inspect provenance in the run.
+- [x] Reserve one attempt per granted Firecrawl agent in its run database. Reopen versioned private results across turns. [Research and transfer trials](evaluations/research-flow.md).
+- [ ] **P0** Verify a researcher-to-writer transfer with explicit attribution on the latest deliverable and independently judge whether the cited passage supports the claim.
 - [x] Local Bash subset and private Python script checks on macOS. Restricted read-only processes. Two live Python calls succeeded in the initial campaign.
 - [x] Explicitly granted read-only MCP bridge. One real local protocol handshake and one denied caller.
 - [x] Extensible study registration, typed tool descriptions and per-agent permissions.
@@ -102,7 +104,8 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 - [ ] **P0** Validate panels on held-out disputes with independent labels, including unavailable peers and correlated mistakes.
 - [ ] **P0** Record the disposition of each objection, including a reasoned rejection, escalation, supersession and unresolved dissent across versions.
 - [x] Trace message IDs from addressed recipients through fitted prompts and model responses to explicitly attributed shared writes. Legacy runs retain estimated prefix matching.
-- [x] Keep private files intact on handoff collisions. Require an open of the transferred version before acceptance.
+- [x] Keep private files intact on handoff collisions. Require the first page of the transferred version to reach the recipient's prompt before acceptance.
+- [ ] **P0** Exercise the latest handoff and dependency ordering checks with a new team, including simultaneous edits, an unavailable sender and unrelated source domains.
 - [x] Enforce operator-defined size requirements for declared text files at review. Evaluate prior work against these requirements separately.
 - [ ] **P0** Measure adoption of a specific correction across versions, including uncited changes and justified rejections. A prompt receipt alone cannot show adoption.
 - [ ] **P0** Prevent repeated critiques and simultaneous rewrites from consuming the final round. Test an objection arriving during the last writer turn.

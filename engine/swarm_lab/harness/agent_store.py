@@ -97,8 +97,41 @@ class AgentStore:
                 kind TEXT NOT NULL,
                 detail TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS single_use (
+                tool TEXT PRIMARY KEY,
+                round INTEGER NOT NULL,
+                state TEXT NOT NULL,
+                receipt TEXT NOT NULL
+            );
             """
         )
+
+    def reserve_tool(self, tool: str, tick: int) -> bool:
+        """Commit before dispatch. A crash cannot silently replenish a paid call."""
+        with self._lock:
+            conn = self._connection_locked()
+            with conn:
+                return conn.execute(
+                    "INSERT OR IGNORE INTO single_use VALUES (?, ?, 'unconfirmed', '{}')", (tool, tick)
+                ).rowcount == 1
+
+    def finish_tool(self, tool: str, state: str, receipt: dict) -> None:
+        with self._lock:
+            conn = self._connection_locked()
+            with conn:
+                changed = conn.execute(
+                    "UPDATE single_use SET state=?, receipt=? WHERE tool=? AND state='unconfirmed'",
+                    (state, json.dumps(receipt), tool),
+                )
+                if not changed.rowcount:
+                    raise ValueError("No open reservation for this tool")
+
+    def tool_status(self, tool: str) -> tuple[str, dict] | None:
+        with self._lock:
+            row = self._connection_locked().execute(
+                "SELECT state, receipt FROM single_use WHERE tool=?", (tool,)
+            ).fetchone()
+        return (row["state"], json.loads(row["receipt"])) if row else None
 
     def plan(self) -> dict[str, Any]:
         with self._lock:

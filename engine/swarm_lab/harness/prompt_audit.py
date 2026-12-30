@@ -44,6 +44,8 @@ class PromptAudit:
                     self.plans[actor]["omitted"] += 1
                 elif plan["state"] == "stale":
                     self.stale[actor].add(plan["revision"])
+                elif plan["state"] == "unverified":
+                    self.plans[actor]["unverified_prompts"] += 1
                 elif plan["state"] == "current" and plan["source_round"] < data["round"]:
                     self.recalled[actor].add(plan["revision"])
             if "memory_inputs" in data:
@@ -158,7 +160,7 @@ class PromptAudit:
             metrics[field] = sum(row[field] for row in memory)
         metrics["notes_shown"] = (sum(row["notes_shown"] or 0 for row in memory)
                                   if metrics["instrumented_prompts"] else None)
-        fields = ("saved", "linked", "refreshed", "retired", "rejected", "omitted")
+        fields = ("saved", "linked", "refreshed", "retired", "rejected", "omitted", "unverified_prompts")
         plans = [dict(agent=actor, recalled=len(self.recalled[actor]), stale=len(self.stale[actor]),
                       **{key: counts[key] for key in fields}) for actor, counts in sorted(self.plans.items())]
         for key in (*fields, "recalled", "stale"):

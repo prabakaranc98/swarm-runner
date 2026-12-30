@@ -601,10 +601,10 @@ class RunStore:
             )
             self._conn.commit()
 
-    def handoff_notices(self, run_id: str, agent: str) -> list[str]:
+    def handoff_notices(self, run_id: str, agent: str, *, opened=(), grants=None) -> list[str]:
         from swarm_lab.harness.communication_audit import handoff_notices
         with self._lock:
-            return handoff_notices(self._conn, run_id, agent)
+            return handoff_notices(self._conn, run_id, agent, opened=opened, grants=grants)
 
     def roundup_receipts(self, run_id: str) -> list[TraceEntry]:
         with self._lock:
@@ -621,7 +621,8 @@ class RunStore:
         with self._lock:
             rows = self._conn.execute(
                 "SELECT * FROM traces WHERE run_id=? AND kind IN ('tool_call','review_import') "
-                "AND json_extract(payload_json,'$.tool') IN ('peer_check','web_search','firecrawl_search') ORDER BY seq", (run_id,)
+                "AND (json_extract(payload_json,'$.tool') IN ('peer_check','web_search','firecrawl_search') "
+                "OR json_extract(payload_json,'$.research_source') IS NOT NULL) ORDER BY seq", (run_id,)
             ).fetchall()
         return [TraceEntry(seq=r["seq"], run_id=run_id, ts=r["ts"], kind=r["kind"],
                            payload=json.loads(r["payload_json"])) for r in rows]

@@ -17,6 +17,7 @@ class Research:
     path: str
     queries: int
     hosts: int
+    require_cited_queries: bool = False
 
 
 @dataclass(frozen=True)
@@ -29,15 +30,31 @@ class ReviewPolicy:
     writer_tools: tuple[str, ...] = ("fs_write",)
 
     def version(self, criteria):
+        return self._fingerprint(criteria, legacy=False)
+
+    def supports_read_audit(self, criteria, recorded_version):
+        """The research gate changed, but dependency and version checks on reads did not.
+
+        Offline audit only. Runtime resume and panel replay still require exact policy equality.
+        """
+        return recorded_version == self.version(criteria) or (
+            self.research is not None and recorded_version == self._fingerprint(criteria, legacy=True)
+        )
+
+    def _fingerprint(self, criteria, *, legacy):
         from dataclasses import asdict
         from hashlib import sha256
         import json
 
         # Prevent a checkpoint from silently resuming with different review semantics.
-        payload = json.dumps([asdict(self), criteria], sort_keys=True)
-        return "3-" + sha256(payload.encode()).hexdigest()[:16]
+        policy = asdict(self)
+        if legacy and self.research:
+            policy["research"].pop("require_cited_queries")
+        payload = json.dumps([policy, criteria], sort_keys=True)
+        prefix = "4-" if self.research and not legacy else "3-"
+        return prefix + sha256(payload.encode()).hexdigest()[:16]
 
-    def check_team(self, criteria, permissions):
+    def check_team(self, criteria, permissions, kit):
         """Reject proven impossibilities only. Deliberate observation runs bypass this check."""
         readers = {who for who, tools in permissions.items() if {"peer_check", "fs_read"} <= tools}
         writers = {who for who, tools in permissions.items() if tools.intersection(self.writer_tools)}
@@ -51,9 +68,15 @@ class ReviewPolicy:
         if capacity < self.reviewers:
             raise ValueError(f"Need {self.reviewers} distinct peer reviewers with fs_read and peer_check. "
                              f"At most {capacity} can review another author's work.")
-        if self.research and not any(tools.intersection({"web_search", "firecrawl_search"})
-                                     for tools in permissions.values()):
-            raise ValueError("The research requirement needs an agent with a search tool")
+        if self.research:
+            from swarm_lab.harness.single_use import SingleUse
+            searches = [spec for tools in permissions.values() for tool in tools
+                        if (spec := kit.get(tool)) and spec.research_source]
+            if not searches:
+                raise ValueError("The research requirement needs an agent with a search tool")
+            if len(searches) < self.research.queries and all(isinstance(s.handler, SingleUse) for s in searches):
+                raise ValueError(f"Need {self.research.queries} distinct searches. "
+                                 f"The team has only {len(searches)} single-use search grants.")
 
     def validate(self, criteria):
         if self.reviewers < 1:

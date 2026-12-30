@@ -298,7 +298,7 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
                 from swarm_lab.harness.review_policy import policy_for
                 policy_for(plugin).check_team(plugin.criteria, {
                     who: permissions_for(config, who, kit) for who in identities
-                })
+                }, kit)
 
     config = RunConfig.model_validate(merged)
     if config.provider != "mock" and experiment != "capstone_roundup":
