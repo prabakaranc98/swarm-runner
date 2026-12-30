@@ -1,4 +1,5 @@
 """Opt-in invariants on existing private live runs. No model calls or synthesized responses."""
+import json
 import os
 from pathlib import Path
 import sqlite3
@@ -6,6 +7,39 @@ import sqlite3
 import pytest
 
 from swarm_lab.harness.diagnostics import diagnose
+
+
+@pytest.mark.parametrize("run", os.getenv("SWARM_REJECTION_IDS", "").split())
+def test_pending_rejection_survives_real_reads(run):
+    from swarm_lab.harness.agent_turn import ActionCall, ActionReceipt, pending_submission
+
+    path = Path(os.getenv("SWARM_REPLAY_DB", Path(__file__).resolve().parents[1] / "data/runs.sqlite"))
+    db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+    history, pending = {}, {}
+    observed = 0
+    try:
+        assert db.execute("SELECT json_extract(config_json,'$.provider') FROM runs WHERE id=?", (run,)).fetchone()[0] != "mock"
+        for raw, in db.execute("SELECT payload_json FROM traces WHERE run_id=? AND kind='tool_call' ORDER BY seq", (run,)):
+            p = json.loads(raw)
+            key = p["agent_id"], p["round"]
+            call = ActionCall(dict(tool=p["tool"], args=p["args"]), p["turn_id"], p["action_id"],
+                              p["provider"], p["uses"], 0, 0, p["latency_ms"])
+            receipts = history.setdefault(key, [])
+            receipts.append(ActionReceipt(call, p))
+            if p.get("error_code") == "output_constraint":
+                pending[key] = p
+                assert p["error"] not in pending_submission(receipts, p["error"])
+            elif key in pending:
+                last = pending[key]
+                if p["tool"] == "fs_read":
+                    assert last["error"] in pending_submission(receipts, raw)
+                    observed += 1
+                elif p["tool"] == "fs_write" and p["args"].get("path") == last["args"]["path"]:
+                    assert last["error"] not in pending_submission(receipts, raw)
+                    pending.pop(key)
+        assert observed
+    finally:
+        db.close()
 
 
 @pytest.mark.parametrize("run", os.getenv("SWARM_REPLAY_IDS", "").split())

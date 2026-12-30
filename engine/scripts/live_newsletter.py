@@ -24,6 +24,7 @@ async def main():
     parser.add_argument("--dispute-panel-size", type=int, default=0, help="Independent peers to resolve split final votes")
     parser.add_argument("--repair-rounds", type=int, default=0, help="Reserve existing rounds for objections and rechecks")
     parser.add_argument("--fresh-board", action="store_true", help="Retire shown board items and prompt for durable decisions")
+    parser.add_argument("--personal-plan", action="store_true", help="Grant each agent a versioned private plan")
     parser.add_argument("--plan", type=Path, help="Editorial goals, limits and grants in JSON")
     parser.add_argument("--file-leads", type=Path, help="JSON object mapping shared paths to public drafting leads")
     parser.add_argument("--focus-work", action="store_true", help="Separate team gaps from individual responsibilities")
@@ -43,6 +44,8 @@ async def main():
         elif args.provider not in (config["provider"], "both"):
             continue
         grants = config["tool_permissions"]["all"]
+        if args.personal_plan:
+            grants = list(dict.fromkeys([*grants, "plan_update"]))
         config["tool_permissions"] = {f"a{i:03d}": grants for i in range(config["n_agents"])}
         config["seed"] = args.seed
         config["staged_review"] = args.staged_review or args.repair_rounds > 0

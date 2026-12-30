@@ -645,10 +645,10 @@ class TeamworkEngine:
                     permissions = {who: swarm.harness(who).permissions for who in speakers}
                     if round_index == review_round:
                         from swarm_lab.harness.acceptance import review_batches
-                        batches = review_batches(speakers, review_state(), permissions)
+                        batches = review_batches(speakers, review_state(), permissions, leads=config.file_leads)
                     else:
                         before = review_state()
-                        corrections, blocked = repair.plan_corrections(before, permissions)
+                        corrections, blocked = repair.plan_corrections(before, permissions, leads=config.file_leads)
                         cycle = {"index": round_index - review_round, "before": repair.summary(before),
                                  "blocked": blocked}
                         batches = [("correct", list(corrections)), ("recheck", [])]
@@ -2062,7 +2062,9 @@ class TeamworkEngine:
                         if isinstance(repair_job, PanelJob):
                             instruction = repair_job.instruction(ready=bool(panel_reads))
                         else:
-                            instruction = repair_job.instruction() if repair_job else review_instructions(review_stage, gate, agent.id)
+                            instruction = repair_job.instruction() if repair_job else review_instructions(
+                                review_stage, gate, agent.id, leads=config.file_leads,
+                                grants=harness.permissions.difference(omit_tools))
                         harness.review_notice = instruction + "\n" + harness.review_notice
                 if isinstance(repair_job, PanelJob):
                     return ContextSnapshot([], goal, "", (), {r["path"]: r.get("write_id") for r in space.shared.ledger()})
@@ -2428,7 +2430,7 @@ class TeamworkEngine:
             scope, scope_error = resolve_agent_tool_scope(tool, args, kit=harness.kit)
             lock = (
                 locks["space"]
-                if scope == "shared" or tool in {"publish", "inspect_artifact", "claim"}
+                if scope == "shared" or tool in {"publish", "inspect_artifact", "claim", "plan_update"}
                 else None
             )
             started_tool = time.perf_counter()
@@ -2514,7 +2516,7 @@ class TeamworkEngine:
                 result["read_ref"] = link["action_id"]
             if isinstance(result.get("wrote"), dict):
                 wrote_path = str(result["wrote"].get("path") or "")
-            memory_touch = tool in {"memory_read", "memory_write"} or str(args.get("path") or wrote_path) == MEMORY_FILE
+            memory_touch = tool in {"memory_read", "memory_write", "plan_update"} or str(args.get("path") or wrote_path) == MEMORY_FILE
             if not memory_touch:
                 harness.last_tool = json.dumps({"tool": tool, **outcome}, ensure_ascii=True)
             if outcome.get("ok") and not result.get("skipped"):

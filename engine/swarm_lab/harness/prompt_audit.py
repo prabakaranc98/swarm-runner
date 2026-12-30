@@ -12,6 +12,9 @@ class PromptAudit:
         self.examples = []
         self.replies = {}
         self.memory = defaultdict(Counter)
+        self.plans = defaultdict(Counter)
+        self.recalled = defaultdict(set)
+        self.stale = defaultdict(set)
         self.notes = defaultdict(set)
         self.written = defaultdict(set)
         self.inputs = {}
@@ -27,6 +30,13 @@ class PromptAudit:
         if not actor or not turn:
             return
         if kind == "prompt":
+            if plan := data.get("plan_input"):
+                if not plan["shown"]:
+                    self.plans[actor]["omitted"] += 1
+                elif plan["state"] == "stale":
+                    self.stale[actor].add(plan["revision"])
+                elif plan["state"] == "current" and plan["source_round"] < data["round"]:
+                    self.recalled[actor].add(plan["revision"])
             if "memory_inputs" in data:
                 self.memory[actor]["instrumented_prompts"] += 1
                 for key in data["memory_inputs"]:
@@ -54,6 +64,17 @@ class PromptAudit:
 
     def trace(self, seq, kind, data):
         actor, turn = data.get("agent_id"), data.get("turn_id")
+        if kind == "tool_call" and actor and data.get("tool") == "plan_update":
+            counters = self.plans[actor]
+            result = data.get("result") or {}
+            if not data.get("ok"):
+                counters["rejected"] += 1
+            elif result.get("status") == "retired":
+                counters["retired"] += 1
+            elif result.get("status") == "current":
+                counters["saved"] += 1
+                counters["linked"] += bool(result.get("dependency_writes"))
+                counters["refreshed"] += bool(result.get("replaced_stale"))
         if kind == "handoff" and data.get("handoff_id") and data.get("recipient_write_id") and data.get("sha256"):
             self.transfers[data.get("to_agent"),data["handoff_id"]] = (seq,data["recipient_write_id"],data["sha256"])
         if kind == "tool_call" and actor and data.get("ok"):
@@ -121,4 +142,10 @@ class PromptAudit:
             metrics[field] = sum(row[field] for row in memory)
         metrics["notes_shown"] = (sum(row["notes_shown"] or 0 for row in memory)
                                   if metrics["instrumented_prompts"] else None)
-        return metrics, dict(by_model=rows, conflicts=self.examples, memory=memory, recovered=self.recovered[:12])
+        fields = ("saved", "linked", "refreshed", "retired", "rejected", "omitted")
+        plans = [dict(agent=actor, recalled=len(self.recalled[actor]), stale=len(self.stale[actor]),
+                      **{key: counts[key] for key in fields}) for actor, counts in sorted(self.plans.items())]
+        for key in (*fields, "recalled", "stale"):
+            metrics[f"plans_{key}"] = sum(item[key] for item in plans)
+        return metrics, dict(by_model=rows, conflicts=self.examples, memory=memory,
+                             plans=plans, recovered=self.recovered[:12])

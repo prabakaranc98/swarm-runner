@@ -9,6 +9,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from swarm_lab.harness.communication_audit import communication_audit, message_flags
+from swarm_lab.harness.prompt_audit import PromptAudit
+from swarm_lab.harness.parallel import measure
 
 
 def summarize(db, row):
@@ -23,9 +25,12 @@ def summarize(db, row):
     checks, invalid, empty_native, credits, prompts = 0, 0, 0, 0, 0
     empty_shared_writes = 0
     evidence = []
-    for kind, raw in db.execute("SELECT kind,payload_json FROM traces WHERE run_id=? AND kind IN "
+    audit = PromptAudit() if any("plan_update" in tools for tools in (config.get("tool_permissions") or {}).values()) else None
+    for seq, kind, raw in db.execute("SELECT seq,kind,payload_json FROM traces WHERE run_id=? AND kind IN "
                                 "('tool_call','model_attempt','file_write') ORDER BY seq", (ident,)):
         p = json.loads(raw)
+        if audit and p.get("tool") == "plan_update":
+            audit.trace(seq, kind, p)
         if config["experiment"] == "capstone_roundup" and (kind == "file_write" or p.get("tool") in
                 ("source_reference", "web_search", "firecrawl_search", "peer_check")):
             from types import SimpleNamespace
@@ -48,11 +53,13 @@ def summarize(db, row):
                 checks += 1
 
     replies = Counter()
-    for kind, raw in db.execute("SELECT kind,payload_json FROM events WHERE run_id=? AND kind IN ('reply','prompt')",
+    for actor, kind, raw in db.execute("SELECT agent_id,kind,payload_json FROM events WHERE run_id=? AND kind IN ('reply','prompt')",
                                 (ident,)):
         p = json.loads(raw)
         if kind == "prompt":
             prompts += 1
+            if audit and "plan_input" in p:
+                audit.event(actor, kind, p)
         else:
             replies[p.get("model") or "unreported"] += 1
             invalid += int(p.get("parse") == "invalid")
@@ -64,7 +71,16 @@ def summarize(db, row):
     if evidence:
         from swarm_lab.experiments.capstone.evidence import coverage
         roundup = coverage(team.get("artifact_markdown") or "", team.get("artifact_identity") or {}, evidence)
+    extra = {}
+    if audit:
+        extra["plans"] = audit.report()[1]["plans"]
+    parallel = measure(db, ident)
+    if parallel["peak_turns"] or parallel["peak_calls"]:
+        extra["parallel"] = {k: parallel[k] for k in (
+            "peak_turns", "peak_calls", "occupancy", "same_agent_overlaps", "turns_completed",
+            "turns_open", "failed_calls", "unmatched_transports")}
     return {
+        **extra,
         "focus_work": config.get("context_policy", {}).get("focus_work", False),
         "fresh_board": config.get("context_policy", {}).get("fresh_board", False),
         "public_leads": len(config.get("file_leads", {})),

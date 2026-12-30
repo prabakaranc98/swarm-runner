@@ -17,6 +17,35 @@ grants = {"fs_read", "fs_write", "peer_check"}
 team = {"author": grants, "critic": grants, "another": grants, "observer": {"fs_read"}}
 
 
+def test_missing_lead_keeps_a_writable_turn_until_someone_delivers():
+    from swarm_lab.harness.acceptance import review_batches, review_instructions
+
+    leads = {"train.csv": "another"}
+    gate = {"checks": [check("data.tsv", "approved", "author"), check("train.csv", "missing", None, version=0)]}
+    speakers = list(team)
+    assert review_batches(speakers, gate, team, leads=leads) == [
+        ("repair", ["author", "another", "observer"]), ("review", ["critic"])]
+    assert "train.csv" in review_instructions("repair", gate, "another", leads=leads)
+    assert "train.csv" not in review_instructions("review", gate, "critic", leads=leads)
+    assert "draft" not in review_instructions("repair", gate, "observer", leads=leads, grants=team["observer"])
+    edits, _ = repair.plan_corrections(gate, team, leads=leads)
+    assert list(edits) == ["another"] and "Create missing files" in edits["another"].instruction()
+    assert list(repair.plan_corrections(gate, {"critic": grants}, leads=leads)[0]) == ["critic"]
+    assert review_batches(speakers, gate, team)[1][1] == ["critic", "another"]
+    gate["checks"][1] = check("train.csv", "changes", "critic", "another")
+    assert review_batches(speakers, gate, team, leads=leads)[1] == ("review", ["another"])
+    assert list(repair.plan_corrections(gate, team, leads=leads)[0]) == ["critic"]
+
+
+@pytest.mark.parametrize("reverse", (False, True))
+def test_lead_priority_is_independent_of_checklist_order(reverse):
+    checks = [check("metadata.csv", "changes", "another", "critic"), check("train.csv", "missing", None, version=0)]
+    edits, blocked = repair.plan_corrections({"checks": checks[::-1] if reverse else checks}, team,
+                                            leads={"train.csv": "another"})
+    assert not blocked and set(edits) == {"another"}
+    assert {t.path for t in edits["another"].targets} == {"train.csv", "metadata.csv"}
+
+
 def test_version_routing_respects_grants_and_excludes_approved_files():
     before = {"checks": [check("a","changes","author","critic"), check("b","approved","another")]}
     edits, blocked = repair.plan_corrections(before, team)

@@ -14,7 +14,8 @@ from swarm_lab.harness.failures import ToolPrecondition
 if TYPE_CHECKING:
     from swarm_lab.harness.work_board import WorkBoard
 
-HIDDEN_NAMES = {".ledger.jsonl", ".memory", "agent.sqlite"}
+AGENT_DATABASE_FILES = {"agent.sqlite", "agent.sqlite-wal", "agent.sqlite-shm", "agent.sqlite-journal"}
+HIDDEN_NAMES = {".ledger.jsonl", ".memory", *AGENT_DATABASE_FILES}
 STAGED_WRITE_PREFIX = ".swarm-write-"
 
 
@@ -40,6 +41,9 @@ class Workspace:
         candidate = (self.root / cleaned).resolve()
         if candidate != self.root and self.root not in candidate.parents:
             raise ValueError("path escapes the run workspace")
+        relative_parts = candidate.relative_to(self.root).parts
+        if relative_parts and relative_parts[0].casefold() in AGENT_DATABASE_FILES:
+            raise ValueError("The agent database is reserved for the runtime")
         return candidate
 
     def file_stamps(self, paths: tuple[str, ...]) -> dict[str, list[int] | None] | None:
@@ -69,7 +73,7 @@ class Workspace:
             if not path.is_file():
                 continue
             rel = self._rel(path)
-            if rel.startswith(".memory/") or rel in {".ledger.jsonl", "agent.sqlite"} or path.name.startswith(STAGED_WRITE_PREFIX):
+            if rel.startswith(".memory/") or rel.casefold() in HIDDEN_NAMES or path.name.startswith(STAGED_WRITE_PREFIX):
                 continue
             found.append(rel)
         return found

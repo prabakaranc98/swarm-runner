@@ -211,9 +211,20 @@ def shared_digest(gate, space, budget, policy: ReviewPolicy = DEFAULT_REVIEW):
     return "\n".join(lines)
 
 
-def review_batches(speakers, gate, permissions):
+def missing_drafts(gate, leads, actor):
+    if not leads:
+        return []
+    return [c["path"] for c in gate["checks"] if c.get("state") == "missing"
+            and not c["author"] and leads.get(c["path"]) == actor]
+
+
+def review_batches(speakers, gate, permissions, *, leads=None):
     """Reorder existing turns only when editors and distinct reviewers are available."""
     authors = {item["author"] for item in gate["checks"] if item["author"]}
+    # A lead without a first draft still needs a writable turn. A lead is
+    # never treated as the author of a file that somebody else delivered.
+    authors.update(actor for actor in speakers if "fs_write" in permissions[actor]
+                   and missing_drafts(gate, leads, actor))
     reviewers = [actor for actor in speakers if actor not in authors
                  and {"fs_read", "peer_check"} <= permissions[actor]]
     review_set = set(reviewers)
@@ -225,18 +236,29 @@ def review_batches(speakers, gate, permissions):
 
 def review_restrictions(kit, permissions):
     """Fail closed for unclassified capabilities during final review."""
-    return tuple(sorted(name for name in permissions
-                        if not (spec := kit.get(name)) or spec.effect not in ("local_read", "board")))
+    def permitted(spec):
+        return spec and (spec.effect in ("local_read", "board") or
+                         (spec.scope == "private" and spec.effect == "private_memory"))
+    return tuple(sorted(name for name in permissions if not permitted(kit.get(name))))
 
 
-def review_instructions(stage, gate, actor):
+def review_instructions(stage, gate, actor, *, leads=None, grants=None):
     owned = [c for c in gate["checks"] if c["author"] == actor]
     pending = [c["path"] for c in owned if c["state"] == "changes"]
     if stage == "review":
         return ("Independent review. File editing is closed. Read a current peer file that still needs "
                 "review. Test it against the brief, record peer_check with concrete evidence, then pass. "
                 "Report real defects even if time has run out. Skip duplicate verdicts.")
+    if grants is not None and "fs_write" not in grants:
+        return "Use your available tools to check the work or flag a blocker. Pass if you have nothing to add."
+    if missing := missing_drafts(gate, leads, actor):
+        return ("Your missing drafts are " + ", ".join(missing) + ". Create them in shared storage with "
+                "fs_write before review. A claim or status update leaves the file missing. "
+                "If blocked, name the specific blocker and request a handoff. "
+                "Check existing work and outstanding objections separately.")
     if stage == "repair":
+        if not owned:
+            return "Support the editors if requested. Leave drafts to their authors. Pass if you have nothing to add."
         return ("Finish your draft before independent review. Read your current file and any objections. "
                 "Address material problems in one revision. Preserve approved work. Pass when finished.")
     if pending:

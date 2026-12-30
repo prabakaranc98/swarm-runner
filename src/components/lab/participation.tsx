@@ -37,6 +37,7 @@ type RepairCycle = {round:number; status:string; files:{
 }[]};
 type PhaseUsage = {round:number|null;stage:string;calls:number;input:number;output:number;rejected:number};
 type PromptAudit = {
+  plans?:{agent:string; saved:number; linked:number; recalled:number; stale:number; refreshed:number; retired:number; rejected:number; omitted:number}[];
   by_model:{model:string; replies:number; system_chars:number; all_chars:number; invalid:number; truncated:number; empty_truncated:number; concurrent_conflicts:number}[];
   recovered:{agent:string;handoff:number;opened:number;write:number}[];
   conflicts:{agent:string; peer:string; turn:string; dispatch:number; write:number; rejected:number; tool:string}[];
@@ -129,6 +130,17 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
           Handoff #{row.handoff} → {row.agent} opened #{row.opened} → cited in write #{row.write}
         </button>)}
       </div>}
+      {!!audit.plans?.length && <>
+        <h4 className="mt-3 font-medium">Private plans · {usage?.plans_saved} saved · {usage?.plans_recalled} shown in a later round</h4>
+        <p className="my-2 text-muted-foreground">Linked plans depend on shared files. When a file changes, the agent sees a warning in place of the plan. Refreshed counts updates after a new read. Shown and stale count distinct revisions.</p>
+        <div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-right tabular-nums">
+          <thead><tr><th className="text-left">Agent</th><th>Saved</th><th>Linked</th><th>Shown later</th><th>Stale</th><th>Refreshed</th><th>Retired</th><th>Rejected</th><th>Omitted</th></tr></thead>
+          <tbody>{audit.plans.map(p=><tr className="border-t [&>td]:px-1 [&>td]:py-1" key={p.agent}>
+            <td className="text-left"><button className="underline" onClick={()=>select(p.agent)}>{p.agent}</button></td>
+            <td>{p.saved}</td><td>{p.linked}</td><td>{p.recalled}</td><td>{p.stale}</td><td>{p.refreshed}</td><td>{p.retired}</td><td>{p.rejected}</td><td>{p.omitted}</td>
+          </tr>)}</tbody>
+        </table></div>
+      </>}
       {!!audit.memory.length && <>
         <p className="my-2 text-muted-foreground">Reads and notes count successful memory tools. Shown counts distinct explicit notes included in journal excerpts in later prompts. A dash means this run lacks that measurement.</p>
         <div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-right tabular-nums">

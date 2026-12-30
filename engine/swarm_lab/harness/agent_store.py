@@ -77,6 +77,12 @@ class AgentStore:
                 round INTEGER NOT NULL,
                 bytes INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS current_plan (
+                singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
+                revision INTEGER NOT NULL,
+                round INTEGER NOT NULL,
+                body TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS checkpoints (
                 seq INTEGER PRIMARY KEY AUTOINCREMENT,
                 phase TEXT NOT NULL,
@@ -93,6 +99,27 @@ class AgentStore:
             );
             """
         )
+
+    def plan(self) -> dict[str, Any]:
+        with self._lock:
+            row = self._connection_locked().execute(
+                "SELECT revision, round, body FROM current_plan WHERE singleton=1"
+            ).fetchone()
+        if row is None:
+            return {"revision": 0, "round": 0, "body": {}}
+        return {"revision": row["revision"], "round": row["round"], "body": json.loads(row["body"])}
+
+    def replace_plan(self, revision: int, tick: int, body: dict[str, Any]) -> bool:
+        """Compare and swap one private plan. An empty body retires it without reusing its revision."""
+        with self._lock:
+            conn = self._connection_locked()
+            with conn:
+                conn.execute("INSERT OR IGNORE INTO current_plan VALUES (1, 0, 0, '{}')")
+                cursor = conn.execute(
+                    "UPDATE current_plan SET revision=revision+1, round=?, body=? WHERE revision=?",
+                    (tick, json.dumps(body), revision),
+                )
+                return cursor.rowcount == 1
 
     def checkpoint(self, phase: str, tick: int, state: dict[str, Any]) -> None:
         """Commit the agent's private state after an assignment settles."""

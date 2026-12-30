@@ -61,6 +61,7 @@ class ContextSnapshot:
     change_notice: str = ""
     displayed_refs: tuple[str, ...] = ()
     shared_versions: dict[str, str] | None = None
+    personal_plan: tuple[str, dict[str, Any]] | None = None
 
 
 @dataclass(frozen=True)
@@ -83,7 +84,8 @@ class TurnProfile:
     review_context: bool = False
     context_policy: ContextPolicy = ContextPolicy()
     token_allowance: int | None = None
-    available_tools: frozenset[str] = KIT_TOOL_NAMES
+    # None inherits the harness grants. An explicit empty set stays empty.
+    available_tools: frozenset[str] | None = None
     allow_tool_shorthand: bool = False
 
 
@@ -193,6 +195,7 @@ class TurnCursor(BaseModel):
     last_public: str
     talk_follow_up: bool
     work_used: int = Field(ge=0)
+    plan_reads: dict[str, str] = Field(default_factory=dict)
 
     def verify(self, request: TurnRequest) -> None:
         turn_id = f"{request.round_index}.{request.agent_id}.{self.step}"
@@ -246,6 +249,26 @@ def evidence_excerpt(text: str, limit: int) -> str:
     if not text[-tail-1].isspace() and " " in right:
         right = right.split(" ", 1)[1] or right
     return left.rstrip() + gap + right.lstrip()
+
+
+def pending_submission(receipts: list[ActionReceipt], latest: str) -> str:
+    """Keep the newest unresolved size rejection across intervening reads in this turn."""
+    seen = set()
+    for receipt in reversed(receipts):
+        action, result = receipt.call.action, receipt.outcome
+        args = action.get("args")
+        if action.get("tool") != "fs_write" or not isinstance(args, dict):
+            continue
+        path = args.get("path")
+        if args.get("scope") != "shared" or not isinstance(path, str) or path in seen:
+            continue
+        seen.add(path)
+        if result.get("ok") or result.get("error_code") != "output_constraint":
+            continue
+        error = result.get("error")
+        if isinstance(error, str) and error and error not in latest and json.dumps(error)[1:-1] not in latest:
+            return "Earlier rejected submission this turn. " + error[:320]
+    return ""
 
 
 def recent_evidence(receipts: list[ActionReceipt], latest: str, limit: int = 5600, *,
@@ -306,8 +329,24 @@ def failed_delivery(receipts: list[ActionReceipt]) -> str | None:
     return None
 
 
+def fit_with_plan(messages, plan, *, keep, limit):
+    """Fit optional personal context intact. Never truncate a task to keep a partial plan."""
+    fitted = fit_messages(messages, keep=keep, limit=limit)
+    if not plan:
+        return fitted, None
+    text, metadata = plan
+    if prompt_chars(fitted) + len(text) + 1 <= limit:
+        for i, message in enumerate(fitted):
+            if message.role == "user":
+                augmented = list(fitted)
+                augmented[i] = message.model_copy(update={"content": text + "\n" + message.content})
+                return augmented, {**metadata, "shown": True}
+    return fitted, {**metadata, "shown": False}
+
+
 async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
     profile = request.profile
+    tools = KIT_TOOL_NAMES if profile.available_tools is None else profile.available_tools
     policy = profile.context_policy
     used_tokens = measured_calls = 0
     replay = []
@@ -390,6 +429,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 else:
                     bounded_result = bound_turn_results([item for item, _ in projected], durable=durable)
             if profile.review_context and receipts:
+                if rejection := pending_submission(receipts, raw_result):
+                    bounded_result = ((bounded_result or "") + "\n" + rejection).strip()
                 earlier = recent_evidence(receipts, raw_result, policy.evidence_chars,
                                           current=snapshot.shared_versions, excerpt_chars=policy.excerpt_chars)
                 if earlier:
@@ -443,12 +484,15 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                             "unless continuing a truncated read at a new offset."
                         )
             assembled = profile.build_prompt(PromptInput(bounded_heard, listing, memory_notes, bounded_result, supplement))
-            messages = fit_messages(
-                assembled,
+            messages, plan_input = fit_with_plan(
+                assembled, snapshot.personal_plan,
                 keep=[goal, notice, "Shared objective:", "Follow-up objective:"],
                 limit=32000 if profile.review_context else PROMPT_CHARS,
             )
             user_text = "\n".join(m.content for m in messages if m.role == "user")
+            if plan_input and plan_input["shown"]:
+                # A reference repeated inside a personal note cannot serve as a board or read receipt.
+                user_text = user_text.replace(snapshot.personal_plan[0], "", 1)
             inputs = message_inputs(bounded_heard, user_text, raw_result)
             input_refs = visible_refs(snapshot.displayed_refs, user_text, raw_result)
             input_refs.extend(f"msg-{item}" for item in inputs)
@@ -464,7 +508,9 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             await ports.observe("prompt", {
                 "round": request.round_index, "turn_id": turn_id, "input_refs": input_refs, "message_inputs": inputs,
                 "memory_inputs": memory_inputs(memory_notes, user_text),
-                "context": {"assembled_chars": prompt_chars(assembled), "fitted_chars": prompt_chars(messages),
+                **({"plan_input": plan_input} if plan_input else {}),
+                "context": {"assembled_chars": prompt_chars(assembled) + (len(snapshot.personal_plan[0]) + 1 if snapshot.personal_plan else 0),
+                            "fitted_chars": prompt_chars(messages),
                             "repeated_reads": len(repeats), "raw_feedback_chars": sum(map(len, raw)), "projected_feedback_chars": sum(len(x) for x, _ in projected),
                             "stale_results_suppressed": sum(stale for _, stale in projected)},
                 "messages": [item.model_dump() for item in messages],
@@ -478,7 +524,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             result = reply.completion
             tokens = result.input_tokens + result.output_tokens
             cost = reply.cost_usd
-            parsed = parse_actions(result.text, tools=profile.available_tools, shorthand=profile.allow_tool_shorthand)
+            parsed = parse_actions(result.text, tools=tools, shorthand=profile.allow_tool_shorthand)
             truncated = (result.finish_reason or "").lower() in {"length", "max_tokens"}
             if truncated and (parsed.get("broken") or not (result.text or "").strip()):
                 parsed = _reject("truncated", "Output limit reached. Nothing executed. Use the evidence already here and retry one short action.")
@@ -490,7 +536,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 result = retry.completion
                 tokens += result.input_tokens + result.output_tokens
                 cost = round(cost + retry.cost_usd, 8)
-                parsed = parse_actions(result.text, tools=profile.available_tools, shorthand=profile.allow_tool_shorthand)
+                parsed = parse_actions(result.text, tools=tools, shorthand=profile.allow_tool_shorthand)
             if result.finish_reason == "tool_calls" and not result.text.strip():
                 parsed = _reject("native_tool_call", "Use a JSON actions array in your answer. Native calls did not execute.")
             actions = parsed["actions"]

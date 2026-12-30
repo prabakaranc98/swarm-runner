@@ -4,6 +4,8 @@
 
 ## What a teammate actually remembers
 
+The [private plan trials](personal-plans.md) add an optional, replaceable plan with shared file dependencies alongside the journal described below.
+
 1. The runtime seeds a private working list with the initial goal, opinion or clue. Tool outcomes and communication append short observations. Overflow triggers compression at the configured entry limit. The first slot is protected, older summaries are excluded, and simple priority rules preserve selected events. Synchronized work also compacts every third round and at the normal end of the main phase. Independent main turns lack the every-third-round barrier. Waiting and passing do not run a separate reflection model or start an idle timer.
 2. Each run gives each agent a private Markdown journal, a SQLite log and checkpoints. The journal appends activity and explicit notes. Beyond 6,000 characters it retains recent distinct activity and prioritizes current keyed notes that fit. A full journal read can contain earlier versions. The log is separate from the bounded working context. A new run starts fresh.
 3. The action loop builds each prompt anew. It selects up to two recent working notes and four journal entries and then takes the configured tail, three by default. This often leaves no working-list entries. The objective also appears separately. Automatic notes are terse. They can describe an operation without retaining the reasoning or what to do next. The prompt receives bounded earlier tool results, workspace changes and peer updates. A changed shared write ID invalidates an earlier tool result. Private conclusions still require rechecking.

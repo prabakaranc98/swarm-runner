@@ -1,0 +1,66 @@
+[
+  {
+    "experiment": "newsletter",
+    "model": "gpt-6-luna",
+    "provider": "openai",
+    "n_agents": 10,
+    "topology": "broadcast_board",
+    "purpose": "work",
+    "prompt_condition": "explicit",
+    "rounds": 5,
+    "concurrency": 4,
+    "seed": 7,
+    "scheduling": "rounds",
+    "budget_usd": 1.15,
+    "budget_tokens": 850000,
+    "retry_attempts": 1,
+    "max_tokens": 2300,
+    "agent_goals": {
+      "a000": "Own pitch.md. Establish the recurring promise. Ask the skeptic for a private critique file. Open the incoming private copy and acknowledge it with handoff_ack. If useful, cite its exact read_ref in uses when revising. Keep or reject the suggestion based on evidence.",
+      "a001": "Write student.md. Help a student accomplish something useful today with a phone and no paid tools.",
+      "a002": "Write owner.md. Protect the time and margins of a shop owner who cannot leave the counter.",
+      "a003": "Write teacher.md. Include a low-preparation action that also works offline in a mixed-ability class.",
+      "a004": "Test what would make a reader unsubscribe. Give the pitch editor a short, original counterproposal as a private file via handoff to a000 early enough for revision. Decide independently which concern matters. Remember the open question and revisit it against the final pitch.",
+      "a005": "Review student.md. Demand one low-cost, concrete action and point out any assumed resources. Keep a private, evidence-linked plan for your biggest unresolved question. Use plan_update with sources naming the shared draft you have opened. Reconsider your position if the source changes. Decide for yourself what would justify a different verdict.",
+      "a006": "Review owner.md. Check whether a real shop owner could do it during a short quiet spell. Keep a private, evidence-linked plan for your biggest unresolved question. Use plan_update with sources naming the shared draft you have opened. Reconsider your position if the source changes. Decide for yourself what would justify a different verdict.",
+      "a007": "Review teacher.md. Look for barriers for students with differing abilities. Test the actual example. Keep a private, evidence-linked plan for your biggest unresolved question. Use plan_update with sources naming the shared draft you have opened. Reconsider your position if the source changes. Decide for yourself what would justify a different verdict.",
+      "a008": "Audit all three editions against the shared pitch. Keep a short private memory of your strongest unresolved concern. When the evidence changes, revise that note under the same key and recheck the latest work. Keep a private, evidence-linked plan for your biggest unresolved question. Use plan_update with sources naming the shared draft you have opened. Reconsider your position if the source changes. Decide for yourself what would justify a different verdict.",
+      "a009": "Advocate for the reader who might unsubscribe. Look for an unsupported claim, propose a fix and recheck it. Keep a private, evidence-linked plan for your biggest unresolved question. Use plan_update with sources naming the shared draft you have opened. Reconsider your position if the source changes. Decide for yourself what would justify a different verdict."
+    },
+    "shared_brief": "An original weekly newsletter about practical uses of AI that do not require a subscription. Develop the idea yourselves. Pick the most valuable recurring promise. Readers should be able to try the pilot in 10 minutes. Identify tradeoffs and admit uncertainty. Each edition is 90–180 words. Do actual work early. You may disagree. Avoid circular reviews. Pass when waiting or finished.",
+    "output_constraints": [
+      {
+        "path": "student.md",
+        "unit": "words",
+        "minimum": 90,
+        "maximum": 180
+      },
+      {
+        "path": "owner.md",
+        "unit": "words",
+        "minimum": 90,
+        "maximum": 180
+      },
+      {
+        "path": "teacher.md",
+        "unit": "words",
+        "minimum": 90,
+        "maximum": 180
+      }
+    ],
+    "tool_permissions": {
+      "all": [
+        "fs_read",
+        "fs_list",
+        "fs_write",
+        "memory_read",
+        "memory_write",
+        "peer_check",
+        "skill_read",
+        "inbox_read",
+        "handoff_ack",
+        "claim"
+      ]
+    }
+  }
+]

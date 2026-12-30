@@ -1,0 +1,66 @@
+{
+  "experiment": "dispatch_search",
+  "provider": "openai",
+  "model": "gpt-6-luna",
+  "agent_models": {
+    "a000": "gpt-6-luna",
+    "a001": "mistral-5-0-flash",
+    "a002": "mistral-5-0-nano",
+    "a003": "mistral-large-latest"
+  },
+  "n_agents": 4,
+  "concurrency": 4,
+  "rounds": 3,
+  "scheduling": "independent",
+  "topology": "broadcast_board",
+  "purpose": "work",
+  "seed": 29,
+  "starting_weights": [
+    0,
+    0
+  ],
+  "budget_usd": 0.32,
+  "budget_tokens": 460000,
+  "mentor_enabled": false,
+  "max_tokens": 1450,
+  "retry_attempts": 1,
+  "shared_brief": "Find the lowest cost policy you can justify. Preserve your own independently measured candidate in shared storage early. Test a contrary idea and compare your evidence with a peer's actual submission. Keep your strongest open question in a private plan using plan_update, linking the shared files you relied on via sources. When another result changes, check whether it alters your decision. Stop when the evidence supports it. Do not invent improvements.",
+  "tool_permissions": {
+    "a000": [
+      "fs_list",
+      "fs_read",
+      "fs_write",
+      "skill_read",
+      "audit_strategy",
+      "inbox_read",
+      "plan_update"
+    ],
+    "a001": [
+      "fs_list",
+      "fs_read",
+      "fs_write",
+      "skill_read",
+      "audit_strategy",
+      "inbox_read",
+      "plan_update"
+    ],
+    "a002": [
+      "fs_list",
+      "fs_read",
+      "fs_write",
+      "skill_read",
+      "audit_strategy",
+      "inbox_read",
+      "plan_update"
+    ],
+    "a003": [
+      "fs_list",
+      "fs_read",
+      "fs_write",
+      "skill_read",
+      "audit_strategy",
+      "inbox_read",
+      "plan_update"
+    ]
+  }
+}

@@ -26,6 +26,11 @@ def study_kit(
     from swarm_lab.harness.communication_audit import inbox_read, handoff_ack
 
     kit = kit_for(plugin)
+    if getattr(plugin, "turn_protocol", None) == "actions":
+        from swarm_lab.harness.personal_plan import PLAN_TOOL
+        if kit.get(PLAN_TOOL.name):
+            raise ValueError("plan_update is reserved for the private plan tool")
+        kit.register(PLAN_TOOL)
     kit.register(ToolSpec("inbox_read", inbox_read, "private",
                           'Reopen delivered messages including earlier ones. Use {"offset":0}, then older_offset.',
                           effect="local_read", reference_field="messages"))

@@ -8,6 +8,19 @@ From the repository root, ask Codex to run the reviewer on a change.
 
 The reviewer works read-only. It may inspect existing local evidence. It cannot launch billable work. The [project instructions](../../AGENTS.md) describe how to use the same instructions with a generic subagent.
 
+## Follow-up on planning and draft ownership
+
+The reviewer inspected the changes on top of `91da228`. [Live trials and replay](../evaluations/personal-plans.md) cover both editing and optimization. The following checks are local host contracts.
+
+| Counterexample | Change |
+|---|---|
+| A plan crowded out the final tool error at the prompt limit. | Fit normal inputs first. Include the full plan only if it fits, and count omissions. |
+| A checkpoint after a read could confuse prior evidence with a read requested in the same reply. | Freeze the pre-dispatch receipt map for pending plan updates and retain it across resume. |
+| A reviewer with no writable grant received instructions to revise a draft. The order of two CSV files changed who received the missing one. | Use effective grants for instructions. Prefer an eligible declared lead for a missing draft before distributing unassigned work. Test both checklist orders. |
+| A standalone agent could see the plan tool in its environment but miss plan context. | Bind an unspecified turn profile to the actual grants. Preserve an explicit empty set. Bind durable prompts to the original builder so they cannot call themselves. |
+
+Open questions include whether a failed writer should retain the lead after repeated attempts, how to score the quality of a changed decision, and whether additional context earns back its cost across studies.
+
 ## First review
 
 The first pass examined local main at `9d58c83`. The second inspected the implementation changes. The evidence below comes from the original records. Historical outcomes remain as recorded.

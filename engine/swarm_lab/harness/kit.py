@@ -8,7 +8,7 @@ from swarm_lab.harness.failures import tool_failure
 from swarm_lab.harness.workspace import SwarmSpace, Workspace
 
 ToolHandler = Callable[..., dict[str, Any]]
-ToolEffect = Literal["local_read", "workspace", "network_read", "board", "opaque"]
+ToolEffect = Literal["local_read", "private_memory", "workspace", "network_read", "board", "opaque"]
 
 
 class ToolOutcomeUnknown(RuntimeError):

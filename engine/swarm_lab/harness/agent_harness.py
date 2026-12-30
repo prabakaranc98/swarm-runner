@@ -132,6 +132,7 @@ class AgentHarness:
         self.last_inspect: dict[str, Any] | None = None
         self.read_shared_paths: set[str] = set()
         self.store = self.environment.database
+        self._plan_reads: dict[str, str] = {}
         self._turn_lock = asyncio.Lock()
 
     def describe(self) -> dict[str, Any]:
@@ -167,6 +168,19 @@ class AgentHarness:
             notes.append(lead_notice(file_leads))
         if focus_work:
             notes.append(work_guidance(self.permissions.difference(omit_tools), independent_panel))
+
+        allowed = self.permissions.difference(omit_tools)
+        if "plan_update" in allowed and not independent_panel:
+            notes.append(
+                "For unresolved work across turns, keep one private plan with plan_update. "
+                'Use args {"revision":0,"objective":"goal","question":"uncertainty","next":"action"}. '
+                "Use 0 initially, then the displayed revision. Max 160 characters per field. "
+                "Retire finished plans with revision and retire=true. Prioritize the work itself."
+            )
+            if "fs_read" in allowed:
+                notes.append("For a decision based on shared files, include args.sources as a list of up to four "
+                             "shared paths after fs_read returns. Recheck changed files before updating. "
+                             "Keep existing sources until you retire the plan.")
 
         if fresh_board:
             allowed = self.permissions.difference(omit_tools)
@@ -255,12 +269,55 @@ class AgentHarness:
             save_overflow=save_overflow,
         )
 
+    def _bind_request(self, request: TurnRequest, *, include_environment=False) -> TurnRequest:
+        profile = request.profile
+        tools = self.permissions if profile.available_tools is None else self.permissions.intersection(profile.available_tools)
+        builder = profile.build_prompt
+        if include_environment:
+            omitted = tuple(sorted(self.permissions.difference(tools)))
+
+            def environment_prompt(inputs):
+                return self.with_environment(profile.build_prompt(inputs), omit_tools=omitted, actions=True)
+
+            builder = environment_prompt
+        return replace(request, profile=replace(profile, available_tools=frozenset(tools), build_prompt=builder))
+
+    def _plan_ports(self, request: TurnRequest, ports: TurnPorts) -> TurnPorts:
+        self._plan_reads = {}
+        if "plan_update" not in self.permissions.intersection(request.profile.available_tools or ()):
+            return ports
+        from swarm_lab.harness.personal_plan import project_plan
+
+        async def context():
+            snapshot = await ports.context()
+            # Freeze prior receipts before dispatch. A read in the same reply cannot
+            # retroactively supply evidence for a decision the model already made.
+            self._plan_reads = dict(self.space.shared_reads.get(self.agent_id, {}))
+            plan = await asyncio.to_thread(lambda: project_plan(self.store.plan(), self.space.shared))
+            return replace(snapshot, personal_plan=plan)
+
+        persistence = ports.persistence
+        if persistence is not None:
+            if cursor := persistence.resume:
+                cursor.verify(request)
+                self._plan_reads = dict(cursor.plan_reads)
+
+            def save(cursor):
+                pending = cursor.calls[cursor.next_action:]
+                if any(c.action.get("tool") == "plan_update" for c in pending):
+                    cursor = cursor.model_copy(update={"plan_reads": self._plan_reads})
+                persistence.save(cursor)
+
+            return replace(ports, context=context, persistence=replace(persistence, save=save))
+        return replace(ports, context=context)
+
     async def run_turn(self, request: TurnRequest, ports: TurnPorts) -> TurnResult:
         """Run the reusable action loop in this agent's private environment."""
         if request.agent_id != self.agent_id:
             raise ValueError("turn belongs to a different agent")
         async with self._turn_lock:
-            return await run_turn(request, ports)
+            request = self._bind_request(request)
+            return await run_turn(request, self._plan_ports(request, ports))
 
     async def run_activation(
         self, activation: Activation, request: TurnRequest, ports: TurnPorts,
@@ -271,11 +328,9 @@ class AgentHarness:
 
         if request.agent_id != self.agent_id:
             raise ValueError("turn belongs to a different agent")
-        profile = replace(request.profile, available_tools=frozenset(self.permissions), build_prompt=lambda inputs: self.with_environment(
-            request.profile.build_prompt(inputs), actions=True,
-        ))
         async with self._turn_lock:
-            return await run_durable_turn(activation, replace(request, profile=profile), ports, peers=peers, decide=decide)
+            request = self._bind_request(request, include_environment=True)
+            return await run_durable_turn(activation, request, self._plan_ports(request, ports), peers=peers, decide=decide)
 
     def resolve_delivery(self, action):
         """A successful interaction clears only the matching outstanding reminder."""
@@ -331,6 +386,8 @@ class AgentHarness:
     ) -> dict[str, Any]:
         """Run one tool off the event loop. Bash, search, and Python can block."""
         spec = self.kit.get(tool)
+        if tool == "plan_update":
+            args = {**args, "_prior_reads": self._plan_reads}
         if spec and spec.asynchronous:
             from swarm_lab.harness.tools import resolve_agent_tool_scope
 

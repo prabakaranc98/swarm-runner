@@ -28,7 +28,9 @@ class Assignment:
     targets: tuple[Target, ...]
 
     def goal(self, completed=()):
-        action = "Revise" if self.stage == "correct" else "Independently review"
+        action = "Independently review"
+        if self.stage == "correct":
+            action = "Create or revise" if any(t.state == "missing" for t in self.targets) else "Revise"
         pending = ", ".join(t.path for t in self.targets if t.path not in completed)
         return f"{action} only these shared files this turn: {pending}. Other tasks are paused."
 
@@ -39,7 +41,7 @@ class Assignment:
     def instruction(self):
         if self.stage == "correct":
             lines = [
-                "Pause other jobs. This turn is reserved for the listed feedback. Read the current shared file before revising it. "
+                "Pause other jobs. Create missing files directly with fs_write. Only read existing files before revising them. "
                 "Resolve all supported objections in one complete fs_write per assigned path. Respect every listed size limit. If rejected, retry with corrected text. "
                 "If you disagree, use say to give the reviewer specific evidence and pass. Never invent a defect."
             ]
@@ -79,7 +81,7 @@ def assignments(stage, grouped):
     return {actor: Assignment(stage, tuple(items)) for actor, items in grouped.items()}
 
 
-def plan_corrections(gate, permissions):
+def plan_corrections(gate, permissions, *, leads=None):
     """Do not infer file ownership from names, role descriptions or agent indices."""
     writers = [who for who, grants in permissions.items() if {"fs_read", "fs_write"} <= grants]
     grouped = defaultdict(list)
@@ -90,7 +92,8 @@ def plan_corrections(gate, permissions):
             continue
         author = target.author
         if author is None and writers:
-            author = min(writers, key=lambda who: len(grouped.get(who, ())))
+            lead = (leads or {}).get(target.path)
+            author = lead if lead in writers else min(writers, key=lambda who: len(grouped.get(who, ())))
         if author not in writers:
             blocked[target.path] = "No scheduled author with read and write access"
             continue

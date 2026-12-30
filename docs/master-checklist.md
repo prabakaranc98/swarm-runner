@@ -54,7 +54,9 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 - [x] Reconcile retries for the same file operation, supersede keyed notes and measure explicit notes shown again in a later prompt. Separate repeated board appearances from initial delivery.
 - [x] Trace conflicts to specific peer writes during model calls. Expose optional public file leads and focused prompts without publishing private goals.
 - [ ] **P0** Check whether specific parser feedback reduces malformed writes in live runs. Test model-specific output ceilings and prompt costs independently.
-- [ ] **P0** Persist current objective, contested claims, next action and evidence across activations. Test delayed recall and stale reference invalidation.
+- [x] Persist a private objective, open question, next action and optional evidence. [Live plan trials](evaluations/personal-plans.md) measure later prompt inclusion, stale revisions and updates after new reads across both schedules.
+- [x] Preserve an eligible public lead's writable turn when the assigned draft is missing. Replay a real stranded lead and test reversed checklist order.
+- [ ] **P0** Test whether a changed source actually changes an agent's decision when appropriate. Compare decisions with a blinded review of the changed content. Count unresolved objections and late revisions without rechecks.
 - [ ] **P1** Measure whether an agent can explain its goal, remaining work, constraints and most recent correction from its actual input.
 - [ ] **P1** Compare shared-goal-only and distinct perspectives at fixed tools, model mix and spend. Test private-goal leakage.
 - [ ] **P2** Audit a proposed skill against held-out work. Require explicit adoption, version history and rollback.
