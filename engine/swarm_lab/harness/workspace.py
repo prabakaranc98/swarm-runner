@@ -268,6 +268,7 @@ class SwarmSpace:
         self.searches: list[dict[str, str]] = []
         self.claims: dict[str, dict[str, Any]] = {}
         self.seen: dict[str, dict[str, int]] = {agent_id: {} for agent_id in agent_ids}
+        self.shared_reads: dict[str, dict[str, str]] = {}
         self.received: dict[str, list[dict[str, str]]] = {agent_id: [] for agent_id in agent_ids}
         self.work_board: WorkBoard | None = None
         self.inbox_page = None

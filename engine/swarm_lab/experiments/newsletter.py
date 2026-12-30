@@ -5,7 +5,7 @@ from itertools import combinations
 import re
 
 from swarm_lab.experiments.swarm_studies import StudySpec, SwarmStudyPlugin, _obs
-from swarm_lab.harness.acceptance import peer_tool
+from swarm_lab.harness.review_policy import Dependency, ReviewPolicy
 from swarm_lab.harness.skills import Skill
 
 READERS = {"student.md": "a student with no paid software", "owner.md": "a busy local shop owner",
@@ -46,6 +46,10 @@ class Newsletter(SwarmStudyPlugin):
     live_only = True
     criteria = {"pitch.md": "Would someone return? Name the tradeoff and test.",
                 **{p: f"Check example, next action and reader fit for {a}." for p, a in READERS.items()}}
+    review_policy = ReviewPolicy(
+        dependencies=(Dependency("pitch.md", tuple(READERS)),),
+        previews=(("pitch.md", 1200),),
+    )
     skills = (Skill("reader_test", "1", "Test whether an edition is genuinely tailored.",
                     "Imagine using the example tomorrow. Identify one obstacle specific to this reader. "
                     "Swap audiences. If it still works unchanged, ask for a more specific example."),)
@@ -54,9 +58,6 @@ class Newsletter(SwarmStudyPlugin):
         obs = replace(_obs(("pitch", "writing", "review"), "pitch.md", ("Subject", "Reply")),
                       artifact_names=tuple(self.criteria), artifact_kind="newsletter")
         super().__init__(StudySpec("newsletter", "knowledge_work", "Newsletter studio", BRIEF, "pitch.md", 10, (), obs, ""))
-
-    def extra_tools(self):
-        return (peer_tool(self.criteria),)
 
     def mock_plan(self, *args, **kwargs):
         raise ValueError("This study requires live agents")

@@ -23,6 +23,7 @@ from swarm_lab.harness.workspace import Workspace
 from swarm_lab.schemas import ChatMessage
 
 CAPSTONE_OBSERVATION = ObservationSpec(
+    artifact_kind="slides",
     subgoals=("research", "outline", "writing", "design", "review", "slide_assembly"),
     subgoal_patterns={
         "research": (r"\b(research|search|source|briefing|look(?:ing)? up)\b", r"web_search"),

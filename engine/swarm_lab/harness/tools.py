@@ -586,6 +586,8 @@ def read_handler(**kwargs: Any) -> dict[str, Any]:
         content = content[:12_000] + f"\n…[truncated] Continue fs_read with offset {offset + 12000}"
     if workspace is space.shared:
         space.mark_seen(kwargs["agent_id"], path)
+        if content and (write_id := provenance.get("write_id")):
+            space.shared_reads.setdefault(kwargs["agent_id"], {})[path] = write_id
         return {
             "path": path,
             "content": content,

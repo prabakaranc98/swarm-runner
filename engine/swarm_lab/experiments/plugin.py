@@ -21,7 +21,7 @@ class ObservationSpec:
     subgoals: tuple[str, ...]
     subgoal_patterns: dict[str, tuple[str, ...]]
     file_hints: dict[str, tuple[str, ...]]
-    artifact_names: tuple[str, ...] = ("slides.md", "deck.md", "presentation.md")
+    artifact_names: tuple[str, ...] = ()
     coverage_terms: tuple[str, ...] = ()
     source_terms: tuple[str, ...] = ("source", "briefing")
     review_terms: tuple[str, ...] = ("review", "revise", "gap", "clarity")
@@ -33,7 +33,7 @@ class ObservationSpec:
     taste_path_hints: tuple[str, ...] = ()
     judgment_path_hints: tuple[str, ...] = ()
     low_agency_phrases: tuple[str, ...] = ()
-    artifact_kind: str = "slides"
+    artifact_kind: str = "document"
     # Opt in when dashboard draft checks depend only on artifact_names and these extra shared inputs.
     dashboard_archive_inputs: tuple[str, ...] | None = None
 

@@ -156,8 +156,10 @@ class AgentHarness:
                 for skill in self.skills
             )
         existing = "\n".join(m.content for m in messages if m.role == "system")
-        notes = [note for note in self.profile_notes if note not in existing
-                 and not (assignment and note == self.goal_note)]
+        notes = [] if independent_panel else [
+            note for note in self.profile_notes
+            if note not in existing and not (assignment and note == self.goal_note)
+        ]
         if assignment:
             notes.append("Current assignment overrides standing roles. " + assignment)
 
@@ -236,7 +238,8 @@ class AgentHarness:
         excerpts = [f"Journal: {line[2:]}" for line in journal]
         return [*notes[-2:], *(item if len(item) <= 220 else item[:204] + " [excerpt]" for item in excerpts)]
 
-    def memory_port(self, active_notes: Callable[[], list[str]], *, round_index: int) -> MemoryPort:
+    def memory_port(self, active_notes: Callable[[], list[str]], *, round_index: int,
+                    isolated: bool = False) -> MemoryPort:
         def save_overflow(text: str) -> str | None:
             path = "memory/last-tool-result.txt"
             try:
@@ -246,8 +249,8 @@ class AgentHarness:
             return path
 
         return MemoryPort(
-            working_notes=lambda: self.memory_notes(active_notes()),
-            last_result=lambda: self.last_tool,
+            working_notes=lambda: [] if isolated else self.memory_notes(active_notes()),
+            last_result=lambda: None if isolated else self.last_tool,
             remember_error=lambda text: setattr(self, "last_tool", text),
             save_overflow=save_overflow,
         )

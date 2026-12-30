@@ -98,6 +98,7 @@ from swarm_lab.providers.base import ChatProvider, ProviderError
 from swarm_lab.providers.luna_responses import LUNA_MODEL
 from swarm_lab.providers.registry import ProviderRegistry
 from swarm_lab.schemas import ChatMessage
+from swarm_lab.harness.review_policy import policy_for
 
 JSON_FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
 MAX_TOOL_STEPS = 12
@@ -397,6 +398,7 @@ class TeamworkEngine:
             workspace = resume_checkpoint["workspace"]
             space.claims = workspace["claims"]
             space.seen = workspace["seen"]
+            space.shared_reads = workspace.get("shared_reads", {})
             space.received = workspace["received"]
             space.searches = workspace["searches"]
             for identity, saved in resume_checkpoint["harnesses"].items():
@@ -426,7 +428,7 @@ class TeamworkEngine:
             from swarm_lab.harness.acceptance import evaluate
 
             return evaluate(criteria, space, self.store.review_receipts(run_id), required_artifact_report(plugin, space),
-                            constraints=config.output_constraints, panel_size=config.dispute_panel_size)
+                            constraints=config.output_constraints, panel_size=config.dispute_panel_size, policy=policy_for(plugin))
 
         async def dispatch(assignment: TurnAssignment) -> str | Wait:
             harness = swarm.harness(assignment.agent_id)
@@ -484,7 +486,8 @@ class TeamworkEngine:
                 "completed_main_steps": main_completed,
                 "budget": budget.checkpoint(), "inboxes": channel.checkpoint(), "message_count": len(messages),
                 "capability_fingerprint": swarm.capability_fingerprint,
-                "workspace": {"claims": space.claims, "seen": space.seen, "received": space.received, "searches": space.searches},
+                "workspace": {"claims": space.claims, "seen": space.seen, "shared_reads": space.shared_reads,
+                              "received": space.received, "searches": space.searches},
                 "harnesses": {identity: {
                     "last_tool": harness.last_tool, "last_inspect": harness.last_inspect,
                     "read_shared_paths": sorted(harness.read_shared_paths),
@@ -2040,18 +2043,20 @@ class TeamworkEngine:
 
         async def context() -> ContextSnapshot:
             nonlocal assessed_writes, deliverable, reviewed_writes, review_notice
-            heard = await channel.inbox(agent.id)
+            heard = [] if isinstance(repair_job, PanelJob) else await channel.inbox(agent.id)
             async with locks["space"]:
                 harness.review_notice = ""
                 if criteria := getattr(plugin, "criteria", None):
                     from swarm_lab.harness.acceptance import evaluate, shared_digest
+                    policy = policy_for(plugin)
                     gate = evaluate(criteria, space, self.store.review_receipts(run_id),
-                                    required_artifact_report(plugin, space), constraints=config.output_constraints, panel_size=config.dispute_panel_size)
+                                    required_artifact_report(plugin, space), constraints=config.output_constraints,
+                                    panel_size=config.dispute_panel_size, policy=policy)
                     if repair_job:
                         from swarm_lab.harness.acceptance import notice as gate_notice
                         harness.review_notice = gate_notice(gate, budget, focus={t.path for t in repair_job.targets})
                     else:
-                        harness.review_notice = shared_digest(gate, space, budget)
+                        harness.review_notice = shared_digest(gate, space, budget, policy)
                     if config.staged_review or repair_job:
                         from swarm_lab.harness.acceptance import review_instructions
                         if isinstance(repair_job, PanelJob):
@@ -2059,6 +2064,8 @@ class TeamworkEngine:
                         else:
                             instruction = repair_job.instruction() if repair_job else review_instructions(review_stage, gate, agent.id)
                         harness.review_notice = instruction + "\n" + harness.review_notice
+                if isinstance(repair_job, PanelJob):
+                    return ContextSnapshot([], goal, "", (), {r["path"]: r.get("write_id") for r in space.shared.ledger()})
                 if progress := getattr(plugin, "shared_progress", None):
                     # Study-specific public measurements only, never per-agent private results.
                     harness.review_notice += "\n" + progress(space, agent.id)
@@ -2134,6 +2141,8 @@ class TeamworkEngine:
             )
 
         def study_prompt(context: PromptInput) -> list[ChatMessage]:
+            if isinstance(repair_job, PanelJob):
+                return repair_job.messages(plugin.common_goal, context.last_tool_result, config.shared_brief)
             kwargs = {
                 "agent": prompt_agent, "config": config, "round_index": round_index,
                 "heard": context.heard, "workspace_listing": context.workspace_listing,
@@ -2266,7 +2275,7 @@ class TeamworkEngine:
                     build_prompt=lambda context: harness.with_environment(
                         study_prompt(context), omit_tools=omit_tools, actions=True,
                         assignment=repair_job.goal(submissions) if repair_job else None,
-                        focus_work=focus_work, independent_panel=focus_work and isinstance(repair_job, PanelJob),
+                        focus_work=focus_work, independent_panel=isinstance(repair_job, PanelJob),
                         file_leads=config.file_leads if not review_stage else None,
                         fresh_board=config.context_policy.fresh_board,
                     ), supplement=recap_text,
@@ -2287,7 +2296,8 @@ class TeamworkEngine:
             ),
             TurnPorts(
                 context=context, complete=complete, tool=execute, interact=execute, observe=observe, stop=stop,
-                memory=harness.memory_port(lambda: list(agent.memory), round_index=round_index),
+                memory=harness.memory_port(lambda: list(agent.memory), round_index=round_index,
+                                           isolated=isinstance(repair_job, PanelJob)),
                 persistence=turn_persistence,
                 replay_before_projection=replay_before_projection,
             ),
@@ -2435,7 +2445,7 @@ class TeamworkEngine:
                 outcome = {"ok": False, "tool": tool, "error": error}
             elif (tool in {"web_search", "firecrawl_search"} and getattr(plugin, "plan_path", None)
                   and not space.shared.artifact((plugin.plan_path,))):
-                outcome = {"ok": False, "tool": tool, "error": "Publish or coordinate the shared plan.md before search."}
+                outcome = {"ok": False, "tool": tool, "error": f"Publish or coordinate the shared {plugin.plan_path} before search."}
             elif tool == "cast_vote" and (choice := self.store.first_ballot(run_id, agent.id)):
                 outcome = {"ok": False, "tool": tool,
                            "error": f"Already voted for {choice}. Your first vote counts. Contribute or pass."}

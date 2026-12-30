@@ -52,7 +52,7 @@ def observe_teamwork(
 
             deck_html = render_html(deck)
             workspace.write("deck.html", deck_html, agent_id="observe", round_index=0)
-    if spec.artifact_kind in {"web_app", "course", "policies", "studio"}:
+    if spec.artifact_kind not in {"slides", "view"}:
         quality, figured, unresolved = None, [], []
     else:
         quality = score_artifact(spec, deck, revisions, traces, messages)
@@ -86,7 +86,7 @@ def observe_teamwork(
         "shared_context": [
             entry.payload for entry in traces if entry.kind == "shared_context"
         ],
-        "slide_count": 0 if spec.artifact_kind in {"view", "web_app", "course", "policies", "studio"} else (len(split_slides(deck)) if deck else 0),
+        "slide_count": len(split_slides(deck)) if spec.artifact_kind == "slides" and deck else 0,
         "coverage_terms": list(spec.coverage_terms),
         "tool_use": observe_tool_use(agents, traces, messages),
         "memory_files": _memory_files(space, agents),

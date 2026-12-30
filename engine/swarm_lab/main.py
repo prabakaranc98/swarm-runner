@@ -210,12 +210,18 @@ def participation(run_id: str, actor: str | None = None, before: int | None = Qu
     plugin = get_teamwork_plugin(study) if is_teamwork_experiment(study) else None
     if getattr(plugin, "criteria", None):
         from swarm_lab.harness.acceptance import evaluate
+        from swarm_lab.harness.review_policy import policy_for
         from swarm_lab.harness.workspace import SwarmSpace
 
-        space = SwarmSpace(manager.workspace_root / run_id, [p["id"] for p in result["agents"]], initialize=False)
-        result["gate"] = evaluate(plugin.criteria, space, manager.store.review_receipts(run_id),
-                                  plugin.required_artifact_report(space), constraints=record.config.output_constraints,
-                                  panel_size=record.config.dispute_panel_size)
+        # Completed results belong to the recorded policy. Never retroactively rescore old votes.
+        saved = manager.store.get_teamwork(run_id) if record.finished_at else None
+        if (saved or {}).get("acceptance"):
+            result["gate"] = saved["acceptance"]
+        else:
+            space = SwarmSpace(manager.workspace_root / run_id, [p["id"] for p in result["agents"]], initialize=False)
+            result["gate"] = evaluate(plugin.criteria, space, manager.store.review_receipts(run_id),
+                                      plugin.required_artifact_report(space), constraints=record.config.output_constraints,
+                                      panel_size=record.config.dispute_panel_size, policy=policy_for(plugin))
     if record.config.experiment == "capstone_roundup":
         from swarm_lab.experiments.capstone.evidence import coverage, note_checks
         from swarm_lab.experiments.registry import get_teamwork_plugin

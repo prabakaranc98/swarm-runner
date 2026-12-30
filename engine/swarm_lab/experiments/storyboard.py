@@ -4,7 +4,7 @@ import base64
 from functools import lru_cache
 
 from swarm_lab.experiments.swarm_studies import StudySpec, SwarmStudyPlugin, _obs
-from swarm_lab.harness.acceptance import peer_tool
+from swarm_lab.harness.review_policy import Dependency, ReviewPolicy
 from swarm_lab.harness.kit import ToolSpec
 from swarm_lab.harness.skills import Skill
 
@@ -165,6 +165,10 @@ class Storyboard(SwarmStudyPlugin):
     turn_protocol = "actions"
     criteria = {"story.md": "Is the action clear in six shots?", "cast.px": "Two distinct readable sprites.",
                 **{p: "Check staging, legibility and continuity with the previous shot." for p in SHOTS}}
+    review_policy = ReviewPolicy(
+        dependencies=(Dependency("cast.px", SHOTS, require_read=False, legacy_field="cast_write_id"),),
+        previews=(("story.md", 1600), ("cast.px", 2400)),
+    )
     skills = (Skill("pixel_direction", "1", "Check composition and storytelling at small size.", FORMAT),)
 
     def __init__(self):
@@ -179,8 +183,8 @@ class Storyboard(SwarmStudyPlugin):
         raise ValueError("Storyboards require live agents")
 
     def extra_tools(self):
-        return (peer_tool(self.criteria), ToolSpec("pixel_preview", preview, "shared",
-                "Check a pixel file. Supply path and shared scope.", effect="local_read"))
+        return (ToolSpec("pixel_preview", preview, "shared",
+                "Check a pixel file. Supply path and shared scope.", effect="local_read"),)
 
     def inspect(self, space, *, include_images=False):
         cast = space.shared.artifact(("cast.px",)) or ""

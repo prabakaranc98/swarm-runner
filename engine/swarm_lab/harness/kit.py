@@ -181,6 +181,12 @@ def kit_for(plugin: Any) -> ToolKit:
     if callable(extra):
         for spec in extra() or []:
             kit.register(spec)
+    if hasattr(plugin, "review_policy"):
+        from swarm_lab.harness.acceptance import peer_tool
+        from swarm_lab.harness.review_policy import policy_for
+        if kit.get("peer_check"):
+            raise ValueError("A study with a review policy already has a peer_check tool")
+        kit.register(peer_tool(plugin.criteria, policy_for(plugin)))
     commands = getattr(plugin, "extra_commands", None)
     if callable(commands):
         for command in commands() or []:

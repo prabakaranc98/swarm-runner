@@ -33,12 +33,25 @@ def copy_files(source, destination, paths):
             handle.write(json.dumps(row) + "\n")
 
 
-def import_case(store, root, config, criteria, destination, trace):
+def validate_source(store, config):
+    from swarm_lab.experiments.registry import get_teamwork_plugin
+    from swarm_lab.harness.review_policy import policy_for
     from swarm_lab.experiments.resolve import resolve_run_config
     original = store.get_run(config.panel_source)
     expected = case_config(original, config.dispute_panel_size, config.budget_tokens, config.budget_usd)
     if config != resolve_run_config(expected) or store.context_documents(original.id):
         raise ValueError("A replay preserves the source roster, brief and permissions and excludes private context packs")
+    plugin = get_teamwork_plugin(config.experiment)
+    policy = policy_for(plugin)
+    gate = (store.get_teamwork(original.id) or {}).get("acceptance") or {}
+    if gate.get("policy_version") != policy.version(plugin.criteria):
+        raise ValueError("The source used a different or unversioned review policy. "
+                         "Choose a new review-limit run under the current policy.")
+    return original
+
+
+def import_case(store, root, config, criteria, destination, trace):
+    original = validate_source(store, config)
     source = Workspace(root / original.id / "shared", initialize=False)
     copy_files(source, destination, criteria)
     for receipt in store.review_receipts(original.id):

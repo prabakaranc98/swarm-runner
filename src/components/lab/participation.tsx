@@ -22,9 +22,9 @@ type Item = {
 type Panel = {state:"dismissed"|"upheld"|"incomplete"; members:string[]; votes:{
   reviewer:string; verdict:string; seq:number; quote:string; evidence:string; read_ref:string;
 }[]};
-type Gate = {accepted:boolean; revised_after_feedback:boolean; reviewers:string[]; structure?:string;
-  research?:{queries:number;retrieved_urls:number;memo_urls:number;matched:number;matched_hosts:string[]};
-  checks:{panel?:Panel|null;author?:string;path:string;criterion:string;version:number;state:string;reviews:{reviewer:string;verdict:string;evidence:string}[]}[]};
+type Gate = {accepted:boolean; required_reviewers?:number; require_revision?:boolean; revised_after_feedback:boolean; reviewers:string[]; structure?:string;
+  research?:{queries:number;required_queries?:number;required_hosts?:number;retrieved_urls:number;memo_urls:number;matched:number;matched_hosts:string[]};
+  checks:{dependencies?:{path:string;version:number;require_read:boolean}[];panel?:Panel|null;author?:string;path:string;criterion:string;version:number;state:string;reviews:{reviewer:string;verdict:string;evidence:string}[]}[]};
 type Roundup = {checks: {label:string;met:boolean;detail:string}[]; notes:{path:string;author:string;version:number;links:number;matched:number}[]};
 type Finding = {layer:string;code:string;count:number;level:string;
   examples:{clock:string;seq:number;agent?:string;round?:number;model?:string;turn_id?:string}[]};
@@ -226,16 +226,20 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
         </div>)}
       </section>)}
     {page?.gate && <div className="mb-4 rounded-lg bg-muted p-3 text-sm">
-      <div className="flex flex-wrap gap-2 font-medium"><span>{page.gate.accepted?(run.config.panel_source?"Checklist passed on replay":"Peer accepted"):"Current checklist · not accepted"}</span>
-        <span>· {page.gate.reviewers.length} of 2 required reviewers · {page.gate.revised_after_feedback?"Revised after feedback":"Revision still needed"}</span></div>
+      <div className="flex flex-wrap gap-2 font-medium"><span>{run.finished_at && "Recorded result · "}{page.gate.accepted?(run.config.panel_source?"Checklist passed on replay":"Peer accepted"):"Checklist incomplete"}</span>
+        <span>· {page.gate.reviewers.length} of {page.gate.required_reviewers ?? 2} required reviewers · {page.gate.revised_after_feedback?"Revised after feedback":page.gate.require_revision===false?"Revision optional":"Revision still needed"}</span></div>
       {page.gate.research && <p className="mt-2 text-xs">
-        {page.gate.research.queries} distinct searches · {page.gate.research.retrieved_urls} URLs returned · {page.gate.research.matched}/{page.gate.research.memo_urls} memo links matched · {page.gate.research.matched_hosts.length} of 2 required source hosts. A matching URL still needs a fact check.
+        {page.gate.research.queries} of {page.gate.research.required_queries ?? 2} distinct searches · {page.gate.research.retrieved_urls} URLs returned · {page.gate.research.matched}/{page.gate.research.memo_urls} memo links matched · {page.gate.research.matched_hosts.length} of {page.gate.research.required_hosts ?? 2} required source hosts. A matching URL still needs a fact check.
       </p>}
       {page.gate.structure && <p className="mt-1 text-xs">{page.gate.structure}</p>}
       <div className="mt-2 grid gap-2 sm:grid-cols-2">{page.gate.checks.map(c=>
         <details key={c.path} className="rounded-md border bg-background p-2 text-xs">
           <summary className="cursor-pointer font-semibold">{c.path} · v{c.version} {c.author && "· "+c.author} · {c.state}</summary>
-          <p className="mt-2">{c.criterion}</p>{c.reviews.map(r=><p key={r.reviewer} className="mt-2">{r.reviewer} · {r.verdict} · {r.evidence}</p>)}
+          <p className="mt-2">{c.criterion}</p>
+          {c.dependencies?.map(d=><p key={d.path} className="mt-1 text-muted-foreground">
+            Review depends on {d.path} {d.version ? "v"+d.version : "(missing)"}{d.require_read && " · current version required"}
+          </p>)}
+          {c.reviews.map(r=><p key={r.reviewer} className="mt-2">{r.reviewer} · {r.verdict} · {r.evidence}</p>)}
         </details>)}</div></div>}
     {error && <p role="status" className="text-sm">Work history unavailable. The trace is still available below.</p>}
     <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)]">

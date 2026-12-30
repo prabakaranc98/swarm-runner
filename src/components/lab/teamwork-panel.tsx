@@ -44,7 +44,7 @@ export function TeamworkPanel({
     return (
       <EmptyState
         title="Teamwork observation waits for the run"
-        detail="Tool calls, files, and the deck are recording now. Roles are not assigned in advance."
+        detail="The runner is recording tool calls and shared work."
       />
     );
   }
@@ -52,7 +52,7 @@ export function TeamworkPanel({
     return (
       <EmptyState
         title="No teamwork observation yet"
-        detail="Finished teamwork runs store the subgoal timeline, work split, and deck here."
+        detail="Finished teamwork runs show the timeline, contributions and shared output here."
       />
     );
   }
@@ -110,7 +110,7 @@ export function TeamworkPanel({
         {observation.identity_changed ? (
           <Badge variant="outline">Current files differ from the finalized artifact</Badge>
         ) : null}
-        {observation.quality_role === "diagnostic" || observation.quality ? (
+        {quality ? (
           <Badge variant="outline">Heuristic scores are diagnostics</Badge>
         ) : null}
         {observation.purpose ? (
@@ -245,6 +245,9 @@ export function TeamworkPanel({
         <DeckPlayer deck={presentation} />
       ) : deckHtml ? (
         <ArtifactView html={deckHtml} title="Stored deck" />
+      ) : observation.artifact_kind !== "slides" ? (
+        deck ? <article className="whitespace-pre-wrap wrap-anywhere rounded-lg border p-4 text-sm">{deck}</article>
+          : <EmptyState title="No shared output yet" detail={deliverable?.detail ?? "Waiting for the first contribution."} />
       ) : (
         <EmptyState title="No deck yet" detail="The team can publish a presentation as Marp Markdown." />
       )}

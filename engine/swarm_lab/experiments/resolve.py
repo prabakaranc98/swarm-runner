@@ -247,8 +247,10 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         grants = merged.get("tool_permissions") or {}
         profile_ids = set(merged.get("agent_models") or {}) | set(incentives) | set(merged.get("agent_goals") or {}) | set(merged.get("agent_behavior") or {})
         trials = merged.get("trial_skills") or {}
-        if selections or grants or request.context_documents or profile_ids or trials or request.file_leads:
-            plugin = get_teamwork_plugin(experiment)
+        plugin = get_teamwork_plugin(experiment)
+        check_team = (merged["purpose"] == "work" and not merged["panel_source"]
+                      and getattr(plugin, "review_policy", None) is not None)
+        if selections or grants or request.context_documents or profile_ids or trials or request.file_leads or check_team:
             config = RunConfig.model_validate(merged)
             identities = {agent.id for agent in plugin.build_agents(config)}
             if (profile_ids | set(trials)) - identities:
@@ -276,6 +278,12 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
                     raise ValueError(f"Unknown agent in tool grant for {identity}")
                 if unknown := set(names) - tool_names:
                     raise ValueError(f"Unknown tool in grant for {identity}: {', '.join(sorted(unknown))}")
+
+            if check_team:
+                from swarm_lab.harness.review_policy import policy_for
+                policy_for(plugin).check_team(plugin.criteria, {
+                    who: permissions_for(config, who, kit) for who in identities
+                })
 
     return RunConfig.model_validate(merged)
 

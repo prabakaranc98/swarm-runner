@@ -82,6 +82,8 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 - [x] Flag empty messages, similar recent wording and possible completion claims without an earlier shared write. Retain original history.
 - [x] First valid ballot counts once. A group can end undecided. Record dissent and distinguish abstention.
 - [x] Review current files by another author. Changed versions lose approval. Studio acceptance requires revision and multiple reviewers.
+- [x] Add a [read-only design reviewer](review/general-purpose.md), validate reviewer grants for delivery work, and let studies declare which source changes invalidate dependent reviews.
+- [ ] **P0** Verify the isolated panel path with a fresh contested case and track the difference between access to evidence and correct interpretation.
 - [x] Route current objections to eligible authors. Let available dissenters recheck revisions. Show the independent verdicts in the run view.
 - [x] Offer optional independent review of contested current versions. Verify exact quotations, preserve dissent and replay historical cases separately. [Inspect decisions](evaluations/panels.md).
 - [x] Observe an independent panel in a full run. Both readers upheld objections to the owner edition.

@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from swarm_lab.config import get_settings
 from swarm_lab.experiments.resolve import resolve_run_config
 from swarm_lab.harness.manager import RunManager
-from swarm_lab.harness.panel_replay import case_config
+from swarm_lab.harness.panel_replay import case_config, validate_source
 from swarm_lab.providers.registry import ProviderRegistry
 
 
@@ -22,7 +22,11 @@ async def main():
     args = parser.parse_args()
     manager = RunManager(get_settings().swarm_db_path, ProviderRegistry())
     try:
-        config = resolve_run_config(case_config(manager.get(args.source), args.size, args.tokens, args.usd))
+        try:
+            config = resolve_run_config(case_config(manager.get(args.source), args.size, args.tokens, args.usd))
+            validate_source(manager.store, config)
+        except ValueError as error:
+            parser.error(str(error))
         print(f"Panel of {config.dispute_panel_size} · {config.budget_tokens} tokens · estimated ceiling ${config.budget_usd}")
         if args.live:
             record = await manager.start(config)

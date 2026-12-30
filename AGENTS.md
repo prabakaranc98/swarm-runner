@@ -15,3 +15,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Swarm design and code review
+
+When asked to review the swarm runner for generality or hardcoding, use the read-only
+`swarm_reviewer` role in [.codex/agents/swarm-reviewer.toml](.codex/agents/swarm-reviewer.toml).
+If the client only supports generic subagents, give one reviewer the instructions in that file.
+Include the scope or revision and ask for an unrelated counterexample. Keep reviews separate
+from paid swarm runs. Record which findings were reproduced and which checks remain open.

@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 
 from swarm_lab.harness.failures import ToolPrecondition
 from swarm_lab.harness.kit import ToolSpec
+from swarm_lab.harness.review_policy import DEFAULT_REVIEW, ReviewPolicy
 
 
 def research_receipts(traces, memo):
@@ -34,8 +35,9 @@ def research_receipts(traces, memo):
             "matched": len(match), "matched_hosts": sorted({sources[url] for url in match})}
 
 
+def peer_tool(criteria: dict[str, str], policy: ReviewPolicy = DEFAULT_REVIEW):
+    policy.validate(criteria)
 
-def peer_tool(criteria: dict[str, str]):
     def check(*, agent_id, args, space, **_):
         path = args.get("path")
         verdict = args.get("verdict")
@@ -49,32 +51,34 @@ def peer_tool(criteria: dict[str, str]):
         if not identity.get("write_id") or author not in space.private or author == agent_id:
             raise ToolPrecondition("review_requires_peer", "Only another agent can review an authored version")
         version = space.shared.version(path)
-        if space.seen_version(agent_id, path) != version:
+        if space.shared_reads.get(agent_id, {}).get(path) != identity["write_id"]:
             raise ToolPrecondition("unread_review_version", f"First fs_read shared {path} at version {version}")
-        basis = None
-        if "decision.md" in criteria and path not in {"plan.md", "decision.md"}:
-            basis = space.shared.last_write("decision.md").get("write_id")
-            if not basis or space.seen_version(agent_id, "decision.md") != space.shared.version("decision.md"):
-                raise ToolPrecondition("unread_dependency", "Read the current shared decision.md before reviewing a dependent file")
-        cast = None
-        if "cast.px" in criteria and path.startswith("shot-"):
-            cast = space.shared.last_write("cast.px").get("write_id")
-            if not cast:
-                raise ValueError("Wait until cast.px is shared before reviewing a shot")
-        return {"cast_write_id": cast, "decision_write_id": basis, "path": path, "version": version, "write_id": identity["write_id"], "sha256": identity["sha256"],
+        dependencies = policy.bind(space, agent_id, path)
+        return {"dependency_writes": dependencies, "path": path, "version": version,
+                "write_id": identity["write_id"], "sha256": identity["sha256"],
                 "author": author, "criterion": criteria[path], "verdict": verdict, "evidence": evidence.strip()}
 
     return ToolSpec("peer_check", check, "shared", 'After fs_read, review another author. Args: '
                     '{"scope":"shared","path":"...","verdict":"changes" or "approve","evidence":"specific test and result, 24-1600 chars"}.',
-                    effect="board")
+                    effect="board", version=policy.version(criteria))
 
 
-def evaluate(criteria, space, traces, structure, *, constraints=(), panel_size=0):
+def _verified_write(workspace, path):
+    row = workspace.last_write(path)
+    if not row.get("write_id"):
+        return {}
+    try:
+        _, identity = workspace.read_version(path)
+    except (FileNotFoundError, UnicodeDecodeError):
+        return {}
+    return row if identity.get("write_id") == row["write_id"] else {}
+
+
+def evaluate(criteria, space, traces, structure, *, constraints=(), panel_size=0, policy: ReviewPolicy = DEFAULT_REVIEW):
     """Recompute from authenticated receipts. Latest vote per reviewer per current file wins."""
-    versions = {path: space.shared.last_write(path) for path in criteria}
-    positions = {row.get("write_id"): i for i, row in enumerate(space.shared.ledger())}
-    basis = versions.get("decision.md", {}).get("write_id")
-    cast = versions.get("cast.px", {}).get("write_id")
+    policy.validate(criteria)
+    versions = {path: _verified_write(space.shared, path) for path in criteria}
+    stale = set()
     panels = {path: [] for path in criteria}
     votes = {path: {} for path in criteria}
     revision = False
@@ -93,9 +97,10 @@ def evaluate(criteria, space, traces, structure, *, constraints=(), panel_size=0
             if row.get("verdict") == "changes" and current.get("sha256") != row.get("sha256"):
                 revision = True
             continue
-        if path not in {"plan.md", "decision.md"} and basis and row.get("decision_write_id") != basis:
+        if current.get("agent_id") != row.get("author"):
             continue
-        if cast and path.startswith("shot-") and row.get("cast_write_id") != cast:
+        if not policy.current(path, row, versions):
+            stale.add(path)
             continue
         if "panel" in row:
             panels[path].append((t.seq, actor, row))
@@ -117,10 +122,11 @@ def evaluate(criteria, space, traces, structure, *, constraints=(), panel_size=0
             approved.update(vote["reviewer"] for vote in approvals)
         state = ("missing" if not versions[path].get("write_id") else "changes" if requests else
                  "approved" if approvals else "needs review")
-        if (basis and path not in {"plan.md", "decision.md"} and state == "needs review"
-                and positions.get(versions[path].get("write_id"), -1) < positions.get(basis, -1)):
-            state = "recheck against newer decision"
+        if state == "needs review" and path in stale:
+            state = "recheck dependencies"
         criterion = criteria[path]
+        dependencies = [{"path": d.source, "version": space.shared.version(d.source),
+                         "require_read": d.require_read} for d in policy.for_path(path)]
         for item in sizes:
             if item["path"] != path:
                 continue
@@ -128,16 +134,19 @@ def evaluate(criteria, space, traces, structure, *, constraints=(), panel_size=0
             criterion += f' {item["unit"]} {value}, required {item["minimum"]}–{item["maximum"]}.'
             if not item["met"] and state != "missing":
                 state = "changes"
-        checks.append({"write_id": versions[path].get("write_id"), "panel": panel,
+        checks.append({"dependencies": dependencies, "write_id": versions[path].get("write_id"), "panel": panel,
                        "author": versions[path].get("agent_id"), "path": path, "criterion": criterion, "state": state,
                        "version": space.shared.version(path), "reviews": list(reviews.values())})
-    accepted = bool(structure.get("ok") and revision and len(approved) >= 2
-                    and all(c["state"] == "approved" for c in checks))
+    accepted = bool(structure.get("ok") and (revision or not policy.require_revision)
+                    and len(approved) >= policy.reviewers and all(c["state"] == "approved" for c in checks))
     research = None
-    if "strategy.md" in criteria:
-        research = research_receipts(traces, space.shared.artifact(("strategy.md",)) or "")
-        accepted = accepted and research["queries"] >= 2 and len(research["matched_hosts"]) >= 2
-    return {"accepted": accepted, "output_constraints": sizes, "research": research, "checks": checks, "revised_after_feedback": revision,
+    if rule := policy.research:
+        research = research_receipts(traces, space.shared.artifact((rule.path,)) or "")
+        research.update(path=rule.path, required_queries=rule.queries, required_hosts=rule.hosts)
+        accepted = accepted and research["queries"] >= rule.queries and len(research["matched_hosts"]) >= rule.hosts
+    return {"accepted": accepted, "policy_version": policy.version(criteria),
+            "required_reviewers": policy.reviewers, "require_revision": policy.require_revision,
+            "output_constraints": sizes, "research": research, "checks": checks, "revised_after_feedback": revision,
             "reviewers": sorted(approved), "structure": structure.get("detail") if not structure.get("ok") else None}
 
 
@@ -148,25 +157,38 @@ def notice(gate, budget, *, focus=None):
     lines = [f"Remaining shared budget about {max(0, min(room)):.0%}. "
              + ("Prioritize blockers and rechecks." if min(room) < .25 else "Use evidence, not promises.")]
     if research := gate.get("research"):
-        lines.append(f'{research["queries"]} distinct web queries. Strategy cites {len(research["matched_hosts"])} '
-                     "retrieved hosts. Need 2 different searches and 2 sources from different hosts. Check actual support.")
+        lines.append(f'{research["queries"]}/{research["required_queries"]} distinct searches. '
+                     f'{research["path"]} cites {len(research["matched_hosts"])}/{research["required_hosts"]} '
+                     "required independent hosts. Check actual support.")
     if gate["structure"]:
         lines.append(gate["structure"])
+    dependencies = {}
     for c in gate["checks"]:
         if focus is not None and c["path"] not in focus:
             continue
         issues = [] if focus is not None or c["state"] == "approved" else [r["evidence"][:160] for r in c["reviews"] if r["verdict"] == "changes"]
         lines.append(f'{c["path"]} v{c["version"]} by {c["author"] or "unassigned"} {c["state"]}: {c["criterion"]} ' + " ".join(issues[:2]))
-    if not gate["revised_after_feedback"]:
+        for dependency in c.get("dependencies", ()):
+            key = dependency["path"], dependency["version"], dependency["require_read"]
+            dependencies.setdefault(key, []).append(c["path"])
+    for (path, version, required), targets in dependencies.items():
+        names = ", ".join(targets)
+        if not version:
+            lines.append(f"Wait for {path} before checking {names}. It is missing. Do not try to read it yet.")
+        elif required:
+            lines.append(f"Before peer_check on {names}, fs_read shared {path} v{version} unless already read.")
+        else:
+            lines.append(f"Reviews of {names} depend on {path} v{version}.")
+    if gate.get("require_revision", True) and not gate["revised_after_feedback"]:
         lines.append("Awaiting a substantive file change after peer feedback. Never invent a defect.")
     return "\n".join(lines)
 
 
-def shared_digest(gate, space, budget):
+def shared_digest(gate, space, budget, policy: ReviewPolicy = DEFAULT_REVIEW):
     """Compact shared data only. Never include another agent's private tool returns."""
     lines = [notice(gate, budget)]
     required = {c["path"] for c in gate["checks"]}
-    for path, limit in [("plan.md", 850), ("decision.md", 1100), ("pitch.md", 1200), ("story.md", 1600), ("cast.px", 2400)]:
+    for path, limit in policy.previews:
         if path not in required:
             continue
         text = space.shared.artifact((path,))
@@ -174,8 +196,6 @@ def shared_digest(gate, space, budget):
             lines.append("Coordinate publication of " + path)
             continue
         lines.append(f"{path} v{space.shared.version(path)} by {space.shared.last_author(path)}\n{text[:limit]}")
-        if path == "decision.md":
-            lines.append("Use this decision for every output. If your file is missing, write it now.")
     seen = set()
     for row in reversed(space.shared.ledger()):
         path = row["path"]
@@ -189,6 +209,7 @@ def shared_digest(gate, space, budget):
         if len(seen) == 4:
             break
     return "\n".join(lines)
+
 
 def review_batches(speakers, gate, permissions):
     """Reorder existing turns only when editors and distinct reviewers are available."""

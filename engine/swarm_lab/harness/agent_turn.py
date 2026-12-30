@@ -401,7 +401,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             if profile.review_context and work_used >= request.max_work_steps // 2:
                 bounded_result = (bounded_result or "") + (
                     f"\nYou have used {work_used} tool actions this turn. Apply what you have read now. "
-                    "Write the actual deliverable or give a specific review. Pass if blocked. Avoid another read-only batch."
+                    "Complete your assigned task with the allowed actions. Pass if blocked. Avoid redundant reads."
                 )
             if not profile.review_context:
                 left = request.max_work_steps - work_used

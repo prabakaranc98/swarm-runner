@@ -5,6 +5,7 @@ from dataclasses import replace
 
 from swarm_lab.experiments.swarm_studies import StudySpec, SwarmStudyPlugin, _obs
 from swarm_lab.harness.skills import Skill
+from swarm_lab.harness.review_policy import Dependency, Research, ReviewPolicy
 
 STARTUP = (
     "Form a startup as a team. Discover a customer problem, compare opportunities and choose a new product. "
@@ -87,13 +88,15 @@ class Studio(SwarmStudyPlugin):
             product: "Trace a real task through the controls and identify a broken or empty state.",
             "strategy.md": "Check real alternatives, cited evidence and a falsifiable price test.",
         }
+        self.review_policy = ReviewPolicy(
+            dependencies=(Dependency(self.decision_path, ("index.html", product, "strategy.md"),
+                                     legacy_field="decision_write_id"),),
+            previews=((self.plan_path, 850), (self.decision_path, 1100)),
+            research=Research("strategy.md", queries=2, hosts=2),
+        )
         obs = replace(_obs(("research", "design", "prototype", "review"), "index.html", ("price", "customer")),
                       artifact_names=self.paths, artifact_kind="studio")
         super().__init__(StudySpec(key, "knowledge_work", name, brief, "index.html", 10, (), obs, ""))
-
-    def extra_tools(self):
-        from swarm_lab.harness.acceptance import peer_tool
-        return (peer_tool(self.criteria),)
 
     def mock_plan(self, *args, **kwargs):
         raise ValueError("Studio projects require a model provider.")

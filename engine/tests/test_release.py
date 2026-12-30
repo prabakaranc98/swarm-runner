@@ -253,6 +253,7 @@ def test_studio_identity_rejects_different_products():
 
 def test_acceptance_requires_read_revision_and_distinct_peers(tmp_path):
     from swarm_lab.harness.acceptance import evaluate, peer_tool
+    from swarm_lab.harness.tools import read_handler
     from swarm_lab.harness.workspace import SwarmSpace
 
     space = SwarmSpace(tmp_path, ["a", "b", "c"])
@@ -273,7 +274,7 @@ def test_acceptance_requires_read_revision_and_distinct_peers(tmp_path):
     with pytest.raises(ValueError, match="fs_read"):
         review("b", "approve")
     for reviewer in ["b", "c"]:
-        space.mark_seen(reviewer, path)
+        read_handler(space=space, workspace=space.shared, agent_id=reviewer, args={"path": path})
         review(reviewer, "approve")
     assert not state()["accepted"]
     review("b", "changes")
@@ -281,7 +282,7 @@ def test_acceptance_requires_read_revision_and_distinct_peers(tmp_path):
     with pytest.raises(ValueError, match="fs_read"):
         review("b", "approve")
     for reviewer in ["b", "c"]:
-        space.mark_seen(reviewer, path)
+        read_handler(space=space, workspace=space.shared, agent_id=reviewer, args={"path": path})
         review(reviewer, "approve")
     assert state()["accepted"]
     from swarm_lab.harness.output_constraints import OutputConstraint
@@ -337,20 +338,23 @@ def test_research_receipts_ignore_briefings_and_invented_links():
 
 def test_decision_revision_invalidates_dependent_review(tmp_path):
     from swarm_lab.harness.acceptance import evaluate, peer_tool
+    from swarm_lab.harness.tools import read_handler
     from swarm_lab.harness.workspace import SwarmSpace
 
+    from swarm_lab.harness.review_policy import Dependency, ReviewPolicy
+    policy = ReviewPolicy(dependencies=(Dependency("decision.md", ("index.html",)),))
     space = SwarmSpace(tmp_path, ["a", "b"])
     criteria = {"decision.md": "decision", "index.html": "landing page"}
     for path in criteria:
         space.shared.write(path, "one", agent_id="a", round_index=1)
-        space.mark_seen("b", path)
-    review = peer_tool(criteria).handler(space=space, agent_id="b", args={
+        read_handler(space=space, workspace=space.shared, agent_id="b", args={"path": path})
+    review = peer_tool(criteria, policy).handler(space=space, agent_id="b", args={
         "path": "index.html", "verdict": "approve", "evidence": "Landing page matches the current name."})
     trace = SimpleNamespace(kind="tool_call", payload={
         "tool": "peer_check", "agent_id": "b", "ok": True, "result": review})
-    assert evaluate(criteria, space, [trace], {"ok": True})["checks"][-1]["state"] == "approved"
+    assert evaluate(criteria, space, [trace], {"ok": True}, policy=policy)["checks"][-1]["state"] == "approved"
     space.shared.write("decision.md", "two", agent_id="a", round_index=2)
-    assert "recheck" in evaluate(criteria, space, [trace], {"ok": True})["checks"][-1]["state"]
+    assert "recheck" in evaluate(criteria, space, [trace], {"ok": True}, policy=policy)["checks"][-1]["state"]
 
 
 def test_agent_sees_only_own_first_valid_ballot(tmp_path):

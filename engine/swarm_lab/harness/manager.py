@@ -76,6 +76,9 @@ class RunManager:
 
         request = as_run_request(config)
         config = resolve_run_config(request)
+        if config.panel_source:
+            from swarm_lab.harness.panel_replay import validate_source
+            validate_source(self.store, config)
         if config.provider != "mock":
             self.registry.get(config.provider)
             from swarm_lab.harness.teamwork import validate_strict_backends
@@ -201,6 +204,9 @@ class RunManager:
         from swarm_lab.experiments.resolve import resolve_run_config
 
         config = resolve_run_config(payload)
+        if config.panel_source:
+            from swarm_lab.harness.panel_replay import validate_source
+            validate_source(self.store, config)
         model = self._default_model(config)
         estimate = estimate_cost(config, model)
         live = config.provider != "mock"

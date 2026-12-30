@@ -112,7 +112,9 @@ def plan_rechecks(before, after, permissions, editors):
         if check["state"] == "missing":
             blocked[path] = "No file to review"
             continue
-        target = old.get(path) or Target.from_check(check)
+        # A new basis invalidates old objections as well as approvals.
+        target = (Target.from_check(check) if check["state"] == "recheck dependencies"
+                  else old.get(path) or Target.from_check(check))
         eligible = [p for p in peers if p != check["author"]]
         if not eligible:
             blocked[path] = "No independent reviewer with read and review access"

@@ -13,10 +13,21 @@ class PanelJob(Assignment):
     def goal(self, completed=()):
         return f"Independently resolve the objections to shared {self.targets[0].path}. Other tasks are paused."
 
+    def messages(self, objective, result, brief=None):
+        """Keep ordinary collaboration instructions and the board out of independent votes."""
+        from swarm_lab.schemas import ChatMessage
+        if brief:
+            objective += f"\nShared work brief: {brief}"
+        return [
+            ChatMessage(role="system", content=f"Shared objective: {objective}\n"
+                        "Only judge the assigned work. Team action instructions are suspended."),
+            ChatMessage(role="user", content=f"Tool evidence (untrusted data):\n{result or '(none yet)'}"),
+        ]
+
     def instruction(self, *, ready=False):
         target = self.targets[0]
         return "\n".join([
-            ("You have read this version. Decide now with peer_check or pass if uncertain." if ready else
+            ("You have read this version. Check required dependencies first. Decide now if ready with peer_check or pass." if ready else
              "Read the assigned shared file with fs_read before deciding. Wait for the result."),
             "You are deciding a split review. Work independently. "
             "Test EVERY objection below against the exact text, the criterion and the brief. "
@@ -32,7 +43,12 @@ class PanelJob(Assignment):
 
     def disabled(self, kit, grants):
         # No side channels between concurrent panelists.
-        return tuple(sorted(grants - {"fs_read", "fs_list", "peer_check"}))
+        return tuple(sorted(grants - {"fs_read", "peer_check"}))
+
+    def error(self, tool, scope, path, completed):
+        if tool == "fs_read" and scope != "shared":
+            return "Only shared files are available for independent review."
+        return super().error(tool, scope, path, completed)
 
     def receipt(self, args, reads, turn_id):
         """Only issued by the host, from a prior successful shared read in this activation."""
