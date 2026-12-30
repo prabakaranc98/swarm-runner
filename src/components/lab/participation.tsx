@@ -36,7 +36,13 @@ type RepairCycle = {round:number; status:string; files:{
   checks:{agent:string;seq:number;version:number;verdict:string}[];
 }[]};
 type PhaseUsage = {round:number|null;stage:string;calls:number;input:number;output:number;rejected:number};
-type Page = { diagnostics?:{usage_by_stage?:PhaseUsage[]; repair_cycles?:RepairCycle[]; findings:Finding[]; metrics:Record<string, number|null>}; roundup?:Roundup; communication:Delivery & { messages:number; single_recipient:number }; gate?:Gate; agents: Person[]; items: Item[]; more: boolean };
+type PromptAudit = {
+  by_model:{model:string; replies:number; system_chars:number; all_chars:number; invalid:number; truncated:number; empty_truncated:number; concurrent_conflicts:number}[];
+  recovered:{agent:string;handoff:number;opened:number;write:number}[];
+  conflicts:{agent:string; peer:string; turn:string; dispatch:number; write:number; rejected:number; tool:string}[];
+  memory:{agent:string; summaries:number; memory_read:number; memory_write:number; replacements:number; inbox_read:number; notes_shown:number|null}[];
+};
+type Page = { diagnostics?:{prompt_audit?:PromptAudit; usage_by_stage?:PhaseUsage[]; repair_cycles?:RepairCycle[]; findings:Finding[]; metrics:Record<string, number|null>}; roundup?:Roundup; communication:Delivery & { messages:number; single_recipient:number }; gate?:Gate; agents: Person[]; items: Item[]; more: boolean };
 const describe = (values: Record<string,number>) => Object.entries(values).map(([k,v]) => k + " × " + v).join(" · ");
 
 export function Participation({run, live}: {run: RunRecord; live:boolean}) {
@@ -47,6 +53,7 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
   const key = run.id + "/participation?actor=" + encodeURIComponent(actor) + (before ? "&before="+before : "");
   const page = data?.key === key ? data.page : undefined;
   const usage = page?.diagnostics?.metrics;
+  const audit = page?.diagnostics?.prompt_audit;
   const person = page?.agents.find(a => a.id === actor);
   useEffect(() => {
     const abort = new AbortController();
@@ -98,6 +105,40 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
       {!!usage.paced_turns && <p className="mt-1">{usage.paced_turns} turns yielded to preserve remaining tokens.</p>}
       {!!usage.measured_prompts && <p className="mt-1">{usage.raw_feedback_chars?.toLocaleString()} characters of raw feedback → {usage.projected_feedback_chars?.toLocaleString()} after filtering · {usage.stale_results_suppressed} stale results removed</p>}
     </div>}
+    {audit && !!audit.by_model.length && <details className="mb-3 min-w-0 rounded-lg border p-3 text-xs">
+      <summary className="cursor-pointer font-medium">Prompts and memory · {run.config.context_policy?.focus_work ? "Focused" : "Standard"} · {usage?.memory_write ?? 0} agent notes · {usage?.summaries ?? 0} automatic summaries</summary>
+      {Object.keys(run.config.file_leads ?? {}).length > 0 && <p className="mt-2">Public drafting leads · {Object.entries(run.config.file_leads ?? {}).map(([file,id])=>file+" → "+id).join(" · ")}</p>}
+      <p className="my-2 text-muted-foreground">Replies linked to a recorded prompt. System share measures characters across those prompts. Roles and workload vary by model.</p>
+      <div className="overflow-x-auto">
+        <table className="w-full whitespace-nowrap text-right tabular-nums">
+          <thead><tr><th className="text-left">Model</th><th>Replies</th><th>System share</th><th>Rejected</th><th>Cut short</th><th>Empty cutoffs</th></tr></thead>
+          <tbody>{audit.by_model.map(m=><tr className="border-t [&>td]:px-1 [&>td]:py-1" key={m.model}>
+            <td className="text-left">{m.model}</td><td>{m.replies}</td><td>{m.all_chars ? Math.round(m.system_chars*100/m.all_chars)+"%" : "—"}</td><td>{m.invalid}</td><td>{m.truncated}</td><td>{m.empty_truncated}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      {!!usage?.version_conflicts && <div className="mt-3">
+        <p>{usage.version_conflicts} version conflicts · {usage.linked_conflicts} linked to a model call and file write · {usage.concurrent_conflicts} involved a peer changing the file after dispatch.</p>
+        {audit.conflicts.map(c=><button key={c.rejected} className="mt-1 block text-left underline" onClick={()=>select(c.agent)}>
+          {c.agent} called #{c.dispatch} → {c.peer} wrote #{c.write} → {c.tool} rejected #{c.rejected}
+        </button>)}
+      </div>}
+      {!!usage?.writes_with_nested_refs && <div className="mt-2">
+        <p>{usage.writes_with_nested_refs} shared writes put visible references inside tool arguments. These historical links are separate from recorded citations.</p>
+        {audit.recovered?.map(row=><button key={row.write+"/"+row.opened} className="block text-left underline" onClick={()=>select(row.agent)}>
+          Handoff #{row.handoff} → {row.agent} opened #{row.opened} → cited in write #{row.write}
+        </button>)}
+      </div>}
+      {!!audit.memory.length && <>
+        <p className="my-2 text-muted-foreground">Reads and notes count successful memory tools. Shown counts distinct explicit notes included in journal excerpts in later prompts. A dash means this run lacks that measurement.</p>
+        <div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-right tabular-nums">
+          <thead><tr><th className="text-left">Agent</th><th>Notes</th><th>Revised</th><th>Shown</th><th>Reads</th><th>Summaries</th><th>Inbox reads</th></tr></thead>
+          <tbody>{audit.memory.map(m=><tr className="border-t [&>td]:px-1 [&>td]:py-1" key={m.agent}>
+            <td className="text-left"><button className="underline" onClick={()=>select(m.agent)}>{m.agent}</button></td><td>{m.memory_write}</td><td>{m.replacements}</td><td>{m.notes_shown ?? "—"}</td><td>{m.memory_read}</td><td>{m.summaries}</td><td>{m.inbox_read}</td>
+          </tr>)}</tbody>
+        </table></div>
+      </>}
+    </details>}
     {!!page?.diagnostics?.findings.length && <details className="mb-3 rounded-lg border p-3 text-xs">
       <summary className="cursor-pointer font-medium">Trace audit · {page.diagnostics.findings.length} findings · {page.diagnostics.findings[0].code.replaceAll("_"," ")}</summary>
       <p className="my-2 text-muted-foreground">Counts can overlap. Message counts are per recipient. Warnings flag evidence to inspect. Event and trace numbers use separate sequences. Select an agent to see its work.</p>
@@ -115,6 +156,7 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
         {page.communication.messages} messages · {page.communication.single_recipient} to one recipient · {page.communication.prompt_matches}/{page.communication.addressed} deliveries matched in later prompts · {page.communication.handoffs_in} handoffs
       </summary>
       {page.communication.tagged_deliveries > 0 && <>
+        {page.communication.single_tagged != null && <p className="mt-2">{page.communication.single_full}/{page.communication.single_tagged} one-recipient deliveries reached a prompt in full. {page.communication.single_no_later_prompt} had no later prompt. Across all messages the board showed a previously displayed update {page.communication.repeat_board_inputs} additional times.</p>}
         <p className="mt-2">{page.communication.prompt_ids}/{page.communication.tagged_deliveries} tagged deliveries reached a recipient prompt. {page.communication.excerpt_only} appeared only as excerpts. {page.communication.inbox_shown} appeared in full through the inbox.</p>
         <p className="mt-2">{page.communication.replied} were in prompts that received a model response. {page.communication.cited_deliveries} were explicitly cited in a shared write. Each message counts once per recipient. A response may concern another topic.</p>
       </>}

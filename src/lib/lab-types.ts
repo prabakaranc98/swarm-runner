@@ -110,6 +110,8 @@ export type OutputConstraint = {
 
 export type ContextPolicy = {
   pace_tokens?: boolean;
+  focus_work?: boolean;
+  fresh_board?: boolean;
   message_chars?: number;
   evidence_chars?: number;
   excerpt_chars?: number;
@@ -124,6 +126,7 @@ export type RunConfig = {
   panel_source?: string | null;
   context_policy?: ContextPolicy;
   output_constraints?: OutputConstraint[];
+  file_leads?: Record<string,string>;
   agent_models?: Record<string,string>;
   tool_permissions?: Record<string,string[]>;
   shared_brief?: string;
@@ -710,6 +713,10 @@ export type MessageExposure = {
   prompt_matches: number;
   no_later_prompt: number;
   tagged_deliveries: number;
+  single_tagged?: number;
+  single_full?: number;
+  single_no_later_prompt?: number;
+  repeat_board_inputs?: number;
   prompt_ids: number;
   excerpt_only: number;
   inbox_shown: number;
@@ -802,6 +809,7 @@ export type StartRunPayload = {
   panel_source?: string | null;
   context_policy?: ContextPolicy;
   output_constraints?: OutputConstraint[];
+  file_leads?: Record<string,string>;
   require_roundup_evidence?: boolean;
   budget_usd?: number;
   starting_weights?: [number, number];

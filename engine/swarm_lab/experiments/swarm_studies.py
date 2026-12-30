@@ -110,6 +110,9 @@ class SwarmStudyPlugin:
         history = "\n".join(f"- {line}" for line in heard) or "- (no new teammate updates)"
         memory = "\n".join(f"- {note}" for note in memory_notes[-4:]) or "- (empty)"
         tool_block = last_tool_result or "(no tool result yet this turn)"
+        closing = ("Choose the next permitted action for your current task, or pass."
+                   if config.context_policy.focus_work else
+                   "Do your own work, talk with the team, call a meeting, publish to shared context, or hand something off.")
         return (
             f"Round {round_index} of {config.rounds}.\n"
             f"Prompt condition: {config.prompt_condition}.\n"
@@ -117,7 +120,7 @@ class SwarmStudyPlugin:
             f"Summarized memory:\n{memory}\n"
             f"Latest teammate updates:\n{history}\n"
             f"Last tool result:\n{tool_block}\n"
-            "Do your own work, talk with the team, call a meeting, publish to shared context, or hand something off."
+            f"{closing}"
         )
 
     def messages(self, **kwargs: Any) -> list[ChatMessage]:

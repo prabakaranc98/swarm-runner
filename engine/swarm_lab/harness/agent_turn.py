@@ -288,6 +288,24 @@ def recent_evidence(receipts: list[ActionReceipt], latest: str, limit: int = 560
     return "\n".join(lines)
 
 
+def failed_delivery(receipts: list[ActionReceipt]) -> str | None:
+    """Return only a definite delivery failure. Never automatically resend an action."""
+    failures = []
+    for item in receipts:
+        action, result = item.call.action, item.outcome
+        kind = action.get("action")
+        if kind not in ("handoff", "meet", "say") or result.get("ok") is not False:
+            continue
+        if result.get("effect_unknown") or result.get("delivered_to"):
+            continue
+        failures.append({"action": kind, "to": action.get("to"), "path": action.get("path"),
+                         "error": str(result.get("error") or "No recipient")[:300]})
+    if failures:
+        return json.dumps({"ok": False, "failed_deliveries": failures[:2],
+                           "error": "Delivery failed. Correct the cause or pass. Do not repeat successful actions."})
+    return None
+
+
 async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
     profile = request.profile
     policy = profile.context_policy
@@ -445,6 +463,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             turn_id = f"{request.round_index}.{request.agent_id}.{step}"
             await ports.observe("prompt", {
                 "round": request.round_index, "turn_id": turn_id, "input_refs": input_refs, "message_inputs": inputs,
+                "memory_inputs": memory_inputs(memory_notes, user_text),
                 "context": {"assembled_chars": prompt_chars(assembled), "fitted_chars": prompt_chars(messages),
                             "repeated_reads": len(repeats), "raw_feedback_chars": sum(map(len, raw)), "projected_feedback_chars": sum(len(x) for x, _ in projected),
                             "stale_results_suppressed": sum(stale for _, stale in projected)},
@@ -477,7 +496,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             actions = parsed["actions"]
             for action in actions:
                 requested = action.get("uses")
-                action["uses"] = [ref for ref in input_refs if isinstance(requested, list) and ref in requested]
+                action["uses"] = supplied_refs(requested, input_refs)
             if reply.attempt_id is not None:
                 accepted.append(reply.attempt_id)
             used_tokens += tokens
@@ -557,10 +576,10 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 checkpointable = False
             await ports.observe("action", {
                 "round": request.round_index, **call.trace_link(), "tried": outcome.get("tried"),
-                "ok": outcome.get("ok"), "error": outcome.get("error"),
+                "ok": outcome.get("ok"), "error": outcome.get("error"), "error_code": outcome.get("error_code"),
             })
             feedback.append(json.dumps(outcome, ensure_ascii=True))
-            if kind in {"say", "meet", "handoff"} and action.get("text"):
+            if kind in {"say", "meet", "handoff"} and action.get("text") and outcome.get("ok"):
                 last_public = str(action["text"])
             if kind == "tool":
                 tool = action.get("tool")
@@ -592,6 +611,16 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
         ):
             ports.memory.remember_error("Repeated pinned source. Apply or share the evidence before further lookup.")
             return finish_actions()
+        if profile.continue_after_work_message:
+            failure = failed_delivery(receipts[-len(calls):])
+            if failure:
+                ports.memory.remember_error(failure)
+                # The original batch may include a pass chosen before the delivery
+                # failed. Offer one correction within normal call and token limits.
+                if not tool_actions and not talk_follow_up and work_used < request.max_work_steps:
+                    talk_follow_up = True
+                    feedback.append(failure)
+                    continue
         if not tool_actions:
             if (
                 profile.talk_follow_up and not talk_follow_up
@@ -617,6 +646,17 @@ def _read_path(action: dict[str, Any]) -> str:
 
 
 MESSAGE_TAG = re.compile(r"^\[ref:msg-([a-f0-9]{32})\] ")
+
+
+def supplied_refs(requested, input_refs):
+    """Only references visible to this actor on this decision are eligible."""
+    return [ref for ref in input_refs if isinstance(requested, list) and ref in requested]
+
+
+def memory_inputs(notes: list[str], prompt: str) -> list[str]:
+    """Only count complete explicit journal excerpts surviving prompt fitting."""
+    return [match[1] for note in notes if note.startswith("Journal: ") and note in prompt
+            and (match := re.search(r" \[memory:([a-z0-9.]+)\]$", note))]
 
 
 def message_inputs(heard: list[str], prompt: str, raw: str | None) -> dict[str, str]:
@@ -701,7 +741,7 @@ def parse_actions(text: str, *, tools: frozenset[str] = KIT_TOOL_NAMES, shorthan
         if item.get("action") in ACTION_KINDS
     ]
     if broken:
-        return _reject("invalid_json", "Invalid JSON. Nothing executed. Retry one short action. Check quotes and closing braces.")
+        return _reject("invalid_json", json_feedback(cleaned, _spans[-1][1] if _spans else 0))
     if any(item.get("action") == "invalid_message" for item in items):
         return _reject("invalid_message", "Use say with nonempty text and optionally one exact agent ID in to.")
     if len(actions) != len(items) or (not actions and cleaned.lower() not in {"", "ok", "pass", "silent"}):
@@ -725,6 +765,15 @@ def parse_actions(text: str, *, tools: frozenset[str] = KIT_TOOL_NAMES, shorthan
     # identical text. Never infer missing destinations or execute invalid JSON.
     for action in actions:
         args = action.get("args")
+        if (action["action"] == "tool" and action.get("tool") in ("fs_write", "publish")
+                and isinstance(args, dict) and "uses" in args):
+            nested = args.pop("uses")
+            if not isinstance(nested, list) or any(not isinstance(ref, str) for ref in nested):
+                return _reject("invalid_references", "Use a list of displayed reference IDs.")
+            if "uses" in action and action["uses"] != nested:
+                return _reject("conflicting_references", "Provide one consistent uses list beside args.")
+            # Normalization grants no credit. The fitted-prompt allowlist is applied in run_turn.
+            action["uses"] = nested
         if (action["action"] == "tool" and action.get("tool") == "fs_write"
                 and isinstance(args, dict) and isinstance(args.get("path"), str)
                 and args["path"].endswith(".json") and isinstance(args.get("content"), dict)
@@ -764,6 +813,22 @@ def _normalize_action_item(item: dict[str, Any]) -> dict[str, Any]:
                 converted[key] = args[key]
         return converted
     return item
+
+
+def json_feedback(text: str, start: int) -> str:
+    """Locate malformed syntax without quoting generated content or repairing a command."""
+    detail = ""
+    index = text.find("{", start)
+    if index >= 0:
+        try:
+            json.JSONDecoder().raw_decode(text, index)
+        except json.JSONDecodeError as exc:
+            detail = f" Line {exc.lineno}, column {exc.colno}. {exc.msg}."
+            symbol = text[exc.pos:exc.pos+1]
+            if symbol in ("}", "]") and exc.msg == "Expecting ',' delimiter":
+                detail += f" Unexpected closing {symbol}. Check for an extra closing delimiter."
+    return ("Invalid JSON. Nothing executed." + detail +
+            " Retry one action alone. Omit any trailing pass and wait for the result.")
 
 
 def _reject(reason: str, error: str) -> dict[str, Any]:

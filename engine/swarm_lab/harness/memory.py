@@ -43,7 +43,7 @@ def update_memory_file(
     *,
     round_index: int,
 ) -> str:
-    """Append a note to the markdown memory file. Older lines stay in the file."""
+    """Append to the private journal, compacting when it exceeds the character budget."""
     current = ensure_memory_file(workspace, agent_id).rstrip()
     cleaned = " ".join(note.split())
     if not cleaned:
@@ -56,6 +56,34 @@ def update_memory_file(
     return updated
 
 
+def current_note(text: str, key: str) -> str | None:
+    """Look up an explicit key before matching incidental text or activity."""
+    wanted = key.strip().casefold()
+    for line in reversed(text.splitlines()):
+        if not re.search(r" \[memory:[a-z0-9.]+\]$", line):
+            continue
+        body = re.sub(r"^- Round [0-9]+: ", "", line)
+        label, separator, _ = body.partition(": ")
+        if separator and label.casefold() == wanted:
+            return line
+    return None
+
+
+def record_tool_memory(agent, tick, tool, scope, path, ok, limit):
+    """Reconcile the latest outcome of the same operation. History remains in the trace."""
+    if tool in ("fs_write", "publish", "peer_check") and path and scope in ("shared", "private"):
+        # Keep the private clue in slot zero. A different file, operation or scope
+        # must never erase a failure. Treat paths as data, including spaces.
+        key = f"{tool} {scope} {' '.join(path.split())}"
+        if len(key) <= 160 and path == " ".join(path.split()):
+            agent.memory[1:] = [note for note in agent.memory[1:]
+                                if not (note.startswith("round ") and
+                                        note.partition(": ")[2] in (key + " failed", key + " succeeded"))]
+            note_memory(agent, f"round {tick}: {key} {'succeeded' if ok else 'failed'}", limit)
+            return
+    note_memory(agent, f"round {tick}: tried {tool}; {'ok' if ok else 'failed'}", limit)
+
+
 def journal_selection(lines: list[str], limit: int) -> list[str]:
     """Reserve space for the latest explicit notes. Keep one value per current key."""
     explicit, routine, seen = [], [], set()
@@ -63,8 +91,10 @@ def journal_selection(lines: list[str], limit: int) -> list[str]:
         if line.startswith("- Round summary:"):
             continue
         body = re.sub(r"^- Round [0-9]+: ", "", line)
+        if re.match(r"After \S+ round \d+, I kept \d+ notes\.", body) and "[memory:" not in body:
+            continue
         if re.search(r" \[memory:[a-z0-9.]+\]$", body):
-            key = ("note", body.split(":", 1)[0].casefold())
+            key = ("note", body.partition(": ")[0].casefold())
             bucket = explicit
         else:
             key = ("activity", body)
@@ -127,7 +157,7 @@ def compress_memory(agent: AgentState, limit: int) -> dict[str, Any]:
             continue
         if any(
             marker in lower
-            for marker in ("wrote", "search", "handoff", "disagree", "review", "failed", "meeting")
+            for marker in ("succeeded", "wrote", "search", "handoff", "disagree", "review", "failed", "meeting")
         ):
             important.append(item)
         else:

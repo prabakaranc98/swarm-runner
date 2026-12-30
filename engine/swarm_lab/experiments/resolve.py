@@ -82,6 +82,7 @@ class StartRunRequest(BaseModel):
     agent_behavior: dict[str, str] | None = None
     context_policy: ContextPolicy = Field(default_factory=ContextPolicy)
     output_constraints: list[OutputConstraint] = Field(default_factory=list, max_length=64)
+    file_leads: dict[str, str] = Field(default_factory=dict, max_length=64)
     staged_review: bool = False
     panel_source: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
     dispute_panel_size: int = Field(default=0, ge=0, le=1000, strict=True)
@@ -164,6 +165,20 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         criteria = getattr(plugin, "criteria", None) or {}
         if any(rule.path not in criteria for rule in request.output_constraints):
             raise ValueError("Output constraint must name a declared review file")
+    if request.context_policy.fresh_board and (
+        not is_teamwork_experiment(experiment) or merged["provider"] == "mock"
+        or getattr(get_teamwork_plugin(experiment), "turn_protocol", "") != "actions"
+    ):
+        raise ValueError("Board filtering requires live action agents")
+    if request.context_policy.focus_work or request.file_leads:
+        plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
+        if (not getattr(plugin, "criteria", None) or getattr(plugin, "turn_protocol", "") != "actions"
+                or merged["provider"] == "mock"):
+            raise ValueError("Focused work requires live action agents with a delivery checklist")
+        if set(request.file_leads) - set(plugin.criteria):
+            raise ValueError("File leads must name declared review files")
+        if sum(len(path) + len(actor) + 6 for path, actor in request.file_leads.items()) > 1200:
+            raise ValueError("Public file leads exceed 1200 characters")
     if request.context_policy.pace_tokens and (
         not is_teamwork_experiment(experiment) or merged["scheduling"] != "rounds"
         or merged["provider"] == "mock" or getattr(get_teamwork_plugin(experiment), "turn_protocol", "") != "actions"
@@ -232,7 +247,7 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         grants = merged.get("tool_permissions") or {}
         profile_ids = set(merged.get("agent_models") or {}) | set(incentives) | set(merged.get("agent_goals") or {}) | set(merged.get("agent_behavior") or {})
         trials = merged.get("trial_skills") or {}
-        if selections or grants or request.context_documents or profile_ids or trials:
+        if selections or grants or request.context_documents or profile_ids or trials or request.file_leads:
             plugin = get_teamwork_plugin(experiment)
             config = RunConfig.model_validate(merged)
             identities = {agent.id for agent in plugin.build_agents(config)}
@@ -248,9 +263,14 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
             for document in documents:
                 if set(document.agents or ()) - identities:
                     raise ValueError(f"Unknown agent in audience for document {document.id}")
-            tool_names = set(study_kit(
+            kit = study_kit(
                 plugin, enable_wait=config.scheduling == "independent", context=ContextPack(documents), trials=trials,
-            ).names())
+            )
+            tool_names = set(kit.names())
+            from swarm_lab.harness.kit import permissions_for
+            for lead in set(request.file_leads.values()):
+                if lead not in identities or not {"fs_read", "fs_write"} <= permissions_for(config, lead, kit):
+                    raise ValueError("File leads must be team members with read and write grants")
             for identity, names in grants.items():
                 if identity not in identities:
                     raise ValueError(f"Unknown agent in tool grant for {identity}")

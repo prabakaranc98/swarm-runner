@@ -600,12 +600,15 @@ def _validate_recovery_capabilities(
         # Older checkpoints predate these optional fields. Preserve every recorded value.
         saved.setdefault("require_roundup_evidence", False)
         saved.setdefault("output_constraints", [])
+        saved.setdefault("file_leads", {})
         saved.setdefault("staged_review", False)
         saved.setdefault("repair_rounds", 0)
         saved.setdefault("dispute_panel_size", 0)
         saved.setdefault("panel_source", None)
         from swarm_lab.harness.context import ContextPolicy
         saved.setdefault("context_policy", ContextPolicy().model_dump()).setdefault("pace_tokens", False)
+        saved["context_policy"].setdefault("focus_work", False)
+        saved["context_policy"].setdefault("fresh_board", False)
         for key in ("shared_brief", "starting_weights", "trial_skills"):
             saved.setdefault(key, None)
     if saved != config.model_dump(mode="json"):

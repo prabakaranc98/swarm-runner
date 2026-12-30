@@ -44,7 +44,7 @@ from swarm_lab.harness.primitives import PARALLEL_EXECUTION
 from swarm_lab.harness.swarm_harness import SwarmHarness
 from swarm_lab.harness.layout import storage_layout
 from swarm_lab.harness.budget import Budget, strict_capstone, token_cost
-from swarm_lab.harness.memory import MEMORY_FILE, consolidate_memory, note_memory
+from swarm_lab.harness.memory import MEMORY_FILE, consolidate_memory, note_memory, record_tool_memory
 from swarm_lab.harness.effects import record_action_effect
 from swarm_lab.harness.models import (
     LUNA_MODEL,
@@ -2022,7 +2022,10 @@ class TeamworkEngine:
         prompt_agent = repair_job.prompt_agent(agent) if repair_job else agent
         goal = prompt_agent.private_goal or "shared team goal"
         artifact_names = plugin.observation.artifact_names
-        show_deliverable = bool(artifact_names) and phase in {"main", "mentor_revision"}
+        focus_work = config.context_policy.focus_work
+        # The checklist contains the actual structural and version checks. A second
+        # imperative "fix everything" notice misdirects reviewers and other authors.
+        show_deliverable = bool(artifact_names) and phase in {"main", "mentor_revision"} and not focus_work
         last_main_turn = phase == "main" and (round_index >= config.rounds or not has_next_turn)
         assessed_writes: tuple[tuple[str, str], ...] | None = None
         deliverable = ""
@@ -2069,7 +2072,7 @@ class TeamworkEngine:
                     if notices:
                         harness.review_notice += "\nFile transfers. Read your private copy, then respond.\n" + "\n".join(notices)
                 listing = compact_listing(
-                    space, agent.id, goal=goal, artifacts=() if show_deliverable else artifact_names,
+                    space, agent.id, goal=goal, artifacts=() if show_deliverable or focus_work else artifact_names,
                     include_work="work_list" in harness.permissions,
                 )
                 ledger = space.shared.ledger()
@@ -2209,6 +2212,8 @@ class TeamworkEngine:
                 link=call.trace_link(), record_review_candidate=False, before_projection=before_projection,
                 disabled_tools=restricted, repair_job=repair_job, submissions=submissions, panel_reads=panel_reads,
             )
+            if outcome.get("ok") and call.action.get("action") in ("say", "meet", "handoff"):
+                harness.resolve_delivery(call.action)
             if isinstance(repair_job, PanelJob) and outcome.get("ok") and call.action.get("tool") == "fs_read":
                 read = outcome.get("result") or {}
                 if (read.get("scope") == "shared" and read.get("write_id") == repair_job.write_id
@@ -2226,9 +2231,16 @@ class TeamworkEngine:
                     outcome["assignment_complete"] = True
             return outcome
 
+        pending_updates = {}
+
         async def observe(kind: EventKind, payload: dict[str, Any]) -> None:
             async with locks["seq"]:
                 seq_box["seq"] = self._event(run_id, seq_box["seq"], kind, agent_id=agent.id, payload=payload)
+                if config.context_policy.fresh_board and "inbox_read" in harness.permissions.difference(omit_tools):
+                    if kind == "prompt":
+                        pending_updates[payload["turn_id"]] = payload.get("message_inputs", {})
+                    elif kind == "reply" and payload.get("parse") == "actions" and not payload.get("provider_text_empty"):
+                        channel.retire(agent.id, pending_updates.pop(payload["turn_id"], {}))
 
         def stop() -> StopReason | None:
             if should_stop():
@@ -2254,6 +2266,9 @@ class TeamworkEngine:
                     build_prompt=lambda context: harness.with_environment(
                         study_prompt(context), omit_tools=omit_tools, actions=True,
                         assignment=repair_job.goal(submissions) if repair_job else None,
+                        focus_work=focus_work, independent_panel=focus_work and isinstance(repair_job, PanelJob),
+                        file_leads=config.file_leads if not review_stage else None,
+                        fresh_board=config.context_policy.fresh_board,
                     ), supplement=recap_text,
                     supplement_chars=CRITIQUE_CHARS if revision else RECAP_CHARS,
                     supplement_source=f"mentor_critique event {critique_round}" if revision else "run traces",
@@ -2263,7 +2278,8 @@ class TeamworkEngine:
                                               if harness.kit.get(name)),
                     allow_tool_shorthand=True,
                     review_context=bool(getattr(plugin, "criteria", None)) or config.require_roundup_evidence,
-                    talk_follow_up=(
+                    talk_follow_up=("Sent. Continue only if you have unfinished work in your current role. Otherwise pass."
+                                    if focus_work else
                         "Your message was sent. Tools are still available this turn. "
                         "Read a handed file, write, claim, search, publish, inspect, or pass."
                     ),
@@ -2491,7 +2507,7 @@ class TeamworkEngine:
             memory_touch = tool in {"memory_read", "memory_write"} or str(args.get("path") or wrote_path) == MEMORY_FILE
             if not memory_touch:
                 harness.last_tool = json.dumps({"tool": tool, **outcome}, ensure_ascii=True)
-            if outcome.get("ok"):
+            if outcome.get("ok") and not result.get("skipped"):
                 harness.remember(f"{tool} {wrote_path or args.get('path') or args.get('key') or ''}".strip(), round_index)
                 if wrote_path:
                     harness.note_file(wrote_path, round_index=round_index, size=int((result.get("wrote") or {}).get("bytes") or 0))
@@ -2517,11 +2533,12 @@ class TeamworkEngine:
                     }
                 if tool == "fs_read" and scope == "shared":
                     harness.read_shared_paths.add(str(args.get("path") or wrote_path))
-            note_memory(
-                agent,
-                f"round {round_index}: tried {tool}; {'ok' if outcome.get('ok') else 'failed'}",
-                config.memory_limit,
-            )
+            if result.get("skipped") or outcome.get("effect_unknown"):
+                state = "skipped" if result.get("skipped") else "outcome unknown"
+                note_memory(agent, f"round {round_index}: {tool} {state}", config.memory_limit)
+            else:
+                record_tool_memory(agent, round_index, tool, scope, str(wrote_path or args.get("path") or ""),
+                                   bool(outcome.get("ok")), config.memory_limit)
             agent.stance = tool
             async with locks["seq"]:
                 trace.add(
@@ -2751,7 +2768,10 @@ class TeamworkEngine:
                         return {
                             "tried": {"action": "handoff", "to": target, "path": path, "text": text},
                             "ok": False,
-                            "error": f"handoff file is missing: {path}" if isinstance(exc, FileNotFoundError) else str(exc),
+                            "error_code": "missing_handoff_file" if isinstance(exc, FileNotFoundError) else "handoff_rejected",
+                            "error": (f"File {path} is missing. Hand off an existing project file. "
+                                      "If allowed, create it with fs_write in private scope and wait for success first."
+                                      if isinstance(exc, FileNotFoundError) else str(exc)),
                         }
                 path = moved["path"]
                 async with locks["seq"]:
@@ -3097,7 +3117,6 @@ class TeamworkEngine:
             duplicate_teammate_write,
             incoming_shared_text,
             last_writer,
-            read_shared_brief,
             shared_text,
         )
 
@@ -3126,11 +3145,6 @@ class TeamworkEngine:
         path = str(args.get("path") or "")
         if not path:
             return None
-        brief = read_shared_brief(space)
-        harness.remember(
-            f"read shared context before writing {path}: {', '.join(brief.get('files') or []) or 'empty'}",
-            0,
-        )
         incoming = incoming_shared_text(space, agent_id, tool, args)
         skipped = duplicate_teammate_write(space, agent_id, path, incoming)
         if skipped:

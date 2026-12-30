@@ -14,6 +14,8 @@ class CollaborationPort(Protocol):
 
     async def inbox(self, agent_id: str) -> list[str]: ...
 
+    def retire(self, agent_id: str, inputs: dict[str, str]) -> None: ...
+
     async def notify(self, sender: str, text: str) -> None: ...
 
 
@@ -63,6 +65,16 @@ class LocalMessageBoard:
         """Project a separately logged phase notice (e.g. a mentor critique)."""
         for mailbox in self._mailboxes.values():
             mailbox.append(f"{sender}: {text}")
+
+    def retire(self, agent_id: str, inputs: dict[str, str]) -> None:
+        """Drop fully shown entries from automatic context only. The durable inbox retains them."""
+        if not self.tag_messages or not inputs:
+            return
+        prefixes = {f"[ref:msg-{key}]" for key, channel in inputs.items() if channel in ("board", "inbox")}
+        mailbox = self._mailboxes[agent_id]
+        self._mailboxes[agent_id] = deque(
+            (line for line in mailbox if line.partition(" ")[0] not in prefixes), maxlen=mailbox.maxlen
+        )
 
     def checkpoint(self) -> dict[str, list[str]]:
         return {agent_id: list(mailbox) for agent_id, mailbox in self._mailboxes.items()}

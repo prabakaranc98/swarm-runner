@@ -23,13 +23,19 @@ async def main():
     parser.add_argument("--staged-review", action="store_true", help="Let authors finish before final peer checks")
     parser.add_argument("--dispute-panel-size", type=int, default=0, help="Independent peers to resolve split final votes")
     parser.add_argument("--repair-rounds", type=int, default=0, help="Reserve existing rounds for objections and rechecks")
+    parser.add_argument("--fresh-board", action="store_true", help="Retire shown board items and prompt for durable decisions")
+    parser.add_argument("--plan", type=Path, help="Editorial goals, limits and grants in JSON")
+    parser.add_argument("--file-leads", type=Path, help="JSON object mapping shared paths to public drafting leads")
+    parser.add_argument("--focus-work", action="store_true", help="Separate team gaps from individual responsibilities")
     parser.add_argument("--pace-tokens", action="store_true", help="Share remaining tokens across speakers and rounds")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--common-goal-only", action="store_true", help="Remove individual goals")
     args = parser.parse_args()
-    path = ENGINE.parent / "docs/evaluations/newsletter-plan.json"
+    path = args.plan or ENGINE.parent / "docs/evaluations/newsletter-plan.json"
     plans = []
     for config in json.loads(path.read_text()):
+        if config.get("experiment") != "newsletter":
+            parser.error("Use an editorial plan for this runner")
         if args.provider == "mixed":
             if config["provider"] != "openai":
                 continue
@@ -42,7 +48,10 @@ async def main():
         config["staged_review"] = args.staged_review or args.repair_rounds > 0
         config["repair_rounds"] = args.repair_rounds
         config["dispute_panel_size"] = args.dispute_panel_size
-        config["context_policy"] = {"pace_tokens": args.pace_tokens}
+        config["context_policy"] = {"pace_tokens": args.pace_tokens, "focus_work": args.focus_work,
+                                    "fresh_board": args.fresh_board}
+        if args.file_leads:
+            config["file_leads"] = json.loads(args.file_leads.read_text(encoding="utf-8"))
         if args.concurrency:
             config["concurrency"] = args.concurrency
         if args.common_goal_only:

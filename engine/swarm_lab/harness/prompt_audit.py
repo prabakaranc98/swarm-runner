@@ -1,0 +1,124 @@
+"""Measure fitted prompt costs and conflicts without exporting prompt or file contents."""
+from collections import Counter, defaultdict
+
+
+class PromptAudit:
+    def __init__(self):
+        self.prompts = {}
+        self.models = defaultdict(Counter)
+        self.latest = {}
+        self.dispatch = {}
+        self.totals = Counter()
+        self.examples = []
+        self.replies = {}
+        self.memory = defaultdict(Counter)
+        self.notes = defaultdict(set)
+        self.written = defaultdict(set)
+        self.inputs = {}
+        self.transfers = {}
+        self.opens = {}
+        self.nested = {}
+        self.recovered = []
+
+    def event(self, actor, kind, data):
+        if actor and kind == "memory_summary":
+            self.memory[actor]["summaries"] += 1
+        turn = data.get("turn_id")
+        if not actor or not turn:
+            return
+        if kind == "prompt":
+            if "memory_inputs" in data:
+                self.memory[actor]["instrumented_prompts"] += 1
+                for key in data["memory_inputs"]:
+                    self.notes[actor].add(key)
+            if data.get("input_refs"):
+                self.inputs[actor, turn] = set(data["input_refs"])
+            messages = data.get("messages") or []
+            sizes = Counter()
+            for message in messages:
+                if isinstance(message, dict) and isinstance(message.get("content"), str):
+                    sizes[message.get("role")] += len(message["content"])
+            if sizes:
+                self.prompts[actor, turn] = (sizes["system"], sum(sizes.values()))
+        elif kind == "reply" and (size := self.prompts.pop((actor, turn), None)):
+            model = data.get("model") or "unreported"
+            row = self.models[model]
+            row["replies"] += 1
+            row["system_chars"] += size[0]
+            row["all_chars"] += size[1]
+            row["invalid"] += data.get("parse") == "invalid"
+            row["truncated"] += data.get("reason") == "truncated"
+            row["empty_truncated"] += data.get("reason") == "truncated" and bool(data.get("provider_text_empty"))
+            if data.get("attempt_id"):
+                self.replies[actor, turn, data["attempt_id"]] = model
+
+    def trace(self, seq, kind, data):
+        actor, turn = data.get("agent_id"), data.get("turn_id")
+        if kind == "handoff" and data.get("handoff_id") and data.get("recipient_write_id") and data.get("sha256"):
+            self.transfers[data.get("to_agent"),data["handoff_id"]] = (seq,data["recipient_write_id"],data["sha256"])
+        if kind == "tool_call" and actor and data.get("ok"):
+            tool = data.get("tool")
+            result = data.get("result") if isinstance(data.get("result"),dict) else {}
+            if tool == "fs_read" and result.get("read_ref"):
+                transfer = self.transfers.get((actor,result.get("handoff_id")))
+                if transfer and transfer[1:] == (result.get("write_id"),result.get("sha256")):
+                    self.opens[actor,result["read_ref"]] = (transfer[0],seq)
+            if tool in ("fs_write","publish") and isinstance(data.get("args"),dict):
+                refs = data["args"].get("uses")
+                version = (result.get("wrote") or {}).get("write_id")
+                if isinstance(refs,list) and version and data.get("action_id") and not data.get("uses"):
+                    visible = self.inputs.get((actor,turn),set())
+                    linked = {ref for ref in refs if isinstance(ref,str) and ref in visible}
+                    self.nested[actor,turn,data["action_id"],version] = linked
+            if tool in ("memory_read", "memory_write", "inbox_read"):
+                self.memory[actor][tool] += 1
+                if tool == "memory_write":
+                    result = data.get("result") or {}
+                    self.memory[actor]["replacements"] += bool(result.get("replaces"))
+                    if result.get("memory_ref") and result["memory_ref"] == data.get("action_id"):
+                        self.written[actor].add(result["memory_ref"])
+        if kind == "file_write" and data.get("scope") == "shared" and data.get("path"):
+            self.latest[data["path"]] = (seq, actor)
+            # Recover historical evidence separately. Never change recorded trace credit.
+            key = (actor,turn,data.get("action_id"),data.get("write_id"))
+            if refs := self.nested.pop(key,None):
+                self.totals["writes_with_nested_refs"] += 1
+                for ref in sorted(refs):
+                    if pair := self.opens.get((actor,ref)):
+                        self.recovered.append(dict(agent=actor,handoff=pair[0],opened=pair[1],write=seq))
+        if kind == "model_attempt" and actor and turn and data.get("attempt_id"):
+            key = (actor, turn, data["attempt_id"])
+            if data.get("state") == "dispatch" and key in self.replies:
+                self.dispatch[actor, turn] = (seq, self.replies[key])
+        if kind != "tool_call" or data.get("error_code") not in ("unread_write_version", "unread_review_version"):
+            return
+        self.totals["version_conflicts"] += 1
+        args = data.get("args")
+        write = self.latest.get(args.get("path")) if isinstance(args, dict) and isinstance(args.get("path"), str) else None
+        call = self.dispatch.get((actor, turn))
+        if not call or not write or not write[1]:
+            return
+        self.totals["linked_conflicts"] += 1
+        if write[0] <= call[0] or write[1] == actor:
+            return
+        self.totals["concurrent_conflicts"] += 1
+        self.models[call[1]]["concurrent_conflicts"] += 1
+        if len(self.examples) < 12:
+            self.examples.append(dict(agent=actor, turn=turn, dispatch=call[0], peer=write[1],
+                                      write=write[0], rejected=seq, tool=data.get("tool")))
+
+    def report(self):
+        metrics = {k: self.totals[k] for k in ("version_conflicts", "linked_conflicts", "concurrent_conflicts")}
+        metrics["writes_with_nested_refs"] = self.totals["writes_with_nested_refs"]
+        metrics["nested_handoff_links"] = len(self.recovered)
+        fields = ("replies", "system_chars", "all_chars", "invalid", "truncated", "empty_truncated", "concurrent_conflicts")
+        rows = [dict(model=model, **{k: row[k] for k in fields}) for model, row in sorted(self.models.items())]
+        fields = ("summaries", "memory_read", "memory_write", "replacements", "inbox_read", "instrumented_prompts")
+        memory = [dict(agent=actor, **{k: counts[k] for k in fields},
+                       notes_shown=len(self.notes[actor] & self.written[actor]) if counts["instrumented_prompts"] else None)
+                  for actor, counts in sorted(self.memory.items())]
+        for field in fields:
+            metrics[field] = sum(row[field] for row in memory)
+        metrics["notes_shown"] = (sum(row["notes_shown"] or 0 for row in memory)
+                                  if metrics["instrumented_prompts"] else None)
+        return metrics, dict(by_model=rows, conflicts=self.examples, memory=memory, recovered=self.recovered[:12])

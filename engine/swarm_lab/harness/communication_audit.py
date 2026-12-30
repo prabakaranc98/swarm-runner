@@ -4,7 +4,8 @@ import json
 
 
 DELIVERY = ("addressed", "prompt_matches", "no_later_prompt", "tagged_deliveries", "prompt_ids",
-            "excerpt_only", "inbox_shown", "replied", "cited_deliveries")
+            "excerpt_only", "inbox_shown", "replied", "cited_deliveries",
+            "single_tagged", "single_full", "single_no_later_prompt", "repeat_board_inputs")
 HANDOFF = ("handoffs_in", "acknowledged", "handoffs_read", "verified_handoffs",
            "handoffs_accepted", "handoffs_cited")
 
@@ -14,6 +15,7 @@ def communication_audit(db, run_id, *, routes=None):
     pending = defaultdict(lambda: defaultdict(list))
     last_prompt, sent, turns = {}, {}, {}
     channels = defaultdict(set)
+    repeated = defaultdict(int)
     responded, cited = set(), set()
     messages = single = 0
     for seq, actor, kind, payload in db.execute(
@@ -46,6 +48,8 @@ def communication_audit(db, run_id, *, routes=None):
         elif actor:
             for key, channel in data.get("message_inputs", {}).items():
                 if key in sent and actor in sent[key][1] and channel in ("excerpt", "board", "inbox"):
+                    if channel == "board" and "board" in channels[key, actor]:
+                        repeated[key, actor] += 1
                     channels[key, actor].add(channel)
                     if turn[1]:
                         turns.setdefault(turn, set()).add(key)
@@ -111,10 +115,18 @@ def communication_audit(db, run_id, *, routes=None):
         route = dict.fromkeys(DELIVERY, 0)
         for actor in recipients:
             pair = (key, actor)
+            by_agent[actor]["repeat_board_inputs"] += repeated.get(pair, 0)
+            route["repeat_board_inputs"] += repeated.get(pair, 0)
             shown = channels.get(pair)
             fields = ["addressed", "tagged_deliveries"]
             if last_prompt.get(actor, 0) < seq:
                 fields.append("no_later_prompt")
+            if len(recipients) == 1:
+                fields.append("single_tagged")
+                if shown and shown != {"excerpt"}:
+                    fields.append("single_full")
+                if "no_later_prompt" in fields:
+                    fields.append("single_no_later_prompt")
             if shown:
                 fields.extend(("prompt_matches", "prompt_ids"))
                 if shown == {"excerpt"}:

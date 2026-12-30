@@ -411,7 +411,7 @@ class SwarmSpace:
         parts = Path(path).parts
         if (not parts or any(part.startswith(".") for part in parts)
                 or parts[0].casefold() == "memory" or any(part.casefold().startswith("agent.sqlite") for part in parts)):
-            raise ValueError("Hand off an ordinary project file outside private runtime storage")
+            raise ValueError("Hand off an ordinary project file such as notes/draft.md outside memory/ and hidden folders")
         source_scope = "private"
         try:
             content, source_record = source.read_version(path)

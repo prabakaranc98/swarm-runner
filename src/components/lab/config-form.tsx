@@ -66,6 +66,9 @@ type FormState = {
   panelSize: number;
   constraints: OutputConstraint[];
   paceTokens: boolean;
+  focusWork: boolean;
+  freshBoard: boolean;
+  fileLeads: Record<string,string>;
   speakPolicy: SpeakPolicy;
   concurrency: number;
   committedFraction: number;
@@ -134,6 +137,9 @@ function defaultsFor(
     panelSize: 0,
     constraints: [],
     paceTokens: false,
+    focusWork: false,
+    freshBoard: false,
+    fileLeads: {},
     speakPolicy: "all",
     concurrency: 8,
     committedFraction: presetRow?.committed_fraction ?? 0,
@@ -202,6 +208,7 @@ export function ConfigForm({
   const knownAgent = agentInTeam(capabilityAgent, form.nAgents);
   const strictCapstone = form.experiment === "capstone_roundup" && form.provider !== "mock";
   const liveRounds = form.provider !== "mock" && form.scheduling === "rounds";
+  const canFocus = form.provider !== "mock" && !!spec?.review_files?.length;
   const canStage = liveRounds && form.rounds >= 2 && !!spec?.review_files?.length;
   const canPanel = canStage && form.stagedReview && form.rounds >= 3 && form.repairRounds > 0 && form.nAgents >= 5;
   const canPace = liveRounds && !!spec?.supports_token_pacing;
@@ -219,7 +226,11 @@ export function ConfigForm({
         ? Math.min(form.repairRounds, form.rounds - 2) : undefined,
       dispute_panel_size: canPanel && form.panelSize ? Math.min(form.panelSize, form.nAgents - 3) : undefined,
       output_constraints: form.constraints.length ? form.constraints : undefined,
-      context_policy: canPace && form.paceTokens ? {pace_tokens:true} : undefined,
+      file_leads: canFocus && Object.keys(form.fileLeads).length
+        ? Object.fromEntries(Object.entries(form.fileLeads).filter(([,id]) => agentInTeam(id, form.nAgents))) : undefined,
+      context_policy: (canPace && form.paceTokens) || (canFocus && (form.focusWork || form.freshBoard))
+        ? {pace_tokens:canPace && form.paceTokens, focus_work:canFocus && form.focusWork,
+           fresh_board:canFocus && form.freshBoard} : undefined,
       require_roundup_evidence: strictCapstone || undefined,
       luna_responses: strictCapstone && form.provider === "openai" && form.model === "gpt-6-luna" ? true : undefined,
       seed: form.seed,
@@ -250,7 +261,7 @@ export function ConfigForm({
         id, title: title.trim(), content, agents: recipients.trim() ? documentAudience(recipients) : undefined,
       })) : undefined,
     }),
-    [form, teamwork, strictCapstone, hasDocuments, canStage, canPace, canPanel],
+    [form, teamwork, strictCapstone, hasDocuments, canStage, canPace, canPanel, canFocus],
   );
 
   useEffect(() => {
@@ -709,6 +720,19 @@ export function ConfigForm({
                 <p className="text-xs text-muted-foreground">Use Open collective goal for custom projects. The selected study still defines the output checks. Scripted runs use fixed examples.</p>
               </Field>
               {form.experiment==="fuel_economy" ? <p className="text-sm">Use the 1970–78 cars to predict fuel economy and calibrate 90% intervals on 1979–80. Choose an editor for report.md. The validation winner faces 60 unseen cars from 1981–82.</p> : form.experiment==="storyboard" ? <p className="text-sm text-muted-foreground">Give the team a story in the brief. It draws a shared cast and six pixel panels, then reviews them for continuity.</p> : form.experiment==="newsletter" ? <p className="text-sm text-muted-foreground">Create one pitch and three reader editions. Assign distinct reader perspectives or let the agents choose. Two reviewers and a revision are needed for acceptance.</p> : spec?.live_only && <p className="text-sm text-muted-foreground">The team must plan, compare evidence, build one consistent product and revise after feedback. Two peers must approve across the current files. Rounds and budget set the upper limits.</p>}
+              {canFocus && <details className="rounded-lg border p-3 text-sm">
+                <summary className="cursor-pointer font-medium">Public drafting leads · {Object.keys(payload.file_leads ?? {}).length} assigned</summary>
+                <p className="my-2 text-xs text-muted-foreground">Show teammates who is drafting each file during open work. This guidance leaves permissions and private goals unchanged. Unassigned files stay open for negotiation.</p>
+                {spec?.review_files?.map(path => <label key={path} className="flex items-center justify-between gap-2 border-t py-2 text-xs">
+                  <span className="min-w-0 break-all">{path}</span>
+                  <select className="rounded border p-2" aria-label={path+" drafting lead"} value={payload.file_leads?.[path] ?? ""}
+                    onChange={e => setForm(current=>({...current,fileLeads:{...current.fileLeads,[path]:e.target.value}}))}>
+                    <option value="">Team decides</option>
+                    {Array.from({length:form.nAgents},(_,i)=>"a"+String(i).padStart(3,"0")).map(id=>
+                      <option key={id} value={id}>{id}</option>)}
+                  </select>
+                </label>)}
+              </details>}
               {!!spec?.review_files?.length && <details className="rounded-lg border p-3 text-sm">
                 <summary className="cursor-pointer font-medium">Output size checks · {form.constraints.length} enabled</summary>
                 <p className="my-2 text-xs text-muted-foreground">These limits apply to the complete file, including headings. Words are separated by whitespace. A failed check blocks acceptance.</p>
@@ -762,6 +786,16 @@ export function ConfigForm({
                   Independent agents advance at their own pace during the main phase. Timing changes are an experiment condition.
                 </p>
               </Field>
+              {canFocus && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={form.focusWork}
+                  onChange={e => setForm(current => ({...current, focusWork: e.target.checked}))}/>
+                <span>Focus prompts on the current task<br/><span className="text-xs text-muted-foreground">Experimental. Separate team gaps from personal assignments. Ask reviewers to test the team’s promises against the files.</span></span>
+              </label>}
+              {canFocus && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={form.freshBoard}
+                  onChange={e => setForm(current => ({...current, freshBoard: e.target.checked}))}/>
+                <span>Reduce repeated board updates<br/><span className="text-xs text-muted-foreground">Experimental. Encourage private decision notes. After a valid reply, retire full updates for agents who can reopen the inbox. Excerpts stay eligible.</span></span>
+              </label>}
               {canStage && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
                 <input type="checkbox" className="mt-1" checked={form.stagedReview}
                   onChange={e => setForm(current => ({...current, stagedReview: e.target.checked}))}/>

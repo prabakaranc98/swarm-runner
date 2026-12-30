@@ -16,7 +16,7 @@ from html import unescape
 from urllib.parse import parse_qs, unquote, urlparse
 
 from swarm_lab.harness.marp import is_marp_markdown, render_html, split_slides
-from swarm_lab.harness.memory import MEMORY_FILE, read_memory_file, update_memory_file
+from swarm_lab.harness.memory import MEMORY_FILE, current_note, read_memory_file, update_memory_file
 from swarm_lab.harness.view import view_page
 from swarm_lab.harness.workspace import SwarmSpace, Workspace
 
@@ -523,12 +523,14 @@ def _memory_write(workspace: Workspace, agent_id: str, args: dict[str, Any]) -> 
     from swarm_lab.harness.memory import JOURNAL_LIMIT
     if len(note) > JOURNAL_LIMIT - 512:
         raise ToolError("Journal entry too long. Save full content in a private file and record a short note.")
+    prior = current_note(read_memory_file(workspace, agent_id), key) if key and value else None
     updated = update_memory_file(workspace, agent_id, note, round_index=int(args.get("round") or 0))
     return {
         "key": key or "note",
         "stored": True,
         "path": MEMORY_FILE,
         "memory_ref": memory_ref,
+        **({"replaces": _memory_refs(prior)[0]} if prior else {}),
         "wrote": {"path": MEMORY_FILE, "revision": True, "bytes": len(updated.encode("utf-8"))},
     }
 
@@ -537,7 +539,8 @@ def _memory_read(workspace: Workspace, agent_id: str, args: dict[str, Any]) -> d
     text = read_memory_file(workspace, agent_id)
     key = str(args.get("key") or "").strip()
     if key:
-        match = next((line for line in reversed(text.splitlines()) if key.lower() in line.lower()), None)
+        match = current_note(text, key) or next((
+            line for line in reversed(text.splitlines()) if key.lower() in line.lower()), None)
         return {"key": key, "value": match, "path": MEMORY_FILE, "memory_refs": _memory_refs(match or "")}
     return {"memory": text, "path": MEMORY_FILE, "memory_refs": _memory_refs(text)}
 

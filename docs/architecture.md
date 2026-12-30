@@ -16,6 +16,18 @@ execution capacity; it does not decompose the goal, assign jobs, choose tools,
 or appoint a leader. Agents collaborate through shared files, claims, addressed
 messages, public messages, meetings, and handoffs.
 
+## Private context and communication
+
+Each activation combines the standing goal or temporary assignment with current
+workspace state, bounded tool results, private notes and messages addressed to the
+participant. The mailbox is a prompt projection. The run log retains full messages.
+Optional board filtering retires a complete update from automatic presentation after
+a valid response when the recipient has inbox access. The journal prioritizes
+explicit decisions by key. A file handoff copies an ordinary file to the recipient
+and records the exact version. Acknowledgement and explicit use are separate events.
+[Audit evidence and limits](evaluations/memory.md) covers prompt fitting, retry
+outcomes, compaction, handoff references and the public drafting map.
+
 ## Optional review stages
 
 For synchronized studies with a checklist, the teamwork engine can reserve rounds for

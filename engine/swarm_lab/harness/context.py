@@ -28,6 +28,8 @@ class ContextPolicy(BaseModel):
     """Working set limits in characters. Monetary and token admission remain separate."""
     model_config = ConfigDict(extra="forbid", frozen=True)
     pace_tokens: bool = False
+    focus_work: bool = False
+    fresh_board: bool = False
     message_chars: int = Field(default=HEARD_LINES * HEARD_LINE_CHARS, ge=256, le=6000)
     evidence_chars: int = Field(default=2200, ge=0, le=8000)
     excerpt_chars: int = Field(default=350, ge=0, le=1500)

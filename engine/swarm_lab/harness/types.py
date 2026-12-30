@@ -134,6 +134,7 @@ class RunConfig(BaseModel):
     agent_behavior: dict[str, str] | None = None
     context_policy: ContextPolicy = Field(default_factory=ContextPolicy)
     output_constraints: list[OutputConstraint] = Field(default_factory=list, max_length=64)
+    file_leads: dict[str, str] = Field(default_factory=dict, max_length=64)
     staged_review: bool = False
     panel_source: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
     dispute_panel_size: int = Field(default=0, ge=0, le=1000, strict=True)

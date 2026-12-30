@@ -5,6 +5,7 @@ import operator
 from math import isfinite
 
 from swarm_lab.harness.repair_audit import RepairAudit
+from swarm_lab.harness.prompt_audit import PromptAudit
 
 
 def diagnose(db, run_id, communication=None, routes=None):
@@ -13,6 +14,7 @@ def diagnose(db, run_id, communication=None, routes=None):
         routes = {}
         communication, _ = communication_audit(db, run_id, routes=routes)
     repairs = RepairAudit()
+    prompts = PromptAudit()
     issues = {}
     rejected_attempts = set()
     usage = defaultdict(Counter)
@@ -35,9 +37,10 @@ def diagnose(db, run_id, communication=None, routes=None):
             item["examples"].append(ref)
 
     for seq, actor, kind, raw in db.execute("""SELECT seq,agent_id,kind,payload_json FROM events
-        WHERE run_id=? AND kind IN ('round_started','round_ended','prompt','reply','agent_turn','message','run_finished') ORDER BY seq""", (run_id,)):
+        WHERE run_id=? AND kind IN ('round_started','round_ended','prompt','reply','agent_turn','message','memory_summary','action','run_finished') ORDER BY seq""", (run_id,)):
         p = json.loads(raw)
         repairs.event(kind, actor, p)
+        prompts.event(actor, kind, p)
         if kind == "prompt":
             counts["prompts"] += 1
             sizes = [len(m.get("content") or "") for m in p.get("messages", []) if isinstance(m, dict)]
@@ -60,6 +63,11 @@ def diagnose(db, run_id, communication=None, routes=None):
                     counts["metered_invalid"] += 1
                     counts["invalid_reply_tokens"] += p["tokens"]
                 record("response", p.get("reason") or "invalid", "event", seq, actor, p)
+        elif kind == "action" and p.get("ok") is False and isinstance(p.get("tried"), dict):
+            interaction = p["tried"].get("action")
+            if interaction in ("say", "handoff", "meet"):
+                counts["interaction_errors"] += 1
+                record("communication", p.get("error_code") or f"{interaction}_rejected", "event", seq, actor, p)
         elif kind == "agent_turn":
             if p.get("stage") == "finished":
                 counts["finished_turns"] += 1
@@ -80,9 +88,10 @@ def diagnose(db, run_id, communication=None, routes=None):
     pending, votes, current = {}, {}, {}
     read_pages = set()
     for seq, kind, raw in db.execute("""SELECT seq,kind,payload_json FROM traces
-        WHERE run_id=? AND kind IN ('agent_turn','model_attempt','tool_call','file_write') ORDER BY seq""", (run_id,)):
+        WHERE run_id=? AND kind IN ('agent_turn','model_attempt','tool_call','file_write','handoff') ORDER BY seq""", (run_id,)):
         p = json.loads(raw)
         repairs.trace(seq, kind, p)
+        prompts.trace(seq, kind, p)
         actor = p.get("agent_id")
         assignment = (p.get("round"), actor)
         if kind == "agent_turn":
@@ -157,6 +166,7 @@ def diagnose(db, run_id, communication=None, routes=None):
             record("review", "current_version_objected", "trace", seq, actor, p, "warning")
     metrics = {k: counts[k] for k in ("replies", "invalid_replies", "finished_turns", "dispatches", "settled",
                                       "shared_writes", "tool_calls", "tool_errors", "versioned_reads", "repeated_reads")}
+    metrics["interaction_errors"] = counts["interaction_errors"]
     metrics["shorthand_actions"] = counts["shorthand_actions"]
     metrics["invalid_reply_tokens"] = (counts["invalid_reply_tokens"] if counts["replies"] and
                                        counts["metered_invalid"] == counts["invalid_replies"] else None)
@@ -170,6 +180,8 @@ def diagnose(db, run_id, communication=None, routes=None):
         metrics[key] = counts[key] if counts["measured_prompts"] else None
     metrics["mean_input_tokens"] = counts["input_tokens"] / counts["metered"] if counts["metered"] else None
     metrics["mean_prompt_chars"] = counts["prompt_chars"] / counts["prompts"] if counts["prompts"] else None
+    prompt_metrics, prompt_audit = prompts.report()
+    metrics.update(prompt_metrics)
     metrics.update(communication)
     metrics["full_delivery_fraction"] = ((communication["prompt_ids"] - communication["excerpt_only"])
                                          / communication["tagged_deliveries"] if communication["tagged_deliveries"] else None)
@@ -177,7 +189,7 @@ def diagnose(db, run_id, communication=None, routes=None):
     metrics["recheck_fraction"] = (metrics["rechecked_revisions"] / metrics["repair_writes"]
                                     if metrics["repair_writes"] else None)
     by_stage = [dict(round=tick, stage=stage, **row) for (tick, stage), row in usage.items()]
-    return {"metrics": metrics, "repair_cycles": cycles, "usage_by_stage": by_stage,
+    return {"metrics": metrics, "prompt_audit": prompt_audit, "repair_cycles": cycles, "usage_by_stage": by_stage,
             "findings": sorted(issues.values(), key=lambda x: (x["level"], -x["count"]))}
 
 
