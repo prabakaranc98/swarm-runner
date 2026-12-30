@@ -36,7 +36,7 @@ def test_openai_review_preset_dry_run_separates_bound_from_throughput() -> None:
         "mentor_critiques": 1,
         "mentor_revision_rounds": 1,
     }
-    assert report["hard_cap"]["turn_bound_tokens"] == 129_024
+    assert report["hard_cap"]["turn_bound_tokens"] == 130_048
     assert report["hard_cap"]["mentor_bound_tokens"] == 130_048
     assert report["hard_cap"]["concurrent_turn_attempts"] == 3
     assert report["modeled_throughput"]["ordinary_fits_token_cap"] is True

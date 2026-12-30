@@ -327,9 +327,6 @@ async def test_routes_all_paid_phases_and_length_recovery_through_count(monkeypa
         paths.append(request.url.path)
         if request.url.path == COUNT_PATH:
             return _count()
-        payload = json.loads(request.content)
-        if payload["max_output_tokens"] == 1024:
-            return _create(incomplete=True)
         return _create()
 
     _transport(monkeypatch, handle)
@@ -353,7 +350,8 @@ async def test_routes_all_paid_phases_and_length_recovery_through_count(monkeypa
     assert {row["phase"] for row in settled} == {"main", "blog", "mentor", "mentor_revision"}
     assert paths == [COUNT_PATH, CREATE_PATH] * len(settled)
     assert len({row["count_id"] for row in settled}) == len(settled)
-    assert {row["bound_tokens"] for row in settled if row["call"] == "length_recovery"} == {2148}
+    assert all(row["max_output_tokens"] == 2048 for row in settled if row["call"] == "turn")
+    assert not any(row["call"] == "length_recovery" for row in settled)
     assert metrics.tokens == 109 * len(settled)
 
 
@@ -477,7 +475,7 @@ async def test_luna_blank_or_denied_mentor_is_not_success(monkeypatch, tmp_path,
     manager = RunManager(tmp_path / "mentor.sqlite", _registry())
     cfg = _config(
         blog_rounds=1, mentor_enabled=True, mentor_critique_rounds=1, mentor_revision_rounds=1,
-        max_tokens=2048, concurrency=1, budget_tokens=400_000 if blank else 2_400,
+        max_tokens=2048, concurrency=1, budget_tokens=400_000 if blank else 3_000,
     )
     manager.store.create_run(RunRecord(id="mentor", config=cfg, status="running", created_at="t"))
     status, _metrics = await manager.engine.run("mentor", cfg, should_stop=lambda: False)

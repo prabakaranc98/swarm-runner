@@ -165,7 +165,7 @@ def test_private_say_meet_handoff_and_search_share(tmp_path, monkeypatch) -> Non
         if agent == "a000" and "Round 1 of" in user and not seen["searched"]:
             seen["searched"] = True
             return json.dumps({"actions": [{"action": "tool", "tool": "web_search", "args": {"query": "AI 2026"}}]})
-        if agent == "a000" and "Round 1 of" in user and "search/last.md" in user and not seen["said"]:
+        if agent == "a000" and "Round 1 of" in user and "search/a000.md" in user and not seen["said"]:
             seen["said"] = True
             return json.dumps({"actions": [
                 {"action": "say", "to": "a001", "text": TOKEN},
@@ -218,7 +218,15 @@ def test_private_say_meet_handoff_and_search_share(tmp_path, monkeypatch) -> Non
     private = tmp_path / "ws" / "r" / "agents" / "a000" / "search" / "last.md"
     assert private.is_file()
     assert "https://example.com/ai-2026" in private.read_text(encoding="utf-8")
-    assert not (tmp_path / "ws" / "r" / "shared" / "search" / "last.md").exists()
+    shared = tmp_path / "ws" / "r" / "shared" / "search" / "a000.md"
+    assert shared.is_file()
+    assert "https://example.com/ai-2026" in shared.read_text(encoding="utf-8")
+    assert "searcher: a000" in shared.read_text(encoding="utf-8")
+    teammate_listing = next(text for text in a001 if "search/a000.md" in text)
+    shared_block = teammate_listing.split("Shared context:")[-1].split("Changed:")[0]
+    assert "search/a000.md" in shared_block
+    assert "author a000" in shared_block
+    assert "https://example.com/ai-2026" not in shared_block
     meetings = [entry.payload for entry in store.list_traces("r", kind="meeting")]
     assert meetings and meetings[0]["attendees"] == ["a001"]
     handoffs = store.list_handoffs("r") if hasattr(store, "list_handoffs") else [

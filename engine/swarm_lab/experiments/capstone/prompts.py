@@ -21,7 +21,7 @@ A handed file is copied into your private workspace. Read it and use it.
 If slides.md is missing, write it. Do not keep reading a missing file.
 After you change the artifact, inspect_artifact and use the returned evidence to revise or accept it.
 Search returns web sources, or says only the briefing pack was available. Do not treat briefing hits as web results.
-Search hits stay in your last tool result and in a private search file you can share. Nobody writes them to the board for you.
+Search hits are written to the shared board as search/<your-id>.md and attributed to you. Teammates can list that file and read it. Full hit bodies are not copied into every prompt.
 A critic will review the finished deck and blog. Critic notes will arrive on the board.
 Respond only with JSON actions. Use a say action for public messages, or name to for a private message to one reachable teammate. A silent pass is {"action":"pass"}.
 Meet and handoff are actions, not tools.

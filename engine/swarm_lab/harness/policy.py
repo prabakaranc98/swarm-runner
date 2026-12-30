@@ -13,6 +13,7 @@ from swarm_lab.harness.topologies import topology_label
 from swarm_lab.harness.types import AgentState, RunConfig, SwarmMessage
 from swarm_lab.providers import luna_responses
 from swarm_lab.providers.base import ChatProvider, ProviderError
+from swarm_lab.providers.bounded import await_generate_deadline
 from swarm_lab.schemas import ChatMessage, CompletionResult
 
 TIMEOUT_FAILURES = frozenset({
@@ -388,9 +389,14 @@ async def complete_admitted(
         timed_out: BaseException | None = None
         try:
             if luna_request is not None:
-                reply = await generate_luna(luna_request)
+                reply = await await_generate_deadline(
+                    generate_luna(luna_request), label="Luna Responses",
+                )
             else:
-                reply = await complete_once(messages, model=model, max_tokens=max_tokens)
+                reply = await await_generate_deadline(
+                    complete_once(messages, model=model, max_tokens=max_tokens),
+                    label=provider.name,
+                )
         except BaseException as exc:
             failure = type(exc).__name__
             if is_generation_timeout(exc) or is_generation_timeout(failure):

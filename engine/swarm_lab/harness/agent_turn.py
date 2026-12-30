@@ -222,7 +222,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
         })
 
         started = time.perf_counter()
-        call_cap = min(request.max_tokens, 1024)
+        call_cap = request.max_tokens
         reply = await ports.complete(CompletionCall(turn_id, messages, call_cap, "turn"))
         if reply is None:
             return finish(ports.stop() or "denied")
@@ -231,6 +231,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
         cost = reply.cost_usd
         parsed = parse_actions(result.text)
         truncated = (result.finish_reason or "").lower() in {"length", "max_tokens"}
+        if truncated and not (result.text or "").strip():
+            parsed = _reject("truncated", "The reply was cut off before a usable action.")
         if truncated and (parsed.get("broken") or not result.text.strip()) and call_cap < request.max_tokens:
             retry = await ports.complete(CompletionCall(turn_id, messages, request.max_tokens, "length_recovery"))
             if retry is None:
@@ -271,7 +273,11 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 reply_event["reason"] = parsed["reason"]
         await ports.observe("reply", reply_event)
         if parsed.get("broken"):
-            error = json.dumps({"ok": False, "error": parsed["error"]}, ensure_ascii=True)
+            error = json.dumps({
+                "ok": False,
+                "error": parsed["error"],
+                "goal": request.goal,
+            }, ensure_ascii=True)
             ports.memory.remember_error(error)
             feedback = [error]
             invalid_replies += 1

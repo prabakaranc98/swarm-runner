@@ -128,7 +128,7 @@ async def test_standalone_inventory_profile_reads_feedback_and_writes_with_valid
         assert "keep delta private" in prompt
         assert "Negative deltas" in prompt
         assert sum(len(message.content) for message in call.messages) <= PROMPT_CHARS
-        assert call.max_tokens == 1024
+        assert call.max_tokens == 2048
         if call.turn_id.endswith(".1"):
             return answer(
                 'Do not persist this prefix.\n{"thought":"discard this", "actions":[{"action":"tool",'
@@ -182,11 +182,9 @@ async def test_fitted_prompt_controls_refs_and_length_recovery_preserves_attempt
 
     async def complete(call):
         seen.append(call)
-        if call.kind == "turn":
-            return answer('{"actions":[{"action":"pass"', attempt_id="short", finish_reason="length")
         return answer(
             '{"action":"pass","uses":["cut","kept","not-in-final-prompt"]}',
-            attempt_id="recovery", tokens=(12, 4), cost=0.5,
+            attempt_id="kept-pass",
         )
 
     result = await run_turn(
@@ -194,17 +192,15 @@ async def test_fitted_prompt_controls_refs_and_length_recovery_preserves_attempt
         replace(host.ports(complete), context=context),
     )
     assert result.status == "pass"
-    assert result.accepted_attempt_ids == ("recovery",)
-    assert [call.kind for call in seen] == ["turn", "length_recovery"]
-    assert [call.max_tokens for call in seen] == [1024, 2048]
-    assert seen[0].turn_id == seen[1].turn_id == "8.parcel.1"
-    assert seen[0].messages == seen[1].messages
+    assert result.accepted_attempt_ids == ("kept-pass",)
+    assert [call.kind for call in seen] == ["turn"]
+    assert [call.max_tokens for call in seen] == [2048]
+    assert seen[0].turn_id == "8.parcel.1"
     (_, prompt), (_, reply), (_, action) = host.events
     assert prompt["messages"] == [message.model_dump() for message in seen[0].messages]
     assert prompt["input_refs"] == ["kept"]
     assert "[ref:cut]" not in seen[0].messages[-1].content
-    assert reply["attempt_id"] == "recovery"
-    assert reply["tokens"] == 26 and reply["cost_usd"] == 0.75
+    assert reply["attempt_id"] == "kept-pass"
     assert reply["text"] == json.dumps({"actions": [{"action": "pass", "uses": ["kept"]}]})
     assert action["uses"] == ["kept"]
 
@@ -215,8 +211,8 @@ async def test_empty_truncated_reply_recovers_without_treating_blank_as_pass(tmp
     seen = []
 
     async def complete(call):
-        seen.append(call.kind)
-        if call.kind == "turn":
+        seen.append((call.kind, call.max_tokens, call.turn_id))
+        if call.turn_id.endswith(".1"):
             return answer("", attempt_id="blank", finish_reason="length")
         return answer('{"action":"pass"}', attempt_id="recovery")
 
@@ -225,8 +221,8 @@ async def test_empty_truncated_reply_recovers_without_treating_blank_as_pass(tmp
         host.ports(complete),
     )
     assert result.status == "pass"
-    assert seen == ["turn", "length_recovery"]
-    assert result.accepted_attempt_ids == ("recovery",)
+    assert seen == [("turn", 2048, "1.solo.1"), ("turn", 2048, "1.solo.2")]
+    assert result.accepted_attempt_ids == ("blank", "recovery")
 
 
 @pytest.mark.asyncio
@@ -257,6 +253,7 @@ async def test_invalid_action_is_private_feedback_and_can_recover(tmp_path):
         if call.turn_id.endswith(".1"):
             return answer('private material\n{"action":"unsupported"}', attempt_id="bad")
         assert "The reply used an unsupported action." in call.messages[-1].content
+        assert "Goal: work" in call.messages[-1].content
         assert "private material" not in call.messages[-1].content
         return answer("ok", attempt_id="ok")
 

@@ -86,15 +86,20 @@ MAX_TOOL_STEPS = 12
 MEMORY_TOOLS = {"memory_read", "memory_write"}
 
 
-def _store_private_search(space: SwarmSpace, agent_id: str, round_index: int, result: dict[str, Any]) -> str | None:
-    """Keep successful search hits in a private file the agent can share. Do not write the board."""
+def _search_note_text(result: dict[str, Any], *, agent_id: str, shared: bool) -> str | None:
     hits = result.get("hits") if isinstance(result.get("hits"), list) else []
     if not hits:
         return None
     lines = [
         f"# Search hits for {result.get('query') or ''}".rstrip(),
         f"source: {result.get('source') or 'unknown'}",
-        "These hits are private until you share them.",
+        f"searcher: {agent_id}",
+        (
+            "These hits are on the shared board. Teammates can read this file. "
+            "The listing shows the path and author; bodies stay out of the prompt until a read."
+            if shared
+            else "These hits are also kept in your private search file."
+        ),
         "",
     ]
     for hit in hits:
@@ -106,9 +111,31 @@ def _store_private_search(space: SwarmSpace, agent_id: str, round_index: int, re
         lines.append(f"- {title} — {url}".rstrip(" —"))
         if snippet:
             lines.append(f"  {snippet}")
+    return "\n".join(lines) + "\n"
+
+
+def _store_private_search(space: SwarmSpace, agent_id: str, round_index: int, result: dict[str, Any]) -> str | None:
+    """Keep successful search hits in a private file the searcher can reopen."""
+    text = _search_note_text(result, agent_id=agent_id, shared=False)
+    if text is None:
+        return None
     path = "search/last.md"
     try:
-        space.agent(agent_id).write(path, "\n".join(lines) + "\n", agent_id=agent_id, round_index=round_index)
+        space.agent(agent_id).write(path, text, agent_id=agent_id, round_index=round_index)
+    except (OSError, ValueError):
+        return None
+    return path
+
+
+def _store_shared_search(space: SwarmSpace, agent_id: str, round_index: int, result: dict[str, Any]) -> str | None:
+    """Publish search hits on the shared board, attributed to the searcher."""
+    text = _search_note_text(result, agent_id=agent_id, shared=True)
+    if text is None:
+        return None
+    path = f"search/{agent_id}.md"
+    try:
+        space.shared.write(path, text, agent_id=agent_id, round_index=round_index)
+        space.mark_seen(agent_id, path)
     except (OSError, ValueError):
         return None
     return path
@@ -195,7 +222,7 @@ def validate_strict_backends(config: RunConfig, registry: ProviderRegistry) -> N
         return
     assignments = assign_agent_models(config, [agent_id(index) for index in range(config.n_agents)])
     backends = {
-        (provider_for_model(model, config.provider), model, min(config.max_tokens, 1024))
+        (provider_for_model(model, config.provider), model, config.max_tokens)
         for model in assignments.values()
     }
     if config.mentor_enabled:
@@ -1019,7 +1046,11 @@ class TeamworkEngine:
                 "reason": "generation_timeout",
             }
             harness.last_tool = json.dumps(error, ensure_ascii=True)
-            note_memory(agent, f"round {kwargs['round_index']}: generation timed out", kwargs["config"].memory_limit)
+            note_memory(
+                agent,
+                f"round {kwargs['round_index']}: generation timed out; keep the shared objective",
+                kwargs["config"].memory_limit,
+            )
             trace = kwargs["trace"]
             seq_box = kwargs["seq_box"]
             locks = kwargs["locks"]
@@ -1386,7 +1417,7 @@ class TeamworkEngine:
             if turn_provider is None:
                 raise ProviderError(f"{config.provider} is unavailable")
             started = time.perf_counter()
-            call_cap = min(config.max_tokens, 1024) if config.max_tokens > 1024 else config.max_tokens
+            call_cap = config.max_tokens
             accepted_attempt: dict[str, Any] = {}
 
             def _trace_attempt(payload: dict[str, Any], *, call: str) -> None:
@@ -1894,9 +1925,15 @@ class TeamworkEngine:
                     query = str((result or {}).get("query") or args.get("query") or "")
                     space.searches.append({"agent_id": agent.id, "query": query, "round": str(round_index)})
                     private_path = _store_private_search(space, agent.id, round_index, result if isinstance(result, dict) else {})
-                    if private_path and isinstance(result, dict):
-                        result["private_path"] = private_path
-                        harness.last_tool = json.dumps({"tool": tool, **outcome}, ensure_ascii=True)
+                    shared_path = _store_shared_search(space, agent.id, round_index, result if isinstance(result, dict) else {})
+                    if isinstance(result, dict):
+                        if private_path:
+                            result["private_path"] = private_path
+                        if shared_path:
+                            result["shared_path"] = shared_path
+                            result["scope"] = "shared"
+                        if private_path or shared_path:
+                            harness.last_tool = json.dumps({"tool": tool, **outcome}, ensure_ascii=True)
                 if tool == "inspect_artifact" and record_review_candidate:
                     harness.last_inspect = {
                         "path": result.get("path"),

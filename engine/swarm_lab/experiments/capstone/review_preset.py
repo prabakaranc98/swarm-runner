@@ -60,7 +60,7 @@ def dry_run(payload: dict[str, Any]) -> dict[str, Any]:
     models = assign_agent_models(config, [agent_id(index) for index in range(config.n_agents)])
     if set(models.values()) != {config.model}:
         raise ValueError("review preset must pin one verified model for every agent")
-    turn_output = min(config.max_tokens, 1024)
+    turn_output = config.max_tokens
     mentor_output = max(config.max_tokens, 400)
     turn_bound = strict_context_bound(config.provider, config.model, turn_output)
     mentor_bound = strict_context_bound(config.provider, config.model, mentor_output)

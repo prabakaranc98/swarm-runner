@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 
 from swarm_lab.providers.base import ProviderError
-from swarm_lab.providers.bounded import AttemptReply
+from swarm_lab.providers.bounded import AttemptReply, await_generate_deadline
 from swarm_lab.schemas import ChatMessage, CompletionResult
 
 LUNA_MODEL = "gpt-6-luna"
@@ -60,7 +60,9 @@ def prepare(messages: list[ChatMessage], max_tokens: int) -> LunaRequest:
     )
 
 
-async def _post(path: str, api_key: str, payload: bytes) -> tuple[bool, dict[str, Any], str | None]:
+async def _post(
+    path: str, api_key: str, payload: bytes, *, wall_clock: bool = False,
+) -> tuple[bool, dict[str, Any], str | None]:
     try:
         async with httpx.AsyncClient(
             transport=httpx.AsyncHTTPTransport(retries=0),
@@ -68,11 +70,20 @@ async def _post(path: str, api_key: str, payload: bytes) -> tuple[bool, dict[str
             trust_env=False,
             timeout=httpx.Timeout(120.0, connect=10.0),
         ) as client:
-            response = await client.post(
+            posted = client.post(
                 RESPONSES_URL + path,
                 content=payload,
                 headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
             )
+            # Count stays on the httpx inactivity wait. Generate also has a
+            # wall-clock deadline because the 120s value is not a total timeout.
+            response = (
+                await await_generate_deadline(posted, label="Luna Responses")
+                if wall_clock
+                else await posted
+            )
+    except ProviderError:
+        raise
     except httpx.HTTPError as exc:
         raise ProviderError(f"Luna Responses transport failed ({type(exc).__name__})") from exc
     try:
@@ -106,7 +117,7 @@ def _usage(value: Any) -> tuple[int, int] | None:
 
 async def generate(api_key: str, request: LunaRequest) -> AttemptReply:
     started = time.perf_counter()
-    ok, body, request_id = await _post("", api_key, request.create_body)
+    ok, body, request_id = await _post("", api_key, request.create_body, wall_clock=True)
     model = body.get("model")
     model = model if isinstance(model, str) else None
     response_id = body.get("id")

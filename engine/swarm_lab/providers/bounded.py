@@ -1,5 +1,6 @@
 """Provider-backed, single-attempt Chat Completions for strict runs."""
 
+import asyncio
 from dataclasses import dataclass
 from typing import Any
 
@@ -7,6 +8,18 @@ import httpx
 
 from swarm_lab.providers.base import ProviderError
 from swarm_lab.schemas import ChatMessage, CompletionResult, ProviderName
+
+# httpx read/write/pool values are inactivity waits. A received chunk resets
+# them, so a hung generate needs this separate wall-clock deadline.
+GENERATE_WALL_CLOCK_S = 120.0
+
+
+async def await_generate_deadline(awaitable: Any, *, label: str) -> Any:
+    """Fail a hung generate near GENERATE_WALL_CLOCK_S even if bytes keep arriving."""
+    try:
+        return await asyncio.wait_for(awaitable, timeout=GENERATE_WALL_CLOCK_S)
+    except TimeoutError as exc:
+        raise ProviderError(f"{label} transport failed (TimeoutException)") from exc
 
 
 @dataclass(frozen=True)
@@ -81,13 +94,19 @@ async def chat_once(
         payload["reasoning_effort"] = "none"
     try:
         # No SDK retries, redirects, environment proxies, or alternate host.
+        # The 120s httpx value is an inactivity wait, not a total deadline.
         async with httpx.AsyncClient(
             transport=httpx.AsyncHTTPTransport(retries=0),
             follow_redirects=False,
             trust_env=False,
             timeout=httpx.Timeout(120.0, connect=10.0),
         ) as client:
-            response = await client.post(url, json=payload, headers={"Authorization": f"Bearer {api_key}"})
+            response = await await_generate_deadline(
+                client.post(url, json=payload, headers={"Authorization": f"Bearer {api_key}"}),
+                label=provider,
+            )
+    except ProviderError:
+        raise
     except httpx.HTTPError as exc:
         raise ProviderError(f"{provider} transport failed ({type(exc).__name__})") from exc
 

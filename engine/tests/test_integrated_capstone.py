@@ -179,7 +179,7 @@ async def test_empty_or_unadmitted_mentor_never_fabricates_live_critique(tmp_pat
 
     manager, _, status, _ = await _run(
         tmp_path, policy, provider_type=_LargerMentorBound, blog_rounds=1,
-        concurrency=1, budget_tokens=400_000 if admitted else 2_400,
+        concurrency=1, budget_tokens=400_000 if admitted else 2_620,
     )
     replay = manager.replay("integrated")
     assert status == ("completed" if admitted else "budget_exhausted")
