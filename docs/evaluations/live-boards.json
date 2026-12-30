@@ -1,0 +1,256 @@
+{
+  "scope": "Engine only. Direct API probes excluded. Historical checks vary by run.",
+  "totals": {
+    "tokens": 1550891,
+    "estimated_usd": 0.58263373,
+    "unknown_usd": 0.0,
+    "firecrawl_credits": 0
+  },
+  "runs": [
+    {
+      "steps": 3,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 44.29,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "a7ed1a89d78f44728f5b12d3da9aa627",
+      "study": "storyboard",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 7,
+      "polarization": null,
+      "communication": {
+        "messages": 7,
+        "single_recipient": 2,
+        "addressed": 47,
+        "prompt_matches": 47,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 77
+      },
+      "prompts": 77,
+      "replies": {
+        "gpt-6-luna": 77
+      },
+      "invalid": 44,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 1,
+        "a005": 1,
+        "a009": 1,
+        "a006": 1,
+        "a002": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 17,
+        "expired_claims": 0
+      },
+      "tools": {
+        "inbox_read": 4,
+        "fs_list": 5,
+        "fs_write": 5,
+        "pixel_preview": 3,
+        "fs_read": 21,
+        "": 1
+      },
+      "failed_tools": {
+        "pixel_preview": 1,
+        "": 1
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 178144,
+      "estimated_usd": 0.0212436,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 3,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 351.25,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "a0b593ea2c4046a5bb54440f11ce039b",
+      "study": "storyboard",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "budget_exhausted",
+      "stop": "token budget exhausted",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 43,
+      "polarization": null,
+      "communication": {
+        "messages": 43,
+        "single_recipient": 22,
+        "addressed": 211,
+        "prompt_matches": 184,
+        "no_later_prompt": 26,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-large-latest": 36,
+        "mistral-5-0-flash": 92,
+        "mistral-5-0-nano": 22
+      },
+      "prompts": 152,
+      "replies": {
+        "mistral-large-latest": 36,
+        "mistral-5-0-flash": 92,
+        "mistral-5-0-nano": 22
+      },
+      "invalid": 23,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a002": 4,
+        "a000": 8,
+        "a003": 3,
+        "a004": 1,
+        "a005": 3,
+        "a006": 3,
+        "a001": 2,
+        "a007": 1
+      },
+      "behavior": {
+        "linked_writes": 4,
+        "peer_reads": 171,
+        "expired_claims": 0
+      },
+      "tools": {
+        "fs_list": 3,
+        "memory_read": 1,
+        "fs_write": 27,
+        "fs_read": 208,
+        "inbox_read": 26,
+        "pixel_preview": 43,
+        "peer_check": 40
+      },
+      "failed_tools": {
+        "fs_write": 2,
+        "peer_check": 10
+      },
+      "checks": 30,
+      "search_sources": {},
+      "tokens": 842128,
+      "estimated_usd": 0.35442122,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 3,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 299.58,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "5b663cee21eb4c488239f5837b65008f",
+      "study": "storyboard",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "review_limit",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 20,
+      "polarization": null,
+      "communication": {
+        "messages": 20,
+        "single_recipient": 7,
+        "addressed": 124,
+        "prompt_matches": 102,
+        "no_later_prompt": 22,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 20,
+        "mistral-large-latest": 17,
+        "mistral-5-0-flash": 46,
+        "mistral-5-0-nano": 21
+      },
+      "prompts": 104,
+      "replies": {
+        "gpt-6-luna": 20,
+        "mistral-large-latest": 17,
+        "mistral-5-0-flash": 46,
+        "mistral-5-0-nano": 21
+      },
+      "invalid": 27,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a004": 1,
+        "a005": 3,
+        "a003": 4,
+        "a007": 7,
+        "a002": 1,
+        "a001": 2
+      },
+      "behavior": {
+        "linked_writes": 3,
+        "peer_reads": 100,
+        "expired_claims": 0
+      },
+      "tools": {
+        "fs_list": 3,
+        "inbox_read": 20,
+        "fs_write": 22,
+        "pixel_preview": 27,
+        "fs_read": 137,
+        "peer_check": 10,
+        "memory_write": 1
+      },
+      "failed_tools": {
+        "pixel_preview": 3,
+        "fs_read": 10,
+        "peer_check": 5,
+        "fs_write": 4,
+        "memory_write": 1,
+        "inbox_read": 1
+      },
+      "checks": 5,
+      "search_sources": {},
+      "tokens": 530619,
+      "estimated_usd": 0.20696891,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    }
+  ]
+}

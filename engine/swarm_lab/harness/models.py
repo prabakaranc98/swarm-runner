@@ -18,6 +18,12 @@ MIXES = {
 }
 
 
+def mixed_ten() -> dict[str, str]:
+    """Fixed assignments for matched studies across both providers."""
+    return {f"a{j:03d}": ("mistral-large-latest" if j == 1 else "gpt-6-luna" if j in (0, 2, 4, 6)
+                          else "mistral-5-0-nano" if j >= 8 else "mistral-5-0-flash") for j in range(10)}
+
+
 def assign_agent_models(config: RunConfig, agent_ids: list[str]) -> dict[str, str]:
     """Assign a model to each agent. This is not a role assignment."""
     if config.agent_models:

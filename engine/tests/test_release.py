@@ -447,3 +447,56 @@ def test_messages_checked_at_send_time_and_summary_refreshes(tmp_path):
         assert store.participation("r", 2, None, None)["communication"]["messages"] == 4
     finally:
         store.close()
+
+
+def test_storyboard_renderer_limits_and_visibility():
+    from swarm_lab.experiments.storyboard import render, svg
+    cast = "A\nbox 2 2 8 8 1\ndot 3 4 2\ndot 5 6 3\ndot 7 7 2\ndot 6 4 3\n"
+    cast += cast.replace("A", "B").replace("8 8 1", "8 8 4")
+    scene = "caption <script>test</script>\nbox 0 0 96 64 8\nline 1 2 3 4 B\nstamp A 10 20 1"
+    _, rows = render(cast, scene)
+    assert len(rows) == 64 and len(rows[0]) == 96 and rows[24][13] == "2"
+    assert "script" not in svg(rows)
+    with pytest.raises(ValueError, match="hidden"):
+        render(cast, scene+"\nbox 0 0 96 64 0")
+    with pytest.raises(ValueError, match="Invalid"):
+        render(cast, scene+"\nbox 0 0 999999 64 0")
+
+
+def test_parallel_measurement_counts_invocations_and_closes_failed_retries():
+    import json
+    import sqlite3
+    from contextlib import closing
+    from swarm_lab.harness.parallel import measure
+
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.executescript("""
+            CREATE TABLE runs(id, config_json);
+            INSERT INTO runs VALUES('trace', '{"concurrency":2,"scheduling":"rounds"}');
+            CREATE TABLE traces(run_id, seq INTEGER PRIMARY KEY, ts, kind, payload_json);
+        """)
+
+        def event(second, actor, kind, **payload):
+            db.execute("INSERT INTO traces VALUES('trace',NULL,?,?,?)", (
+                f"2026-12-30T00:00:{second:02d}+00:00", kind, json.dumps(dict(agent_id=actor, **payload))))
+
+        assert measure(db, "missing") is None
+        assert measure(db, "trace")["occupancy"] is None
+        for actor in ("a000", "a001"):
+            event(0, actor, "agent_turn", stage="started", round=1, queue_ms=30)
+        event(1, "a000", "model_attempt", state="dispatch", reservation_kind="estimated", attempt_id="r1")
+        event(1, "a000", "model_attempt", state="transport_started", attempt_id="r1", invocation=1)
+        event(2, "a001", "model_attempt", state="dispatch", reservation_kind="verified", attempt_id="r2")
+        event(3, "a000", "model_attempt", state="transport_failed", attempt_id="r1", invocation=1)
+        event(4, "a000", "model_attempt", state="transport_started", attempt_id="r1", invocation=2)
+        event(5, "a001", "model_attempt", state="settled", reservation_kind="verified", attempt_id="r2")
+        event(5, "a001", "agent_turn", stage="finished", round=1)
+        event(6, "a000", "model_attempt", state="transport_returned", attempt_id="r1", invocation=2)
+        event(7, "a000", "agent_turn", stage="finished", round=1)
+        report = measure(db, "trace")
+        assert report["peak_calls"] == report["peak_turns"] == 2
+        assert report["seconds_by_active_calls"] == {0: 2, 1: 3, 2: 2}
+        assert report["failed_calls"] == 1
+        assert report["turns_open"] == report["unmatched_transports"] == report["same_agent_overlaps"] == 0
+        assert report["occupancy"] == round(12 / 14, 4)
+        assert report["median_queue_ms"] == 30

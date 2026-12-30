@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from swarm_lab.harness.models import provider_for_model
 from swarm_lab.harness.types import CAPSTONE_TOKEN_CAP, BudgetSnapshot, CostEstimate, RunConfig
 from swarm_lab.schemas import ProviderName
 
@@ -303,6 +304,6 @@ def _estimate_usd(config: RunConfig, model: str, calls: int) -> float:
         shares = [(model, 1.0)]
     total = 0.0
     for name, share in shares:
-        provider = "mistral" if name.startswith("mistral") else config.provider
+        provider = provider_for_model(name, config.provider)
         total += token_cost(provider, int(calls * share * 120), int(calls * share * config.max_tokens), name)
     return round(total, 8)

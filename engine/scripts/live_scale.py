@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from swarm_lab.config import get_settings
 from swarm_lab.harness.manager import RunManager
+from swarm_lab.harness.models import mixed_ten
 from swarm_lab.providers import ProviderRegistry
 
 
@@ -37,7 +38,25 @@ async def main():
                         "mistral-5-0-flash", "mistral-5-0-nano"])
     parser.add_argument("--seed", default=7, type=int)
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--baseline", action="store_true", help="Reproduce the historical single-model matrix")
     args = parser.parse_args()
+    if not args.baseline:
+        print("Two sequential mixed 10-agent studies. Four vs ten slots. Estimated aggregate cap $0.40.", flush=True)
+        if not args.live:
+            return
+        manager = RunManager(get_settings().swarm_db_path, ProviderRegistry())
+        try:
+            for concurrency in (4, 10):
+                spec = condition(10, 1, "independent", "gpt-6-luna", args.seed)
+                spec.update(agent_models=mixed_ten(), concurrency=concurrency)
+                record = await manager.start(spec)
+                print("started", concurrency, record.id, flush=True)
+                await manager._tasks[record.id]
+                result = manager.get(record.id)
+                print("finished", concurrency, record.id, result.status, result.stop_reason, flush=True)
+        finally:
+            manager.close()
+        return
     print(f"{len(CELLS)} real studies, estimated per-study cap $0.20, aggregate $1.20. {CELLS}", flush=True)
     if not args.live:
         return

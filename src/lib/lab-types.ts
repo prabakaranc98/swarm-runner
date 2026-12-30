@@ -393,6 +393,7 @@ export type ProductModel = {
 };
 
 export type TeamworkObservation = {
+  pixel_panels?: {path:string;author:string;image:string;caption:string}[];
   lunchbox_concepts?: ProductModel[];
   skill_proposals?: {agent: string; version: string; observation: string; instructions: string}[];
   studio_files?: Record<string,string>;

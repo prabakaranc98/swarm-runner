@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Parallel } from "./parallel";
 import { Participation } from "./participation";
 import { Dynamics } from "@/components/lab/dynamics";
 import { AgentGrid } from "@/components/lab/agent-grid";
@@ -257,7 +258,7 @@ export function RunBoard({
   const recovery = replay.recovery;
   const isTeamwork = !!observation || [
     "capstone_roundup",
-    "startup_studio", "calendar_studio", "lunchbox_design", "product_3d", "curriculum_2027", "dispatch_search",
+    "storyboard", "newsletter", "startup_studio", "calendar_studio", "lunchbox_design", "product_3d", "curriculum_2027", "dispatch_search",
     "mobile_planner",
     "open_collective",
     "social_meetup",
@@ -376,6 +377,7 @@ export function RunBoard({
         </nav>
       ) : null}
 
+      {!compact && !isTeamwork && <Parallel id={run.id} live={live} select={setSelectedAgent} />}
       {!compact && isTeamwork && <Participation key={runId} run={run} live={live} />}
       {!compact && <Dynamics run={run} observation={activityObservation} team={isTeamwork}
         agents={snapshotAgents} step={formatStep(activeSnapshotRound ?? round)} messages={messageCount} />}

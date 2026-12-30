@@ -184,6 +184,20 @@ async def resume_run(run_id: str, request: Request) -> dict:
     return record.model_dump()
 
 
+@app.get("/runs/{run_id}/parallel")
+def parallel(run_id: str):
+    import sqlite3
+    from contextlib import closing
+    from swarm_lab.harness.parallel import measure
+
+    uri = _manager().store.path.resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as reader:
+        result = measure(reader, run_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    return result
+
+
 @app.get("/runs/{run_id}/participation")
 def participation(run_id: str, actor: str | None = None, before: int | None = Query(None, ge=1, le=2**63-1)):
     manager = _manager()
@@ -191,7 +205,7 @@ def participation(run_id: str, actor: str | None = None, before: int | None = Qu
     if record is None:
         raise HTTPException(status_code=404, detail="Run not found")
     result = manager.store.participation(run_id, record.config.n_agents, actor, before)
-    if record.config.experiment in ("startup_studio", "calendar_studio", "newsletter"):
+    if record.config.experiment in ("startup_studio", "calendar_studio", "newsletter", "storyboard"):
         from swarm_lab.experiments.registry import get_teamwork_plugin
         from swarm_lab.harness.acceptance import evaluate
         from swarm_lab.harness.workspace import SwarmSpace

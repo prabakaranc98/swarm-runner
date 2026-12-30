@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Parallel } from "./parallel";
 import type { RunRecord } from "@/lib/lab-types";
 
 type Delivery = {
@@ -55,6 +56,7 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
         aria-pressed={!actor} onClick={()=>select("")}>Shared board</button>
     </div>
     <p className="my-2 text-xs text-muted-foreground">Select an agent for its tool history. Counts cover the run so far. Messages describe intentions. Successful writes record changes.</p>
+    <Parallel id={run.id} live={live} select={select}/>
     {page?.communication && <details className="mb-3 rounded-lg border border-teal-800/20 bg-teal-50 p-3 text-xs text-teal-950">
       <summary className="cursor-pointer font-medium">
         {page.communication.messages} messages · {page.communication.single_recipient} to one recipient · {page.communication.prompt_matches}/{page.communication.addressed} deliveries matched in later prompts · {page.communication.handoffs_in} handoffs

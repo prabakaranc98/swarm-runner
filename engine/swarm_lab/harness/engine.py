@@ -156,7 +156,7 @@ class SwarmEngine:
                     provider=provider,
                     budget=budget,
                     should_stop=should_stop,
-                    seq_start=seq,
+                    seq_start=seq, trace=trace,
                 )
                 seq = replies["seq"]
                 if replies["stopped"]:
@@ -319,6 +319,7 @@ class SwarmEngine:
         budget: Budget,
         should_stop: Callable[[], bool],
         seq_start: int,
+        trace: TraceLog,
     ) -> dict:
         semaphore = asyncio.Semaphore(config.concurrency)
         seq_lock = asyncio.Lock()
@@ -369,17 +370,30 @@ class SwarmEngine:
                 if provider is None:
                     raise ProviderError(f"{config.provider} is unavailable")
                 async with semaphore:
-                    result = await complete_admitted(
-                        provider,
-                        prompt,
-                        model=config.model,
-                        max_tokens=config.max_tokens,
-                        attempts=config.retry_attempts,
-                        budget=budget,
-                        lock=budget_lock,
-                        provider_name=config.provider,
-                        should_stop=should_stop,
-                    )
+                    turn = {"agent_id": agent_id, "round": round_index, "phase": "main",
+                            "assignment_id": f"main.{round_index}.{agent_id}"}
+                    trace.add("agent_turn", {**turn, "stage": "started",
+                              "queue_ms": round((time.perf_counter()-started)*1000, 2)})
+                    try:
+                        result = await complete_admitted(
+                            provider,
+                            prompt,
+                            model=config.model,
+                            max_tokens=config.max_tokens,
+                            attempts=config.retry_attempts,
+                            budget=budget,
+                            lock=budget_lock,
+                            provider_name=config.provider,
+                            attempt_context=turn,
+                            attempt_trace=lambda payload: trace.add("model_attempt", payload),
+                            should_stop=should_stop,
+                        )
+                    except BaseException as exc:
+                        stage = "cancelled" if isinstance(exc, asyncio.CancelledError) else "failed"
+                        trace.add("agent_turn", {**turn, "stage": stage})
+                        raise
+                    else:
+                        trace.add("agent_turn", {**turn, "stage": "finished"})
                 if result is None:
                     budget_hit = True
                     return None

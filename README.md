@@ -1,5 +1,7 @@
 # Agent Swarm Study Lab
 
+[Master checklist and release blockers](docs/master-checklist.md)
+
 [First release guide, primitive inventory, experiments and results](docs/release.md)
 
 A lab for studying how agent swarms communicate, respond to different goals, and produce emergent behavior. Configure a run, watch messages and metrics, replay it, and compare conditions. The teamwork runner accepts up to 1,000 agents in one service.

@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentProfiles, profileValues, type Profiles } from "./agent-profiles";
+import { AgentProfiles, mixedTeam, profileValues, type Profiles } from "./agent-profiles";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -106,6 +106,7 @@ function defaultsFor(
   experiment: ExperimentId,
   preset: number,
   provider: ProviderName,
+  bothAvailable: boolean,
 ): FormState {
   const spec = catalog.experiments.find((item) => item.id === experiment);
   const presetRow =
@@ -120,7 +121,7 @@ function defaultsFor(
     provider,
     model: defaultModel(catalog, experiment, provider),
     seed: 7,
-    rounds: experiment==="newsletter" ? 5 : spec?.live_only ? 9 : presetRow?.rounds ?? (spec?.defaults.prompt_condition ? 8 : 6),
+    rounds: experiment==="storyboard" ? 4 : experiment==="newsletter" ? 5 : spec?.live_only ? 9 : presetRow?.rounds ?? (spec?.defaults.prompt_condition ? 8 : 6),
     scheduling: "rounds",
     speakPolicy: "all",
     concurrency: 8,
@@ -131,7 +132,8 @@ function defaultsFor(
     modelMix: experiment === "capstone_roundup" ? "luna_sol" : "",
     mentorEnabled: ["capstone_roundup", "lunchbox_design"].includes(experiment),
     leadId: "",
-    profiles: {},
+    profiles: bothAvailable && provider!=="mock" && spec?.runner==="teamwork" && experiment!=="capstone_roundup" &&
+      (spec.default_n_agents ?? 10)===10 ? mixedTeam() : {},
     tokenLimit: "",
     costLimit: "",
     brief: "",
@@ -153,9 +155,10 @@ export function ConfigForm({
   status: LabStatus;
 }) {
   const router = useRouter();
+  const bothAvailable = ["openai","mistral"].every(name=>status.providers.some(p=>p.name===name && p.available));
   const initialProvider = status.mock_mode ? "mock" : status.providers.some(p => p.name==="mistral" && p.available) ? "mistral" : status.default_provider;
   const [form, setForm] = useState<FormState>(() =>
-    ({...defaultsFor(catalog, initialStudy, 8, initialProvider), startingWeights, seed: initialSeed}),
+    ({...defaultsFor(catalog, initialStudy, 8, initialProvider, bothAvailable), startingWeights, seed: initialSeed}),
   );
   const [estimate, setEstimate] = useState<EstimateResponse | null>(null);
   const [estimateError, setEstimateError] = useState<string | null>(null);
@@ -201,7 +204,7 @@ export function ConfigForm({
       seed: form.seed,
       starting_weights: form.startingWeights,
       budget_usd: form.costLimit ? Number(form.costLimit) : undefined,
-      agent_models: teamwork && form.provider==="mistral" && !strictCapstone ? profileValues(form.profiles, "model", form.nAgents) : undefined,
+      agent_models: teamwork && form.provider!=="mock" && !strictCapstone ? profileValues(form.profiles, "model", form.nAgents) : undefined,
       budget_tokens: form.tokenLimit ? Number(form.tokenLimit) : undefined,
       shared_brief: teamwork ? form.brief.trim() || undefined : undefined,
       rounds: form.rounds,
@@ -265,7 +268,7 @@ export function ConfigForm({
   function applyExperiment(experiment: ExperimentId) {
     setCapabilityAgent("a000");
     setForm((current) => ({
-      ...defaultsFor(catalog, experiment, current.preset, current.provider),
+      ...defaultsFor(catalog, experiment, current.preset, current.provider, bothAvailable),
       seed: current.seed,
     }));
   }
@@ -281,7 +284,7 @@ export function ConfigForm({
   }
 
   function applyPreset(preset: number) {
-    const next = defaultsFor(catalog, form.experiment, preset, form.provider);
+    const next = defaultsFor(catalog, form.experiment, preset, form.provider, bothAvailable);
     setForm((current) => ({
       ...current,
       preset,
@@ -446,6 +449,12 @@ export function ConfigForm({
               <datalist id="mistral-models">
                 {["mistral-small-2603","mistral-5-0-nano","mistral-5-0-flash","mistral-large-latest"].map(name=><option key={name} value={name}/>)}
               </datalist>
+              {payload.agent_models && <div className="rounded-md border p-2 text-xs">
+                {Object.keys(payload.agent_models).length} agents override the run model in Individual profiles.
+                <button type="button" className="ml-2 underline" onClick={()=>setForm(current=>({...current,
+                  profiles:Object.fromEntries(Object.entries(current.profiles).map(([who,p])=>[who,{...p,model:undefined}]))
+                }))}>Use run model for everyone</button>
+              </div>}
               {strictCapstone ? (
                 <p className="text-xs text-muted-foreground">
                   Live capstones require a verified model and support up to 8,000,000 tokens. Enter gpt-6-luna for the counted Responses route on a verified account.
@@ -664,8 +673,8 @@ export function ConfigForm({
                   onChange={e => setForm(current => ({...current, brief: e.target.value}))}/>
                 <p className="text-xs text-muted-foreground">Use Open collective goal for custom projects. The selected study still defines the output checks. Scripted runs use fixed examples.</p>
               </Field>
-              {form.experiment==="newsletter" ? <p className="text-sm text-muted-foreground">Create one pitch and three reader editions. Assign distinct reader perspectives or let the agents choose. Two reviewers and a revision are needed for acceptance.</p> : spec?.live_only && <p className="text-sm text-muted-foreground">The team must plan, compare evidence, build one consistent product and revise after feedback. Two peers must approve across the current files. Rounds and budget set the upper limits.</p>}
-              <AgentProfiles product={form.experiment==="startup_studio"?"prototype.html":form.experiment==="calendar_studio"?"calendar.html":undefined} mix={form.provider==="mistral" && !strictCapstone} count={form.nAgents} profiles={form.profiles}
+              {form.experiment==="storyboard" ? <p className="text-sm text-muted-foreground">Give the team a story in the brief. It draws a shared cast and six pixel panels, then reviews them for continuity.</p> : form.experiment==="newsletter" ? <p className="text-sm text-muted-foreground">Create one pitch and three reader editions. Assign distinct reader perspectives or let the agents choose. Two reviewers and a revision are needed for acceptance.</p> : spec?.live_only && <p className="text-sm text-muted-foreground">The team must plan, compare evidence, build one consistent product and revise after feedback. Two peers must approve across the current files. Rounds and budget set the upper limits.</p>}
+              <AgentProfiles product={form.experiment==="startup_studio"?"prototype.html":form.experiment==="calendar_studio"?"calendar.html":undefined} mix={form.provider!=="mock" && !strictCapstone} count={form.nAgents} profiles={form.profiles}
                 onChange={profiles => setForm(current => ({...current, profiles}))} />
             </>
           ) : null}

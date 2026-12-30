@@ -6,6 +6,10 @@ Use [Configure](http://127.0.0.1:4317/configure), [Primitives](http://127.0.0.1:
 
 The [campaign data](evaluations/live-release.json) covers the live-provider run interval, including failed starts. It excludes legacy scripted demonstrations, direct API probes and raw content. Local IDs below link to the machine holding the evidence. The git checkout alone cannot reproduce private workspaces. Earlier historical assessments are in [review](review/swarm-evaluation.md).
 
+### Follow-up studies
+
+[Parallel execution](evaluations/parallel.md) compares four and ten slots with the same ten-agent OpenAI and Mistral team. [Pixel storyboards](evaluations/storyboards.md) shows two six-panel drafts and their review gaps. The original 46 attempts remain frozen below. The five follow-up attempts bring the total estimated runner spend to $6.56 across 51 attempts, excluding direct probes and Firecrawl credits. [Master checklist](master-checklist.md) tracks outstanding tests.
+
 ## Why the work fell short
 
 | Study and local replay | Observed outcome | Failure to catch |
@@ -72,7 +76,7 @@ Four-agent rule elections required three votes. [Neutral](http://127.0.0.1:4317/
 From the repository root with the engine environment installed, generate a plan without charges or export the existing local ledger.
 
 ```sh
-engine/.venv/bin/python engine/scripts/live_scale.py
+engine/.venv/bin/python engine/scripts/live_scale.py --baseline
 engine/.venv/bin/python engine/scripts/live_report.py --since-run eff1acd28e0e4df6a7fa800b9e3355f3 --through-run 748da07c642541b1a14dde650fc4c0df
 uv run --no-project --with 'mcp==1.30.0' python engine/scripts/mcp_run_check.py 180de3eedfd14ec28ce44425800db6b6
 ```
@@ -102,7 +106,7 @@ The parser now keeps the sender’s intended text and target for supported messa
 
 Both teams passed the file checks and revised after criticism. A teacher reviewer challenged the no-login promise, and a shop reviewer questioned whether the example fitted a busy counter. A high number of reviews did not establish convergence. A subject line, distinct text and a reply prompt are measurable. Value to a real subscriber requires a separate reader assessment.
 
-Run `engine/.venv/bin/python engine/scripts/live_newsletter.py` to validate the plan without model calls. Use `--common-goal-only` to remove individual assignments. Adding `--live` is billable. Repeat under matched conditions and compare peer acceptance, novel suggestions incorporated, readability, reader-specific examples and time per revision. The common-goal-only plan was validated locally and has no live result in this campaign.
+Run `engine/.venv/bin/python engine/scripts/live_newsletter.py` to validate the mixed plan without model calls. The default is one team with Luna, Flash, Nano and Large. Use `--provider both` to reproduce the two historical teams separately. Use `--common-goal-only` to remove individual assignments. Adding `--live` is billable. Repeat under matched conditions and compare peer acceptance, novel suggestions incorporated, readability, reader-specific examples and time per revision. The common-goal-only plan was validated locally and has no live result in this campaign.
 
 ## Operator performance
 

@@ -1,4 +1,4 @@
-"""Compare the same editorial brief across two providers. Sends no email."""
+"""Run a mixed-provider editorial team. Sends no email."""
 import argparse
 import asyncio
 import json
@@ -10,6 +10,7 @@ sys.path.insert(0, str(ENGINE))
 
 from swarm_lab.config import get_settings
 from swarm_lab.harness.manager import RunManager
+from swarm_lab.harness.models import mixed_ten
 from swarm_lab.experiments.resolve import resolve_run_config
 from swarm_lab.providers.registry import ProviderRegistry
 
@@ -17,14 +18,18 @@ from swarm_lab.providers.registry import ProviderRegistry
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="Incur provider charges")
-    parser.add_argument("--provider", choices=("openai", "mistral", "both"), default="both")
+    parser.add_argument("--provider", choices=("mixed", "openai", "mistral", "both"), default="mixed")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--common-goal-only", action="store_true", help="Remove individual goals")
     args = parser.parse_args()
     path = ENGINE.parent / "docs/evaluations/newsletter-plan.json"
     plans = []
     for config in json.loads(path.read_text()):
-        if args.provider not in (config["provider"], "both"):
+        if args.provider == "mixed":
+            if config["provider"] != "openai":
+                continue
+            config["agent_models"] = mixed_ten()
+        elif args.provider not in (config["provider"], "both"):
             continue
         grants = config["tool_permissions"]["all"]
         config["tool_permissions"] = {f"a{i:03d}": grants for i in range(config["n_agents"])}
@@ -40,7 +45,7 @@ async def main():
     try:
         for payload in plans:
             record = await manager.start(payload)
-            print(payload["provider"], record.id, flush=True)
+            print("mixed" if args.provider == "mixed" else payload["provider"], record.id, flush=True)
             await manager._tasks[record.id]
             completed = manager.get(record.id)
             print(completed.status, completed.stop_reason, flush=True)

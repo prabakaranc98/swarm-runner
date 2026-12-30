@@ -55,7 +55,12 @@ def peer_tool(criteria: dict[str, str]):
             basis = space.shared.last_write("decision.md").get("write_id")
             if not basis or space.seen_version(agent_id, "decision.md") != space.shared.version("decision.md"):
                 raise ValueError("Read the current shared decision.md before reviewing a dependent file")
-        return {"decision_write_id": basis, "path": path, "version": version, "write_id": identity["write_id"], "sha256": identity["sha256"],
+        cast = None
+        if "cast.px" in criteria and path.startswith("shot-"):
+            cast = space.shared.last_write("cast.px").get("write_id")
+            if not cast:
+                raise ValueError("Wait until cast.px is shared before reviewing a shot")
+        return {"cast_write_id": cast, "decision_write_id": basis, "path": path, "version": version, "write_id": identity["write_id"], "sha256": identity["sha256"],
                 "author": author, "criterion": criteria[path], "verdict": verdict, "evidence": evidence.strip()}
 
     return ToolSpec("peer_check", check, "shared", 'After fs_read, review another author. Args: '
@@ -68,6 +73,7 @@ def evaluate(criteria, space, traces, structure):
     versions = {path: space.shared.last_write(path) for path in criteria}
     positions = {row.get("write_id"): i for i, row in enumerate(space.shared.ledger())}
     basis = versions.get("decision.md", {}).get("write_id")
+    cast = versions.get("cast.px", {}).get("write_id")
     votes = {path: {} for path in criteria}
     revision = False
     for t in traces:
@@ -86,6 +92,8 @@ def evaluate(criteria, space, traces, structure):
                 revision = True
             continue
         if path not in {"plan.md", "decision.md"} and basis and row.get("decision_write_id") != basis:
+            continue
+        if cast and path.startswith("shot-") and row.get("cast_write_id") != cast:
             continue
         votes[path][actor] = {"reviewer": actor, "verdict": row["verdict"], "evidence": row["evidence"]}
 
@@ -136,7 +144,7 @@ def shared_digest(gate, space, budget):
     """Compact shared data only. Never include another agent's private tool returns."""
     lines = [notice(gate, budget)]
     required = {c["path"] for c in gate["checks"]}
-    for path, limit in [("plan.md", 850), ("decision.md", 1100), ("pitch.md", 1200)]:
+    for path, limit in [("plan.md", 850), ("decision.md", 1100), ("pitch.md", 1200), ("story.md", 1600), ("cast.px", 2400)]:
         if path not in required:
             continue
         text = space.shared.artifact((path,))

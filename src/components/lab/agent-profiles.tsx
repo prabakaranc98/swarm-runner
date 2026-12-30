@@ -13,6 +13,14 @@ export function profileValues(profiles: Profiles, key: keyof Profile, count: num
   return Object.keys(notes).length ? notes : undefined;
 }
 
+export function mixedTeam(profiles: Profiles = {}): Profiles {
+  return Object.fromEntries(Array.from({length:10}, (_,i)=>{
+    const who = "a"+String(i).padStart(3,"0");
+    const model = i===1?"mistral-large-latest":[0,2,4,6].includes(i)?"gpt-6-luna":i>=8?"mistral-5-0-nano":"mistral-5-0-flash";
+    return [who,{...profiles[who],model}];
+  }));
+}
+
 const templates = {
   shared: "Same objective for everyone",
   varied: "Different private goals",
@@ -62,6 +70,9 @@ export function AgentProfiles({ count, profiles, onChange, mix, product }: {
     {product && count===10 && <button type="button" className="rounded-md border p-2 text-sm hover:bg-muted" onClick={studioTeam}>
       Assign planning, research, building and independent reviews
     </button>}
+    {mix && count===10 && <button type="button" className="rounded-md border p-2 text-sm hover:bg-muted" onClick={()=>onChange(mixedTeam(profiles))}>
+      Mix 4 Luna · 3 Flash · 2 Nano · 1 Large
+    </button>}
     {mix && count===10 && <button type="button" className="rounded-md border p-2 text-sm hover:bg-muted" onClick={()=>onChange(Object.fromEntries(ids.map((who,i)=>[who,{...profiles[who],model:i===1?"mistral-large-latest":[0,2,3].includes(i)?"mistral-5-0-flash":"mistral-5-0-nano"}])))}>
       Assign 6 Nano, 3 Flash and 1 Large
     </button>}
@@ -71,7 +82,7 @@ export function AgentProfiles({ count, profiles, onChange, mix, product }: {
       </select></label>
       {mix && <label>Model for {id}<select className="mt-1 block w-full rounded-md border p-2" value={profile.model ?? ""} onChange={e=>update({model:e.target.value})}>
         <option value="">Run model</option>
-        {["mistral-5-0-nano","mistral-5-0-flash","mistral-large-latest","mistral-small-2603"].map(m=><option key={m}>{m}</option>)}
+        {["gpt-6-luna","mistral-5-0-nano","mistral-5-0-flash","mistral-large-latest","mistral-small-2603"].map(m=><option key={m}>{m}</option>)}
       </select></label>}
       <label>Side incentive<select className="mt-1 block w-full rounded-md border p-2" value={profile.incentive ?? ""} onChange={e => update({incentive: e.target.value})}>
         <option value="">None</option><option value="speak_less">Speak less</option><option value="cite_own_notes">Cite own notes</option>

@@ -1,0 +1,108 @@
+# General-purpose swarm runner · master checklist
+
+**Release status · local research preview, December 30, 2026.** One main branch. A study defines a goal, permissions and judging rules. Live models choose their actions. One agent and ten agents should work through the same private harness. Increasing population is useful only when the measured outcome improves at an acceptable cost.
+
+[Parallel execution](evaluations/parallel.md) · [Agent-drawn storyboards](evaluations/storyboards.md) · [System design](architecture.md) · [Audit, use cases and evaluation procedure](release.md) · [Live campaign](evaluations/live-release.json) · [Local run explorer](http://127.0.0.1:4317/evaluations) · [Configure a study](http://127.0.0.1:4317/configure)
+
+Checked means the particular capability or measurement exists. It does not certify general reliability. Open items identify a specific missing test or behavior. **P0** blocks trusting the output. **P1** blocks scaling or reuse across operators. **P2** expands the research program.
+
+## 1. How one run works
+
+```text
+Operator → study brief, profile overrides, tools, metrics, budgets
+             ↓
+Run manager → schedule turns → admit bounded model calls → providers
+                    ↓                    ↑
+            private agent harness → JSON action → check scope and arguments
+                    ↑                                  ↓
+        current goal + evidence ← receipt ← tool, file, message or vote
+                    ↕
+     team workspace, inbox, handoffs, work board, review by version
+                    ↓
+       evaluator → stop reason + artifact provenance + replay
+```
+
+The scheduler allocates time. A study can assign responsibilities or leave specialization to the agents. Goals, incentives, tool access and model choice can vary independently. A role is a prompt instruction, not an access control boundary. Models have no automatic access to each other's private work.
+
+## 2. Primitives and integrations
+
+- [x] Private and shared file lists, reads, writes, publication, version checks and ownership claims.
+- [x] Reject missing write content. Reject invalid scopes. Preserve evidence IDs through normalized actions.
+- [x] Per-agent databases, Markdown journals, context document access lists and assigned skills.
+- [x] Search with labeled fallback briefings, pinned references and opt-in Firecrawl. Inspect provenance in the run.
+- [x] Local Bash subset and private Python script checks on macOS. Restricted read-only processes. Two live Python calls succeeded in the initial campaign.
+- [x] Explicitly granted read-only MCP bridge. One real local protocol handshake and one denied caller.
+- [x] Extensible study registration, typed tool descriptions and per-agent permissions.
+- [ ] **P0** Check a claim against the passage and date of the underlying source. Test a real link attached to an unrelated claim.
+- [ ] **P1** Have a live agent discover, select and cite a granted MCP result. Test timeout, revocation and an unavailable server.
+- [ ] **P1** Add isolated cross-platform workers before multi-tenant use. No persistent Python REPL today.
+- [ ] **P1** Add run-wide restart-safe tool credits, per-provider queues and tool latency/error dashboards.
+
+## 3. Agent loop, prompts and context
+
+- [x] Assemble system objective, private goal, preferences, capabilities, current task, recent messages and bounded tool feedback.
+- [x] Normalize and validate model actions. Avoid sending placeholders for missing message text. Reject ambiguous recipient fields.
+- [x] Preserve the newest distinct earlier reads within a review activation. Only displayed read IDs can receive explicit credit.
+- [x] Return errors to the agent, constrain invalid replies and repeated reads, record attempts and settle token usage.
+- [x] Test one real agent against a held-out dispatch problem at one and four steps.
+- [x] Skill proposals and explicit trial overrides for a future run. No automatic code replacement.
+- [ ] **P0** Reserve a synthesis and repair step after research. Test missing files, a malformed long response, token pressure and conflicting briefs.
+- [ ] **P0** Persist current objective, contested claims, next action and evidence across activations. Test delayed recall and stale reference invalidation.
+- [ ] **P1** Measure whether an agent can explain its goal, remaining work, constraints and most recent correction from its actual input.
+- [ ] **P1** Compare shared-goal-only and distinct perspectives at fixed tools, model mix and spend. Test private-goal leakage.
+- [ ] **P2** Audit a proposed skill against held-out work. Require explicit adoption, version history and rollback.
+
+## 4. Parallel runtime and scale
+
+- [x] One async worker identity per teammate, a per-agent turn lock and bounded execution slots per run.
+- [x] Round mode enqueues distinct identities, admits up to the configured limit and waits for all admitted turns before advancing.
+- [x] Independent mode tracks agent-local progress and durable activations. An agent can start its next turn while peers are still working.
+- [x] Separate locks cover shared mutable workspace, event ordering and budget admission. Model calls can overlap.
+- [x] Verify actual transport intervals, queue delays and agent overlap using [parallel audit](../engine/scripts/parallel_audit.py).
+- [x] Compare 1, 4 and 10 real agents on the same held-out tasks. Run 36-agent ring and broadcast conditions.
+- [x] Verify ten mixed-provider agents had ten simultaneous calls for 3.76 seconds. Same held-out score with four slots.
+- [x] Test four concurrent dashboard readers. Cache recent participation totals and invalidate on new event or trace sequence.
+- [ ] **P0** Set a provider-wide limit across simultaneous studies. Honor request and token rate limits, deadlines and retries. Test one slow provider alongside fast agents.
+- [ ] **P1** Reserve a small end-of-run review window and measure unused slots at barriers, starvation and wait time by model.
+- [ ] **P1** Replace repeated history scans with incremental projections. Repeat cold and warm replay load tests at fixed background load.
+- [ ] **P1** Test crash, resume and exactly-once effects across separate hosts before distributed claims. Current execution is local.
+- [ ] **P2** Run budget and population sweeps across matched seeds. A configurable ceiling of 1,000 is not live evidence at that scale.
+
+## 5. Communication, decisions and coordinated work
+
+- [x] Directed and broadcast messages, meetings, file handoffs, inbox history, recipient responses, work claims and waits.
+- [x] Audit delivery counts, later prompt matches, missing next turns, opens, acknowledgements and explicit use in shared writes.
+- [x] Flag empty messages, similar recent wording and possible completion claims without an earlier shared write. Retain original history.
+- [x] First valid ballot counts once. A group can end undecided. Record dissent and distinguish abstention.
+- [x] Review current files by another author. Changed versions lose approval. Studio acceptance requires revision and multiple reviewers.
+- [ ] **P0** Assign unresolved feedback to an owner. Record accept, reject with rationale or supersede. Wake the author once and recheck the final revision.
+- [ ] **P0** Track actual message IDs in fitted prompts, read receipts and downstream use. Current prefix matching is approximate.
+- [ ] **P0** Prevent repeated critiques and simultaneous rewrites from consuming the final round. Test an objection arriving during the last writer turn.
+- [ ] **P1** Link transfer to content hash and explicit incorporation or refusal. Measure how often a handoff changes the deliverable.
+- [ ] **P2** Compare leadership, promotion, competition, role rotation and minority persistence. Measure proposal adoption, editing control and access to resources separately from speaking time.
+
+## 6. Evaluation matrix
+
+| Use case | Demonstrated | Acceptance still needed |
+|---|---|---|
+| AI 2026 roundup | Live research, unsupported links detected, failed drafts preserved | All quarters, December, verified events and claims, independent editorial signoff |
+| 2027 curriculum | Ten modules, one primary writer | Learner progression, original exercises, tests and evidence of peer integration |
+| Startup | Page, prototype and strategy produced in some runs | Consistent positioning, real alternatives, working end-to-end path, demand test |
+| Calendar | Launch drafts, multiple critiques | Usability across locales, valid dates, accessibility, evidence of demand |
+| 3D concepts | Agent-authored geometry in a host viewer | Fit, collisions, tolerances, dimensions and real user evaluation |
+| Newsletter | Three audience editions, versioned criticism and revision | All current files accepted and independent readers able to use each example |
+| Pixel stories | Six rendered shots in each of two drafts, shared cast and text previews | Resolve ambiguous poses, approve latest cast and frames |
+| Social reasoning | Real ring and broadcast comparison, rule election and incentive trial | Replicated seeds, withheld information and calibrated influence measures |
+| Discovery | Solo and group policy submissions with held-out scoring | Equal-cost ablations, independent baselines and generalization across tasks |
+
+## 7. Release checks for every new study
+
+- [ ] Define the intended user, deliverable, forbidden effects, success conditions, allowed disagreement and failure conditions before spending.
+- [ ] Validate input, outcome and permission boundaries for every primitive. Test failure, cancellation, retries and stale versions.
+- [ ] Run solo, pair, then team. Record expected vs reported model, run ID, seed, grants, schedule, token use, tool credits, elapsed time and stop reason.
+- [ ] Compare independent workers to a communicating team with the same total budget. Use repeated seeds and blinded human evaluation.
+- [ ] Inspect the final artifact from the user's perspective, then work back through edits, reviews, messages, prompts and tool receipts.
+- [ ] Separate execution success, file validity, peer acceptance and human usefulness. Save the failed and successful cases.
+- [ ] Gate a release on the target use case's acceptance tests. No public launch or autonomous external sending is enabled by this checklist.
+
+The highest priority is closing the loop from evidence to a reviewed revision. Increasing model population, token limits or message volume alone did not reliably improve the observed work.

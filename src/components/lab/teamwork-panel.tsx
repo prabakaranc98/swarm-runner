@@ -154,7 +154,7 @@ export function TeamworkPanel({
         <p className="mt-1">{retrieval.detail}</p>
         <p className="mt-1">Check whether each event occurred in 2026 and whether each linked source supports the specific claim.</p>
       </aside>}
-      {artifactChecks && (observation.deck_produced || observation.studio_files || observation.artifact_kind === "course" || observation.artifact_kind === "newsletter") ? (
+      {artifactChecks && (observation.deck_produced || observation.pixel_panels || observation.studio_files || observation.artifact_kind === "course" || observation.artifact_kind === "newsletter") ? (
         <section className="grid gap-2 rounded-lg border bg-muted/35 p-3" aria-label="Draft review checks">
           <h3 className="text-sm font-semibold">Draft review checks</h3>
           <p className="text-xs text-muted-foreground">{mock ? "Scripted example. " : ""}Checks identify evidence in the submitted files. Expert review is still needed for factual accuracy and design suitability.</p>
@@ -170,9 +170,19 @@ export function TeamworkPanel({
         </section>
       ) : null}
 
+      {observation.pixel_panels && <section className="grid gap-4">
+        <h3 className="font-semibold">Storyboard · {observation.pixel_panels.length} of 6 panels</h3>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {observation.pixel_panels.map(panel=><figure key={panel.path} className="min-w-0">
+            <div role="img" aria-label={panel.caption} className="aspect-[3/2] rounded-lg bg-stone-100 bg-contain bg-no-repeat"
+              style={{backgroundImage:panel.image.startsWith("data:image/svg+xml;base64,") ? "url("+panel.image+")" : undefined, imageRendering:"pixelated"}} />
+            <figcaption className="mt-2 text-sm"><span className="block text-xs text-muted-foreground">{panel.path} · {panel.author} · <a className="underline" download={panel.path+".svg"} href={panel.image}>Save SVG</a></span>{panel.caption}</figcaption>
+          </figure>)}
+        </div>
+      </section>}
       {observation.lunchbox_concepts?.length ? <ProductViewer models={observation.lunchbox_concepts} /> : null}
       {packout && packout.state !== "missing" ? <PackoutFitPanel report={packout} /> : null}
-      {observation.studio_files ? <StudioView files={observation.studio_files} /> : observation.policies ? <div className="grid gap-2">
+      {observation.pixel_panels ? null : observation.studio_files ? <StudioView files={observation.studio_files} /> : observation.policies ? <div className="grid gap-2">
         <p className="text-sm">Policies ranked by validation cost · lower is better</p>
         {observation.policies.map(row => <div key={row.version} className="rounded-lg border p-3 text-sm">
           <b>{row.agent} · {row.a}, {row.b} · cost {row.validation}</b><p>{row.lesson}</p>
