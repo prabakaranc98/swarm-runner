@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,10 +39,14 @@ import type {
   LabPurpose,
   PromptCondition,
   StartRunPayload,
+  SchedulingMode,
+  SpeakPolicy,
   TopologyName,
 } from "@/lib/lab-types";
 import { INCENTIVES, SCALE_PRESETS, TOPOLOGIES } from "@/lib/lab-types";
 import { ErrorState } from "@/components/lab/states";
+
+type ContextDraft = { id: string; title: string; content: string; audience: string };
 
 type FormState = {
   experiment: ExperimentId;
@@ -53,6 +57,9 @@ type FormState = {
   model: string;
   seed: number;
   rounds: number;
+  scheduling: SchedulingMode;
+  speakPolicy: SpeakPolicy;
+  concurrency: number;
   committedFraction: number;
   nAgents: number;
   promptCondition: PromptCondition;
@@ -66,7 +73,27 @@ type FormState = {
   agentGoal: string;
   agentBehaviorId: string;
   agentBehavior: string;
+  toolGrants: Record<string, string[]>;
+  skillGrants: Record<string, string[]>;
+  documents: ContextDraft[];
 };
+
+function agentInTeam(id: string, count: number) {
+  return /^a\d{3}$/.test(id) && Number(id.slice(1)) < count;
+}
+
+function documentAudience(value: string) {
+  return value.split(/[\s,]+/).filter(Boolean);
+}
+
+function grantsInTeam(grants: Record<string, string[]>, count: number, allowWait = true, allowContext = true) {
+  const entries = Object.entries(grants)
+    .filter(([id]) => agentInTeam(id, count))
+    .map(([id, names]) => [id, names.filter((name) =>
+      (allowWait || name !== "work_wait") && (allowContext || name !== "context_read")
+    )]);
+  return entries.length ? Object.fromEntries(entries) : undefined;
+}
 
 function defaultModel(catalog: ExperimentCatalog, experiment: ExperimentId, provider: ProviderName) {
   return (experiment === "capstone_roundup" && catalog.strict_capstone_models?.[provider])
@@ -93,6 +120,9 @@ function defaultsFor(
     model: defaultModel(catalog, experiment, provider),
     seed: 7,
     rounds: presetRow?.rounds ?? (spec?.defaults.prompt_condition ? 8 : 6),
+    scheduling: "rounds",
+    speakPolicy: "all",
+    concurrency: 8,
     committedFraction: presetRow?.committed_fraction ?? 0,
     nAgents: spec?.runner === "teamwork" ? (spec.default_n_agents ?? 10) : preset,
     promptCondition: spec?.defaults.prompt_condition ?? "implicit",
@@ -106,6 +136,9 @@ function defaultsFor(
     agentGoal: "",
     agentBehaviorId: "",
     agentBehavior: "",
+    toolGrants: {},
+    skillGrants: {},
+    documents: [],
   };
 }
 
@@ -127,11 +160,26 @@ export function ConfigForm({
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [capabilityAgent, setCapabilityAgent] = useState("a000");
+  const nextDocumentId = useRef(1);
 
   const spec = catalog.experiments.find((item) => item.id === form.experiment);
   const providerStatus = status.providers.find((item) => item.name === form.provider);
 
   const teamwork = spec?.runner === "teamwork";
+  const populationMax = catalog.teamwork_population_max ?? 100;
+  const hasDocuments = teamwork && form.documents.length > 0;
+  const tools = (spec?.tools ?? []).filter((tool) => tool.name !== "work_wait" || form.scheduling === "independent");
+  if (hasDocuments && form.documents.some((doc) => !doc.audience.trim() || documentAudience(doc.audience).includes(capabilityAgent))) {
+    tools.push({ name: "context_read", description: "Read assigned run documents", default_enabled: true, version: "1" });
+  }
+  const skills = spec?.skills ?? [];
+  const documentError = hasDocuments && (form.documents.some((doc) => !doc.title.trim() || !doc.content.trim())
+    ? "Give each run document a title and text."
+    : form.documents.some((doc) => documentAudience(doc.audience).some((id) => !agentInTeam(id, form.nAgents)))
+      ? "Use agent IDs from this run, or leave the audience blank to share with everyone."
+      : null);
+  const knownAgent = agentInTeam(capabilityAgent, form.nAgents);
   const strictCapstone = form.experiment === "capstone_roundup" && form.provider !== "mock";
   const payload: StartRunPayload = useMemo(
     () => ({
@@ -144,6 +192,9 @@ export function ConfigForm({
       model: form.model || null,
       seed: form.seed,
       rounds: form.rounds,
+      scheduling: teamwork ? form.scheduling : "rounds",
+      speak_policy: teamwork ? form.speakPolicy : undefined,
+      concurrency: Math.min(form.concurrency, teamwork ? form.nAgents : form.preset),
       committed_fraction:
         form.experiment === "majority" ? form.committedFraction : undefined,
       prompt_condition: teamwork ? form.promptCondition : undefined,
@@ -164,17 +215,26 @@ export function ConfigForm({
         teamwork && form.agentBehaviorId && form.agentBehavior
           ? { [form.agentBehaviorId]: form.agentBehavior }
           : undefined,
+      tool_permissions: teamwork ? grantsInTeam(form.toolGrants, form.nAgents, form.scheduling === "independent", hasDocuments) : undefined,
+      agent_skills: teamwork ? grantsInTeam(form.skillGrants, form.nAgents) : undefined,
+      context_documents: hasDocuments ? form.documents.map(({id, title, content, audience: recipients}) => ({
+        id, title: title.trim(), content, agents: recipients.trim() ? documentAudience(recipients) : undefined,
+      })) : undefined,
     }),
-    [form, teamwork, strictCapstone],
+    [form, teamwork, strictCapstone, hasDocuments],
   );
 
   useEffect(() => {
+    if (documentError) return;
     let cancelled = false;
     const handle = window.setTimeout(async () => {
       setEstimating(true);
       setEstimateError(null);
       try {
-        const next = await estimateRun(payload);
+        const next = await estimateRun({
+          ...payload,
+          context_documents: payload.context_documents?.map((doc) => ({ ...doc, content: "Run document" })),
+        });
         if (!cancelled) {
           setEstimate(next);
         }
@@ -195,13 +255,24 @@ export function ConfigForm({
       cancelled = true;
       window.clearTimeout(handle);
     };
-  }, [payload]);
+  }, [payload, documentError]);
 
   function applyExperiment(experiment: ExperimentId) {
+    setCapabilityAgent("a000");
     setForm((current) => ({
       ...defaultsFor(catalog, experiment, current.preset, current.provider),
       seed: current.seed,
     }));
+  }
+
+  function setCapabilityGrant(kind: "toolGrants" | "skillGrants", names?: string[]) {
+    if (!knownAgent) return;
+    setForm((current) => {
+      const grants = { ...current[kind] };
+      if (names === undefined) delete grants[capabilityAgent];
+      else grants[capabilityAgent] = names;
+      return { ...current, [kind]: grants };
+    });
   }
 
   function applyPreset(preset: number) {
@@ -234,6 +305,12 @@ export function ConfigForm({
       return;
     }
     void launch();
+  }
+
+  function updateDocument(id: string, change: Partial<ContextDraft>) {
+    setForm((current) => ({
+      ...current, documents: current.documents.map((doc) => doc.id === id ? { ...doc, ...change } : doc),
+    }));
   }
 
   return (
@@ -270,23 +347,51 @@ export function ConfigForm({
           <div className="flex flex-col gap-2">
             <Label>Population</Label>
             <div className="flex flex-wrap gap-2">
-              {(teamwork ? [8, 10, 20] : SCALE_PRESETS).map((preset) => (
+              {(teamwork ? [1, 2, 3, 8, 10, 20, 50, 100, 250, 500, 1000].filter((size) => size <= populationMax) : SCALE_PRESETS).map((preset) => (
                 <Button
                   key={preset}
                   type="button"
                   variant={(teamwork ? form.nAgents : form.preset) === preset ? "default" : "outline"}
                   onClick={() => applyPreset(preset)}
                 >
-                  {preset}
+                  {preset.toLocaleString()}
                 </Button>
               ))}
             </div>
             {teamwork ? (
-              <p className="text-xs text-muted-foreground">
-                Swarm studies default to the plugin population. Roles are not assigned.
-              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Agent count">
+                  <Input
+                    type="number"
+                    min={1}
+                    max={populationMax}
+                    step={1}
+                    aria-label="Agent count"
+                    value={form.nAgents}
+                    onChange={(event) => {
+                      const value = Math.min(populationMax, Math.max(1, Math.trunc(Number(event.target.value)) || 1));
+                      setForm((current) => ({ ...current, nAgents: value }));
+                    }}
+                  />
+                </Field>
+                <Field label="Participation">
+                  <select
+                    aria-label="Participation"
+                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                    value={form.speakPolicy}
+                    onChange={(event) => {
+                      const speakPolicy = event.target.value as SpeakPolicy;
+                      setForm((current) => ({ ...current, speakPolicy }));
+                    }}
+                  >
+                    <option value="all">All agents each step</option>
+                    <option value="round_robin">One agent per step</option>
+                    <option value="random_subset">Rotating subset</option>
+                  </select>
+                </Field>
+              </div>
             ) : null}
-            {form.preset >= 50 ? (
+            {!teamwork && form.preset >= 50 ? (
               <p className="text-xs text-muted-foreground">
                 N=50 and N=100 default to short messages, cheap models, and a
                 budget.
@@ -421,6 +526,32 @@ export function ConfigForm({
               />
             </Field>
           </div>
+
+          {teamwork && tools.length ? (
+            <details className="space-y-3 rounded-xl border p-3">
+              <summary className="cursor-pointer text-sm font-medium">Agent capabilities</summary>
+              <Field label="Agent ID">
+                <Input aria-label="Agent capability ID" value={capabilityAgent}
+                  onChange={(event) => setCapabilityAgent(event.target.value.trim())} />
+              </Field>
+              {knownAgent ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <CapabilityChecklist
+                    label="Tools"
+                    items={tools.map((tool) => ({ ...tool, label: tool.default_enabled ? tool.name : `${tool.name} (opt-in)` }))}
+                    enabled={form.toolGrants[capabilityAgent] ?? tools.filter((tool) => tool.default_enabled).map((tool) => tool.name)}
+                    onChange={(names) => setCapabilityGrant("toolGrants", names)}
+                  />
+                  <CapabilityChecklist
+                    label="Skills"
+                    items={skills.map((skill) => ({ ...skill, label: `${skill.name} · v${skill.version}` }))}
+                    enabled={form.skillGrants[capabilityAgent] ?? skills.map((skill) => skill.name)}
+                    onChange={(names) => setCapabilityGrant("skillGrants", names)}
+                  />
+                </div>
+              ) : <p className="text-xs text-muted-foreground">Enter an ID in this population, such as a000.</p>}
+            </details>
+          ) : null}
 
           {teamwork ? (
             <Field label="Prompt condition">
@@ -602,6 +733,80 @@ export function ConfigForm({
             </>
           ) : null}
 
+          {teamwork ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Agent timing">
+                <Select
+                  value={form.scheduling}
+                  onValueChange={(value) => {
+                    if (value) setForm((current) => ({ ...current, scheduling: value as SchedulingMode }));
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue>
+                      {(value: SchedulingMode | null) => value === "independent" ? "Independent agents" : "Synchronized rounds"}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="rounds">Synchronized rounds</SelectItem>
+                    <SelectItem value="independent">Independent agents</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Independent agents advance at their own pace during the main phase. Timing changes are an experiment condition.
+                </p>
+              </Field>
+              <Field label="Active agents at once">
+                <Input
+                  type="number" min={1} max={Math.min(32, form.nAgents)} value={Math.min(form.concurrency, form.nAgents)}
+                  onChange={(event) => setForm((current) => ({
+                    ...current, concurrency: Math.max(1, Math.min(32, Number(event.target.value) || 1)),
+                  }))}
+                />
+              </Field>
+            </div>
+          ) : null}
+
+          {teamwork ? (
+            <details className="rounded-lg border p-3">
+              <summary className="cursor-pointer text-sm font-medium">Run documents</summary>
+              <div className="mt-3 grid gap-3">
+                {form.documents.map((doc) => (
+                  <section key={doc.id} className="grid gap-2 rounded-md bg-muted/40 p-3">
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <Field label="Document title">
+                        <Input aria-label="Document title" value={doc.title} maxLength={100}
+                          onChange={(event) => updateDocument(doc.id, { title: event.target.value })} />
+                      </Field>
+                      <Field label="Agent IDs">
+                        <Input aria-label="Document audience" value={doc.audience} placeholder="All agents, or a000, a002"
+                          onChange={(event) => updateDocument(doc.id, { audience: event.target.value })} />
+                      </Field>
+                    </div>
+                    <Field label="Document text">
+                      <textarea aria-label="Document text" value={doc.content} maxLength={4000} rows={4}
+                        className="w-full rounded-lg border bg-background px-2.5 py-2 text-sm"
+                        onChange={(event) => updateDocument(doc.id, { content: event.target.value })} />
+                    </Field>
+                    <Button type="button" size="sm" variant="outline" className="justify-self-start"
+                      onClick={() => setForm((current) => ({
+                        ...current, documents: current.documents.filter((item) => item.id !== doc.id),
+                      }))}>Remove document</Button>
+                  </section>
+                ))}
+                <Button type="button" size="sm" variant="outline" className="justify-self-start"
+                  disabled={form.documents.length >= 24}
+                  onClick={() => {
+                    const id = "context-" + nextDocumentId.current++;
+                    setForm((current) => ({
+                      ...current, documents: [...current.documents, { id, title: "", audience: "", content: "" }],
+                    }));
+                  }}>Add document</Button>
+                {documentError ? <p role="status" className="text-xs text-destructive">{documentError}</p> : null}
+              </div>
+            </details>
+          ) : null}
+
           <Field label="Lab use">
             <Select
               value={form.purpose}
@@ -680,7 +885,7 @@ export function ConfigForm({
             type="button"
             size="lg"
             onClick={handleStart}
-            disabled={starting || (form.provider !== "mock" && !providerStatus?.available)}
+            disabled={!!documentError || starting || (form.provider !== "mock" && !providerStatus?.available)}
           >
             {starting ? "Starting…" : form.provider === "mock" ? "Start mock run" : "Review live run"}
           </Button>
@@ -736,6 +941,9 @@ export function ConfigForm({
                 ? `${PROVIDER_LABELS[form.provider]} · ${estimate.estimate.model} · about ${estimate.estimate.estimated_calls} calls, ${estimate.estimate.estimated_tokens.toLocaleString()} tokens, ${formatUsd(estimate.estimate.estimated_usd)}.`
                 : "Confirm the live provider and estimated cost before the swarm starts."}
             </DialogDescription>
+            {hasDocuments ? (
+              <p className="text-sm text-muted-foreground">Document excerpts that agents read may be sent to this provider and recorded in the run trace.</p>
+            ) : null}
           </DialogHeader>
           <DialogFooter>
             <Button
@@ -752,6 +960,40 @@ export function ConfigForm({
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function CapabilityChecklist({
+  label, items, enabled, onChange,
+}: {
+  label: "Tools" | "Skills";
+  items: { name: string; label: string; description: string }[];
+  enabled: string[];
+  onChange: (names?: string[]) => void;
+}) {
+  return (
+    <fieldset className="min-w-0 space-y-2">
+      <legend className="text-sm font-medium">{label}</legend>
+      {items.length ? (
+        <>
+          <div className="flex flex-wrap gap-1">
+            <Button type="button" variant="outline" size="sm" onClick={() => onChange()}>Default {label.toLowerCase()}</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => onChange([])}>Clear {label.toLowerCase()}</Button>
+          </div>
+          <div className="grid max-h-60 gap-1.5 overflow-auto p-0.5">
+            {items.map((item) => (
+              <label key={item.name} title={item.description} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={enabled.includes(item.name)}
+                  onChange={(event) => onChange(event.target.checked
+                    ? [...enabled, item.name]
+                    : enabled.filter((name) => name !== item.name))} />
+                <span className="break-all">{item.label}</span>
+              </label>
+            ))}
+          </div>
+        </>
+      ) : <p className="text-xs text-muted-foreground">No installed {label.toLowerCase()}.</p>}
+    </fieldset>
   );
 }
 

@@ -3,7 +3,98 @@
 from collections import Counter, defaultdict
 from typing import Any
 
+from swarm_lab.harness.context_documents import CONTEXT_READ
 from swarm_lab.harness.types import AnalysisFact, AnalysisTraceRef, TraceEntry
+
+TEAMWORK_EVIDENCE_VERSION = 1
+
+
+def peer_file_evidence(traces: list[TraceEntry], observation: dict[str, Any]) -> AnalysisFact:
+    """Join a prior peer file version, the reader's receipt, and a write citing it."""
+    artifacts = [
+        observation.get("artifact_identity"),
+        observation.get("design_note_identity"),
+        *(observation.get("artifact_versions") or ()),
+    ]
+    final_versions = {
+        (item["write_id"], item["sha256"], item["path"])
+        for item in artifacts
+        if item and all(item.get(key) for key in ("write_id", "sha256", "path"))
+    }
+    writes: dict[str, TraceEntry] = {}
+    copies: dict[str, TraceEntry] = {}
+    reads: dict[tuple[str, str], tuple[TraceEntry, TraceEntry]] = {}
+    counts: Counter[str] = Counter()
+    examples: list[list[AnalysisTraceRef]] = []
+    for entry in traces:
+        row = entry.payload
+        agent = row.get("agent_id")
+        if entry.kind == "handoff" and row.get("reason") == "work_handoff":
+            if copy_id := row.get("recipient_write_id"):
+                copies[copy_id] = entry
+            continue
+        if entry.kind == "tool_call" and row.get("tool") == "fs_read" and row.get("ok") is True:
+            result = row.get("result")
+            if not isinstance(result, dict) or not (ref := result.get("read_ref")) or ref != row.get("action_id"):
+                continue
+            source_id = result.get("write_id")
+            if row.get("scope") == "shared":
+                source = writes.get(source_id)
+                peer = source.payload.get("agent_id") if source and source.payload.get("scope") == "shared" else None
+            elif row.get("scope") == "private":
+                source = copies.get(source_id)
+                peer = source.payload.get("from_agent") if source and source.payload.get("to_agent") == agent else None
+            else:
+                continue
+            if agent and peer and peer != agent and result.get("sha256") and result["sha256"] == source.payload.get("sha256"):
+                reads[agent, ref] = (source, entry)
+            continue
+        if entry.kind != "file_write" or not (write_id := row.get("write_id")):
+            continue
+        if row.get("scope") == "shared" and agent and row.get("sha256") and row.get("path"):
+            match = next((reads[agent, ref] for ref in row.get("uses") or () if (agent, ref) in reads), None)
+            draft = writes.get(row.get("source_write_id")) if row.get("tool") == "publish" else None
+            source_draft = None
+            if match is None and draft and (
+                draft.payload.get("scope") == "private"
+                and draft.payload.get("agent_id") == agent
+                and draft.payload.get("sha256") == row["sha256"]
+            ):
+                match = next((
+                    reads[agent, ref] for ref in draft.payload.get("uses") or ()
+                    if (agent, ref) in reads and reads[agent, ref][1].seq < draft.seq
+                ), None)
+                if match is not None:
+                    source_draft = draft
+            if match:
+                version = (write_id, row["sha256"], row["path"])
+                outcome = "final artifact writes with a linked peer input" if version in final_versions else "other shared writes with a linked peer input"
+                counts[outcome] += 1
+                if counts[outcome] <= 2:
+                    source, receipt = match
+                    supplied = source.payload.get("from_agent") or source.payload["agent_id"]
+                    steps = [
+                        AnalysisTraceRef(seq=source.seq, kind=source.kind, outcome=f"{supplied} supplied {source.payload.get('path') or 'a file'}"),
+                        AnalysisTraceRef(seq=receipt.seq, kind=receipt.kind, outcome=f"{agent} read that version"),
+                    ]
+                    destination = f"{agent} attached the read reference to the write of {row['path']}"
+                    if source_draft is not None:
+                        steps.append(AnalysisTraceRef(
+                            seq=source_draft.seq, kind=source_draft.kind,
+                            outcome=f"{agent} attached the read reference to the private draft",
+                        ))
+                        destination = f"{agent} published that draft to {row['path']}"
+                    steps.append(AnalysisTraceRef(seq=entry.seq, kind=entry.kind, outcome=destination))
+                    examples.append(steps)
+        writes[write_id] = entry
+
+    detail = "Counts shared writes that cite an exact file version read from a peer. The reference records declared use."
+    return AnalysisFact(
+        label="Peer inputs cited in shared writes",
+        detail=detail if counts else f"No linked writes recorded. {detail}",
+        counts=dict(counts),
+        trace_paths=examples,
+    )
 
 
 def teamwork_evidence(
@@ -32,6 +123,8 @@ def teamwork_evidence(
         row = entry.payload
         result = row.get("result")
         result = result if isinstance(result, dict) else {}
+        if entry.kind == "agent_turn" and row.get("stage") in {"finished", "failed", "cancelled", "skipped"}:
+            record("Agent turns", str(row.get("outcome") or "unclassified"), entry)
         if entry.kind == "tool_call":
             ok = row.get("ok")
             outcome = "succeeded" if ok is True else "failed" if ok is False else "outcome not recorded"
@@ -55,6 +148,22 @@ def teamwork_evidence(
                     else:
                         outcome = "hits with unknown origin"
                 record("Search", outcome, entry)
+            elif tool == "source_reference":
+                if outcome == "succeeded":
+                    outcome = "reference returned" if result.get("read_ref") else "index returned"
+                record("Pinned sources", outcome, entry)
+            elif tool == CONTEXT_READ:
+                if outcome == "succeeded":
+                    outcome = "document page returned" if result.get("read_ref") else "index page returned"
+                record("Run context", outcome, entry)
+            elif tool == "skill_read" or str(tool or "").startswith("mcp."):
+                if row.get("permission_denied"):
+                    outcome = "permission denied"
+                elif row.get("outcome_unknown"):
+                    outcome = "outcome unknown"
+                elif result.get("read_ref") and ok is True:
+                    outcome = "returned with read reference"
+                record("Skills" if tool == "skill_read" else "MCP tools", outcome, entry)
             elif tool in ("memory_read", "memory_write"):
                 if tool == "memory_read" and outcome == "succeeded":
                     outcome = "read with ref" if result.get("read_ref") else "read without ref"
@@ -86,6 +195,16 @@ def teamwork_evidence(
         "Search": "Search hits report the tool's recorded origin; neither a hit nor a citation label verifies a claim.",
         "Memory tools": "Memory receipts and refs document access, not whether an agent applied the material.",
     }
+    if counts["Agent turns"]:
+        descriptions["Agent turns"] = "Recorded terminal turn outcomes; acted means a successful action receipt, not useful work or cooperation."
+    if counts["Pinned sources"]:
+        descriptions["Pinned sources"] = "Records from the study’s source pack carry a date, URL and limitation."
+    if counts["Run context"]:
+        descriptions["Run context"] = "Run documents carry content digests and read references for the pages returned."
+    if counts["Skills"]:
+        descriptions["Skills"] = "Receipts record which assigned skill instructions the agent requested and received."
+    if counts["MCP tools"]:
+        descriptions["MCP tools"] = "The trace records permissions, returned context and uncertain calls for host-bound tools."
     facts = [
         AnalysisFact(
             label=label,
@@ -95,6 +214,7 @@ def teamwork_evidence(
         )
         for label, detail in descriptions.items()
     ]
+    facts.append(peer_file_evidence(traces, observation))
     artifact = observation.get("deck_produced")
     identity = observation.get("artifact_identity") or {}
     identity_note = ""

@@ -3,6 +3,9 @@
 from pathlib import Path
 
 from swarm_lab.config import Settings
+from swarm_lab.experiments.artifact_review import deck_checks
+from swarm_lab.harness.marp import render_html
+from swarm_lab.harness.presentation import present_deck
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.teamwork import TeamworkEngine
 from swarm_lab.harness.tools import run_agent_tool
@@ -12,6 +15,86 @@ from swarm_lab.providers.registry import ProviderRegistry
 
 FIRST = "---\nmarp: true\n---\n\n# First deck\n"
 SECOND = "---\nmarp: true\n---\n\n# Second deck\n"
+
+RICH = """---
+marp: true
+title: Research briefing
+color: "#ffffff"
+background: "#ffffff"
+---
+
+<!-- kicker: Evidence -->
+# Method and findings
+
+Read **the method** and [primary report](https://example.org/report?first=1&second=2).
+
+| Measure | Baseline |
+| --- | --- |
+| Latency | 8 ms |
+
+<!-- Ignore this directive. -->
+
+~~~
+---
+<!-- A literal comment in a code block. -->
+~~~
+
+---
+
+# Outlook
+
+:::diagram
+Primary evidence -> testable claim
+:::
+
+The paragraph after the diagram stays visible.
+
+![Chart description](https://example.org/image.png)
+[Untrusted link](javascript:alert%281%29)
+<img src=x onerror=alert(1)>
+"""
+
+
+def test_presentation_renders_semantic_blocks_without_fetching_remote_images():
+    deck = present_deck(RICH.replace("\n", "\r\n"))
+    evidence, outlook = deck["slides"]
+    assert deck["title"] == "Research briefing"
+    assert "--ink: #000000" in deck["style"]
+    assert evidence["title"] == "Method and findings"
+    assert "<strong>the method</strong>" in evidence["html"]
+    assert "<table>" in evidence["html"]
+    assert 'href="https://example.org/report?first=1&amp;second=2"' in evidence["html"]
+    assert "Ignore this directive." not in evidence["html"]
+    assert "A literal comment in a code block." in evidence["html"]
+    assert '<div class="diagram">' in outlook["html"]
+    assert "<p>The paragraph after the diagram stays visible.</p>" in outlook["html"]
+    assert "Chart description" in outlook["html"]
+    assert "<img" not in outlook["html"] and 'href="javascript:' not in outlook["html"]
+
+
+def test_agent_can_inspect_the_rendered_text_of_one_slide(tmp_path):
+    space = SwarmSpace(tmp_path / "run", ["a000"])
+    space.shared.write("slides.md", RICH, agent_id="a000", round_index=1)
+    result = run_agent_tool(
+        space, agent_id="a000", round_index=1, tool="inspect_artifact",
+        args={"path": "slides.md", "slide": 2}, live_search=False,
+    )
+    assert result["ok"] is True
+    receipt = result["result"]
+    assert receipt["slide_count"] == 2 and receipt["slide"] == 2
+    assert "Primary evidence → testable claim" in receipt["rendered_excerpt"]
+    assert "Method and findings" not in receipt["rendered_excerpt"]
+    assert "font-family" not in receipt["rendered_excerpt"]
+
+
+def test_deck_source_links_render_without_treating_briefing_ids_as_web_evidence():
+    briefing = "# 2026\nRead [fixture](briefing:models-2026)."
+    assert not deck_checks(briefing)[0]["met"]
+    draft = briefing + "\n- [Report](https://example.org/report?first=1&second=2) and [Dataset](https://example.org/data)"
+    assert deck_checks(draft)[0]["met"]
+    rendered = render_html(draft + "\n[Unsafe](javascript:alert(1))")
+    assert 'href="https://example.org/report?first=1&amp;second=2"' in rendered
+    assert 'href="javascript:' not in rendered
 
 
 def _engine(tmp_path: Path) -> TeamworkEngine:

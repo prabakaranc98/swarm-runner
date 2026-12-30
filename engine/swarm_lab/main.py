@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from swarm_lab import __version__
@@ -6,7 +6,8 @@ from swarm_lab.config import get_settings
 from swarm_lab.experiments.catalog import experiment_catalog, get_experiment
 from swarm_lab.experiments.resolve import StartRunRequest
 from swarm_lab.harness.manager import get_run_manager
-from swarm_lab.harness.types import SCALE_PRESETS
+from swarm_lab.harness.study_scheduler import StudyRecoveryError
+from swarm_lab.harness.types import MAX_SOCIAL_AGENTS, MAX_TEAMWORK_AGENTS, SCALE_PRESETS
 from swarm_lab.providers import ProviderError, ProviderRegistry
 from swarm_lab.schemas import (
     CompletionRequest,
@@ -92,20 +93,11 @@ async def harness_info() -> dict:
         ],
         "incentives": ["individual", "shared", "competing"],
         "speak_policies": ["all", "round_robin", "random_subset"],
-        "n_agents": {"min": 3, "max": 100},
+        "n_agents": {"min": 1, "max": MAX_TEAMWORK_AGENTS},
+        "social_population": {"min": 3, "max": MAX_SOCIAL_AGENTS},
         "providers": ["mock", "openai", "mistral"],
-        "experiments": [
-            "naming_game",
-            "majority",
-            "public_goods",
-            "competing_incentives",
-            "capstone_roundup",
-            "lunchbox_design",
-            "open_collective",
-            "social_meetup",
-            "market_exchange",
-            "mechanism_vote",
-        ],
+        "experiments": [row["id"] for row in experiment_catalog()["experiments"]],
+        "scheduling_modes": ["rounds", "independent"],
         "scale_presets": list(SCALE_PRESETS),
         "experiments_ready": True,
     }
@@ -169,6 +161,20 @@ async def stop_run(run_id: str, request: Request) -> dict:
     return record.model_dump()
 
 
+@app.post("/runs/{run_id}/resume")
+async def resume_run(run_id: str, request: Request) -> dict:
+    _refuse_cross_site(request)
+    try:
+        record = await _manager().resume(run_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Run not found") from exc
+    except StudyRecoveryError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ProviderError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return record.model_dump()
+
+
 @app.get("/runs/{run_id}/events")
 async def run_events(run_id: str, after: int = 0) -> dict:
     if _manager().get(run_id) is None:
@@ -181,6 +187,43 @@ async def run_events(run_id: str, after: int = 0) -> dict:
 async def replay_run(run_id: str, view: str = "full") -> dict:
     try:
         return _manager().replay(run_id, view=view)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Run not found") from exc
+
+
+@app.get("/runs/{run_id}/snapshot")
+async def run_snapshot(run_id: str, round_index: int = Query(alias="round", ge=0, le=2**63 - 1)) -> dict:
+    try:
+        return _manager().snapshot(run_id, round_index=round_index)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Run not found") from exc
+
+
+@app.get("/runs/{run_id}/messages")
+async def run_messages(
+    run_id: str,
+    round_index: int | None = Query(default=None, alias="round", ge=0, le=2**63 - 1),
+    sender: str | None = None, recipient: str | None = None,
+    limit: int = Query(default=100, ge=1, le=100), offset: int = Query(default=0, ge=0, le=2**63 - 1),
+    newest_first: bool = False,
+) -> dict:
+    try:
+        return _manager().messages(
+            run_id, round_index=round_index, sender=sender, recipient=recipient,
+            limit=limit, offset=offset, newest_first=newest_first,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Run not found") from exc
+
+
+@app.get("/runs/{run_id}/message-routes")
+async def run_message_routes(
+    run_id: str,
+    round_index: int | None = Query(default=None, alias="round", ge=0, le=2**63 - 1),
+    sender: str | None = None, limit: int = Query(default=64, ge=1, le=64),
+) -> dict:
+    try:
+        return _manager().message_routes(run_id, round_index=round_index, sender=sender, limit=limit)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Run not found") from exc
 
@@ -201,10 +244,36 @@ async def run_capstone(run_id: str) -> dict:
         raise HTTPException(status_code=404, detail="Run not found") from exc
 
 
-@app.get("/runs/{run_id}/trace")
-async def run_trace(run_id: str, kind: str | None = None, limit: int | None = None, offset: int = 0) -> dict:
+@app.get("/runs/{run_id}/runtime")
+async def run_runtime(run_id: str) -> dict:
     try:
-        return _manager().trace(run_id, kind=kind, limit=limit, offset=offset)
+        return _manager().runtime(run_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Run not found") from exc
+
+
+@app.get("/runs/{run_id}/effects")
+async def run_effects(run_id: str, limit: int = 100, offset: int = 0, unresolved: bool = False) -> dict:
+    try:
+        return _manager().effects(run_id, limit=max(1, min(limit, 500)), offset=max(0, offset), unresolved=unresolved)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Run not found") from exc
+
+
+@app.get("/runs/{run_id}/trace")
+async def run_trace(
+    run_id: str, kind: str | None = None, limit: int | None = None, offset: int = 0,
+    round_index: int | None = Query(default=None, alias="round", ge=0, le=2**63 - 1),
+    through_round: int | None = Query(default=None, ge=0, le=2**63 - 1),
+    actor: str | None = None, include_reasoning: bool = True,
+) -> dict:
+    if round_index is not None and through_round is not None:
+        raise HTTPException(status_code=422, detail="Choose either round or through_round.")
+    try:
+        return _manager().trace(
+            run_id, kind=kind, limit=limit, offset=offset, round_index=round_index,
+            through_round=through_round, actor=actor, include_reasoning=include_reasoning,
+        )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Run not found") from exc
 

@@ -1,7 +1,7 @@
 import { stanceColor } from "@/lib/lab-format";
-import type { AgentSnapshot, SwarmMessage } from "@/lib/lab-types";
+import type { AgentState, MessageSummary, SnapshotSummary } from "@/lib/lab-types";
 
-function stanceCounts(agents: AgentSnapshot["agents"]): [string, number][] {
+function stanceCounts(agents: AgentState[]): [string, number][] {
   const counts = new Map<string, number>();
   for (const agent of agents) {
     counts.set(agent.stance, (counts.get(agent.stance) ?? 0) + 1);
@@ -11,11 +11,13 @@ function stanceCounts(agents: AgentSnapshot["agents"]): [string, number][] {
 
 export function MetricCharts({
   snapshots,
+  agents,
   messages,
   currentRound,
 }: {
-  snapshots: AgentSnapshot[];
-  messages: SwarmMessage[];
+  snapshots: SnapshotSummary[];
+  agents: AgentState[];
+  messages: MessageSummary[];
   currentRound: number;
 }) {
   const visible = snapshots.filter((snapshot) => snapshot.round <= currentRound);
@@ -27,14 +29,15 @@ export function MetricCharts({
     );
   }
 
+  const messageCounts = new Map(messages.map((row) => [row.round, row.messages]));
   const volume = visible.map((snapshot) => ({
     round: snapshot.round,
-    count: messages.filter((message) => message.round === snapshot.round).length,
+    count: messageCounts.get(snapshot.round) ?? 0,
   }));
   const maxVolume = Math.max(1, ...volume.map((item) => item.count));
   const latest = visible[visible.length - 1];
-  const latestCounts = stanceCounts(latest.agents);
-  const total = Math.max(1, latest.agents.length);
+  const latestCounts = stanceCounts(agents);
+  const total = Math.max(1, agents.length);
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -42,6 +45,7 @@ export function MetricCharts({
         <p className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
           Stance share at round {latest.round}
         </p>
+        {latestCounts.length === 0 ? <p className="text-xs text-muted-foreground">Waiting for the agent snapshot.</p> : null}
         <div className="flex h-4 overflow-hidden rounded-full bg-muted">
           {latestCounts.map(([stance, count]) => (
             <div
@@ -98,10 +102,10 @@ export function MetricCharts({
   );
 }
 
-function StanceSparkline({ snapshots }: { snapshots: AgentSnapshot[] }) {
+function StanceSparkline({ snapshots }: { snapshots: SnapshotSummary[] }) {
   const width = 320;
   const height = 72;
-  const values = snapshots.map((snapshot) => stanceCounts(snapshot.agents).length);
+  const values = snapshots.map((snapshot) => snapshot.unique_stances);
   const max = Math.max(1, ...values);
   const points = values
     .map((value, index) => {

@@ -1,13 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/lab/states";
+import { cn } from "@/lib/utils";
 import {
+  getArtifactChecks,
   getTeamBlog,
   type DispositionObservation,
   type MentorRound,
+  type PackoutFit,
   type RunAnalysis,
   type TeamworkObservation,
 } from "@/lib/lab-types";
@@ -18,24 +21,19 @@ export function TeamworkPanel({
   promptCondition,
   live,
   mock = false,
-  trace = [],
+  focusedAgent,
 }: {
   observation: TeamworkObservation | null;
   analysis: RunAnalysis | null;
   promptCondition?: string | null;
   live: boolean;
   mock?: boolean;
-  trace?: { kind: string; payload: Record<string, unknown> }[];
+  focusedAgent?: string | null;
 }) {
   const deck = observation?.deck_markdown ?? null;
   const viewHtml = observation?.view_html ?? null;
   const deckHtml = observation?.deck_html ?? null;
-  const slides = useMemo(
-    () => (viewHtml || deckHtml ? [] : splitSlides(deck)),
-    [deck, viewHtml, deckHtml],
-  );
-  const [slide, setSlide] = useState(0);
-  const current = slides[Math.min(slide, Math.max(slides.length - 1, 0))] ?? "";
+  const presentation = observation?.presentation;
 
   if (!observation && live) {
     return (
@@ -54,13 +52,35 @@ export function TeamworkPanel({
     );
   }
 
+  const webApp = observation.artifact_kind === "web_app";
+  const artifactChecks = getArtifactChecks(observation);
+  const deliverable = observation.deliverable;
+  const designNote = observation.design_note ?? observation.current?.design_note;
+  const packout = observation.packout_fit;
+  const noteText = packout?.state === "evaluated" && designNote
+    ? designNote.split(/\r?\n/).filter((_, index) => index < packout.source_lines[0] || index >= packout.source_lines[1]).join("\n")
+    : designNote;
   const subgoals = observation.subgoals ?? analysis?.subgoals ?? [];
-  const work = observation.work_split ?? analysis?.work_split ?? [];
+  const workSplit = observation.work_split ?? analysis?.work_split ?? [];
+  const storage = observation.storage?.agents ?? [];
+  const scopeAgent = Math.max(workSplit.length, storage.length) > 100
+    ? focusedAgent ?? storage.find((agent) => agent.database)?.agent_id ?? workSplit[0]?.agent_id
+    : undefined;
+  const inScope = (identity: string) => !scopeAgent || scopeAgent === identity;
+  const work = workSplit.filter((agent) => inScope(agent.agent_id));
+  const memoryFiles = (observation.memory_files ?? []).filter((file) => inScope(file.agent_id));
+  const tools = observation.tool_use ?? observation.current?.tool_use ?? null;
+  const scopedTools = tools && scopeAgent
+    ? { ...tools, agents: tools.agents.filter((agent) => inScope(agent.agent_id)) }
+    : tools;
   const quality = observation.quality ?? analysis?.quality;
   const revisions = observation.revisions ?? analysis?.revisions ?? [];
   const figured = observation.figured_out ?? analysis?.figured_out ?? [];
   const unresolved = observation.unresolved ?? analysis?.unresolved ?? [];
   const dispositions = observation.dispositions ?? analysis?.dispositions ?? null;
+  const scopedDispositions = dispositions && scopeAgent
+    ? { ...dispositions, agents: dispositions.agents.filter((agent) => inScope(agent.agent_id)) }
+    : dispositions;
 
   return (
     <div className="flex flex-col gap-5">
@@ -69,7 +89,8 @@ export function TeamworkPanel({
           Prompt: {promptCondition ?? observation.prompt_condition ?? "implicit"}
         </Badge>
         <Badge variant={observation.deck_produced ? "default" : "outline"}>
-          {observation.deck_produced ? "Shared result produced" : "No shared result yet"}
+          {observation.deck_produced ? artifactChecks ? "Draft present" : "Shared result produced"
+            : deliverable?.state === "invalid" ? "Draft needs changes" : "No shared result yet"}
         </Badge>
         {observation.artifact_identity?.path ? (
           <Badge variant="outline">
@@ -102,23 +123,83 @@ export function TeamworkPanel({
       {observation.common_goal ? (
         <p className="text-sm leading-6">{observation.common_goal}</p>
       ) : null}
+      {deliverable && deliverable.state !== "present" && deliverable.detail && !webApp ? (
+        <p className="text-sm text-muted-foreground">{deliverable.detail}</p>
+      ) : null}
+      {observation.context_documents?.length ? (
+        <details className="rounded-lg border p-3">
+          <summary className="cursor-pointer text-sm font-medium">Run documents ({observation.context_documents.length})</summary>
+          <ul className="mt-2 divide-y">
+            {observation.context_documents.map((doc) => (
+              <li key={doc.id} className="grid gap-1 py-2 text-sm wrap-anywhere">
+                <span>{doc.title}</span>
+                <span className="text-xs text-muted-foreground">
+                  {doc.agents === null ? "All agents" : doc.agents.length ? doc.agents.join(", ") : "Withheld"}
+                  {" · "}<span className="font-mono" title={doc.sha256}>{doc.sha256.slice(0, 12)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
 
+      {artifactChecks && observation.deck_produced ? (
+        <section className="grid gap-2 rounded-lg border bg-muted/35 p-3" aria-label="Draft review checks">
+          <h3 className="text-sm font-semibold">Draft review checks</h3>
+          <p className="text-xs text-muted-foreground">{mock ? "Scripted example. " : ""}Checks identify evidence in the submitted files. Expert review is still needed for factual accuracy and design suitability.</p>
+          <ul className="divide-y">
+            {artifactChecks.map((check) => <li key={check.label} className="py-2 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <span className="font-medium">{check.label}</span>
+                <Badge variant="outline">{check.met ? "Found" : "Needs work"}</Badge>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">{check.detail}</p>
+            </li>)}
+          </ul>
+        </section>
+      ) : null}
+
+      {packout && packout.state !== "missing" ? <PackoutFitPanel report={packout} /> : null}
       {viewHtml ? (
-        <ArtifactView html={viewHtml} title="Shared design view" />
+        <>
+          <ArtifactView
+            html={viewHtml}
+            title={webApp ? "Planner app" : "Shared design view"}
+            planner={webApp}
+            tallOnMobile={observation.experiment === "lunchbox_design"}
+          />
+          {webApp ? <Button type="button" variant="outline" onClick={() => downloadHtml(viewHtml, "planner.html")}>Download planner</Button> : null}
+          {noteText ? (
+            <section className="grid gap-2 rounded-lg border p-3">
+              <h3 className="text-sm font-semibold">Design rationale</h3>
+              <div className="grid gap-3 text-sm leading-6">
+                {noteText.trim().split(/\n\s*\n/).filter(Boolean).map((block, index) => {
+                  const [first, ...lines] = block.split("\n");
+                  const heading = first.match(/^#{1,4}\s+(.+)/)?.[1];
+                  const body = heading ? lines.join("\n") : block;
+                  return (
+                    <div key={index} className="wrap-anywhere">
+                      {heading ? <h4 className="font-medium">{heading}</h4> : null}
+                      {body ? <p className="whitespace-pre-wrap text-muted-foreground">{body}</p> : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+        </>
+      ) : webApp ? (
+        <EmptyState title="No planner preview" detail={deliverable?.detail ?? observation.artifact_validation?.detail ?? "The team has not published a valid planner design."} />
+      ) : presentation?.slides.length ? (
+        <DeckPlayer deck={presentation} />
       ) : deckHtml ? (
         <ArtifactView html={deckHtml} title="Stored deck" />
       ) : (
-        <Presentation
-          slides={slides}
-          slide={slide}
-          onSlide={setSlide}
-          current={current}
-          deck={deck ?? ""}
-        />
+        <EmptyState title="No deck yet" detail="The team can publish a presentation as Marp Markdown." />
       )}
-      {deck && !viewHtml ? (
+      {deck && (!viewHtml || webApp) ? (
         <details className="rounded-lg border px-3 py-2">
-          <summary className="cursor-pointer text-sm font-medium">Markdown source</summary>
+          <summary className="cursor-pointer text-sm font-medium">{webApp ? "Planner design JSON" : "Markdown source"}</summary>
           <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
             {deck}
           </pre>
@@ -145,6 +226,11 @@ export function TeamworkPanel({
 
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-medium">Agent environment</h3>
+        {scopeAgent ? (
+          <p className="text-xs text-muted-foreground">
+            Showing {scopeAgent}. <a href="#agents" className="underline underline-offset-4">Choose an agent</a> to inspect their tools, storage, and memory.
+          </p>
+        ) : null}
         <p className="text-sm text-muted-foreground">
           Each agent works in its own workspace, private database, markdown memory, and tool permissions.
           Agents run at the same time and interact only through shared context, messages, meetings, and handoffs.
@@ -154,25 +240,26 @@ export function TeamworkPanel({
         </p>
         {Object.keys(observation.environments ?? {}).length ? (
           <ul className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
-            {Object.entries(observation.environments ?? {}).map(([agentId, env]) => (
+            {Object.entries(observation.environments ?? {}).filter(([agentId]) => inScope(agentId)).map(([agentId, env]) => (
               <li key={agentId} className="rounded-md border px-2 py-1 font-mono">
                 {agentId}: {(env.parts ?? []).join(", ")} · {(env.permissions ?? []).length} tools
+                {env.skills ? ` · ${env.skills.length ? env.skills.map((skill) => `${skill.name} v${skill.version}`).join(", ") : "no skills"}` : ""}
               </li>
             ))}
           </ul>
         ) : null}
       </section>
 
-      <ToolUseSection toolUse={observation.tool_use ?? toolUseFromTrace(trace)} />
+      <ToolUseSection toolUse={scopedTools} />
 
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-medium">Storage</h3>
         <p className="text-sm text-muted-foreground">
           Each agent keeps a local database, markdown memory, and notes. The swarm keeps a shared log and a shared artifact folder.
         </p>
-        {(observation.storage?.agents ?? []).length ? (
+        {storage.length ? (
           <ul className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
-            {(observation.storage?.agents ?? []).map((row) => (
+            {storage.filter((row) => inScope(row.agent_id)).map((row) => (
               <li key={row.agent_id} className="rounded-md border px-2 py-1 font-mono">
                 {row.agent_id}: {row.database ?? "no database"} · {row.memory ?? "no journal"} · {row.notes.length} notes
               </li>
@@ -188,13 +275,13 @@ export function TeamworkPanel({
 
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-medium">Memory files</h3>
-        {(observation.memory_files ?? []).length === 0 ? (
+        {memoryFiles.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No markdown memory files yet. Each agent keeps memory/journal.md beyond the short active memory.
+            {scopeAgent ? `${scopeAgent} has no markdown journal yet.` : "No markdown memory files yet."}
           </p>
         ) : (
           <div className="grid gap-2 lg:grid-cols-2">
-            {(observation.memory_files ?? []).map((file) => (
+            {memoryFiles.map((file) => (
               <article key={file.agent_id} className="rounded-lg border px-3 py-2">
                 <p className="font-mono text-xs">
                   {file.agent_id} · {file.path}
@@ -364,6 +451,7 @@ export function TeamworkPanel({
           </p>
           <p className="text-sm">
             {Object.entries(observation.agent_models ?? {})
+              .filter(([agentId]) => inScope(agentId))
               .map(([agentId, model]) => `${agentId}: ${model}`)
               .join(" · ")}
           </p>
@@ -375,7 +463,7 @@ export function TeamworkPanel({
 
       <MentorSection rounds={observation.mentor_rounds ?? []} />
 
-      <DispositionSection dispositions={dispositions} />
+      <DispositionSection dispositions={scopedDispositions} />
     </div>
   );
 }
@@ -435,67 +523,158 @@ function ArtifactMarkdown({ markdown }: { markdown: string }) {
   );
 }
 
-function ArtifactView({ html, title }: { html: string; title: string }) {
+function downloadHtml(html: string, filename: string) {
+  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function PackoutFitPanel({ report }: { report: PackoutFit }) {
+  if (report.state !== "evaluated") {
+    return (
+      <section className="grid gap-2 rounded-lg border p-4" aria-label="Packout fit">
+        <h3 className="text-sm font-semibold">Packout fit</h3>
+        <ul className="space-y-1 text-sm text-muted-foreground">
+          {report.issues.map((issue, index) => <li key={index}>{issue}</li>)}
+        </ul>
+      </section>
+    );
+  }
+  const [width, depth] = report.tray_mm;
+  const itemByBay = new Map(report.items.map((item) => [item.bay, item]));
+  const fit = report.items.filter((item) => item.fits).length;
+
+  return (
+    <section className="grid gap-4 rounded-lg border p-4" aria-label="Packout fit">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-semibold">Packout fit</h3>
+          <p className="text-xs text-muted-foreground">Modeled inside the tray · {report.clearance_mm} mm total clearance per axis</p>
+        </div>
+        <Badge variant={report.passed ? "default" : "outline"}>{fit} of {report.items.length} items fit</Badge>
+      </div>
+      {report.issues.length ? (
+        <ul className="space-y-1 text-sm text-muted-foreground">
+          {report.issues.map((issue, index) => <li key={index}>{issue}</li>)}
+        </ul>
+      ) : null}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,4fr)]">
+        <figure className="grid min-w-0 gap-2 self-center">
+          <div
+            className="relative mx-auto rounded-sm bg-[#e6eee9] ring-1 ring-inset ring-[#668473] dark:bg-[#283932]"
+            role="img"
+            aria-label={`Scale drawing of the declared ${width} by ${depth} millimetre tray`}
+            style={{ width: `${Math.min(100, 100 * width / depth)}%`, aspectRatio: `${width} / ${depth}` }}
+          >
+            {report.bays.map((bay) => {
+              const item = itemByBay.get(bay.id);
+              const [x, y] = bay.origin_mm;
+              const [bayWidth, bayDepth] = bay.clear_mm;
+              const drawn = item && item.placed_mm[0] <= bayWidth && item.placed_mm[1] <= bayDepth;
+              return (
+                <div key={bay.id} title={`${bay.id} · ${bay.clear_mm.join(" × ")} mm`}
+                  className={cn("absolute grid place-items-center rounded-sm border", item && !item.fits ? "border-amber-700 bg-amber-100 dark:bg-amber-950" : "border-[#668473] bg-[#f8fbf9] dark:bg-[#344a40]")}
+                  style={{ left: `${100 * x / width}%`, top: `${100 * y / depth}%`, width: `${100 * bayWidth / width}%`, height: `${100 * bayDepth / depth}%` }}
+                >
+                  {drawn ? (
+                    <span className={cn("rounded-sm border border-dashed", item.fits ? "border-[#40705c] bg-[#d4e7da] dark:bg-[#416d56]" : "border-amber-700 bg-amber-300 dark:bg-amber-800")}
+                      style={{ width: `${100 * item.placed_mm[0] / bayWidth}%`, height: `${100 * item.placed_mm[1] / bayDepth}%` }} />
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+          <figcaption className="text-xs text-muted-foreground">Usable tray {report.tray_mm.join(" × ")} mm · dashed boxes show item footprints</figcaption>
+        </figure>
+        <ul className="min-w-0 divide-y rounded-md border px-3">
+          {report.items.map((item) => (
+            <li key={item.bay} className="grid gap-1 py-2 text-sm wrap-anywhere">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                <span className="font-medium">{item.name}</span>
+                <span className={cn("text-xs", item.fits ? "text-muted-foreground" : "font-medium text-amber-800 dark:text-amber-300")}>{item.fits ? item.rotated ? "Fits after turning" : "Fits" : "Needs space"}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">{item.placed_mm.join(" × ")} mm in {item.bay} · spare {item.remaining_mm.join(" × ")} mm</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="text-xs text-muted-foreground">Width × depth × height. Physical fit and handling still need a prototype.</p>
+    </section>
+  );
+}
+
+function ArtifactView({ html, title, planner = false, tallOnMobile = false }: {
+  html: string;
+  title: string;
+  planner?: boolean;
+  tallOnMobile?: boolean;
+}) {
   return (
     <section className="flex flex-col gap-3">
       <h3 className="text-sm font-medium">{title}</h3>
       <iframe
         title={title}
-        sandbox="allow-scripts"
+        sandbox={planner ? "allow-scripts allow-forms allow-downloads" : "allow-scripts"}
         srcDoc={html}
-        className="h-[36rem] w-full rounded-xl border bg-[#f6f1e7]"
+        className={cn("w-full rounded-xl border bg-[#f6f1e7]", tallOnMobile ? "h-[54rem] md:h-[40rem]" : "h-[36rem]")}
       />
     </section>
   );
 }
 
-function Presentation({
-  slides,
-  slide,
-  onSlide,
-  current,
-  deck,
-}: {
-  slides: string[];
-  slide: number;
-  onSlide: (update: (value: number) => number) => void;
-  current: string;
-  deck: string;
-}) {
+type Deck = NonNullable<TeamworkObservation["presentation"]>;
+
+function escapeText(value: string) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function deckDocument(deck: Deck, index?: number) {
+  const contents = index === undefined
+    ? '<nav class="contents" aria-label="Slide index"><h1>' + escapeText(deck.title) + '</h1><ol>'
+      + deck.slides.map((slide, number) => '<li><a href="#slide-' + (number + 1) + '">' + escapeText(slide.title) + '</a></li>').join("")
+      + '</ol></nav>'
+    : "";
+  const slides = index === undefined ? deck.slides : deck.slides.slice(index, index + 1);
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    + '<meta http-equiv="Content-Security-Policy" content="' + deck.csp + '">'
+    + '<title>' + escapeText(deck.title) + '</title><style>' + deck.style + '</style></head>'
+    + '<body>' + contents + slides.map((slide) => slide.html).join("") + '</body></html>';
+}
+
+function DeckPlayer({ deck }: { deck: Deck }) {
+  const [position, setPosition] = useState(0);
+  const index = Math.min(position, deck.slides.length - 1);
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="text-sm font-medium">Presentation</h3>
-      {slides.length === 0 ? (
-        <EmptyState
-          title="No deck yet"
-          detail="The team writes Marp markdown such as slides.md. Mock mode still produces a deck."
-        />
-      ) : (
-        <>
-          <div className="flex items-center justify-between gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onSlide((value) => Math.max(0, value - 1))}
-              disabled={slide <= 0}
-            >
-              Previous
-            </Button>
-            <span className="text-xs text-muted-foreground">
-              Slide {Math.min(slide, slides.length - 1) + 1} of {slides.length}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onSlide((value) => Math.min(slides.length - 1, value + 1))}
-              disabled={slide >= slides.length - 1}
-            >
-              Next
-            </Button>
-          </div>
-          <SlideView markdown={current} deck={deck} />
-        </>
-      )}
+    <section className="grid min-w-0 gap-3" aria-label="Presentation viewer">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-medium">Presentation</h3>
+        <Button type="button" variant="outline" size="sm"
+          onClick={() => downloadHtml(deckDocument(deck), "presentation.html")}>Download slides (HTML)</Button>
+      </div>
+      <div className="grid min-w-0 grid-cols-2 gap-2 rounded-lg border p-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <select aria-label="Select slide" className="col-span-2 h-8 min-w-0 rounded-lg border bg-background px-2 text-sm sm:col-span-1 sm:col-start-2 sm:row-start-1"
+          value={index} onChange={(event) => setPosition(Number(event.target.value))}>
+          {deck.slides.map((slide, number) => (
+            <option key={number} value={number}>{number + 1}. {slide.title}</option>
+          ))}
+        </select>
+        <Button type="button" variant="outline" className="sm:col-start-1 sm:row-start-1" disabled={index === 0}
+          onClick={() => setPosition(index - 1)}>Previous slide</Button>
+        <Button type="button" variant="outline" className="sm:col-start-3 sm:row-start-1" disabled={index >= deck.slides.length - 1}
+          onClick={() => setPosition(index + 1)}>Next slide</Button>
+      </div>
+      <p aria-live="polite" className="text-xs text-muted-foreground">Slide {index + 1} of {deck.slides.length}</p>
+      <iframe
+        title={deck.slides[index].title}
+        sandbox="allow-popups allow-popups-to-escape-sandbox"
+        referrerPolicy="no-referrer"
+        srcDoc={deckDocument(deck, index)}
+        className="h-[37rem] w-full rounded-xl border bg-card"
+      />
     </section>
   );
 }
@@ -544,60 +723,6 @@ function ToolUseSection({
       </div>
     </section>
   );
-}
-
-function toolUseFromTrace(
-  trace: { kind: string; payload: Record<string, unknown> }[],
-): NonNullable<TeamworkObservation["tool_use"]> | null {
-  const calls = trace.filter((entry) => entry.kind === "tool_call");
-  if (calls.length === 0) {
-    return null;
-  }
-  const primitives = [
-    "web_search",
-    "fs_list",
-    "fs_read",
-    "fs_write",
-    "bash",
-    "memory_write",
-    "memory_read",
-    "marp_render",
-    "view_render",
-    "python",
-    "publish",
-    "say",
-    "meet",
-    "handoff",
-  ];
-  const byAgent = new Map<string, { round: number; tool: string; ok: boolean; did: string }[]>();
-  const used = new Set<string>();
-  for (const entry of calls) {
-    const agentId = String(entry.payload.agent_id ?? "");
-    const tool = String(entry.payload.tool ?? "tool");
-    used.add(tool);
-    const rows = byAgent.get(agentId) ?? [];
-    rows.push({
-      round: Number(entry.payload.round ?? 0),
-      tool,
-      ok: entry.payload.ok !== false,
-      did: String(entry.payload.error ?? entry.payload.tool ?? tool),
-    });
-    byAgent.set(agentId, rows);
-  }
-  return {
-    primitives,
-    used: primitives.filter((name) => used.has(name)),
-    unused: primitives.filter((name) => !used.has(name)),
-    agents: [...byAgent.entries()].map(([agentId, agentCalls]) => {
-      const agentUsed = [...new Set(agentCalls.map((call) => call.tool))];
-      return {
-        agent_id: agentId,
-        used: agentUsed,
-        unused: primitives.filter((name) => !agentUsed.includes(name)),
-        calls: agentCalls,
-      };
-    }),
-  };
 }
 
 function MentorSection({ rounds }: { rounds: MentorRound[] }) {
@@ -745,129 +870,6 @@ function NoteList({
   );
 }
 
-function deckTheme(deck: string): { ink: string; paper: string; accent: string } {
-  const read = (name: string, fallback: string) => {
-    const match = deck.match(new RegExp(`^${name}:\\s*"?(#[0-9a-fA-F]{6})"?`, "m"));
-    return match?.[1] ?? fallback;
-  };
-  return {
-    ink: read("color", "#1c1915"),
-    paper: read("background", "#f6f1e7"),
-    accent: read("accent", "#1f4e79"),
-  };
-}
-
-function SlideView({ markdown, deck }: { markdown: string; deck: string }) {
-  const theme = deckTheme(deck);
-  const lines = markdown.split("\n");
-  const kicker =
-    lines.find((line) => line.trim().toLowerCase().startsWith("<!-- kicker:"))?.match(/kicker:\s*(.*?)\s*-->/i)?.[1] ??
-    "Presentation";
-  const title = lines.find((line) => line.trim().startsWith("# "))?.trim().slice(2) ?? "Slide";
-  const blocks: { kind: "lead" | "section" | "point" | "diagram"; text: string }[] = [];
-  let diagram: string[] | null = null;
-  for (const raw of lines) {
-    const line = raw.trim();
-    if (!line || line.startsWith("# ") || line.toLowerCase().startsWith("<!-- kicker:")) {
-      continue;
-    }
-    if (line.startsWith("```diagram") || line.startsWith("```schema") || line.startsWith(":::diagram")) {
-      diagram = [];
-      continue;
-    }
-    if (diagram && (line.startsWith("```") || line.startsWith(":::"))) {
-      blocks.push({ kind: "diagram", text: diagram.join("\n") });
-      diagram = null;
-      continue;
-    }
-    if (diagram) {
-      diagram.push(line);
-      continue;
-    }
-    if (line.startsWith("## ")) {
-      blocks.push({ kind: "section", text: line.slice(3) });
-    } else if (line.startsWith("- ") || line.startsWith("* ")) {
-      blocks.push({ kind: "point", text: line.slice(2) });
-    } else {
-      blocks.push({ kind: "lead", text: line });
-    }
-  }
-  if (diagram) {
-    blocks.push({ kind: "diagram", text: diagram.join("\n") });
-  }
-  return (
-    <article
-      className="flex aspect-video min-h-72 flex-col justify-between rounded-xl border p-6 shadow-sm sm:p-8"
-      style={{ background: theme.paper, color: theme.ink, borderColor: theme.accent }}
-    >
-      <div>
-        <p className="text-[11px] uppercase tracking-[0.18em]" style={{ color: theme.accent }}>
-          {kicker}
-        </p>
-        <h4 className="mt-3 font-heading text-2xl font-medium tracking-tight sm:text-3xl">{title}</h4>
-        <div className="mt-4 h-px w-16" style={{ background: theme.accent }} />
-        <div className="mt-5 flex flex-col gap-3">
-          {blocks.map((block, index) => {
-            if (block.kind === "section") {
-              return (
-                <h5 key={index} className="text-sm font-medium uppercase tracking-[0.12em]" style={{ color: theme.accent }}>
-                  {block.text}
-                </h5>
-              );
-            }
-            if (block.kind === "diagram") {
-              return <SchemaDiagram key={index} text={block.text} accent={theme.accent} ink={theme.ink} />;
-            }
-            if (block.kind === "point") {
-              return (
-                <p key={index} className="border-l-2 pl-3 text-sm leading-6 sm:text-base" style={{ borderColor: theme.accent }}>
-                  {block.text}
-                </p>
-              );
-            }
-            return (
-              <p key={index} className="max-w-3xl text-sm leading-6 sm:text-base">
-                {block.text}
-              </p>
-            );
-          })}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function SchemaDiagram({ text, accent, ink }: { text: string; accent: string; ink: string }) {
-  const rows = text.split("\n").map((line) => line.trim()).filter(Boolean);
-  return (
-    <div className="flex flex-col gap-3 rounded-lg border px-3 py-3" style={{ borderColor: accent }}>
-      {rows.map((row, rowIndex) => {
-        const nodes = row.split(/\s*->\s*|\s*\|\s*/).map((node) => node.trim()).filter(Boolean);
-        const arrows = row.includes("->");
-        return (
-          <div key={rowIndex} className="flex flex-wrap items-center gap-2">
-            {nodes.map((node, index) => (
-              <div key={`${rowIndex}-${node}`} className="flex items-center gap-2">
-                <span
-                  className="rounded-md border px-2 py-1 text-xs sm:text-sm"
-                  style={{ borderColor: accent, color: ink }}
-                >
-                  {node}
-                </span>
-                {arrows && index < nodes.length - 1 ? (
-                  <span className="text-sm" style={{ color: accent }}>
-                    →
-                  </span>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 function uniqueShifts(
   shifts: DispositionObservation["shifts"],
 ): DispositionObservation["shifts"] {
@@ -882,21 +884,4 @@ function uniqueShifts(
     unique.push(item);
   }
   return unique;
-}
-
-function splitSlides(markdown: string | null): string[] {
-  if (!markdown) {
-    return [];
-  }
-  let body = markdown;
-  if (body.trimStart().startsWith("---")) {
-    const parts = body.split("---");
-    if (parts.length >= 3) {
-      body = parts.slice(2).join("---");
-    }
-  }
-  return body
-    .split(/\n---\n/)
-    .map((chunk) => chunk.trim())
-    .filter(Boolean);
 }

@@ -216,6 +216,24 @@ class Budget:
             bound_violated=self.bound_violated,
         )
 
+    def checkpoint(self) -> dict[str, Any]:
+        if self._reservations:
+            raise ValueError("Cannot checkpoint a budget with open provider reservations")
+        return {"usage": self.snapshot().model_dump(), "reservation_seq": self._reservation_seq}
+
+    def restore(self, checkpoint: dict[str, Any]) -> None:
+        usage = BudgetSnapshot.model_validate(checkpoint["usage"])
+        if (self.budget_tokens, self.budget_usd, self.strict_tokens) != (
+            usage.budget_tokens, usage.budget_usd, usage.strict_tokens,
+        ) or usage.tokens_reserved or usage.cost_reserved:
+            raise ValueError("Budget checkpoint differs from the resolved budget or has open reservations")
+        self._reservation_seq = checkpoint["reservation_seq"]
+        for field in (
+            "tokens_used", "cost_usd", "tokens_unknown", "cost_unknown", "unknown_attempts",
+            "bound_violated", "cost_by_model", "exhausted", "reason",
+        ):
+            setattr(self, field, getattr(usage, field))
+
 
 def estimate_cost(config: RunConfig, model: str) -> CostEstimate:
     if config.speak_policy == "all":

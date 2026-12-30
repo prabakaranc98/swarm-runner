@@ -1,12 +1,17 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from swarm_lab.harness.workspace import SwarmSpace, Workspace
 
 ToolHandler = Callable[..., dict[str, Any]]
+ToolEffect = Literal["local_read", "workspace", "network_read", "board", "opaque"]
+
+
+class ToolOutcomeUnknown(RuntimeError):
+    """A tool invocation may have run without a conclusive response."""
 
 AGENT_ENVIRONMENT = (
     "workspace",
@@ -30,9 +35,21 @@ class ToolSpec:
     """One registered tool. A new experiment adds a spec instead of editing the runner."""
 
     name: str
-    handler: ToolHandler
+    handler: ToolHandler | Callable[..., Awaitable[dict[str, Any]]]
     scope: str = "either"
     description: str = ""
+    asynchronous: bool = False
+    effect: ToolEffect = "opaque"
+    reference_field: str | None = None
+    default_enabled: bool = True
+    version: str = "1"
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "name": self.name, "description": self.description, "scope": self.scope,
+            "effect": self.effect, "default_enabled": self.default_enabled, "version": self.version,
+            "reference_field": self.reference_field, "asynchronous": self.asynchronous,
+        }
 
 
 @dataclass
@@ -65,6 +82,28 @@ class ToolKit:
     def get(self, name: str) -> ToolSpec | None:
         return self._tools.get(name)
 
+    def descriptors(self) -> list[dict[str, Any]]:
+        return [spec.describe() for spec in self._tools.values()]
+
+    def default_permissions(self) -> frozenset[str]:
+        return frozenset(spec.name for spec in self._tools.values() if spec.default_enabled)
+
+    async def run_async(
+        self, name: str, *, agent_id: str, args: dict[str, Any], permissions: frozenset[str],
+    ) -> dict[str, Any]:
+        if name not in permissions:
+            return {"ok": False, "tool": name, "error": f"{name} is not permitted for {agent_id}"}
+        spec = self.get(name)
+        if spec is None or not spec.asynchronous:
+            return {"ok": False, "tool": name, "error": f"No async handler for {name}"}
+        try:
+            result = await spec.handler(agent_id=agent_id, args=args)
+        except ToolOutcomeUnknown as exc:
+            return {"ok": False, "tool": name, "error": str(exc), "effect_unknown": True}
+        except Exception as exc:
+            return {"ok": False, "tool": name, "error": str(exc)}
+        return {"ok": True, "tool": name, "result": result}
+
     def run(
         self,
         name: str,
@@ -83,6 +122,8 @@ class ToolKit:
         spec = self._tools.get(name)
         if spec is None:
             return {"ok": False, "tool": name, "error": f"unknown tool: {name}"}
+        if spec.asynchronous:
+            return {"ok": False, "tool": name, "error": "Use the async agent harness for this tool"}
         try:
             result = spec.handler(
                 space=space,
@@ -95,6 +136,8 @@ class ToolKit:
                 scripts=self.scripts,
             )
             return {"ok": True, "tool": name, "result": result}
+        except ToolOutcomeUnknown as exc:
+            return {"ok": False, "tool": name, "error": str(exc), "effect_unknown": True}
         except Exception as exc:  # noqa: BLE001 - tool errors stay on the trace
             return {"ok": False, "tool": name, "error": str(exc)}
 
@@ -108,22 +151,22 @@ def default_kit() -> ToolKit:
         kit.scripts.allow_command(command)
     kit.scripts.register_interpreter("python", tool_impl.python_handler)
 
-    def add(name: str, handler: ToolHandler, scope: str = "either") -> None:
-        kit.register(ToolSpec(name=name, handler=handler, scope=scope))
+    def add(name: str, handler: ToolHandler, effect: ToolEffect, scope: str = "either") -> None:
+        kit.register(ToolSpec(name=name, handler=handler, scope=scope, effect=effect))
 
-    add("web_search", tool_impl.search_handler, "private")
-    add("fs_list", tool_impl.list_handler)
-    add("fs_read", tool_impl.read_handler)
-    add("fs_write", tool_impl.write_handler)
-    add("bash", tool_impl.bash_handler)
-    add("memory_read", tool_impl.memory_read_handler, "private")
-    add("memory_write", tool_impl.memory_write_handler, "private")
-    add("marp_render", tool_impl.marp_handler)
-    add("view_render", tool_impl.view_handler)
-    add("python", tool_impl.python_handler)
-    add("publish", tool_impl.publish_handler, "shared")
-    add("claim", tool_impl.claim_handler, "private")
-    add("inspect_artifact", tool_impl.inspect_handler, "shared")
+    add("web_search", tool_impl.search_handler, "network_read", "private")
+    add("fs_list", tool_impl.list_handler, "local_read")
+    add("fs_read", tool_impl.read_handler, "local_read")
+    add("fs_write", tool_impl.write_handler, "workspace")
+    add("bash", tool_impl.bash_handler, "opaque")
+    add("memory_read", tool_impl.memory_read_handler, "local_read", "private")
+    add("memory_write", tool_impl.memory_write_handler, "workspace", "private")
+    add("marp_render", tool_impl.marp_handler, "workspace")
+    add("view_render", tool_impl.view_handler, "workspace")
+    add("python", tool_impl.python_handler, "opaque")
+    add("publish", tool_impl.publish_handler, "workspace", "shared")
+    add("claim", tool_impl.claim_handler, "workspace", "private")
+    add("inspect_artifact", tool_impl.inspect_handler, "workspace", "shared")
     return kit
 
 
@@ -142,7 +185,7 @@ def kit_for(plugin: Any) -> ToolKit:
 
 def permissions_for(config: Any, agent_id: str, kit: ToolKit) -> frozenset[str]:
     requested = (getattr(config, "tool_permissions", None) or {}).get(agent_id)
-    if not requested:
-        return frozenset(kit.names())
+    if requested is None:
+        return kit.default_permissions()
     allowed = {str(name) for name in requested}
     return frozenset(name for name in kit.names() if name in allowed)

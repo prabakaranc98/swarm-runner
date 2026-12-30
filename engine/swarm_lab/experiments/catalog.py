@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Any
 
-from swarm_lab.harness.types import CAPSTONE_DEFAULT_BUDGET_TOKENS, SCALE_PRESETS, ExperimentName
+from swarm_lab.harness.types import CAPSTONE_DEFAULT_BUDGET_TOKENS, MAX_TEAMWORK_AGENTS, SCALE_PRESETS, ExperimentName
 
 NAMING_POOL = (
     "nira",
@@ -81,6 +82,10 @@ def scale_defaults(n_agents: int) -> dict[str, Any]:
 
 
 def experiment_defaults(name: ExperimentName) -> dict[str, Any]:
+    from swarm_lab.experiments.registry import REGISTERED_STUDIES
+
+    if name in REGISTERED_STUDIES:
+        return deepcopy(REGISTERED_STUDIES[name].defaults)
     if name == "naming_game":
         return {
             "topology": "random_pairs",
@@ -364,13 +369,33 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
 
 
 def list_experiments() -> list[dict[str, Any]]:
-    return [get_experiment(name) for name in EXPERIMENT_IDS]
+    from swarm_lab.experiments.registry import REGISTERED_STUDIES
+
+    return [get_experiment(name) for name in (*EXPERIMENT_IDS, *REGISTERED_STUDIES)]
 
 
 def get_experiment(name: str) -> dict[str, Any]:
-    if name not in EXPERIMENTS:
+    from swarm_lab.experiments.registry import REGISTERED_STUDIES
+
+    if name in REGISTERED_STUDIES:
+        spec = deepcopy(REGISTERED_STUDIES[name].catalog)
+    elif name in EXPERIMENTS:
+        spec = deepcopy(EXPERIMENTS[name])
+    else:
         raise KeyError(name)
-    spec = dict(EXPERIMENTS[name])
+    spec["minimum_agents"] = 1 if spec.get("runner") == "teamwork" else 3
+    spec["scheduling_modes"] = ["rounds", "independent"] if spec.get("runner") == "teamwork" else ["rounds"]
+    if spec.get("runner") == "teamwork":
+        from swarm_lab.experiments.registry import get_teamwork_plugin
+        from swarm_lab.harness.capabilities import study_kit
+        from swarm_lab.harness.skills import study_skills
+
+        plugin = get_teamwork_plugin(name)
+        spec["tools"] = study_kit(plugin, enable_wait=True).descriptors()
+        spec["skills"] = [
+            {"name": skill.name, "version": skill.version, "description": skill.description}
+            for skill in study_skills(plugin).values()
+        ]
     spec["presets"] = [preset_payload(name, n) for n in SCALE_PRESETS]
     spec["scale_presets"] = list(SCALE_PRESETS)
     spec["cheap_models"] = dict(CHEAP_MODELS)
@@ -391,9 +416,6 @@ def preset_payload(name: str, n_agents: int) -> dict[str, Any]:
     if is_teamwork_experiment(name):
         defaults.update(experiment_defaults(name))  # type: ignore[arg-type]
         defaults["n_agents"] = n_agents
-        defaults["rounds"] = 8
-        defaults["max_message_chars"] = 800
-        defaults["max_tokens"] = 2048
     elif n_agents >= 50:
         defaults["model"] = None
         defaults["cheap_model_note"] = (
@@ -408,6 +430,7 @@ def experiment_catalog() -> dict[str, Any]:
     return {
         "ready": True,
         "scale_presets": list(SCALE_PRESETS),
+        "teamwork_population_max": MAX_TEAMWORK_AGENTS,
         "cheap_models": dict(CHEAP_MODELS),
         "strict_capstone_models": {provider: model for provider, model in BOUNDS},
         "review_presets": __import__(

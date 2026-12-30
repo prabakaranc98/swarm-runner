@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Slider } from "@/components/ui/slider";
 import { AgentGrid } from "@/components/lab/agent-grid";
 import { MessageStream } from "@/components/lab/message-stream";
 import { MetricCharts } from "@/components/lab/metric-charts";
@@ -19,9 +18,10 @@ import { ObservabilityPanel } from "@/components/lab/observability";
 import { NotesField } from "@/components/lab/notes-field";
 import { RunAnalysisCard } from "@/components/lab/run-analysis";
 import { RunTrace } from "@/components/lab/run-trace";
+import { describeStudyStep, StudyTimeline } from "@/components/lab/study-timeline";
 import { TeamworkPanel } from "@/components/lab/teamwork-panel";
 import { EmptyState, ErrorState, LoadingState } from "@/components/lab/states";
-import { analyzeRun, fetchReplay, fetchRunAnalysis, fetchTrace, stopRun } from "@/lib/lab-api";
+import { analyzeRun, fetchReplay, fetchRunAnalysis, fetchSnapshot, resumeRun, stopRun } from "@/lib/lab-api";
 import {
   experimentLabel,
   formatUsd,
@@ -34,8 +34,9 @@ import {
 } from "@/lib/lab-format";
 import {
   containsLegacyReasoning,
+  getArtifactChecks,
   getTeamBlog,
-  type AgentState,
+  type AgentSnapshot,
   type ReplayPayload,
   type RunAnalysis,
 } from "@/lib/lab-types";
@@ -45,6 +46,11 @@ const TEAM_BLOG_STATUS = {
   missing: "not recorded",
   unverified: "unverified",
 };
+
+function lastReplayRound(replay: ReplayPayload) {
+  const snapshot = (replay.snapshot_summaries ?? replay.snapshots).at(-1)?.round ?? 0;
+  return Math.max(snapshot, ...(replay.phases ?? []).map((phase) => phase.last_round ?? 0));
+}
 
 export function RunBoard({
   runId,
@@ -57,14 +63,16 @@ export function RunBoard({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [round, setRound] = useState(0);
-  const [followLive, setFollowLive] = useState(true);
+  const followLive = useRef(true);
+  const [refresh, setRefresh] = useState(0);
   const [selectedAgent, setSelectedAgent] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
+  const [resuming, setResuming] = useState(false);
   const [analysis, setAnalysis] = useState<RunAnalysis | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
-  const [trace, setTrace] = useState<ReplayPayload["trace"]>([]);
-  const [traceCounts, setTraceCounts] = useState<Record<string, number>>({});
+  const [snapshotRead, setSnapshotRead] = useState<{ key: string; snapshot: AgentSnapshot | null; error?: string } | null>(null);
+  const [snapshotRetry, setSnapshotRetry] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,59 +80,20 @@ export function RunBoard({
 
     async function load() {
       try {
-        const payload = await fetchReplay(runId, "summary");
-        const isCapstone = payload.run.config.experiment === "capstone_roundup";
-        const [tracePage, reasoningPage, memoryPage, toolPage, draftPage, reviewPage, revisionPage, handoffPage] = await Promise.all([
-          fetchTrace(runId, { limit: 300 }),
-          isCapstone ? null : fetchTrace(runId, { kind: "reasoning", limit: 400 }),
-          fetchTrace(runId, { kind: "memory", limit: 400 }),
-          fetchTrace(runId, { kind: "tool_call", limit: 800 }),
-          fetchTrace(runId, { kind: "draft", limit: 200 }),
-          fetchTrace(runId, { kind: "self_review", limit: 200 }),
-          fetchTrace(runId, { kind: "revision", limit: 200 }),
-          fetchTrace(runId, { kind: "handoff", limit: 200 }),
-        ]);
-        const merged = [
-          ...tracePage.trace,
-          ...(reasoningPage?.trace ?? []),
-          ...memoryPage.trace,
-          ...toolPage.trace,
-          ...draftPage.trace,
-          ...reviewPage.trace,
-          ...revisionPage.trace,
-          ...handoffPage.trace,
-        ];
-        const seen = new Set<string>();
-        const uniqueTrace = merged.filter((entry) => {
-          if (isCapstone && entry.kind === "reasoning") {
-            return false;
-          }
-          const key = `${entry.run_id}-${entry.seq}`;
-          if (seen.has(key)) {
-            return false;
-          }
-          seen.add(key);
-          return true;
-        });
-        if (cancelled) {
-          return;
-        }
+        const payload = await fetchReplay(runId, "dashboard");
+        if (cancelled) return;
         setReplay(payload);
-        setTrace(uniqueTrace);
-        setTraceCounts(tracePage.counts);
         setError(null);
         setLoading(false);
-        if (payload.analysis) {
-          setAnalysis(payload.analysis);
-          setAnalysisError(null);
-          setAnalyzing(false);
-        } else if (payload.run.analysis) {
-          setAnalysis(payload.run.analysis);
+        const latest = lastReplayRound(payload);
+        setRound((current) => (followLive.current ? latest : Math.min(current, latest)));
+        const savedAnalysis = payload.analysis ?? payload.run.analysis;
+        if (savedAnalysis) {
+          setAnalysis(savedAnalysis);
           setAnalysisError(null);
           setAnalyzing(false);
         }
-        const latest = payload.snapshots.at(-1)?.round ?? 0;
-        setRound((current) => (followLive ? latest : Math.min(current, latest)));
+
         const live = isLiveStatus(payload.run.status);
         const waitingForAnalysis =
           !live && !(payload.analysis ?? payload.run.analysis);
@@ -147,7 +116,7 @@ export function RunBoard({
               }
             }
           }
-          timer = window.setTimeout(load, live ? 1200 : 700);
+          timer = window.setTimeout(load, payload.recovery ? 3500 : live ? 1200 : 700);
         }
       } catch (err) {
         if (!cancelled) {
@@ -164,28 +133,54 @@ export function RunBoard({
         window.clearTimeout(timer);
       }
     };
-  }, [runId, followLive]);
+  }, [runId, refresh]);
 
-  const maxRound = replay?.snapshots.at(-1)?.round ?? 0;
-  const snapshotAgents: AgentState[] = useMemo(() => {
-    if (!replay) {
-      return [];
-    }
-    const match =
-      replay.snapshots.find((snapshot) => snapshot.round === round) ??
-      replay.snapshots.at(-1);
-    return match?.agents ?? replay.agents;
-  }, [replay, round]);
+  const maxRound = replay ? lastReplayRound(replay) : 0;
+  const snapshotSummaries = useMemo(() => replay?.snapshot_summaries ?? (replay?.snapshots ?? []).map((snapshot) => ({
+    round: snapshot.round,
+    unique_stances: new Set(snapshot.agents.map((agent) => agent.stance)).size,
+  })), [replay]);
+  const latestSnapshotRound = snapshotSummaries.at(-1)?.round;
+  const snapshotRound = snapshotSummaries.filter((item) => item.round <= round).at(-1)?.round;
+  const historicalRound = replay?.snapshot_summaries && snapshotRound !== latestSnapshotRound ? snapshotRound : undefined;
+  const snapshotKey = historicalRound === undefined ? null
+    : `${runId}/${historicalRound}/${latestSnapshotRound}/${replay?.run.status}/${snapshotRetry}`;
 
-  const visibleMessages = useMemo(() => {
-    if (!replay) {
-      return [];
-    }
-    return replay.messages;
-  }, [replay, round]);
+  useEffect(() => {
+    if (snapshotKey === null || historicalRound === undefined) return;
+    const controller = new AbortController();
+    fetchSnapshot(runId, historicalRound, controller.signal).then(
+      ({ snapshot }) => {
+        if (!controller.signal.aborted) setSnapshotRead({ key: snapshotKey, snapshot });
+      },
+      (error) => {
+        if (!controller.signal.aborted) setSnapshotRead({ key: snapshotKey, snapshot: null, error: error.message });
+      },
+    );
+    return () => controller.abort();
+  }, [historicalRound, runId, snapshotKey]);
 
-  const roundMessages = visibleMessages.filter((message) => message.round === round);
+  const historical = snapshotKey === snapshotRead?.key ? snapshotRead : null;
+  const snapshotLoading = snapshotKey !== null && historical === null;
+  const snapshotAgents = snapshotKey === null
+    ? replay?.snapshots.find((item) => item.round === snapshotRound)?.agents ?? replay?.agents ?? []
+    : historical?.snapshot?.agents ?? [];
+
+  const messageSummaries = replay?.message_summaries ?? [];
+  const messageCount = messageSummaries.reduce((total, item) => total + item.messages, 0);
+  const roundMessageCount = messageSummaries.find((item) => item.round === round)?.messages ?? 0;
+  const traceVersion = Object.values(replay?.trace_counts ?? {}).reduce((total, count) => total + count, 0);
+  const observation = replay?.teamwork ?? replay?.capstone ?? null;
+  const activityObservation = useMemo(() => (
+    observation?.current ? { ...observation, ...observation.current } : observation
+  ), [observation]);
+
   const selected = snapshotAgents.find((agent) => agent.id === selectedAgent);
+
+  function selectRound(next: number) {
+    followLive.current = false;
+    setRound(next);
+  }
 
   async function handleStop() {
     setStopping(true);
@@ -213,6 +208,20 @@ export function RunBoard({
     }
   }
 
+  async function handleResume() {
+    setResuming(true);
+    try {
+      await resumeRun(runId);
+      setReplay((current) => current ? { ...current, recovery: null } : current);
+      followLive.current = true;
+      setRefresh((value) => value + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not resume the run.");
+    } finally {
+      setResuming(false);
+    }
+  }
+
   if (loading) {
     return <LoadingState label="Loading run…" />;
   }
@@ -224,7 +233,7 @@ export function RunBoard({
         onRetry={() => {
           setLoading(true);
           setError(null);
-          setFollowLive(true);
+          setRefresh((value) => value + 1);
         }}
       />
     );
@@ -240,30 +249,62 @@ export function RunBoard({
 
   const { run } = replay;
   const isCapstone = run.config.experiment === "capstone_roundup";
+  const independent = run.config.scheduling === "independent";
   const live = isLiveStatus(run.status);
-  const observation = replay.teamwork ?? replay.capstone ?? null;
+  const recovery = replay.recovery;
   const isTeamwork = !!observation || [
     "capstone_roundup",
     "lunchbox_design",
+    "mobile_planner",
     "open_collective",
     "social_meetup",
     "market_exchange",
     "mechanism_vote",
   ].includes(run.config.experiment);
   const currentAnalysis = analysis ?? run.analysis ?? replay.analysis ?? null;
+  const runtime = observation?.current?.runtime ?? observation?.runtime;
+  const scheduledAgents = runtime?.agents_started;
+  const omittedSlots = observation?.execution?.main_slots_omitted ?? 0;
+  const runtimeDetail = runtime?.recorded
+    ? [
+      `${runtime.stages?.finished ?? 0} turns finished`,
+      `peak ${runtime.peak_active_turns ?? 0} active`,
+      scheduledAgents == null ? null : `${scheduledAgents} of ${run.config.n_agents} agents started`,
+      omittedSlots > 0 ? `${omittedSlots.toLocaleString()} slots unassigned` : null,
+    ].filter(Boolean).join(" · ")
+    : undefined;
+  const artifactLabel = run.config.experiment === "mobile_planner" ? "Planner app"
+    : run.config.experiment === "lunchbox_design" ? "Lunchbox design"
+    : isCapstone ? "Presentation deck" : "Shared result";
+  const deliverable = observation?.deliverable;
+  const artifactPassed = deliverable ? deliverable.state === "present" : observation?.deck_produced;
+  const artifactPath = deliverable?.path ?? observation?.artifact_identity?.path;
+  const draftStatus = deliverable?.state === "missing" ? "Draft missing"
+    : deliverable?.state === "invalid" ? "Draft needs changes" : live ? "Pending" : "Unavailable";
+  const artifactChecks = getArtifactChecks(observation);
+  const reviewGaps = artifactChecks?.filter((check) => !check.met).length ?? 0;
+  const phases = replay.phases ?? [];
+  const formatStep = (position: number) => describeStudyStep(position, phases, independent);
+  const selectedStep = formatStep(round);
+  const activeSnapshotRound = historical?.snapshot?.round ?? snapshotRound;
+  const mainProgress = phases[0]?.completed ?? Math.min(run.config.rounds, run.metrics?.rounds_completed ?? maxRound);
+  const navItems = [
+    ["activity", "Activity"], ["agents", "Agents"], ["messages", "Messages"],
+    ...(isTeamwork ? [["artifacts", "Artifacts"]] : []), ["trace", "Trace"], ["analysis", "Analysis"],
+  ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       {error ? <ErrorState title="Live update failed" detail={error} /> : null}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-heading text-xl font-medium">
+            <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
               {experimentLabel(run.config.experiment)}
             </h1>
-            <Badge variant={live ? "default" : "outline"}>
-              {statusLabel(run.status)}
+            <Badge className="capitalize" variant={run.status === "failed" ? "destructive" : live && !recovery ? "default" : "outline"}>
+              {recovery ? "Interrupted" : statusLabel(run.status)}
             </Badge>
             {run.config.provider === "mock" ? (
               <Badge variant="outline">Scripted run, no model</Badge>
@@ -273,17 +314,21 @@ export function RunBoard({
             </span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            N={run.config.n_agents} · {PROVIDER_LABELS[run.config.provider]} ·{" "}
+            {run.config.n_agents} agents · {independent ? "Independent scheduling" : "Synchronized rounds"} · {run.config.provider !== "mock" ? `${PROVIDER_LABELS[run.config.provider]} · ` : ""}
             {TOPOLOGY_LABELS[run.config.topology]} ·{" "}
             {INCENTIVE_LABELS[run.config.incentive]} · seed {run.config.seed} ·{" "}
-            {run.metrics?.rounds_completed ?? maxRound ?? run.config.rounds} rounds
+            {mainProgress} {independent ? "main local steps" : isTeamwork ? "main rounds" : "rounds"}
             {run.config.prompt_condition
               ? ` · ${run.config.prompt_condition} prompts`
               : ""}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {live ? (
+          {recovery?.available ? (
+            <Button type="button" onClick={() => void handleResume()} disabled={resuming}>
+              {resuming ? "Resuming…" : "Resume run"}
+            </Button>
+          ) : live && !recovery ? (
             <Button
               type="button"
               variant="destructive"
@@ -307,146 +352,133 @@ export function RunBoard({
       {run.error ? (
         <ErrorState title="Run failed" detail={run.error} />
       ) : null}
+      {recovery ? (
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          <p role="status">{recovery.detail}</p>
+          {!recovery.available ? (
+            <a className="underline underline-offset-4" href={`/engine/runs/${encodeURIComponent(runId)}/effects?unresolved=true`}>
+              Review operation receipts
+            </a>
+          ) : null}
+        </div>
+      ) : null}
 
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {observation ? (
-          <>
-            <Stat
-              label="Deck"
-              value={observation.deck_produced ? "produced" : "none yet"}
-            />
-            <Stat
-              label="Team blog"
-              value={
-                isCapstone || observation.follow_up
-                  ? TEAM_BLOG_STATUS[getTeamBlog(observation).status]
-                  : "—"
-              }
-            />
-          </>
+      {!compact ? (
+        <nav className="sticky top-0 z-10 -mx-1 flex flex-wrap gap-1 border-b bg-background/95 px-1 py-1.5 backdrop-blur" aria-label="Run sections">
+          {navItems.map(([id, label]) => <a key={id} href={`#${id}`} className="rounded-md px-2.5 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">{label}</a>)}
+        </nav>
+      ) : null}
+
+      <div className={`grid grid-cols-2 gap-2 ${compact ? "" : "lg:grid-cols-4"}`}>
+        {isTeamwork ? (
+          <Stat
+            label={artifactLabel}
+            value={artifactPassed ? artifactChecks ? "Draft present" : "Produced" : draftStatus}
+            detail={artifactPassed && reviewGaps ? `${reviewGaps} draft ${reviewGaps === 1 ? "gap" : "gaps"}` : artifactPath ?? undefined}
+            tone={artifactPassed ? artifactChecks ? undefined : "success" : !live ? "failed" : undefined}
+          />
         ) : (
-          <>
-            <Stat
-              label="Consensus"
-              value={
-                run.metrics?.consensus_time != null
-                  ? `round ${run.metrics.consensus_time}`
-                  : "none yet"
-              }
-            />
-            <Stat
-              label="Convention"
-              value={run.metrics?.convention_winner ?? "—"}
-            />
-          </>
+          <Stat label="Consensus" value={run.metrics?.consensus_time != null ? `Round ${run.metrics.consensus_time}` : "None yet"} detail={run.metrics?.convention_winner ?? undefined} />
         )}
         <Stat
-          label="Messages"
-          value={String(run.metrics?.message_volume ?? visibleMessages.length)}
+          label={independent ? "Main step reached" : "Main rounds"}
+          value={`${mainProgress} / ${run.config.rounds}`}
+          progress={mainProgress / run.config.rounds}
+          detail={runtimeDetail}
         />
         <Stat
-          label="Cost"
-          value={
-            (run.budget?.budget_usd ?? run.config.budget_usd) > 0
-              ? `${formatUsd(run.metrics?.cost_usd ?? run.budget?.cost_usd ?? 0)} of ${formatUsd(run.budget?.budget_usd ?? run.config.budget_usd)}`
-              : formatUsd(run.metrics?.cost_usd ?? run.budget?.cost_usd ?? 0)
-          }
+          label="Messages"
+          value={messageCount.toLocaleString()}
+          detail={replay.trace_counts?.tool_call != null ? `${replay.trace_counts.tool_call.toLocaleString()} recorded tool calls` : undefined}
+        />
+        <Stat
+          label={run.config.provider === "mock" ? "Provider cost" : "Cost"}
+          value={formatUsd(run.metrics?.cost_usd ?? run.budget?.cost_usd ?? 0)}
+          detail={run.config.provider === "mock" ? "Scripted run" : `${(run.budget?.tokens_used ?? run.metrics?.tokens ?? 0).toLocaleString()} reported tokens`}
         />
       </div>
 
-      {run.config.provider === "mock" ? (
-        <p className="text-xs text-muted-foreground">
-          This run is scripted. No model was called. Mock scores only check that
-          the plumbing ran. They are not evidence of quality.
-        </p>
-      ) : run.budget?.strict_tokens ? (
+      {run.config.provider !== "mock" && run.budget?.strict_tokens ? (
         <p className="text-xs text-muted-foreground">
           {run.budget.tokens_used.toLocaleString()} provider-reported tokens
           {" + "}{(run.budget.tokens_unknown ?? 0).toLocaleString()} allocated for unknown usage
           {" of "}{run.budget.budget_tokens.toLocaleString()} allowed.
           {run.budget.bound_violated ? " The provider reported a bound violation." : ""}
         </p>
-      ) : (
-        <p className="text-xs text-muted-foreground">
-          Cost is priced by each call&apos;s own model. A dollar cap stops the
-          run only when one is set. The token budget still applies.
-          {run.budget?.cost_by_model && Object.keys(run.budget.cost_by_model).length > 0
-            ? ` ${Object.entries(run.budget.cost_by_model)
-                .map(([model, cost]) => `${model} ${formatUsd(cost)}`)
-                .join(" · ")}`
-            : ""}
-        </p>
-      )}
-
-      {run.estimate ? (
-        <p className="text-xs text-muted-foreground">
-          Estimate before start: {run.estimate.estimated_calls} calls ·{" "}
-          {run.estimate.estimated_tokens.toLocaleString()} tokens ·{" "}
-          {formatUsd(run.estimate.estimated_usd)} · {run.estimate.model}
-        </p>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Replay</CardTitle>
-          <CardDescription>
-            {live
-              ? "The board follows the live round. Drag the slider to inspect an earlier snapshot."
-              : "Scrub rounds to replay agent stances, messages, and the communication graph."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <div className="flex items-center justify-between text-sm">
-            <span>Round {round}</span>
-            <span className="text-muted-foreground">of {maxRound}</span>
-          </div>
-          <Slider
-            min={0}
-            max={Math.max(maxRound, 0)}
-            value={[round]}
-            onValueChange={(value) => {
-              const next = Array.isArray(value) ? value[0] : value;
-              setFollowLive(false);
-              setRound(typeof next === "number" ? next : 0);
-            }}
-          />
-          {live ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setFollowLive(true);
-                setRound(maxRound);
-              }}
-            >
-              Follow live
-            </Button>
-          ) : null}
-        </CardContent>
-      </Card>
+      <section id={compact ? undefined : "activity"} className="grid min-w-0 gap-4 scroll-mt-20" aria-label="Observability">
+        <StudyTimeline phases={phases} round={round} independent={independent} onRoundChange={selectRound} />
 
-      <div className={`grid gap-4 ${compact ? "" : "xl:grid-cols-2"}`}>
-        <Card>
+        <Card size="sm">
+          <CardContent className="flex flex-wrap items-center gap-3">
+            <p className="min-w-28 text-sm font-medium tabular-nums">{selectedStep}</p>
+            <input
+              type="range"
+              className="min-w-28 flex-1 accent-chart-1 focus-visible:outline-2 focus-visible:outline-ring"
+              aria-label="Replay position"
+              aria-valuetext={selectedStep}
+              min={0}
+              max={Math.max(maxRound, 1)}
+              disabled={maxRound === 0}
+              value={round}
+              onChange={(event) => selectRound(event.currentTarget.valueAsNumber)}
+            />
+            {live ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  followLive.current = true;
+                  setRound(maxRound);
+                }}
+              >
+                Follow live
+              </Button>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        <ObservabilityPanel
+          runId={runId}
+          agents={replay.agents}
+          messages={messageSummaries}
+          round={round}
+          maxRound={maxRound}
+          independent={independent}
+          formatStep={formatStep}
+          hasFollowUp={phases.length > 1}
+          observation={activityObservation}
+          onRoundChange={selectRound}
+        />
+      </section>
+
+      <div className={`grid min-w-0 items-start gap-4 ${compact ? "" : "lg:grid-cols-2"}`}>
+        <Card id={compact ? undefined : "agents"} className="min-w-0 scroll-mt-20">
           <CardHeader>
             <CardTitle>Agents</CardTitle>
             <CardDescription>
-              Color is the current stance. Select an agent to read its private
-              goal and memory.
+              {activeSnapshotRound === undefined ? "Select an agent to read its goal and memory."
+                : `Snapshot at ${formatStep(activeSnapshotRound)}. Select an agent to read its goal and memory.`}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            {snapshotAgents.length === 0 ? (
+            {snapshotLoading ? (
+              <LoadingState label="Loading agents at this position…" />
+            ) : historical?.error ? (
+              <ErrorState title="Agent snapshot unavailable" detail={historical.error} onRetry={() => setSnapshotRetry((value) => value + 1)} />
+            ) : snapshotAgents.length === 0 ? (
               <EmptyState
                 title="Waiting for agents"
                 detail="The engine writes a snapshot when the run starts."
               />
-            ) : (
-              <AgentGrid
-                agents={snapshotAgents}
-                selectedId={selectedAgent}
-                onSelect={setSelectedAgent}
-              />
-            )}
+            ) : null}
+            {replay.agents.length || snapshotAgents.length ? (
+              <div hidden={snapshotAgents.length === 0}>
+                <AgentGrid agents={snapshotAgents} selectedId={selectedAgent} onSelect={setSelectedAgent} />
+              </div>
+            ) : null}
             {selected ? (
               <div className="rounded-lg bg-muted/60 p-3 text-sm">
                 <p className="font-medium">
@@ -457,16 +489,6 @@ export function RunBoard({
                   Stance {selected.stance} · goal {selected.private_goal} · payoff{" "}
                   {selected.payoff}
                 </p>
-                {!isCapstone ? (
-                  <>
-                    <p className="mt-2 text-xs font-medium">Private reasoning this round</p>
-                    <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
-                      {agentReasoning(trace, selected.id, round).map((item, index) => (
-                        <li key={`${selected.id}-reason-${round}-${index}`}>{item}</li>
-                      ))}
-                    </ul>
-                  </>
-                ) : null}
                 <p className="mt-2 text-xs font-medium">Current memory</p>
                 <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
                   {selected.memory
@@ -475,68 +497,38 @@ export function RunBoard({
                       <li key={`${selected.id}-memory-${index}`}>{item}</li>
                     ))}
                 </ul>
-                <p className="mt-2 text-xs font-medium">Tool use</p>
-                <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
-                  {agentTools(trace, selected.id, round).map((item, index) => (
-                    <li key={`${selected.id}-tool-${index}`}>{item}</li>
-                  ))}
-                </ul>
                 <p className="mt-2 text-xs font-medium">Memory file</p>
                 <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">
                   {(observation?.memory_files ?? []).find((file) => file.agent_id === selected.id)
                     ?.content ?? "No memory/journal.md yet."}
                 </pre>
-                <p className="mt-2 text-xs font-medium">Memory summaries</p>
-                <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
-                  {agentSummaries(trace, selected.id, round, !isCapstone).map((item, index) => (
-                    <li key={`${selected.id}-summary-${index}`}>{item}</li>
-                  ))}
-                </ul>
+                <section className="mt-4 flex flex-col gap-2" aria-label={`Recorded activity for ${selected.id}`}>
+                  <h3 className="text-xs font-medium">Recorded activity at {selectedStep}</h3>
+                  <RunTrace key={selected.id} runId={runId} round={round} version={traceVersion}
+                    actor={selected.id} formatStep={formatStep} showReasoning={false} />
+                </section>
               </div>
             ) : null}
           </CardContent>
         </Card>
 
-        <Card>
+        <Card id={compact ? undefined : "messages"} className="min-w-0 scroll-mt-20">
           <CardHeader>
-            <CardTitle>Observability</CardTitle>
-            <CardDescription>
-              Who did what, how talk moved over time, and how long each agent worked.
-            </CardDescription>
+            <CardTitle>Message stream</CardTitle>
+            <CardDescription>{selectedStep} · {roundMessageCount.toLocaleString()} messages · {messageCount.toLocaleString()} in the run</CardDescription>
           </CardHeader>
           <CardContent>
-            <ObservabilityPanel
-              agents={snapshotAgents}
-              messages={visibleMessages}
-              round={round}
-              observation={observation}
-            />
+            <MessageStream runId={runId} round={round} count={roundMessageCount} positionLabel={selectedStep} />
           </CardContent>
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Message stream</CardTitle>
-          <CardDescription>
-            {`${replay.messages.length} messages in the full stream. ${roundMessages.length} in round ${round}.`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <MessageStream
-            messages={replay.messages}
-            emptyLabel="No messages yet."
-          />
-        </CardContent>
-      </Card>
-
       {isTeamwork ? (
-        <Card>
+        <Card id={compact ? undefined : "artifacts"} className="min-w-0 scroll-mt-20">
           <CardHeader>
-            <CardTitle>Teamwork observation</CardTitle>
+            <CardTitle>Artifacts and teamwork</CardTitle>
             <CardDescription>
-              Shared artifacts and recorded activity. Legacy heuristics are
-              diagnostics, not evaluations of team or artifact quality.
+              {isCapstone && observation ? `Team blog · ${TEAM_BLOG_STATUS[getTeamBlog(observation).status]}` : "Published results and file provenance."}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -546,27 +538,27 @@ export function RunBoard({
               promptCondition={run.config.prompt_condition}
               live={live}
               mock={run.config.provider === "mock"}
-              trace={trace}
+              focusedAgent={selectedAgent}
             />
           </CardContent>
         </Card>
       ) : null}
 
-      <Card>
+      <Card id={compact ? undefined : "trace"} className="min-w-0 scroll-mt-20">
         <CardHeader>
           <CardTitle>Trace</CardTitle>
           <CardDescription>
-            Communications, handoffs, and interactions recorded for this run
-            through round {round}.
+            {selectedStep}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <RunTrace trace={trace} round={round} counts={traceCounts} showReasoning={!isCapstone} />
+          <RunTrace runId={runId} round={round} version={traceVersion}
+            showReasoning={!isCapstone} />
         </CardContent>
       </Card>
 
       {!compact ? (
-        <Card>
+        <Card id="analysis" className="min-w-0 scroll-mt-20">
           <CardHeader>
             <CardTitle>Analysis</CardTitle>
             <CardDescription>
@@ -599,8 +591,9 @@ export function RunBoard({
         </CardHeader>
         <CardContent>
           <MetricCharts
-            snapshots={replay.snapshots}
-            messages={replay.messages}
+            snapshots={snapshotSummaries}
+            agents={snapshotAgents}
+            messages={messageSummaries}
             currentRound={round}
           />
           {run.metrics ? (
@@ -639,79 +632,23 @@ export function RunBoard({
   );
 }
 
-function agentReasoning(
-  trace: { kind: string; payload: Record<string, unknown> }[],
-  agentId: string,
-  round: number,
-): string[] {
-  const rows = trace.filter(
-    (entry) =>
-      entry.kind === "reasoning" &&
-      entry.payload.agent_id === agentId &&
-      entry.payload.round === round,
-  );
-  if (rows.length === 0) {
-    return ["No private reasoning stored for this round."];
-  }
-  return rows.map((entry) => {
-    const reasoning = String(entry.payload.reasoning ?? "");
-    const message = String(entry.payload.public_message ?? "");
-    return message ? `${reasoning} Public message: ${message}` : reasoning;
-  });
-}
-
-function agentTools(
-  trace: { kind: string; payload: Record<string, unknown> }[],
-  agentId: string,
-  round: number,
-): string[] {
-  const rows = trace.filter(
-    (entry) =>
-      entry.kind === "tool_call" &&
-      entry.payload.agent_id === agentId &&
-      typeof entry.payload.round === "number" &&
-      entry.payload.round <= round,
-  );
-  if (rows.length === 0) {
-    return ["No tool calls yet."];
-  }
-  return rows.map((entry) => {
-    const tool = String(entry.payload.tool ?? "tool");
-    const failed = entry.payload.ok === false ? " failed" : "";
-    return `Round ${String(entry.payload.round)}: ${tool}${failed}`;
-  });
-}
-
-function agentSummaries(
-  trace: { kind: string; payload: Record<string, unknown> }[],
-  agentId: string,
-  round: number,
-  showReasoning: boolean,
-): string[] {
-  const rows = trace.filter(
-    (entry) =>
-      entry.kind === "memory" &&
-      entry.payload.agent_id === agentId &&
-      typeof entry.payload.round === "number" &&
-      entry.payload.round <= round,
-  );
-  if (rows.length === 0) {
-    return ["No memory summary yet."];
-  }
-  return rows.map((entry) => {
-    const summary = String(entry.payload.summary ?? "");
-    const text = !showReasoning && containsLegacyReasoning(summary)
-      ? "Memory summary hidden because it includes legacy private reasoning."
-      : summary;
-    return `Round ${String(entry.payload.round)}: ${text}`;
-  });
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, detail, progress, tone }: {
+  label: string;
+  value: string;
+  detail?: string;
+  progress?: number;
+  tone?: "success" | "failed";
+}) {
   return (
-    <div className="rounded-xl border px-3 py-2">
+    <div className="min-w-0 rounded-xl border bg-card px-3 py-2.5">
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="font-medium">{value}</div>
+      <div className={`mt-0.5 text-lg leading-tight font-semibold tracking-tight tabular-nums ${tone === "failed" ? "text-destructive" : tone === "success" ? "text-chart-5" : ""}`}>{value}</div>
+      {progress != null ? (
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={label} aria-valuenow={Math.round(progress * 100)}>
+          <div className="h-full rounded-full bg-chart-1" style={{ width: `${progress * 100}%` }} />
+        </div>
+      ) : null}
+      {detail ? <p className="mt-1 wrap-anywhere text-xs text-muted-foreground">{detail}</p> : null}
     </div>
   );
 }

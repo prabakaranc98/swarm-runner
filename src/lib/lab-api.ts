@@ -1,11 +1,14 @@
 import type {
+  AgentSnapshot,
   EstimateResponse,
   ExperimentCatalog,
   LabStatus,
+  MessageRoute,
   ReplayPayload,
   RunAnalysis,
   RunRecord,
   StartRunPayload,
+  SwarmMessage,
 } from "@/lib/lab-types";
 
 export class LabApiError extends Error {
@@ -85,26 +88,47 @@ export function fetchRun(runId: string): Promise<RunRecord> {
   return request<RunRecord>(`/runs/${runId}`);
 }
 
-export function fetchReplay(runId: string, view: "full" | "summary" = "summary"): Promise<ReplayPayload> {
+export function fetchReplay(runId: string, view: "full" | "summary" | "dashboard" = "dashboard"): Promise<ReplayPayload> {
   return request<ReplayPayload>(`/runs/${runId}/replay?view=${view}`);
+}
+
+export function fetchSnapshot(runId: string, round: number, signal?: AbortSignal): Promise<{ run_id: string; snapshot: AgentSnapshot | null }> {
+  return request(`/runs/${encodeURIComponent(runId)}/snapshot?round=${round}`, { signal });
+}
+
+export function fetchMessages(
+  runId: string,
+  filters: { round?: number; sender?: string; recipient?: string; limit: number; offset?: number; newest_first?: boolean },
+  signal?: AbortSignal,
+): Promise<{ messages: SwarmMessage[] }> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) if (value !== undefined) params.set(key, String(value));
+  return request(`/runs/${encodeURIComponent(runId)}/messages?${params}`, { signal });
+}
+
+export function fetchMessageRoutes(
+  runId: string,
+  filters: { round?: number; sender?: string; limit: number },
+  signal?: AbortSignal,
+): Promise<{ route_count: number; routes: MessageRoute[] }> {
+  const params = new URLSearchParams({ limit: String(filters.limit) });
+  if (filters.round !== undefined) params.set("round", String(filters.round));
+  if (filters.sender) params.set("sender", filters.sender);
+  return request(`/runs/${encodeURIComponent(runId)}/message-routes?${params}`, { signal });
 }
 
 export function fetchTrace(
   runId: string,
-  options: { kind?: string; limit?: number; offset?: number } = {},
+  options: {
+    kind?: string; limit?: number; offset?: number; round?: number; through_round?: number;
+    actor?: string; include_reasoning?: boolean;
+  } = {},
+  signal?: AbortSignal,
 ): Promise<{ run_id: string; counts: Record<string, number>; trace: ReplayPayload["trace"] }> {
   const params = new URLSearchParams();
-  if (options.kind) {
-    params.set("kind", options.kind);
-  }
-  if (options.limit) {
-    params.set("limit", String(options.limit));
-  }
-  if (options.offset) {
-    params.set("offset", String(options.offset));
-  }
+  for (const [key, value] of Object.entries(options)) if (value !== undefined) params.set(key, String(value));
   const query = params.toString();
-  return request(`/runs/${encodeURIComponent(runId)}/trace${query ? `?${query}` : ""}`);
+  return request(`/runs/${encodeURIComponent(runId)}/trace${query ? `?${query}` : ""}`, { signal });
 }
 
 export function estimateRun(payload: StartRunPayload): Promise<EstimateResponse> {
@@ -125,6 +149,10 @@ export function stopRun(runId: string): Promise<RunRecord> {
   return request<RunRecord>(`/runs/${encodeURIComponent(runId)}/stop`, {
     method: "POST",
   });
+}
+
+export function resumeRun(runId: string): Promise<RunRecord> {
+  return request<RunRecord>(`/runs/${encodeURIComponent(runId)}/resume`, { method: "POST" });
 }
 
 export function saveRunNotes(runId: string, notes: string): Promise<RunRecord> {

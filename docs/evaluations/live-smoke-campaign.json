@@ -1,0 +1,496 @@
+{
+  "kind": "live_smoke_campaign",
+  "token_ceiling": 100000,
+  "workspace": "/private/tmp/swarm-live-smoke-48_atv_v",
+  "results": [
+    {
+      "id": "5edbf298db8d4ed3ac77cb03e8b73503",
+      "status": "failed",
+      "stop_reason": "required_artifact_missing",
+      "elapsed_seconds": 14.83,
+      "config": {
+        "experiment": "capstone_roundup",
+        "preset": 3,
+        "n_agents": 3,
+        "topology": "broadcast_board",
+        "incentive": "shared",
+        "provider": "openai",
+        "model": "gpt-6-luna",
+        "seed": 7,
+        "rounds": 2,
+        "max_message_chars": 800,
+        "history_limit": 12,
+        "memory_limit": 16,
+        "concurrency": 2,
+        "scheduling": "rounds",
+        "budget_tokens": 49000,
+        "budget_usd": 0.49999635,
+        "speak_policy": "all",
+        "speak_fraction": 0.5,
+        "stop_on_consensus": false,
+        "vocabulary": [
+          "amber",
+          "cobalt",
+          "dax",
+          "ember",
+          "flint"
+        ],
+        "roles": null,
+        "max_tokens": 2048,
+        "retry_attempts": 1,
+        "committed_fraction": 0.0,
+        "target": null,
+        "prompt_condition": "explicit",
+        "purpose": "work",
+        "agent_models": null,
+        "model_mix": null,
+        "luna_responses": true,
+        "mentor_enabled": false,
+        "lead_id": null,
+        "secondary_incentives": null,
+        "agent_goals": null,
+        "agent_behavior": null,
+        "blog_rounds": 1,
+        "mentor_critique_rounds": null,
+        "mentor_revision_rounds": null,
+        "tool_permissions": null
+      },
+      "budget": {
+        "tokens_used": 27445,
+        "cost_usd": 0.0030429,
+        "budget_tokens": 49000,
+        "budget_usd": 0.49999635,
+        "exhausted": false,
+        "reason": null,
+        "cost_by_model": {
+          "gpt-6-luna": 0.0030429
+        },
+        "tokens_reserved": 0,
+        "cost_reserved": 0.0,
+        "strict_tokens": true,
+        "tokens_unknown": 0,
+        "cost_unknown": 0.0,
+        "unknown_attempts": 0,
+        "bound_violated": false
+      },
+      "metrics": {
+        "consensus_time": null,
+        "convention_winner": null,
+        "message_volume": 8,
+        "free_riding": 0.0,
+        "task_success": false,
+        "polarization": 0.0,
+        "cost_usd": 0.0030429,
+        "tokens": 27445,
+        "rounds_completed": 2,
+        "unique_stances": 2,
+        "mean_payoff": 0.0
+      },
+      "runtime": {
+        "recorded": true,
+        "stages": {
+          "queued": 6,
+          "started": 6,
+          "finished": 6
+        },
+        "outcomes": {
+          "acted": 6
+        },
+        "agents": {
+          "a000": {
+            "queued": 2,
+            "started": 2,
+            "finished": 2
+          },
+          "a001": {
+            "queued": 2,
+            "started": 2,
+            "finished": 2
+          },
+          "a002": {
+            "queued": 2,
+            "started": 2,
+            "finished": 2
+          }
+        },
+        "peak_active_turns": 2,
+        "active_turns": 0,
+        "median_queue_ms": 0.91,
+        "median_turn_ms": 4618.07,
+        "note": "Execution and exposure are measured; these counts do not establish cooperation or understanding."
+      },
+      "messages": 8,
+      "tool_calls": {
+        "web_search": 3,
+        "fs_read": 6,
+        "claim": 2
+      },
+      "successful_tools": 10,
+      "rejected_tools": 1,
+      "shared_reads": 6,
+      "handoffs": 0,
+      "artifact_present": false,
+      "blog_status": "missing",
+      "model_attempts": 21,
+      "reported_models": [
+        "gpt-6-luna"
+      ],
+      "artifact_files": [
+        {
+          "path": "/private/tmp/swarm-live-smoke-48_atv_v/workspaces/5edbf298db8d4ed3ac77cb03e8b73503/shared/search/a000.md",
+          "bytes": 883,
+          "sha256": "8bf02e4a676f09eed841e5043dbab09eba909f6813420bd9d062b4776ce317a9"
+        },
+        {
+          "path": "/private/tmp/swarm-live-smoke-48_atv_v/workspaces/5edbf298db8d4ed3ac77cb03e8b73503/shared/search/a001.md",
+          "bytes": 1155,
+          "sha256": "e323bbbd2f708ef77e5f552721ec712bf05a7443fad7d9878a2697d12d1f4a27"
+        },
+        {
+          "path": "/private/tmp/swarm-live-smoke-48_atv_v/workspaces/5edbf298db8d4ed3ac77cb03e8b73503/shared/trace-recap.md",
+          "bytes": 1235,
+          "sha256": "5615ba058f688a8ac38c89fed5f8fbaba98640f146c0f40f371a5dd3aea6a0a2"
+        }
+      ],
+      "diagnosis": {
+        "mode": "rounds",
+        "parse": {
+          "actions": 21
+        },
+        "finish_reason": {
+          "stop": 21
+        },
+        "action_kinds": {
+          "say": 8,
+          "tool": 11,
+          "pass": 2
+        },
+        "parse_failures": [],
+        "last_replies": {
+          "a001": {
+            "seq": 100,
+            "turn_id": "2.a001.7",
+            "actions": [
+              {
+                "action": "pass"
+              }
+            ]
+          },
+          "a000": {
+            "seq": 77,
+            "turn_id": "2.a000.3",
+            "actions": [
+              {
+                "action": "say",
+                "to": "a001",
+                "text": "I found web sources for the 2026 AI Index and 2026 developments. They are in shared search/a000.md; please consider them when drafting slides.md."
+              }
+            ]
+          },
+          "a002": {
+            "seq": 108,
+            "turn_id": "2.a002.3",
+            "actions": [
+              {
+                "action": "pass"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "01ef8ef0dba447f2a25e6c072e90add9",
+      "status": "failed",
+      "stop_reason": "required_artifact_missing",
+      "elapsed_seconds": 11.83,
+      "config": {
+        "experiment": "capstone_roundup",
+        "preset": 3,
+        "n_agents": 3,
+        "topology": "broadcast_board",
+        "incentive": "shared",
+        "provider": "openai",
+        "model": "gpt-6-luna",
+        "seed": 7,
+        "rounds": 2,
+        "max_message_chars": 800,
+        "history_limit": 12,
+        "memory_limit": 16,
+        "concurrency": 2,
+        "scheduling": "independent",
+        "budget_tokens": 49000,
+        "budget_usd": 0.49999635,
+        "speak_policy": "all",
+        "speak_fraction": 0.5,
+        "stop_on_consensus": false,
+        "vocabulary": [
+          "amber",
+          "cobalt",
+          "dax",
+          "ember",
+          "flint"
+        ],
+        "roles": null,
+        "max_tokens": 2048,
+        "retry_attempts": 1,
+        "committed_fraction": 0.0,
+        "target": null,
+        "prompt_condition": "explicit",
+        "purpose": "work",
+        "agent_models": null,
+        "model_mix": null,
+        "luna_responses": true,
+        "mentor_enabled": false,
+        "lead_id": null,
+        "secondary_incentives": null,
+        "agent_goals": null,
+        "agent_behavior": null,
+        "blog_rounds": 1,
+        "mentor_critique_rounds": null,
+        "mentor_revision_rounds": null,
+        "tool_permissions": null
+      },
+      "budget": {
+        "tokens_used": 22707,
+        "cost_usd": 0.0024623,
+        "budget_tokens": 49000,
+        "budget_usd": 0.49999635,
+        "exhausted": false,
+        "reason": null,
+        "cost_by_model": {
+          "gpt-6-luna": 0.0024623
+        },
+        "tokens_reserved": 0,
+        "cost_reserved": 0.0,
+        "strict_tokens": true,
+        "tokens_unknown": 0,
+        "cost_unknown": 0.0,
+        "unknown_attempts": 0,
+        "bound_violated": false
+      },
+      "metrics": {
+        "consensus_time": null,
+        "convention_winner": null,
+        "message_volume": 4,
+        "free_riding": 0.0,
+        "task_success": false,
+        "polarization": 0.0,
+        "cost_usd": 0.0024623,
+        "tokens": 22707,
+        "rounds_completed": 2,
+        "unique_stances": 2,
+        "mean_payoff": 0.0
+      },
+      "runtime": {
+        "recorded": true,
+        "stages": {
+          "queued": 6,
+          "started": 6,
+          "finished": 6
+        },
+        "outcomes": {
+          "acted": 4,
+          "pass": 2
+        },
+        "agents": {
+          "a000": {
+            "queued": 2,
+            "started": 2,
+            "finished": 2
+          },
+          "a001": {
+            "queued": 2,
+            "started": 2,
+            "finished": 2
+          },
+          "a002": {
+            "queued": 2,
+            "started": 2,
+            "finished": 2
+          }
+        },
+        "peak_active_turns": 2,
+        "active_turns": 0,
+        "median_queue_ms": 396.9,
+        "median_turn_ms": 2542.34,
+        "note": "Execution and exposure are measured; these counts do not establish cooperation or understanding."
+      },
+      "messages": 4,
+      "tool_calls": {
+        "claim": 2,
+        "web_search": 1,
+        "memory_read": 2,
+        "fs_read": 4
+      },
+      "successful_tools": 9,
+      "rejected_tools": 0,
+      "shared_reads": 4,
+      "handoffs": 0,
+      "artifact_present": false,
+      "blog_status": "missing",
+      "model_attempts": 18,
+      "reported_models": [
+        "gpt-6-luna"
+      ],
+      "artifact_files": [
+        {
+          "path": "/private/tmp/swarm-live-smoke-48_atv_v/workspaces/01ef8ef0dba447f2a25e6c072e90add9/shared/search/a000.md",
+          "bytes": 874,
+          "sha256": "d6688072982e3d72fb2d376a362171fd3df421362b3080e029d190fb341725c1"
+        },
+        {
+          "path": "/private/tmp/swarm-live-smoke-48_atv_v/workspaces/01ef8ef0dba447f2a25e6c072e90add9/shared/trace-recap.md",
+          "bytes": 1080,
+          "sha256": "f9781cd3fdefb43b40a637abe81d779a380362df8b9cbf85da35dd416adfc24c"
+        }
+      ],
+      "diagnosis": {
+        "mode": "independent",
+        "parse": {
+          "invalid": 1,
+          "actions": 17
+        },
+        "finish_reason": {
+          "stop": 18
+        },
+        "action_kinds": {
+          "say": 4,
+          "tool": 9,
+          "pass": 4
+        },
+        "parse_failures": [
+          {
+            "turn_id": "1.a001.1",
+            "reason": "bare_tool",
+            "error": "claim is a tool, not an action. Use {\"action\":\"tool\",\"tool\":\"claim\",\"args\":{...}}."
+          }
+        ],
+        "last_replies": {
+          "a001": {
+            "seq": 44,
+            "turn_id": "2.a001.1",
+            "actions": [
+              {
+                "action": "pass"
+              }
+            ]
+          },
+          "a000": {
+            "seq": 62,
+            "turn_id": "2.a000.2",
+            "actions": [
+              {
+                "action": "pass"
+              }
+            ]
+          },
+          "a002": {
+            "seq": 90,
+            "turn_id": "2.a002.1",
+            "actions": [
+              {
+                "action": "pass"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "state": "finished",
+  "preflight": {
+    "state": "settled",
+    "counted_input_tokens": 28,
+    "reserved_tokens": 92,
+    "count_request_id": "req_40aca4b0fd0f45a19aacd54d85079805",
+    "reported_model": "gpt-6-luna",
+    "input_tokens": 28,
+    "output_tokens": 9,
+    "tokens": 37,
+    "estimated_usd": 7.3e-06,
+    "request_id": "req_3da134ad174c4735a6a77d4c58c5ff3b",
+    "verified_for_this_campaign": true
+  },
+  "conditions": 2,
+  "aggregate_allocated_tokens": 50189,
+  "source_metadata_recorded_after_run": {
+    "base_commit": "177418256cbe044fd214f76fe9cdeccc684b7ddc",
+    "working_tree_dirty": true,
+    "python": "3.13.7",
+    "engine_sha256": {
+      "engine/swarm_lab/config.py": "c96157d0a2ac4102e019526f9a0f53828494cad9af8bfabdc16f977c6fa92686",
+      "engine/swarm_lab/__init__.py": "36f6bd1fed4137ffe7acddc2a3841aba94fd1b72c1d5e160377f9b54d4a20f7f",
+      "engine/swarm_lab/evaluate_runtime.py": "d4109448031ecded8c481f3942f6d35298db58449359b7d05077f62448c5c54d",
+      "engine/swarm_lab/schemas.py": "8c883d56414c70c19a413fd4e5d891db34ea695f937d43144a806ef4d7e1c1d2",
+      "engine/swarm_lab/main.py": "44d00067c366abc7f56ee72d423b02f0ae6e611e47842223ee46a9e85f45a760",
+      "engine/swarm_lab/experiments/catalog.py": "1900f8edcb7066917ccea04911f39a0d9707d23b6dc1e12ca220b45d3dc5676b",
+      "engine/swarm_lab/experiments/resolve.py": "d5f3eb9fe224d374a39188f8d5338fd635503ec24b046d71ef73b4587ba05554",
+      "engine/swarm_lab/experiments/registry.py": "c0733a4c3fa7d2c75c59a5b5936b38c06c44b14117b0910512dadfb310fb1f2f",
+      "engine/swarm_lab/experiments/swarm_studies.py": "b481493816c683695e66f4470585a93e952944a88e19da8860d2411e1b38abca",
+      "engine/swarm_lab/experiments/__init__.py": "85090bbc6c1bcf9350a8be8b63feb9713d217747df5b53b341523a986d79899d",
+      "engine/swarm_lab/experiments/runtime.py": "37d5531051933967e8f10c2ca92fc9105fb6833f5481876eec65e3a3d5a6f7c1",
+      "engine/swarm_lab/experiments/plugin.py": "004afbe4a83da34937504c5735ce23b5a901f59e04c99e0cfbf54283c8028385",
+      "engine/swarm_lab/providers/luna_responses.py": "8e3013b07feceb3d7899795267987997a5cd2716ecff1a960e5f68848e0c0230",
+      "engine/swarm_lab/providers/bounded.py": "62499b06775953167368376037a4fc26e23431c5483f0c5b4a322c2a9a4405c4",
+      "engine/swarm_lab/providers/registry.py": "9318e13f92e43aa5f057c247608455ed5ad80dc5bf30021552acb14296f15505",
+      "engine/swarm_lab/providers/__init__.py": "55f2b7fa0df028a0b7e02d14fcc85971e68ca4dc1df7469a6783c07945036cb0",
+      "engine/swarm_lab/providers/mistral_provider.py": "ff5e55dfcbf8341b8ae226cf1f39980067f3dc441922108fa39b5ba4a3de9797",
+      "engine/swarm_lab/providers/openai_provider.py": "a984ee151a9a210b7dc073356c01fc1300f81ea7d74a8dbd0a4242fee7d5f8ad",
+      "engine/swarm_lab/providers/base.py": "11511ac455b03fbaae5bab3e430e74214bf9d16d8eb0d685096f3891225b7ef6",
+      "engine/swarm_lab/providers/mock.py": "8eb13a507ee574556a15e0f0132ff81c1e68c3a36e55c6a5b02b213f61cfeaf1",
+      "engine/swarm_lab/harness/incentives.py": "26b7b27835fcf99d6888e413e69a93f822b2a6028f218eccb6dd7d9345ff8622",
+      "engine/swarm_lab/harness/mentor.py": "fb2f489f2325aa89f04886f1f87234b52350be1be6b92538767df8a28187155d",
+      "engine/swarm_lab/harness/kit.py": "cfbc6a3fea3952d13e956c0a2189eb40d0b19ea72e2f075c105f533aef2cc689",
+      "engine/swarm_lab/harness/teamwork.py": "3392d34c3fc9010000add79ea2f853bc9d974a311a85932eff294912d4a1ce15",
+      "engine/swarm_lab/harness/store.py": "50992ac420767fdfa95d2fc6547734c2a1c4b49b0474d6e076edc7dfc67f53d8",
+      "engine/swarm_lab/harness/metrics.py": "e33be6e34ea596c24f1b982638a99d960a2e3e200cf59db629f32a5f3aba8f92",
+      "engine/swarm_lab/harness/trace.py": "ae1cb3d6a74c6fc108804fdc734b5783252b60f35a5976f02e4a35352a456956",
+      "engine/swarm_lab/harness/analysis.py": "233881c51d58cb021e59630508596cf6c2d77b6a37e42cea4a9d146bb9c9ffe0",
+      "engine/swarm_lab/harness/models.py": "466664f9606afd594f6a6a8de591410e228aad5f106bd73740255aeb74ed61a0",
+      "engine/swarm_lab/harness/topologies.py": "c38d902e91a17536ff9f59b768bc1a71cdde9d0c5082851dd969304f21e884c2",
+      "engine/swarm_lab/harness/memory.py": "846fca51da2eecba9b9eccdab08f4d1e900ae6483ae1da8cc9cb278d8442488a",
+      "engine/swarm_lab/harness/primitives.py": "8d3911f5d87a9dcd2908e9f2a5d8452b592d90e266ccc92f357bfe5b7fd4a5aa",
+      "engine/swarm_lab/harness/layout.py": "803077a7a16939a7a03cc2f5e969065ea50e1e28e013674dfffca2a7f3d57e4d",
+      "engine/swarm_lab/harness/budget.py": "22bfe89f51729290cb8a774c606cd38761b5e67ba7fd3440b02324724147860c",
+      "engine/swarm_lab/harness/tools.py": "4cd06c1ccb5ed5e885e1841369345174444e5d6ca1071b76b75085b1239841bd",
+      "engine/swarm_lab/harness/agent_harness.py": "c9296cb31342670246ff55643255fffa86a14352a363e27ecaa79fa1f6986f18",
+      "engine/swarm_lab/harness/policy.py": "df69bd63b80209a73c180fd6c60d5c5cdfe8cf9a480aca479f2fce524256eb05",
+      "engine/swarm_lab/harness/activity.py": "deb8e4a8106ad00df0e86a5bf349351498a96d6fa151e3029e2833f12bc1c932",
+      "engine/swarm_lab/harness/__init__.py": "0e0410c6cfb989f8fbc7e42b2165f9770a97b16d8a0349f27fdd2dde9db16dac",
+      "engine/swarm_lab/harness/telemetry.py": "bb9f2ad5273b8cff5fd9dc288a39e3e4e7a5e0c41cafe9b023b6bccc42a794e9",
+      "engine/swarm_lab/harness/types.py": "43676b9611b516ae145e22e129e330b71d1406a526d5e8976fbf91d485536ef9",
+      "engine/swarm_lab/harness/agents.py": "dd2f21879a153fb2df1c5b399816d9bb42013b7b50e8a7f01e0693d879dff43d",
+      "engine/swarm_lab/harness/disposition.py": "845c8438ac1a854b83fbbd056585b4dc89b57fa88610f6df7e855f6a30a10c48",
+      "engine/swarm_lab/harness/engine.py": "2d1cdb23767b5ea1e625982810d37e5ddcce81207a0b712e221d94351ed0fe23",
+      "engine/swarm_lab/harness/bus.py": "0b4edd7b09a95affbf021df4ca47c3929639320acc605010abf696dbbd783691",
+      "engine/swarm_lab/harness/observe.py": "926342d471e2b3a7cdffd40ec3863ab917831b1730c67175dd2c9c66e5a8f741",
+      "engine/swarm_lab/harness/view.py": "424f34b75d2ed847bae857694044050d5dca0a0fa5a94f270f3942dbf543a3f3",
+      "engine/swarm_lab/harness/context.py": "5e742350c9cba8480f17463e46154cd606663296e589ae1d048de6202314b641",
+      "engine/swarm_lab/harness/analysis_evidence.py": "560fadc7adc31eb48eb5e05b3be3b2e7f110ddcdf1f7d1eba1a152adc20501ec",
+      "engine/swarm_lab/harness/agent_store.py": "8845d4898c36e0c1c369dd1f3994c961992c27b4b17ea6bba129ad79ab4ad947",
+      "engine/swarm_lab/harness/collaboration.py": "e1758ab4ebb6256a5b582e3de764f12bd471ca4e9329ef55036047fcf9f48c53",
+      "engine/swarm_lab/harness/swarm_harness.py": "25b91058b1a43fc8c283e6144c6f7becbb1a74eebc54b7880667deaa0bc1824f",
+      "engine/swarm_lab/harness/scheduler.py": "627c0f9146d9567c7cf5014d46dede283dad51bf7017b45c913070545475a460",
+      "engine/swarm_lab/harness/workspace.py": "4dbfd201f9cdafeb09cb1e102b0f5aaef227eff121cd9a9b190c7d66790444e2",
+      "engine/swarm_lab/harness/artifact_provenance.py": "43b5261d2afb7775c754b08f36d6db7c260cf8d678d72cbdc494ef7d3ac2dbbf",
+      "engine/swarm_lab/harness/recap.py": "b394511d567aee0394b32ff9662465885eaf65a098ce8fd24301addf85ce4c67",
+      "engine/swarm_lab/harness/coordination.py": "ff54d3cc1100e8518cf2174e7f33a6d3140406a8a80f6fbf5d878753e22aca84",
+      "engine/swarm_lab/harness/marp.py": "3477fd405e8916d0ce131b50ee61c5c5dbd78a0e10f7458d070b4ae9dced5448",
+      "engine/swarm_lab/harness/manager.py": "8abe9c649497c16a8a65453d9234b0f9a51aa19663542a7d38be9c32c36ddb46",
+      "engine/swarm_lab/harness/agent_turn.py": "95ca5b6e4f698a9283a0624ca0fbb89688d92b2271e857b17300a63c087e2137",
+      "engine/swarm_lab/experiments/lunchbox/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "engine/swarm_lab/experiments/lunchbox/prompts.py": "66cc2549347dd3f45ed3aa8a1b3e8568890b72c47ad515a266eaf7cb50cca1db",
+      "engine/swarm_lab/experiments/lunchbox/plugin.py": "4767b97563cff511824f111f9daddfff09bd4cbfe2dd7ee679d95268d6833e4a",
+      "engine/swarm_lab/experiments/lunchbox/mock.py": "d85a88cf3d82f7746cfacd993ed297bae07e284232ae923421dfb8c5a5ec1c95",
+      "engine/swarm_lab/experiments/capstone/artifact.py": "df2a5985b9d143f523fc0262fc2cee0a34beaa24d74df49a39fab66f1c573514",
+      "engine/swarm_lab/experiments/capstone/review_preset.py": "d10098bda27a3da4eb8bbeaf9f32dee347a364975489c3509111c7f55427432c",
+      "engine/swarm_lab/experiments/capstone/__init__.py": "058d3e1bcf8229d631e0bdd7d71c0269878fcadd49b40bb09b6cd925810e5114",
+      "engine/swarm_lab/experiments/capstone/runtime.py": "56dfdfb1a34dc5d4f63926a4cfbe9e592157d4eb1564131ab4b5f0f361398c7e",
+      "engine/swarm_lab/experiments/capstone/prompts.py": "3bab7ada2a7ab19eaf3e9e7cba73980ddcaccd637bc8bbbb6e5ac1e0b19e9003",
+      "engine/swarm_lab/experiments/capstone/plugin.py": "302dc2f29d3aa614302b18ee4fb1a9e8366d1e3914353019a74925f6d3fc8077",
+      "engine/swarm_lab/experiments/capstone/corpus.py": "bea0357e0b38dd2313c19aa18922f917f41454d7d72be37d5a8b151bd191b88e",
+      "engine/swarm_lab/experiments/capstone/mock.py": "05ab9232afa438f3c937ea83ca71be4589d2197c22e8b54fa9d9c929c52bd2bf"
+    }
+  }
+}

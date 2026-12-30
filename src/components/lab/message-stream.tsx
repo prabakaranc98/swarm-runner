@@ -1,40 +1,83 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { fetchMessages } from "@/lib/lab-api";
 import { stanceColor } from "@/lib/lab-format";
 import type { SwarmMessage } from "@/lib/lab-types";
 
+const PAGE_SIZE = 50;
+
 export function MessageStream({
-  messages,
-  emptyLabel,
+  runId,
+  round,
+  count,
+  positionLabel,
 }: {
-  messages: SwarmMessage[];
-  emptyLabel: string;
+  runId: string;
+  round: number;
+  count: number;
+  positionLabel: string;
 }) {
-  if (messages.length === 0) {
-    return <p className="text-sm text-muted-foreground">{emptyLabel}</p>;
+  const [pagination, setPagination] = useState({ round, page: 0 });
+  const [retry, setRetry] = useState(0);
+  const [result, setResult] = useState<{ key: string; messages: SwarmMessage[]; error?: string } | null>(null);
+  const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  const page = pagination.round === round ? Math.min(pagination.page, pages - 1) : 0;
+  const key = `${runId}/${round}/${page}/${retry}`;
+
+  useEffect(() => {
+    if (!count) return;
+    const controller = new AbortController();
+    void fetchMessages(runId, { round, limit: PAGE_SIZE, offset: page * PAGE_SIZE }, controller.signal).then(({ messages }) => {
+      if (!controller.signal.aborted) setResult({ key, messages });
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) setResult({ key, messages: [], error: error instanceof Error ? error.message : "Could not load messages." });
+    });
+    return () => controller.abort();
+  }, [runId, round, page, count, key]);
+
+  if (!count) {
+    return <p className="text-sm text-muted-foreground">No messages at this replay position.</p>;
   }
+  const current = result?.key === key ? result : null;
 
   return (
-    <ScrollArea className="h-96 rounded-lg border">
-      <ol className="flex flex-col gap-2 p-3">
-        {messages.map((message) => (
-          <li key={message.id} className="rounded-md bg-muted/50 px-2.5 py-2">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-              <span className="font-mono">r{message.round}</span>
-              <span className="font-mono text-foreground">{message.sender}</span>
-              <span>→ {message.recipients.length} heard</span>
-              {message.stance ? (
-                <span
-                  className="rounded-full px-1.5 py-0.5 text-[10px] font-medium text-white"
-                  style={{ backgroundColor: stanceColor(message.stance) }}
-                >
-                  {message.stance}
-                </span>
-              ) : null}
-            </div>
-            <p className="mt-1 text-sm leading-5">{message.text}</p>
-          </li>
-        ))}
-      </ol>
-    </ScrollArea>
+    <div className="flex flex-col gap-3">
+      {!current ? <p role="status" className="text-sm text-muted-foreground">Loading messages…</p>
+        : current.error ? <p role="status" className="text-sm text-muted-foreground">{current.error}{" "}<button className="underline" onClick={() => setRetry((value) => value + 1)}>Retry</button></p>
+        : <ScrollArea key={key} className="h-96 rounded-lg border">
+          <ol className="flex flex-col gap-2 p-3">
+            {current.messages.map((message) => (
+              <li key={message.id} className="rounded-md bg-muted/50 px-2.5 py-2">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                  <span>{positionLabel}</span>
+                  <span className="font-mono text-foreground">{message.sender}</span>
+                  <span title={message.recipients.join(", ")}>→ {message.recipients.length <= 3 ? message.recipients.join(", ") || "no recipients" : `${message.recipients.length} recipients`}</span>
+                  {message.stance ? (
+                    <span
+                      className="rounded-full px-1.5 py-0.5 text-[10px] font-medium text-white"
+                      style={{ backgroundColor: stanceColor(message.stance) }}
+                    >
+                      {message.stance}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-1 wrap-anywhere text-sm leading-5">{message.text}</p>
+              </li>
+            ))}
+          </ol>
+        </ScrollArea>}
+      {pages > 1 ? (
+        <div className="flex flex-wrap items-center gap-2" aria-label="Message pages">
+          <Button type="button" size="sm" variant="outline" disabled={!current || page === 0}
+            onClick={() => setPagination({ round, page: page - 1 })}>Previous</Button>
+          <span className="text-xs text-muted-foreground">Page {page + 1} of {pages}</span>
+          <Button type="button" size="sm" variant="outline" disabled={!current || page + 1 === pages}
+            onClick={() => setPagination({ round, page: page + 1 })}>Next</Button>
+        </div>
+      ) : null}
+    </div>
   );
 }

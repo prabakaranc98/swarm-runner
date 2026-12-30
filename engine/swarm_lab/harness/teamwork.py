@@ -5,14 +5,20 @@ import json
 import re
 import time
 import uuid
-from collections.abc import Callable, Coroutine, Iterable
+from collections.abc import Callable, Mapping, Sequence
+from contextlib import ExitStack
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
-from swarm_lab.experiments.plugin import TeamworkPlugin
+from swarm_lab.experiments.artifact_review import REVIEW_ARTIFACT
+from swarm_lab.experiments.plugin import TeamworkPlugin, annotate_observation, artifact_status, required_artifact_report
 from swarm_lab.experiments.registry import get_teamwork_plugin
+from swarm_lab.harness.activation_store import ActivationStore
+from swarm_lab.harness.activations import Wait
 from swarm_lab.harness.agent_harness import AgentHarness
+from swarm_lab.harness.collaboration import CollaborationPort, LocalMessageBoard
+from swarm_lab.harness.scheduler import ScheduleEvent, TurnAssignment
 from swarm_lab.harness.agent_turn import (
     MAX_INVALID_REPLIES,
     ActionCall,
@@ -20,16 +26,15 @@ from swarm_lab.harness.agent_turn import (
     CompletionCall,
     ContextSnapshot,
     EventKind,
-    MemoryPort,
     PromptInput,
     StopReason,
     TurnPorts,
+    TurnPersistence,
     TurnProfile,
     TurnRequest,
     TurnResult,
     extract_action_objects,
     parse_actions,
-    run_turn,
 )
 from swarm_lab.harness.agents import agent_id
 from swarm_lab.harness.artifact_provenance import TRACE_RECAP_PATH, blog_artifacts
@@ -38,6 +43,7 @@ from swarm_lab.harness.swarm_harness import SwarmHarness
 from swarm_lab.harness.layout import storage_layout
 from swarm_lab.harness.budget import Budget, strict_capstone, token_cost
 from swarm_lab.harness.memory import MEMORY_FILE, consolidate_memory, note_memory
+from swarm_lab.harness.effects import record_action_effect
 from swarm_lab.harness.models import (
     LUNA_MODEL,
     assign_agent_models,
@@ -71,9 +77,19 @@ from swarm_lab.harness.context import (
 )
 from swarm_lab.harness.recap import build_run_recap, trace_recap_markdown
 from swarm_lab.harness.store import RunStore
+from swarm_lab.harness.study_scheduler import (
+    BETWEEN_PHASES,
+    CHECKPOINT_VERSION,
+    FENCED_PHASE,
+    IndependentStudyScheduler,
+    PhaseProgress,
+    StudyPhase,
+    lock_study,
+)
 from swarm_lab.harness.tools import resolve_agent_tool_scope, run_agent_tool  # noqa: F401 - tests and older callers
-from swarm_lab.harness.topologies import neighbor_map
+from swarm_lab.harness.topologies import neighbors_for_agent
 from swarm_lab.harness.trace import TraceLog
+from swarm_lab.harness.work_board import WORK_UPDATE, WORK_WAIT, wait_from_outcome, work_topic
 from swarm_lab.harness.types import AgentState, RunConfig, RunMetrics, SwarmEvent, SwarmMessage
 from swarm_lab.harness.workspace import SwarmSpace
 from swarm_lab.providers.base import ChatProvider, ProviderError
@@ -141,43 +157,6 @@ def _store_shared_search(space: SwarmSpace, agent_id: str, round_index: int, res
     return path
 
 
-def _required_artifact_report(plugin: TeamworkPlugin, space: SwarmSpace, names: tuple[str, ...]) -> dict:
-    """Ask the experiment whether its required artifact is present. Default is any nonblank file."""
-    reporter = getattr(plugin, "required_artifact_report", None)
-    if callable(reporter):
-        report = reporter(space)
-        if isinstance(report, dict) and "ok" in report:
-            return report
-    for name in names:
-        try:
-            text = space.shared.read(name, limit=0)
-        except (FileNotFoundError, KeyError, OSError, ValueError):
-            continue
-        if str(text or "").strip():
-            return {"ok": True, "reason": None, "detail": None, "path": name}
-    return {"ok": False, "reason": "missing", "detail": "No required draft file is present.", "path": None}
-
-
-def _required_artifact_present(space: SwarmSpace, names: tuple[str, ...], plugin: TeamworkPlugin | None = None) -> bool:
-    """A finished run needs one of the experiment's required artifacts. Optional files do not count."""
-    if plugin is not None:
-        return bool(_required_artifact_report(plugin, space, names).get("ok"))
-    for name in names:
-        try:
-            text = space.shared.read(name, limit=0)
-        except (FileNotFoundError, KeyError, OSError, ValueError):
-            continue
-        if str(text or "").strip():
-            return True
-    return False
-
-
-def _annotate_plugin_observation(plugin: TeamworkPlugin, space: SwarmSpace, observation: dict) -> None:
-    annotate = getattr(plugin, "annotate_observation", None)
-    if callable(annotate):
-        annotate(space, observation)
-
-
 def _canonical_artifact_text(plugin: TeamworkPlugin, space: SwarmSpace) -> str | None:
     select = getattr(plugin, "canonical_artifact", None)
     if callable(select):
@@ -202,6 +181,20 @@ def read_shared_brief_safe(space: SwarmSpace) -> dict[str, Any]:
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _can_wait_for_work(config: RunConfig, phase: str, tick: int, has_next_turn: bool = True) -> bool:
+    return config.scheduling == "independent" and phase == "main" and tick < config.rounds and has_next_turn
+
+
+def _work_wake_notice(wake: dict[str, Any] | None) -> str:
+    if wake is None:
+        return ""
+    _, _, item = wake["topic"].partition(":")
+    revision = wake["revision"]
+    if revision is None:
+        return f"Work wait expired for item #{item} after revision {wake['after_revision']}."
+    return f"Work item #{item} reached revision {revision}. Use work_list with id {item} to read its current state."
 
 
 def phase_rounds(config: RunConfig, plugin: TeamworkPlugin) -> tuple[int, int, int]:
@@ -246,19 +239,6 @@ def validate_strict_backends(config: RunConfig, registry: ProviderRegistry) -> N
             raise ProviderError(f"Token budget cannot admit a verified {backend}/{model} attempt")
 
 
-async def _settle_turns(turns: Iterable[Coroutine[Any, Any, None]]) -> None:
-    """Do not publish a terminal state while sibling attempts can still settle."""
-    tasks = [asyncio.create_task(turn) for turn in turns]
-    try:
-        await asyncio.gather(*tasks)
-    except (Exception, asyncio.CancelledError):
-        for task in tasks:
-            if not task.done():
-                task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-        raise
-
-
 class TeamworkEngine:
     """General swarm runner.
 
@@ -285,13 +265,24 @@ class TeamworkEngine:
         *,
         should_stop: Callable[[], bool],
         plugin: TeamworkPlugin | None = None,
+        resume_checkpoint: dict[str, Any] | None = None,
+        ownership: BinaryIO | None = None,
+        stop_event: asyncio.Event | None = None,
     ) -> tuple[str, RunMetrics]:
+        if config.scheduling == "independent" and ownership is None:
+            with lock_study(self.workspace_root / run_id) as held:
+                return await self.run(
+                    run_id, config, should_stop=should_stop, plugin=plugin,
+                    resume_checkpoint=resume_checkpoint, ownership=held, stop_event=stop_event,
+                )
         budget = Budget(config)
         trace = TraceLog(self.store, run_id)
         try:
-            return await self._run(
-                run_id, config, should_stop=should_stop, plugin=plugin, budget=budget, trace=trace,
-            )
+            with ExitStack() as cleanup:
+                return await self._run(
+                    run_id, config, should_stop=should_stop, plugin=plugin, budget=budget, trace=trace,
+                    cleanup=cleanup, resume_checkpoint=resume_checkpoint, stop_event=stop_event,
+                )
         except (Exception, asyncio.CancelledError) as exc:
             cancelled = isinstance(exc, asyncio.CancelledError)
             status = "stopped" if cancelled else "failed"
@@ -326,6 +317,9 @@ class TeamworkEngine:
         plugin: TeamworkPlugin | None,
         budget: Budget,
         trace: TraceLog,
+        cleanup: ExitStack,
+        resume_checkpoint: dict[str, Any] | None,
+        stop_event: asyncio.Event | None,
     ) -> tuple[str, RunMetrics]:
         plugin = plugin or get_teamwork_plugin(config.experiment)
         agents = plugin.build_agents(config)
@@ -349,67 +343,252 @@ class TeamworkEngine:
         initial_dispositions = [
             _initial_for(plugin, agent, config, prompts[agent.id]) for agent in agents
         ]
+        independent = config.scheduling == "independent"
+        worker_backend = "durable_sqlite" if independent else "local"
+        positions = dict.fromkeys((agent.id for agent in agents), 0)
+        phase_progress = None
+        if resume_checkpoint is not None:
+            if not independent or resume_checkpoint["config"] != config.model_dump(mode="json"):
+                raise ValueError("Checkpoint configuration differs from the resolved independent run")
+            restored = [AgentState.model_validate(item) for item in resume_checkpoint["agents"]]
+            if [agent.id for agent in restored] != list(positions):
+                raise ValueError("Checkpoint identities differ from the study team")
+            agents = restored
+            assigned = resume_checkpoint["assigned_models"]
+            model_fallbacks = resume_checkpoint["model_fallbacks"]
+            positions = resume_checkpoint["positions"]
+            budget.restore(resume_checkpoint["budget"])
+            if saved_phase := resume_checkpoint.get("phase_progress"):
+                phase_progress = PhaseProgress.model_validate(saved_phase)
         space = SwarmSpace(self.workspace_root / run_id, [agent.id for agent in agents])
-        swarm = SwarmHarness(space, agents, config, plugin)
+        participation = _main_participation(config, agents) if independent else {}
+        execution = {
+            **PARALLEL_EXECUTION, "scheduling": config.scheduling,
+            "worker_backend": worker_backend, "phase_barriers": True,
+        }
+        if independent and (resume_checkpoint is None or resume_checkpoint.get("sparse_participation") is True):
+            planned = sum(map(len, participation.values()))
+            execution["main_turns_planned"] = planned
+            execution["main_slots_omitted"] = len(agents) * config.rounds - planned
+        swarm = SwarmHarness(space, agents, config, plugin, documents=self.store.context_documents(run_id))
+        cleanup.callback(swarm.close)
         kit = swarm.kit
         harnesses = swarm.harnesses
         seq = self.store.next_seq(run_id)
         messages: list[SwarmMessage] = []
-        inbox: dict[str, list[str]] = {agent.id: [] for agent in agents}
-        rounds_completed = 0
+        channel = LocalMessageBoard(
+            [agent.id for agent in agents], run_id=run_id, history_limit=config.history_limit,
+            record=self.store.append_message,
+        )
+        if resume_checkpoint is not None:
+            channel.restore(resume_checkpoint["inboxes"])
+            messages = self.store.list_messages(run_id, delivery_order=True)
+            if len(messages) != resume_checkpoint["message_count"]:
+                raise ValueError("Message log differs from the sealed checkpoint")
+            workspace = resume_checkpoint["workspace"]
+            space.claims = workspace["claims"]
+            space.seen = workspace["seen"]
+            space.received = workspace["received"]
+            space.searches = workspace["searches"]
+            for identity, saved in resume_checkpoint["harnesses"].items():
+                harness = swarm.harness(identity)
+                harness.last_tool = saved["last_tool"]
+                harness.last_inspect = saved["last_inspect"]
+                harness.read_shared_paths = set(saved["read_shared_paths"])
+        resume_phase = phase_progress.next_phase if phase_progress else None
+        summarize_main = resume_phase in {None, "main_summary"}
+        rounds_completed = phase_progress.rounds_completed if phase_progress else 0
         stop_reason = "rounds_completed"
         status = "completed"
-        mentor_rounds: list[dict[str, Any]] = []
+        mentor_rounds = phase_progress.mentor_rounds if phase_progress else []
         locks = {
             "seq": asyncio.Lock(),
             "space": asyncio.Lock(),
-            "inbox": asyncio.Lock(),
             "budget": asyncio.Lock(),
         }
-        turn_slots = asyncio.Semaphore(max(1, config.concurrency))
-        memory_log: list[dict[str, Any]] = []
+        memory_log = phase_progress.memory_log if phase_progress else []
+
+        seq_box = {"seq": seq}
+        agent_index = {agent.id: agent for agent in agents}
+
+        async def dispatch(assignment: TurnAssignment) -> str | Wait:
+            harness = swarm.harness(assignment.agent_id)
+            try:
+                return await self._timed_turn(
+                    run_id=run_id, config=config, plugin=plugin,
+                    agent=agent_index[assignment.agent_id], agents=agents,
+                    round_index=assignment.tick, space=space,
+                    harness=harness, channel=channel,
+                    messages=messages, trace=trace, budget=budget, provider=provider,
+                    seq_box=seq_box, locks=locks, should_stop=should_stop,
+                    phase=assignment.phase, **assignment.context,
+                )
+            finally:
+                harness.store.release()
+
+        async def dispatch_round(assignment: TurnAssignment) -> str:
+            outcome = await dispatch(assignment)
+            if isinstance(outcome, Wait):
+                raise RuntimeError("A synchronized phase returned a board wait")
+            return outcome
+
+        def record_schedule(event: ScheduleEvent) -> None:
+            item = event.assignment
+            payload = {
+                "round": item.tick, "agent_id": item.agent_id, "phase": item.phase,
+                "stage": event.stage, "outcome": event.outcome,
+                "queue_ms": event.queue_ms, "duration_ms": event.duration_ms,
+                "assignment_id": f"{item.phase}.{item.tick}.{item.agent_id}",
+                "scheduling": config.scheduling,
+            }
+            if event.detail:
+                payload["detail"] = event.detail
+            trace.add("agent_turn", payload)
+            seq_box["seq"] = self._event(
+                run_id, seq_box["seq"], "agent_turn", agent_id=item.agent_id, payload=payload,
+            )
+
+        scheduler = swarm.scheduler(dispatch_round, on_event=record_schedule)
+        stop_scheduling = lambda: should_stop() or budget.exhausted
+        activation_store: ActivationStore | None = None
+        main_completed = (resume_checkpoint or {}).get("completed_main_steps", min(positions.values(), default=0))
+
+        def snapshot(ticks: dict[str, int]) -> dict[str, Any]:
+            return {
+                "config": config.model_dump(mode="json"), "agents": [agent.model_dump(mode="json") for agent in agents],
+                "assigned_models": assigned, "model_fallbacks": model_fallbacks, "positions": ticks,
+                "completed_main_steps": main_completed,
+                "budget": budget.checkpoint(), "inboxes": channel.checkpoint(), "message_count": len(messages),
+                "capability_fingerprint": swarm.capability_fingerprint,
+                "workspace": {"claims": space.claims, "seen": space.seen, "received": space.received, "searches": space.searches},
+                "harnesses": {identity: {
+                    "last_tool": harness.last_tool, "last_inspect": harness.last_inspect,
+                    "read_shared_paths": sorted(harness.read_shared_paths),
+                } for identity, harness in harnesses.items()},
+            }
+
+        def save_phase(next_phase: StudyPhase, **blog_progress: Any) -> None:
+            if activation_store is None or status != "completed" or stop_scheduling():
+                return
+            progress = PhaseProgress(
+                next_phase=next_phase, rounds_completed=rounds_completed, mentor_rounds=mentor_rounds,
+                memory_log=memory_log, **blog_progress,
+            )
+            if not activation_store.seal_checkpoint(run_id, BETWEEN_PHASES, {
+                **snapshot(positions), "version": CHECKPOINT_VERSION,
+                "sparse_participation": resume_checkpoint is None or resume_checkpoint.get("sparse_participation") is True,
+                "phase_progress": progress.model_dump(mode="json"),
+            }):
+                raise RuntimeError("Cannot seal a phase while activations are unsettled")
+
+        def fence_phase() -> None:
+            if activation_store is not None and not activation_store.seal_checkpoint(run_id, FENCED_PHASE, {}):
+                raise RuntimeError("Cannot start phase work while activations are unsettled")
 
         provider: ChatProvider | None = None
         if config.provider != "mock":
             provider = self.registry.get(config.provider)
 
-        self.store.save_snapshot(run_id, 0, agents)
-        seq = self._event(
-            run_id,
-            seq,
-            "run_started",
-            payload={
-                "experiment": config.experiment,
-                "runner": "swarm",
-                "n_agents": config.n_agents,
-                "prompt_condition": config.prompt_condition,
-                "common_goal": plugin.common_goal,
-                "provider": config.provider,
-                "seed": config.seed,
-                "workspace": str(space.root),
-                "shared": str(space.shared.root),
-                "private": {agent.id: str(space.agent(agent.id).root) for agent in agents},
-                "agents": [agent.model_dump() for agent in agents],
-                "system_prompts": prompts,
-                "initial_dispositions": initial_dispositions,
-                "parallel": True,
-                "execution": PARALLEL_EXECUTION,
-                "tool_kit": list(kit.names()),
-                "environments": swarm.environments(),
-                "purpose": config.purpose,
-                "mentor": bool(getattr(plugin, "mentor", None)),
-                "agent_models": assigned,
-                "model_note": model_note(config),
-                "model_fallbacks": model_fallbacks,
-                "mentor_enabled": config.mentor_enabled,
-                "lead_id": config.lead_id,
-                "secondary_incentives": config.secondary_incentives or {},
-                "storage": storage_layout(space.root, [agent.id for agent in agents], self.store.path),
-            },
-        )
+        if resume_checkpoint is not None:
+            recovery = {"agent_ticks": positions, "worker_backend": worker_backend}
+            if phase_progress is not None:
+                recovery.update(next_phase=resume_phase, rounds_completed=rounds_completed)
+            if "turn_cursor" in resume_checkpoint:
+                recovery["action_cursor"] = {
+                    "agent_id": resume_checkpoint["owner"]["agent_id"], "tick": resume_checkpoint["tick"],
+                    "step": resume_checkpoint["turn_cursor"]["step"],
+                    "acknowledged_actions": resume_checkpoint["turn_cursor"]["next_action"],
+                }
+            seq = self._event(run_id, seq, "run_resumed", payload=recovery)
+        else:
+            self.store.save_snapshot(run_id, 0, agents)
+            seq = self._event(
+                run_id,
+                seq,
+                "run_started",
+                payload={
+                    "experiment": config.experiment,
+                    "runner": "swarm",
+                    "n_agents": config.n_agents,
+                    "prompt_condition": config.prompt_condition,
+                    "common_goal": plugin.common_goal,
+                    "provider": config.provider,
+                    "seed": config.seed,
+                    "workspace": str(space.root),
+                    "shared": str(space.shared.root),
+                    "private": {agent.id: str(space.agent(agent.id).root) for agent in agents},
+                    "agents": [agent.model_dump() for agent in agents],
+                    "system_prompts": prompts,
+                    "initial_dispositions": initial_dispositions,
+                    "parallel": True,
+                    "execution": execution,
+                    "tool_kit": list(kit.names()),
+                    "capability_fingerprint": swarm.capability_fingerprint,
+                    **({"context_documents": swarm.context_manifest} if swarm.context_manifest else {}),
+                    "environments": swarm.environments(),
+                    "purpose": config.purpose,
+                    "mentor": bool(getattr(plugin, "mentor", None)),
+                    "agent_models": assigned,
+                    "model_note": model_note(config),
+                    "model_fallbacks": model_fallbacks,
+                    "mentor_enabled": config.mentor_enabled,
+                    "lead_id": config.lead_id,
+                    "secondary_incentives": config.secondary_incentives or {},
+                    "storage": storage_layout(space.root, [agent.id for agent in agents], self.store.path),
+                },
+            )
 
         try:
-            for round_index in range(1, config.rounds + 1):
+            if independent:
+                activation_store = ActivationStore(space.root / "activations.sqlite")
+                cleanup.callback(activation_store.close)
+            if activation_store is not None and phase_progress is None:
+                if resume_checkpoint is None:
+                    seq = self._event(
+                        run_id, seq, "round_started",
+                        payload={"round": 1, "speakers": _speakers(config, agents, 1), "parallel": True,
+                                 "scheduling": "independent", "clock": "agent-local"},
+                    )
+                seq_box["seq"] = seq
+
+                def progress(positions: dict[str, int], completed: int) -> None:
+                    nonlocal main_completed, rounds_completed
+                    if completed <= main_completed:
+                        return
+                    main_completed = completed
+                    rounds_completed = completed
+                    self.store.save_snapshot(run_id, completed, agents)
+                    seq_box["seq"] = self._event(
+                        run_id, seq_box["seq"], "round_ended",
+                        payload={"round": completed, "scheduling": "independent",
+                                 "clock": "agent-local", "agent_ticks": positions,
+                                 "budget": budget.snapshot().model_dump()},
+                    )
+
+                durable = IndependentStudyScheduler(
+                    activation_store, run_id, concurrency=config.concurrency, ticks=config.rounds,
+                    dispatch=dispatch, participation=participation,
+                    should_stop=stop_scheduling, record=record_schedule, on_progress=progress, snapshot=snapshot,
+                    save_turn_cursors=lambda: config.provider != "mock" and plugin.turn_protocol == "actions" and not budget.exhausted,
+                    stop_event=stop_event,
+                )
+                swarm.work_board.on_revision = durable.signal
+                positions = await durable.run(positions, resume_checkpoint=resume_checkpoint)
+                seq = seq_box["seq"]
+                # A terminal checkpoint may contain partially completed local ticks.
+                rounds_completed = max(positions.values(), default=0)
+            if independent and summarize_main:
+                fence_phase()
+                self.store.save_snapshot(run_id, rounds_completed, agents)
+                if should_stop():
+                    status, stop_reason = "stopped", "stopped_by_user"
+                elif budget.exhausted:
+                    status, stop_reason = "budget_exhausted", budget.reason or "budget exhausted"
+                for tick in range(1, rounds_completed + 1):
+                    seq = self._record_disagreements(run_id, seq, tick, messages, trace)
+
+            main_ticks = range(1, config.rounds + 1) if config.scheduling == "rounds" else ()
+            for round_index in main_ticks:
                 if should_stop():
                     status = "stopped"
                     stop_reason = "stopped_by_user"
@@ -420,44 +599,23 @@ class TeamworkEngine:
                     break
 
                 space.expire_unused_claims(round_index)
+                speakers = _speakers(config, agents, round_index)
                 seq = self._event(
                     run_id,
                     seq,
                     "round_started",
                     payload={
                         "round": round_index,
-                        "speakers": [agent.id for agent in agents],
+                        "speakers": speakers,
                         "parallel": True,
                     },
                 )
                 seq_box = {"seq": seq}
 
-                speakers = set(_speakers(config, agents, round_index))
-
-                async def run_one(agent: AgentState) -> None:
-                    if agent.id not in speakers:
-                        return
-                    async with turn_slots:
-                        await self._timed_turn(
-                            run_id=run_id,
-                            config=config,
-                            plugin=plugin,
-                            agent=agent,
-                            agents=agents,
-                            round_index=round_index,
-                            space=space,
-                            harness=harnesses[agent.id],
-                            inbox=inbox,
-                            messages=messages,
-                            trace=trace,
-                            budget=budget,
-                            provider=provider,
-                            seq_box=seq_box,
-                            locks=locks,
-                            should_stop=should_stop,
-                        )
-
-                await _settle_turns(run_one(agent) for agent in agents)
+                await scheduler.run_round(
+                    [TurnAssignment(identity, round_index) for identity in speakers],
+                    should_stop=stop_scheduling,
+                )
                 seq = seq_box["seq"]
                 seq = self._record_disagreements(run_id, seq, round_index, messages, trace)
                 if round_index % 3 == 0:
@@ -497,7 +655,7 @@ class TeamworkEngine:
                 )
                 seq = self._event(run_id, seq, "budget", payload=budget.snapshot().model_dump())
 
-            if status == "completed" and not should_stop():
+            if summarize_main and status == "completed" and not should_stop():
                 seq = self._consolidate_round(
                     run_id=run_id,
                     seq=seq,
@@ -512,15 +670,17 @@ class TeamworkEngine:
                 self.store.save_snapshot(run_id, rounds_completed, agents)
 
             follow_up = getattr(plugin, "follow_up", None)
+            mentor_spec = getattr(plugin, "mentor", None)
+            mentor_enabled = mentor_spec is not None and config.mentor_enabled
             required_now = tuple(plugin.observation.artifact_names)
-            artifact_now = _required_artifact_report(plugin, space, required_now) if required_now else {"ok": True}
+            artifact_now = required_artifact_report(plugin, space) if summarize_main else {"ok": True}
             if (
                 status == "completed"
                 and not should_stop()
                 and not budget.exhausted
                 and required_now
                 and not artifact_now.get("ok")
-                and (follow_up is not None or (getattr(plugin, "mentor", None) is not None and config.mentor_enabled))
+                and (follow_up is not None or mentor_enabled)
             ):
                 missing = ", ".join(required_now)
                 invalid = artifact_now.get("reason") not in {None, "missing"}
@@ -542,46 +702,58 @@ class TeamworkEngine:
                     run_id,
                     error=skip_payload["error"],
                 )
+            if summarize_main:
+                save_phase("blog" if follow_up is not None else "mentor" if mentor_enabled else "finalization")
             if (
                 follow_up is not None
+                and resume_phase in {None, "main_summary", "blog"}
                 and status == "completed"
                 and not should_stop()
                 and not budget.exhausted
             ):
-                deck_observation = observe_teamwork(
-                    spec=plugin.observation,
-                    workspace=space.shared,
-                    traces=self.store.list_traces(run_id),
-                    messages=messages,
-                    agents=agents,
-                    space=space,
-                    artifact_markdown=_canonical_artifact_text(plugin, space),
-                )
-                _annotate_plugin_observation(plugin, space, deck_observation)
-                recap_full = build_run_recap(
-                    observation=deck_observation,
-                    traces=self.store.list_traces(run_id),
-                    messages=messages,
-                    agents=agents,
-                )
-                recap_text = bound_text(recap_full, RECAP_CHARS, durable="run traces")
-                recap_payload = {
-                    **deck_observation,
-                    "meetings": deck_observation.get("meetings") or [],
-                }
-                seq = self._event(
-                    run_id,
-                    seq,
-                    "follow_up_started",
-                    payload={
-                        "id": follow_up.id,
-                        "goal": follow_up.goal,
-                        "rounds": phase_rounds(config, plugin)[0],
-                        "after_round": rounds_completed,
-                    },
-                )
                 blog_rounds = phase_rounds(config, plugin)[0]
-                for follow_round in range(1, blog_rounds + 1):
+                completed_blog = phase_progress.blog_rounds_completed if phase_progress else 0
+                if completed_blog:
+                    recap_text = phase_progress.recap_text
+                    recap_payload = phase_progress.recap_payload
+                else:
+                    # Preparing the follow-up can render files and append events.
+                    fence_phase()
+                    traces = self.store.list_traces(run_id)
+                    deck_observation = observe_teamwork(
+                        spec=plugin.observation,
+                        workspace=space.shared,
+                        traces=traces,
+                        messages=messages,
+                        agents=agents,
+                        space=space,
+                        artifact_markdown=_canonical_artifact_text(plugin, space),
+                    )
+                    annotate_observation(plugin, space, deck_observation, traces)
+                    recap_full = build_run_recap(
+                        observation=deck_observation,
+                        traces=traces,
+                        messages=messages,
+                        agents=agents,
+                    )
+                    recap_text = bound_text(recap_full, RECAP_CHARS, durable="run traces")
+                    # Only scripted follow-up policies receive the structured recap.
+                    recap_payload = {
+                        **deck_observation,
+                        "meetings": deck_observation.get("meetings") or [],
+                    } if config.provider == "mock" else {}
+                    seq = self._event(
+                        run_id,
+                        seq,
+                        "follow_up_started",
+                        payload={
+                            "id": follow_up.id,
+                            "goal": follow_up.goal,
+                            "rounds": blog_rounds,
+                            "after_round": rounds_completed,
+                        },
+                    )
+                for follow_round in range(completed_blog + 1, blog_rounds + 1):
                     if should_stop():
                         status = "stopped"
                         stop_reason = "stopped_by_user"
@@ -590,6 +762,7 @@ class TeamworkEngine:
                         status = "budget_exhausted"
                         stop_reason = budget.reason or "budget exhausted"
                         break
+                    fence_phase()
                     round_index = config.rounds + follow_round
                     space.expire_unused_claims(round_index)
                     seq = self._event(
@@ -605,33 +778,13 @@ class TeamworkEngine:
                     )
                     seq_box = {"seq": seq}
 
-                    async def run_follow(agent: AgentState) -> None:
-                        async with turn_slots:
-                            await self._timed_turn(
-                            run_id=run_id,
-                            config=config,
-                            plugin=plugin,
-                            agent=agent,
-                            agents=agents,
-                            round_index=round_index,
-                            space=space,
-                            harness=harnesses[agent.id],
-                            inbox=inbox,
-                            messages=messages,
-                            trace=trace,
-                            budget=budget,
-                            provider=provider,
-                            seq_box=seq_box,
-                            locks=locks,
-                            should_stop=should_stop,
-                            phase=follow_up.id,
-                            recap_text=recap_text,
-                            recap_payload=recap_payload,
-                            follow_round=follow_round,
-                            follow_rounds=blog_rounds,
-                        )
-
-                    await _settle_turns(run_follow(agent) for agent in agents)
+                    await scheduler.run_round(
+                        [TurnAssignment(agent.id, round_index, follow_up.id, {
+                            "recap_text": recap_text, "recap_payload": recap_payload,
+                            "follow_round": follow_round, "follow_rounds": blog_rounds,
+                        }) for agent in agents],
+                        should_stop=stop_scheduling,
+                    )
                     seq = seq_box["seq"]
                     rounds_completed = round_index
                     self.store.save_snapshot(run_id, round_index, agents)
@@ -655,7 +808,9 @@ class TeamworkEngine:
                         },
                     )
                     seq = self._event(run_id, seq, "budget", payload=budget.snapshot().model_dump())
+                    save_phase("blog", blog_rounds_completed=follow_round, recap_text=recap_text, recap_payload=recap_payload)
 
+                fence_phase()
                 seq = self._consolidate_round(
                     run_id=run_id,
                     seq=seq,
@@ -667,11 +822,11 @@ class TeamworkEngine:
                     trace=trace,
                     memory_log=memory_log,
                 )
+                save_phase("mentor" if mentor_enabled else "finalization")
 
-            mentor_spec = getattr(plugin, "mentor", None)
             if (
-                mentor_spec is not None
-                and config.mentor_enabled
+                mentor_enabled
+                and resume_phase != "finalization"
                 and status == "completed"
                 and not should_stop()
                 and not budget.exhausted
@@ -684,12 +839,12 @@ class TeamworkEngine:
                 mentor_provider = None
                 if mentor_provider_name != "mock":
                     mentor_provider = self.registry.get(mentor_provider_name)
-                follow_up = getattr(plugin, "follow_up", None)
                 blog_names = follow_up.artifact_names if follow_up is not None else ("blog.md",)
                 _blog_rounds, critique_rounds, revision_rounds = phase_rounds(config, plugin)
-                for critique_round in range(1, critique_rounds + 1):
+                for critique_round in range(len(mentor_rounds) + 1, critique_rounds + 1):
                     if should_stop() or budget.exhausted:
                         break
+                    fence_phase()
                     deck = _canonical_artifact_text(plugin, space)
                     blog = space.shared.artifact(blog_names)
                     before = snapshot_work(
@@ -732,9 +887,7 @@ class TeamworkEngine:
                         break
                     traces_before_revision = self.store.list_traces(run_id)
                     start_seq = (traces_before_revision[-1].seq + 1) if traces_before_revision else 1
-                    async with locks["inbox"]:
-                        for agent in agents:
-                            inbox[agent.id].append(f"mentor: {critique_text}")
+                    await channel.notify("mentor", critique_text)
                     for revision_round in range(1, revision_rounds + 1):
                         if should_stop() or budget.exhausted:
                             break
@@ -759,34 +912,14 @@ class TeamworkEngine:
                         )
                         seq_box = {"seq": seq}
 
-                        async def run_revision(agent: AgentState) -> None:
-                            async with turn_slots:
-                                await self._timed_turn(
-                                run_id=run_id,
-                                config=config,
-                                plugin=plugin,
-                                agent=agent,
-                                agents=agents,
-                                round_index=round_index,
-                                space=space,
-                                harness=harnesses[agent.id],
-                                inbox=inbox,
-                                messages=messages,
-                                trace=trace,
-                                budget=budget,
-                                provider=provider,
-                                seq_box=seq_box,
-                                locks=locks,
-                                should_stop=should_stop,
-                                phase="mentor_revision",
-                                recap_text=critique_text,
-                                recap_payload={"critique": critique_text},
-                                follow_round=revision_round,
-                                follow_rounds=revision_rounds,
-                                critique_round=critique_round,
-                            )
-
-                        await _settle_turns(run_revision(agent) for agent in agents)
+                        await scheduler.run_round(
+                            [TurnAssignment(agent.id, round_index, "mentor_revision", {
+                                "recap_text": critique_text, "recap_payload": {"critique": critique_text},
+                                "follow_round": revision_round, "follow_rounds": revision_rounds,
+                                "critique_round": critique_round,
+                            }) for agent in agents],
+                            should_stop=stop_scheduling,
+                        )
                         seq = seq_box["seq"]
                         rounds_completed = round_index
                         self.store.save_snapshot(run_id, round_index, agents)
@@ -845,6 +978,8 @@ class TeamworkEngine:
                         trace=trace,
                         memory_log=memory_log,
                     )
+                    save_phase("mentor" if critique_round < critique_rounds else "finalization")
+            fence_phase()
         finally:
             # Keep the settled budget available even if local artifact/trace
             # finalization fails before the atomic terminal write.
@@ -855,7 +990,10 @@ class TeamworkEngine:
             stop_reason = budget.reason or "token budget exhausted"
 
         required = tuple(plugin.observation.artifact_names)
-        artifact_final = _required_artifact_report(plugin, space, required) if required else {"ok": True}
+        dashboard_inputs = plugin.observation.dashboard_archive_inputs
+        dashboard_paths = (*required, *dashboard_inputs) if dashboard_inputs is not None else ()
+        dashboard_before = space.shared.file_stamps(dashboard_paths) if dashboard_paths else None
+        artifact_final = required_artifact_report(plugin, space)
         if status == "completed" and required and not artifact_final.get("ok"):
             status = "failed"
             invalid = artifact_final.get("reason") not in {None, "missing"}
@@ -877,11 +1015,33 @@ class TeamworkEngine:
             space=space,
             artifact_markdown=_canonical_artifact_text(plugin, space),
         )
-        _annotate_plugin_observation(plugin, space, observation)
+        annotate_observation(plugin, space, observation, traces)
+        if required:
+            observation["deliverable"] = artifact_status(artifact_final)
+        if artifact_final.get("ok") and artifact_final.get("path"):
+            observation["artifact_versions"] = []
+            for path in artifact_final.get("paths", (artifact_final["path"],)):
+                try:
+                    _, identity = space.shared.read_version(path)
+                except (OSError, ValueError):
+                    continue
+                observation["artifact_versions"].append({"path": path, **identity})
         observation["quality_role"] = "diagnostic"
         observation["evidence_view"] = "finalized"
         observation["tool_kit"] = list(kit.names())
-        observation["execution"] = PARALLEL_EXECUTION
+        observation["capability_fingerprint"] = swarm.capability_fingerprint
+        if swarm.context_manifest:
+            observation["context_documents"] = swarm.context_manifest
+        observation["execution"] = execution
+        observation["agent_runtime"] = {
+            identity: worker.snapshot()
+            for identity, worker in scheduler.workers.items()
+        }
+        if independent:
+            for identity, counts in observation["runtime"]["agents"].items():
+                observation["agent_runtime"][identity].update(
+                    assignments_finished=counts.get("finished", 0), handler_errors=counts.get("failed", 0),
+                )
         observation["environments"] = swarm.environments()
         observation["experiment"] = plugin.id
         observation["common_goal"] = plugin.common_goal
@@ -995,6 +1155,15 @@ class TeamworkEngine:
             observation["figured_out"] = list(observation.get("figured_out") or []) + [
                 "An outside mentor reviewed the deck and blog, and the team revised after each critique."
             ]
+        if dashboard_before is not None:
+            stamps = space.shared.file_stamps((*dashboard_paths, ".ledger.jsonl"))
+            if stamps is not None and all(stamps[path] == stamp for path, stamp in dashboard_before.items()):
+                observation["dashboard_evidence"] = {
+                    "version": 1,
+                    "files": stamps,
+                    "next_trace_seq": self.store.next_trace_seq(run_id),
+                    "messages": len(messages),
+                }
         self.store.save_teamwork(run_id, observation)
         _apply_observed_activity(agents, observation)
         self.store.save_snapshot(run_id, rounds_completed, agents)
@@ -1030,13 +1199,25 @@ class TeamworkEngine:
         )
         return status, metrics
 
-    async def _timed_turn(self, **kwargs: Any) -> None:
+    async def _timed_turn(self, **kwargs: Any) -> str | Wait:
         started = time.perf_counter()
+        outcome = "scripted" if kwargs["config"].provider == "mock" else "legacy"
+        wait = None
         try:
-            await self._agent_turn(**kwargs)
+            result = await self._agent_turn(**kwargs)
+            if isinstance(result, TurnResult):
+                if result.status == "yielded":
+                    wait = wait_from_outcome(result.receipts[-1].outcome)
+                else:
+                    outcome = result.status
+            elif isinstance(result, Wait):
+                wait = result
+            if wait is not None:
+                outcome = "wait_requested"
         except ProviderError as exc:
             if not is_generation_timeout(exc):
                 raise
+            outcome = "failed"
             agent = kwargs["agent"]
             harness = kwargs["harness"]
             error = {
@@ -1078,6 +1259,9 @@ class TeamworkEngine:
                     },
                 )
         finally:
+            persistence = kwargs.get("turn_persistence")
+            if persistence is not None:
+                persistence.invalidate()
             agent = kwargs["agent"]
             space = kwargs["space"]
             locks = kwargs["locks"]
@@ -1103,6 +1287,11 @@ class TeamworkEngine:
                     payload={"round": kwargs["round_index"], "duration_ms": duration_ms},
                 )
 
+        kwargs["harness"].checkpoint(
+            kwargs["phase"], kwargs["round_index"], outcome, list(kwargs["agent"].memory),
+        )
+        return wait if wait is not None else outcome
+
     async def _agent_turn(
         self,
         *,
@@ -1114,7 +1303,7 @@ class TeamworkEngine:
         round_index: int,
         space: SwarmSpace,
         harness: AgentHarness,
-        inbox: dict[str, list[str]],
+        channel: CollaborationPort,
         messages: list[SwarmMessage],
         trace: TraceLog,
         budget: Budget,
@@ -1128,7 +1317,10 @@ class TeamworkEngine:
         follow_round: int = 0,
         follow_rounds: int = 0,
         critique_round: int = 0,
-    ) -> None:
+        turn_persistence: TurnPersistence | None = None,
+        work_wake: dict[str, Any] | None = None,
+        has_next_turn: bool = True,
+    ) -> TurnResult | Wait | None:
         await asyncio.sleep(0)
         if should_stop() or budget.exhausted:
             return
@@ -1140,9 +1332,10 @@ class TeamworkEngine:
                 trace=trace, seq_box=seq_box, locks=locks,
             )
             index = int(agent.id.lstrip("a") or 0)
-            async with locks["inbox"]:
-                heard = list(inbox[agent.id])
+            heard = await channel.inbox(agent.id)
             context = self._mock_context(agent, config, space, harness, heard, round_index)
+            if work_wake is not None:
+                context["work_wake"] = work_wake
             if phase == "mentor_revision" and hasattr(plugin, "mentor_revision_mock_plan"):
                 plan = plugin.mentor_revision_mock_plan(
                     index,
@@ -1206,6 +1399,7 @@ class TeamworkEngine:
                 outcomes = []
                 public = ""
                 claim_lost = False
+                wait = None
                 for action_index, action in enumerate(actions, 1):
                     path = ""
                     if action.get("action") == "tool" and isinstance(action.get("args"), dict):
@@ -1222,11 +1416,10 @@ class TeamworkEngine:
                         config=config,
                         plugin=plugin,
                         agent=agent,
-                        agents=agents,
                         round_index=round_index,
                         space=space,
                         harness=harness,
-                        inbox=inbox,
+                        channel=channel,
                         messages=messages,
                         trace=trace,
                         action=action,
@@ -1236,9 +1429,12 @@ class TeamworkEngine:
                         cost=0.0,
                         latency_ms=1.0,
                         phase=phase,
+                        has_next_turn=has_next_turn,
                         link={"turn_id": turn_id, "action_id": f"{turn_id}.{action_index}", "provider": "mock"},
                     )
                     outcomes.append(outcome)
+                    if wait := wait_from_outcome(outcome):
+                        break
                     if action.get("action") == "tool" and action.get("tool") == "claim" and not outcome.get("ok"):
                         claim_lost = True
                     if action.get("action") in {"say", "meet", "handoff"}:
@@ -1260,17 +1456,19 @@ class TeamworkEngine:
                     harness=harness,
                     phase=phase,
                 )
+                if wait is not None:
+                    return wait
             return
 
         if plugin.turn_protocol == "actions":
-            await self._run_action_turn(
+            return await self._run_action_turn(
                 run_id=run_id, config=config, plugin=plugin, agent=agent, agents=agents,
-                round_index=round_index, space=space, harness=harness, inbox=inbox, messages=messages,
+                round_index=round_index, space=space, harness=harness, channel=channel, messages=messages,
                 trace=trace, budget=budget, provider=provider, seq_box=seq_box, locks=locks,
                 should_stop=should_stop, phase=phase, recap_text=recap_text, follow_round=follow_round,
-                follow_rounds=follow_rounds, critique_round=critique_round,
+                follow_rounds=follow_rounds, critique_round=critique_round, turn_persistence=turn_persistence,
+                work_wake=work_wake, has_next_turn=has_next_turn,
             )
-            return
 
         tool_result = harness.last_tool
         work_used = 0
@@ -1285,8 +1483,7 @@ class TeamworkEngine:
                 break
             if should_stop() or budget.exhausted:
                 return
-            async with locks["inbox"]:
-                heard_all = list(inbox[agent.id])
+            heard_all = await channel.inbox(agent.id)
             heard, seen_updates = latest_teammate_updates(heard_all, previous=seen_updates)
             shared_brief = await self._open_shared_context(
                 space=space,
@@ -1297,13 +1494,17 @@ class TeamworkEngine:
                 seq_box=seq_box,
                 locks=locks,
             )
-            listing = compact_listing(
-                space,
-                agent.id,
-                goal=agent.private_goal or "shared team goal",
-                artifacts=plugin.observation.artifact_names,
-            )
-            notice = change_notice(space.shared.ledger())
+            async with locks["space"]:
+                listing = compact_listing(
+                    space,
+                    agent.id,
+                    goal=agent.private_goal or "shared team goal",
+                    artifacts=plugin.observation.artifact_names,
+                    include_work="work_list" in harness.permissions,
+                )
+                notice = change_notice(space.shared.ledger())
+                if wake_notice := _work_wake_notice(work_wake):
+                    notice = f"{wake_notice}\n{notice}"
             listing = bound_text(
                 f"{listing}\n{notice}",
                 LISTING_CHARS,
@@ -1383,7 +1584,7 @@ class TeamworkEngine:
                     last_tool_result=tool_result,
                 )
             prompt = fit_messages(
-                prompt,
+                harness.with_environment(prompt, omit_tools=() if _can_wait_for_work(config, phase, round_index, has_next_turn) else (WORK_WAIT,)),
                 keep=[
                     f"Goal: {agent.private_goal or 'shared team goal'}",
                     notice,
@@ -1553,6 +1754,7 @@ class TeamworkEngine:
             work_tools = 0
             turn_results = []
             prior_missing = set(missing_reads)
+            wait = None
             for action_index, action in enumerate(actions, 1):
                 link = {
                     "turn_id": turn_id,
@@ -1565,11 +1767,10 @@ class TeamworkEngine:
                     config=config,
                     plugin=plugin,
                     agent=agent,
-                    agents=agents,
                     round_index=round_index,
                     space=space,
                     harness=harness,
-                    inbox=inbox,
+                    channel=channel,
                     messages=messages,
                     trace=trace,
                     action=action,
@@ -1579,10 +1780,13 @@ class TeamworkEngine:
                     cost=cost,
                     latency_ms=result.latency_ms,
                     phase=phase,
+                    has_next_turn=has_next_turn,
                     link=link,
                 )
                 outcomes.append(outcome)
                 turn_results.append(json.dumps(outcome, ensure_ascii=True))
+                if wait := wait_from_outcome(outcome):
+                    break
                 if action.get("action") in {"say", "meet", "handoff"}:
                     public = str(action.get("text") or public)
                 if action.get("action") == "tool" and str(action.get("tool") or "") not in MEMORY_TOOLS:
@@ -1612,6 +1816,8 @@ class TeamworkEngine:
                 harness=harness,
                 phase=phase,
             )
+            if wait is not None:
+                return wait
             if not any(action.get("action") == "tool" for action in actions):
                 said = any(action.get("action") == "say" for action in actions)
                 if said and not talk_follow_up and work_used == 0:
@@ -1653,7 +1859,7 @@ class TeamworkEngine:
         round_index: int,
         space: SwarmSpace,
         harness: AgentHarness,
-        inbox: dict[str, list[str]],
+        channel: CollaborationPort,
         messages: list[SwarmMessage],
         trace: TraceLog,
         budget: Budget,
@@ -1666,18 +1872,62 @@ class TeamworkEngine:
         follow_round: int,
         follow_rounds: int,
         critique_round: int,
+        turn_persistence: TurnPersistence | None = None,
+        work_wake: dict[str, Any] | None = None,
+        has_next_turn: bool = True,
     ) -> TurnResult:
         """Bind swarm policy, storage, and shared actions to a single agent turn."""
-        from swarm_lab.harness.coordination import compact_listing
+        from swarm_lab.harness.coordination import compact_listing, deliverable_notice
 
         goal = agent.private_goal or "shared team goal"
+        artifact_names = plugin.observation.artifact_names
+        show_deliverable = bool(artifact_names) and phase in {"main", "mentor_revision"}
+        last_main_turn = phase == "main" and (round_index >= config.rounds or not has_next_turn)
+        assessed_writes: tuple[tuple[str, str], ...] | None = None
+        deliverable = ""
+        review_draft = getattr(plugin, "review_draft", None)
+        show_review = (
+            phase in {"main", "mentor_revision"}
+            and REVIEW_ARTIFACT in harness.permissions
+            and callable(review_draft)
+        )
+        reviewed_writes: tuple[tuple[str, str], ...] = ()
+        review_notice = ""
 
         async def context() -> ContextSnapshot:
-            async with locks["inbox"]:
-                heard = list(inbox[agent.id])
+            nonlocal assessed_writes, deliverable, reviewed_writes, review_notice
+            heard = await channel.inbox(agent.id)
             async with locks["space"]:
-                listing = compact_listing(space, agent.id, goal=goal, artifacts=plugin.observation.artifact_names)
-                notice = change_notice(space.shared.ledger())
+                listing = compact_listing(
+                    space, agent.id, goal=goal, artifacts=() if show_deliverable else artifact_names,
+                    include_work="work_list" in harness.permissions,
+                )
+                ledger = space.shared.ledger()
+                notice = change_notice(ledger)
+                if show_deliverable:
+                    writes = {row["path"]: row.get("write_id", "") for row in ledger if row.get("path") in artifact_names}
+                    key = tuple(sorted(writes.items()))
+                    if key != assessed_writes:
+                        report = artifact_status(required_artifact_report(plugin, space))
+                        deliverable = deliverable_notice(report, artifact_names, last_main_turn=last_main_turn)
+                        assessed_writes = key
+                if show_review and assessed_writes and assessed_writes != reviewed_writes:
+                    try:
+                        gaps = [check["label"] for check in review_draft(space.shared) if not check["met"]]
+                    except (OSError, ValueError):
+                        review_notice = "Shared draft review is temporarily unavailable."
+                    else:
+                        reviewed_writes = assessed_writes
+                        review_notice = (
+                            f"Shared draft gaps: {', '.join(gaps)}. Use review_artifact in shared scope for details."
+                            if gaps else "Shared draft checks found their expected evidence. Check the content directly."
+                        )
+                if review_notice:
+                    notice = f"{notice}\n{review_notice}" if notice else review_notice
+                if wake_notice := _work_wake_notice(work_wake):
+                    notice = f"{wake_notice}\n{notice}"
+                if deliverable:
+                    listing = f"{deliverable}\n{listing}"
                 candidate_refs = [claim.get("claim_ref") for claim in space.open_claims()]
                 candidate_refs.extend(item.get("handoff_id") for item in space.received[agent.id])
                 refs = tuple(ref for ref in candidate_refs if ref)
@@ -1693,7 +1943,7 @@ class TeamworkEngine:
                 run_id=run_id, plugin=plugin, space=space, messages=messages, agents=agents,
             )
 
-        def build_prompt(context: PromptInput) -> list[ChatMessage]:
+        def study_prompt(context: PromptInput) -> list[ChatMessage]:
             kwargs = {
                 "agent": agent, "config": config, "round_index": round_index,
                 "heard": context.heard, "workspace_listing": context.workspace_listing,
@@ -1712,14 +1962,6 @@ class TeamworkEngine:
                     **kwargs, recap=recap, blog_round=follow_round, blog_rounds=follow_rounds,
                 )
             return plugin.messages(**kwargs)
-
-        def save_overflow(text: str) -> str | None:
-            path = "memory/last-tool-result.txt"
-            try:
-                harness.private.write(path, text, agent_id=agent.id, round_index=round_index)
-            except (OSError, ValueError):
-                return None
-            return path
 
         async def complete(call: CompletionCall) -> AdmittedReply | None:
             turn_provider = provider
@@ -1758,13 +2000,23 @@ class TeamworkEngine:
             )
             return AdmittedReply(result, attempt_id, cost)
 
+        def replay_before_projection(call: ActionCall) -> bool:
+            return (
+                phase == "main" and space.work_board is not None and WORK_UPDATE in harness.permissions
+                and call.action["action"] == "tool" and call.action.get("tool") == WORK_UPDATE
+            )
+
         async def execute(call: ActionCall) -> dict[str, Any]:
+            before_projection = None
+            if turn_persistence is not None and replay_before_projection(call):
+                before_projection = turn_persistence.invalidate
             return await self._apply_action(
-                run_id=run_id, config=config, plugin=plugin, agent=agent, agents=agents,
-                round_index=round_index, space=space, harness=harness, inbox=inbox, messages=messages,
+                run_id=run_id, config=config, plugin=plugin, agent=agent,
+                round_index=round_index, space=space, harness=harness, channel=channel, messages=messages,
                 trace=trace, action=call.action, seq_box=seq_box, locks=locks,
                 tokens=call.tokens, cost=call.cost_usd, latency_ms=call.latency_ms, phase=phase,
-                link=call.trace_link(), record_review_candidate=False,
+                has_next_turn=has_next_turn,
+                link=call.trace_link(), record_review_candidate=False, before_projection=before_projection,
             )
 
         async def observe(kind: EventKind, payload: dict[str, Any]) -> None:
@@ -1776,13 +2028,14 @@ class TeamworkEngine:
                 return "stopped"
             return "denied" if budget.exhausted else None
 
-        return await run_turn(
+        omit_tools = () if _can_wait_for_work(config, phase, round_index, has_next_turn) else (WORK_WAIT,)
+        return await harness.run_turn(
             TurnRequest(
                 agent_id=agent.id, round_index=round_index, goal=goal,
                 max_tokens=config.max_tokens, max_work_steps=MAX_TOOL_STEPS,
                 max_invalid_replies=MAX_INVALID_REPLIES,
                 profile=TurnProfile(
-                    build_prompt=build_prompt, supplement=recap_text,
+                    build_prompt=lambda context: harness.with_environment(study_prompt(context), omit_tools=omit_tools), supplement=recap_text,
                     supplement_chars=CRITIQUE_CHARS if revision else RECAP_CHARS,
                     supplement_source=f"mentor_critique event {critique_round}" if revision else "run traces",
                     talk_follow_up=(
@@ -1793,10 +2046,9 @@ class TeamworkEngine:
             ),
             TurnPorts(
                 context=context, complete=complete, tool=execute, interact=execute, observe=observe, stop=stop,
-                memory=MemoryPort(
-                    working_notes=lambda: list(agent.memory), last_result=lambda: harness.last_tool,
-                    remember_error=lambda text: setattr(harness, "last_tool", text), save_overflow=save_overflow,
-                ),
+                memory=harness.memory_port(lambda: list(agent.memory), round_index=round_index),
+                persistence=turn_persistence,
+                replay_before_projection=replay_before_projection,
             ),
         )
 
@@ -1809,36 +2061,73 @@ class TeamworkEngine:
         messages: list[SwarmMessage],
         agents: list[AgentState],
     ) -> str:
+        traces = self.store.list_traces(run_id)
         observation = observe_teamwork(
             spec=plugin.observation,
             workspace=space.shared,
-            traces=self.store.list_traces(run_id),
+            traces=traces,
             messages=messages,
             agents=agents,
             space=space,
             artifact_markdown=_canonical_artifact_text(plugin, space),
         )
-        _annotate_plugin_observation(plugin, space, observation)
+        annotate_observation(plugin, space, observation, traces)
         recap_full = build_run_recap(
             observation=observation,
-            traces=self.store.list_traces(run_id),
+            traces=traces,
             messages=messages,
             agents=agents,
         )
         return bound_text(recap_full, RECAP_CHARS, durable="run traces")
 
     async def _apply_action(
+        self, *, action: dict[str, Any], trace: TraceLog, agent: AgentState,
+        harness: AgentHarness, round_index: int, phase: str = "main",
+        link: dict[str, Any] | None = None, **kwargs: Any,
+    ) -> dict[str, Any]:
+        async def invoke() -> dict[str, Any]:
+            return await self._dispatch_action(
+                action=action, trace=trace, agent=agent, harness=harness,
+                round_index=round_index, phase=phase, link=link, **kwargs,
+            )
+
+        kind = str(action.get("action") or "say")
+        if kind == "pass":
+            return await invoke()
+        resource = None
+        if kind == "tool":
+            operation = str(action.get("tool") or "")
+            spec = harness.kit.get(operation)
+            effect = spec.effect if spec else ("board" if operation == "meet" else "opaque")
+            args = action.get("args") if isinstance(action.get("args"), dict) else {}
+            path = args.get("path")
+            scope, _ = resolve_agent_tool_scope(operation, args)
+            if isinstance(path, str) and scope and effect in {"local_read", "workspace"}:
+                resource = {"path": path[:280], "scope": scope}
+            if operation in {"work_list", WORK_UPDATE, WORK_WAIT} and type(args.get("id")) is int:
+                resource = {"work_item_id": str(args["id"]), "scope": "shared"}
+        else:
+            operation = kind
+            path = action.get("path")
+            effect = "workspace" if kind == "handoff" and path else "board"
+            if effect == "workspace" and isinstance(path, str):
+                resource = {"path": path[:280], "scope": "recipient"}
+        return await record_action_effect(
+            trace, agent_id=agent.id, round_index=round_index, phase=phase,
+            operation=operation, effect=effect, resource=resource, link=link or {}, invoke=invoke,
+        )
+
+    async def _dispatch_action(
         self,
         *,
         run_id: str,
         config: RunConfig,
         plugin: TeamworkPlugin,
         agent: AgentState,
-        agents: list[AgentState],
         round_index: int,
         space: SwarmSpace,
         harness: AgentHarness,
-        inbox: dict[str, list[str]],
+        channel: CollaborationPort,
         messages: list[SwarmMessage],
         trace: TraceLog,
         action: dict[str, Any],
@@ -1850,13 +2139,15 @@ class TeamworkEngine:
         phase: str = "main",
         link: dict[str, Any] | None = None,
         record_review_candidate: bool = True,
+        before_projection: Callable[[], None] | None = None,
+        has_next_turn: bool = True,
     ) -> dict[str, Any]:
         link = link or {}
         kind = str(action.get("action") or "say")
         if kind == "pass":
             return {"tried": {"action": "pass"}, "ok": True, "public_message": ""}
         if kind == "tool" and str(action.get("tool") or "") in {"meet", "handoff"}:
-            tool = str(action.get("tool") or "")
+            tool = str(action.get("tool") or "").strip()
             args = action.get("args") if isinstance(action.get("args"), dict) else {}
             rewritten = {"action": tool}
             for key in ("text", "to", "path", "with", "attendees", "uses"):
@@ -1867,11 +2158,14 @@ class TeamworkEngine:
             action = rewritten
             kind = tool
         if kind == "tool":
-            tool = str(action.get("tool") or "")
+            tool = str(action.get("tool") or "").strip()
             args = action.get("args") if isinstance(action.get("args"), dict) else {}
             tool_args = dict(args)
             if tool in {"memory_write", "claim"}:
                 tool_args["_action_ref"] = link.get("action_id")
+            if tool == WORK_UPDATE:
+                action_id = link.get("action_id")
+                tool_args["_operation_id"] = f"{phase}:{action_id}" if action_id else None
             if tool == "memory_write":
                 tool_args["round"] = round_index
             scope, scope_error = resolve_agent_tool_scope(tool, args)
@@ -1881,8 +2175,16 @@ class TeamworkEngine:
                 else None
             )
             started_tool = time.perf_counter()
-            if scope_error:
+            permission_denied = tool not in harness.permissions
+            if permission_denied:
+                outcome = {"ok": False, "tool": tool, "error": f"{tool} is not permitted for {agent.id}"}
+            elif scope_error:
                 outcome = {"ok": False, "tool": tool, "error": scope_error}
+            elif tool == WORK_WAIT and not _can_wait_for_work(config, phase, round_index, has_next_turn):
+                outcome = {
+                    "ok": False, "tool": tool,
+                    "error": "Waiting requires independent scheduling and a later scheduled main turn for this agent",
+                }
             elif lock is None:
                 outcome = await harness.run_tool(
                     round_index=round_index,
@@ -1907,9 +2209,21 @@ class TeamworkEngine:
             tool_latency_ms = round((time.perf_counter() - started_tool) * 1000, 2)
             wrote_path = ""
             result = outcome.get("result") if isinstance(outcome.get("result"), dict) else {}
+            work_item = result.get("work_item") if outcome.get("ok") and tool == WORK_UPDATE else None
+            waits = bool(outcome.get("ok") and tool == WORK_WAIT)
+            notify = space.work_board.on_revision if space.work_board is not None else None
+            if notify is not None:
+                if work_item is not None:
+                    notify(work_topic(work_item["id"]), work_item["revision"])
+                elif waits:
+                    notify(work_topic(result["id"]), result["current_revision"])
+            if before_projection is not None:
+                before_projection()
+            spec = harness.kit.get(tool)
             if outcome.get("ok") and link.get("action_id") and (
-                tool in {"fs_read", "inspect_artifact"}
+                tool in {"fs_read", "inspect_artifact", "work_list"}
                 or (tool == "memory_read" and (result.get("value") or result.get("memory_refs")))
+                or (spec is not None and spec.reference_field and result.get(spec.reference_field))
             ):
                 result["read_ref"] = link["action_id"]
             if isinstance(result.get("wrote"), dict):
@@ -1960,6 +2274,8 @@ class TeamworkEngine:
                         "args": _trim_args(args),
                         "ok": outcome.get("ok"),
                         "error": outcome.get("error"),
+                        **({"permission_denied": True} if permission_denied else {}),
+                        **({"outcome_unknown": True} if outcome.get("effect_unknown") else {}),
                         "result": _trim_result(outcome.get("result")),
                         "latency_ms": tool_latency_ms,
                         **link,
@@ -2058,6 +2374,11 @@ class TeamworkEngine:
                 "ok": bool(outcome.get("ok")),
                 "error": outcome.get("error"),
                 "result": outcome.get("result"),
+                **({"yield_turn": True} if waits else {}),
+                "_effect_receipt": {
+                    "outcome_unknown": outcome.get("effect_unknown"),
+                    "work_item": work_item,
+                },
             }
 
         if kind == "meet":
@@ -2066,19 +2387,20 @@ class TeamworkEngine:
                 for item in (action.get("with") or action.get("attendees") or [])
                 if str(item) and str(item) != agent.id
             ]
-            neighbors = neighbor_map(config, round_index).get(agent.id) or []
-            attendees = [item for item in attendees if item in neighbors]
+            neighbors = neighbors_for_agent(config, round_index, agent.id)
+            reachable = set(neighbors)
+            attendees = [item for item in attendees if item in reachable]
             if not attendees:
                 attendees = list(neighbors)
             text = truncate(str(action.get("text") or "Can we meet?").strip(), config.max_message_chars)
-            await self._deliver(
+            message_id = await self._deliver(
                 run_id=run_id,
                 config=config,
                 agent=agent,
                 round_index=round_index,
                 recipients=attendees,
                 text=text,
-                inbox=inbox,
+                channel=channel,
                 messages=messages,
                 trace=trace,
                 seq_box=seq_box,
@@ -2107,20 +2429,23 @@ class TeamworkEngine:
             return {
                 "tried": {"action": "meet", "with": attendees, "text": text},
                 "ok": True,
+                "_effect_receipt": {"message_id": message_id},
                 "delivered_to": attendees,
                 "public_message": text,
             }
 
         text = truncate(str(action.get("text") or "").strip() or "…", config.max_message_chars)
-        neighbors = neighbor_map(config, round_index).get(agent.id) or []
-        recipients = list(neighbors)
         target = str(action.get("to") or "").strip()
+        directed = bool(target) and kind in {"say", "handoff"}
+        unrestricted = config.topology in {"fully_connected", "broadcast_board"}
+        neighbors = [] if directed and unrestricted else neighbors_for_agent(config, round_index, agent.id)
+        recipients = neighbors
         path = str(action.get("path") or "").strip()
         moved: dict[str, Any] = {}
         handoff_id = link.get("action_id") if kind == "handoff" else None
         if kind == "say" and target:
-            reachable = target in neighbors or config.topology in {"fully_connected", "broadcast_board"}
-            if target == agent.id or not reachable:
+            reachable = target in neighbors or unrestricted
+            if target == agent.id or target not in space.private or not reachable:
                 return {
                     "tried": {"action": "say", "to": target, "text": text},
                     "ok": False,
@@ -2130,13 +2455,13 @@ class TeamworkEngine:
                 }
             recipients = [target]
         if kind == "handoff":
-            if not target:
+            if not target or target == agent.id or target not in space.private:
                 return {
                     "tried": {"action": "handoff", "to": None, "path": path or None, "text": text},
                     "ok": False,
-                    "error": "handoff needs a named teammate",
+                    "error": "handoff needs a named, registered teammate",
                 }
-            recipients = [target] if target in neighbors or config.topology in {"fully_connected", "broadcast_board"} else []
+            recipients = [target] if target in neighbors or unrestricted else []
             if not recipients:
                 return {
                     "tried": {"action": "handoff", "to": target, "path": path or None, "text": text},
@@ -2173,7 +2498,7 @@ class TeamworkEngine:
             round_index=round_index,
             recipients=recipients,
             text=text,
-            inbox=inbox,
+            channel=channel,
             messages=messages,
             trace=trace,
             seq_box=seq_box,
@@ -2214,6 +2539,7 @@ class TeamworkEngine:
         return {
             "tried": {"action": kind, "to": target or None, "path": path or None, "text": text},
             "handoff_id": handoff_id,
+            "_effect_receipt": {"message_id": message_id, "wrote": moved},
             "ok": bool(recipients),
             "delivered_to": recipients,
             "public_message": public,
@@ -2229,7 +2555,7 @@ class TeamworkEngine:
         round_index: int,
         recipients: list[str],
         text: str,
-        inbox: dict[str, list[str]],
+        channel: CollaborationPort,
         messages: list[SwarmMessage],
         trace: TraceLog,
         seq_box: dict[str, int],
@@ -2250,12 +2576,9 @@ class TeamworkEngine:
             latency_ms=latency_ms,
             cost_usd=cost,
         )
-        async with locks["inbox"]:
-            messages.append(message)
-            self.store.append_message(message)
-            for recipient in recipients:
-                if recipient in inbox:
-                    inbox[recipient].append(f"{agent.id}: {text}")
+        recipients = await channel.publish(message)
+        message.recipients = recipients
+        messages.append(message)
         agent.messages_sent += 1
         note_memory(agent, f"round {round_index}: said {text}", config.memory_limit)
         async with locks["seq"]:
@@ -2428,7 +2751,7 @@ class TeamworkEngine:
             "last_tool": harness.last_tool,
             "memory": list(agent.memory),
             "memory_file": harness.memory_file(),
-            "neighbors": neighbor_map(config, round_index).get(agent.id) or [],
+            "neighbors": neighbors_for_agent(config, round_index, agent.id),
             "model": agent.model,
             "private_goal": agent.private_goal,
             "agent_ids": list(space.private),
@@ -2618,13 +2941,19 @@ class TeamworkEngine:
         memory_log: list[dict[str, Any]],
     ) -> int:
         for agent in agents:
+            harness = harnesses.get(agent.id)
+            if harness is None:
+                continue
             summary = consolidate_memory(
                 agent,
                 config.memory_limit,
                 round_index=round_index,
                 phase=phase,
             )
-            harnesses[agent.id].remember(summary["summary"], round_index)
+            try:
+                harness.remember(summary["summary"], round_index)
+            finally:
+                harness.store.release()
             memory_log.append(summary)
             trace.add("memory", summary)
             seq = self._event(
@@ -2791,6 +3120,17 @@ def _speakers(config: RunConfig, agents: list[AgentState], round_index: int) -> 
         ordered = agents[start:] + agents[:start]
         return [agent.id for agent in ordered[:count]]
     return [agent.id for agent in agents]
+
+
+def _main_participation(config: RunConfig, agents: list[AgentState]) -> Mapping[str, Sequence[int]]:
+    ticks = range(1, config.rounds + 1)
+    if config.speak_policy == "all":
+        return {agent.id: ticks for agent in agents}
+    planned: dict[str, list[int]] = {agent.id: [] for agent in agents}
+    for tick in ticks:
+        for identity in _speakers(config, agents, tick):
+            planned[identity].append(tick)
+    return planned
 
 
 def teamwork_metrics(

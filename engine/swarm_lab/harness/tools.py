@@ -80,7 +80,7 @@ def resolve_agent_tool_scope(name: str, args: dict[str, Any]) -> tuple[str | Non
     named = str(raw).strip().lower() if raw is not None and str(raw).strip() else ""
     if name == "fs_write" and not named:
         return None, "fs_write omitted scope; name shared or private"
-    default_scope = "shared" if name in {"publish", "inspect_artifact"} else "private"
+    default_scope = "shared" if name in {"publish", "inspect_artifact", "review_artifact", "work_list", "work_update", "work_wait"} else "private"
     scope = named or default_scope
     if scope not in {"private", "shared"}:
         return None, "scope must be private or shared"
@@ -684,11 +684,20 @@ def inspect_handler(**kwargs: Any) -> dict[str, Any]:
     text = source.read_text(encoding="utf-8")
     rendered_path = source_path
     rendered = text
+    slide_info = {}
     if is_marp_markdown(text) or source_path in {"slides.md", "deck.md", "presentation.md"}:
+        from swarm_lab.harness.presentation import present_deck, visible_text
+
+        slides = present_deck(text)["slides"]
+        selected = kwargs["args"].get("slide")
+        if selected is not None and (type(selected) is not int or not 1 <= selected <= len(slides)):
+            raise ToolError(f"Choose a slide number from 1 through {len(slides)}")
         rendered_path = "deck.html"
-        if not _render_is_current(workspace, source_path, rendered_path):
+        if not render_matches_source(workspace, "marp_render", source_path, rendered_path):
             render_deck(workspace.root, source)
-        rendered = (workspace.root / "deck.html").read_text(encoding="utf-8")
+        slide_info = {"slide_count": len(slides), "slide": selected}
+        shown = slides[selected - 1:selected] if selected is not None else slides
+        rendered = "\n".join(visible_text(slide["html"]) for slide in shown)
     elif source_path.endswith(".html") or source_path == "design.md":
         html_source = source if source_path.endswith(".html") else workspace.resolve("lunchbox.html")
         if html_source.is_file():
@@ -697,7 +706,7 @@ def inspect_handler(**kwargs: Any) -> dict[str, Any]:
             if not _render_is_current(workspace, html_name, rendered_path):
                 render_view(workspace.root, html_source)
             rendered = (workspace.root / "view.html").read_text(encoding="utf-8")
-    plain = _plain_render(rendered)
+    plain = rendered if slide_info else _plain_render(rendered)
     space.mark_seen(kwargs["agent_id"], source_path)
     return {
         "path": source_path,
@@ -707,6 +716,7 @@ def inspect_handler(**kwargs: Any) -> dict[str, Any]:
         "author": workspace.last_author(source_path),
         "version": workspace.version(source_path),
         "scope": "shared",
+        **slide_info,
     }
 
 

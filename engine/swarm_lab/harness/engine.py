@@ -5,6 +5,7 @@ import time
 import uuid
 from collections.abc import Callable
 from datetime import datetime, timezone
+from typing import BinaryIO
 
 from swarm_lab.harness.agents import build_agents, remember
 from swarm_lab.harness.budget import Budget, token_cost
@@ -58,6 +59,9 @@ class SwarmEngine:
         config: RunConfig,
         *,
         should_stop: Callable[[], bool],
+        resume_checkpoint: dict | None = None,
+        ownership: BinaryIO | None = None,
+        stop_event: asyncio.Event | None = None,
     ) -> tuple[str, RunMetrics]:
         from swarm_lab.experiments.registry import is_teamwork_experiment
 
@@ -65,7 +69,10 @@ class SwarmEngine:
             from swarm_lab.harness.teamwork import SwarmRunner
 
             teamwork = SwarmRunner(self.store, self.registry, self.workspace_root)
-            return await teamwork.run(run_id, config, should_stop=should_stop)
+            return await teamwork.run(
+                run_id, config, should_stop=should_stop, resume_checkpoint=resume_checkpoint, ownership=ownership,
+                stop_event=stop_event,
+            )
         agents = build_agents(config)
         agent_index = {agent.id: agent for agent in agents}
         bus = MessageBus(

@@ -129,6 +129,36 @@ def test_delivered_file_and_later_named_read_have_distinct_refs(tmp_path):
     ]
 
 
+def test_cited_handoff_is_linked_through_an_exact_private_draft(tmp_path):
+    traces = [
+        _trace(1, "handoff", reason="work_handoff", from_agent="a000", to_agent="a001",
+               path="part.md", recipient_write_id="copy", sha256="part"),
+        _trace(2, "tool_call", tool="fs_read", scope="private", agent_id="a001", action_id="read",
+               ok=True, result={"write_id": "copy", "sha256": "part", "read_ref": "read"}),
+        _trace(3, "file_write", tool="fs_write", scope="private", agent_id="a001", path="slides.md",
+               write_id="draft", sha256="deck", uses=["read"]),
+        _trace(4, "file_write", tool="publish", scope="shared", agent_id="a001", path="slides.md",
+               write_id="publish", source_write_id="draft", sha256="deck"),
+    ]
+    observation = {"artifact_identity": {"path": "slides.md", "write_id": "publish", "sha256": "deck"}}
+    fact = _fact(_analyze(tmp_path, traces, observation), "Peer inputs cited in shared writes")
+    assert fact.counts == {"final artifact writes with a linked peer input": 1}
+    assert [[ref.seq for ref in path] for path in fact.trace_paths] == [[1, 2, 3, 4]]
+
+
+@pytest.mark.parametrize("case", ["same_agent", "foreign_receipt", "mismatched_digest", "future_read", "uncited"])
+def test_peer_file_evidence_excludes_unlinked_reads(tmp_path, case):
+    source = _trace(1, "file_write", scope="shared", agent_id="a001" if case == "same_agent" else "a000",
+                    path="fact.md", write_id="input", sha256="fact")
+    read = _trace(4 if case == "future_read" else 2, "tool_call", tool="fs_read", scope="shared",
+                  agent_id="a002" if case == "foreign_receipt" else "a001", action_id="receipt", ok=True,
+                  result={"write_id": "input", "sha256": "wrong" if case == "mismatched_digest" else "fact", "read_ref": "receipt"})
+    output = _trace(3, "file_write", tool="fs_write", scope="shared", agent_id="a001", path="slides.md",
+                    sha256="deck", write_id="output", uses=[] if case == "uncited" else ["receipt"])
+    fact = _fact(_analyze(tmp_path, [source, read, output], None), "Peer inputs cited in shared writes")
+    assert fact.counts == {} and fact.trace_paths == []
+
+
 @pytest.mark.asyncio
 async def test_cached_legacy_analysis_is_replaced_without_calling_provider(tmp_path):
     # No provider registry is usable, including for an explicit re-analysis.

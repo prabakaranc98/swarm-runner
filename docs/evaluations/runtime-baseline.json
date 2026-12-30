@@ -1,0 +1,428 @@
+{
+  "evidence_class": "synthetic_runtime_benchmark",
+  "python": "3.13.7",
+  "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "source_sha256": {
+    "harness/scheduler.py": "627c0f9146d9567c7cf5014d46dede283dad51bf7017b45c913070545475a460",
+    "harness/collaboration.py": "e1758ab4ebb6256a5b582e3de764f12bd471ca4e9329ef55036047fcf9f48c53",
+    "evaluate_runtime.py": "d4109448031ecded8c481f3942f6d35298db58449359b7d05077f62448c5c54d"
+  },
+  "scope": "In-process scheduler and bounded ring-message delivery. No provider, tools, SQLite, filesystem or browser.",
+  "limitations": "Timing includes tracemalloc overhead. Turn counts are not evidence of cooperation, emergence or live-agent quality.",
+  "samples": [
+    {
+      "repeat": 0,
+      "agents": 10,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "rounds",
+      "elapsed_seconds": 0.002809,
+      "turns_per_second": 14240.15,
+      "traced_peak_bytes": 58230,
+      "peak_active_turns": 8,
+      "messages": 40,
+      "stages": {
+        "queued": 40,
+        "started": 40,
+        "finished": 40
+      },
+      "outcomes": {
+        "synthetic_action": 40
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 0.0,
+      "median_turn_ms": 0.175
+    },
+    {
+      "repeat": 0,
+      "agents": 10,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "independent",
+      "elapsed_seconds": 0.002229,
+      "turns_per_second": 17941.58,
+      "traced_peak_bytes": 46452,
+      "peak_active_turns": 8,
+      "messages": 40,
+      "stages": {
+        "queued": 40,
+        "started": 40,
+        "finished": 40
+      },
+      "outcomes": {
+        "synthetic_action": 40
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 0.16,
+      "median_turn_ms": 0.16
+    },
+    {
+      "repeat": 1,
+      "agents": 10,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "independent",
+      "elapsed_seconds": 0.003062,
+      "turns_per_second": 13063.36,
+      "traced_peak_bytes": 44500,
+      "peak_active_turns": 8,
+      "messages": 40,
+      "stages": {
+        "queued": 40,
+        "started": 40,
+        "finished": 40
+      },
+      "outcomes": {
+        "synthetic_action": 40
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 0.21,
+      "median_turn_ms": 0.24
+    },
+    {
+      "repeat": 1,
+      "agents": 10,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "rounds",
+      "elapsed_seconds": 0.002914,
+      "turns_per_second": 13728.8,
+      "traced_peak_bytes": 40574,
+      "peak_active_turns": 8,
+      "messages": 40,
+      "stages": {
+        "queued": 40,
+        "started": 40,
+        "finished": 40
+      },
+      "outcomes": {
+        "synthetic_action": 40
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 0.0,
+      "median_turn_ms": 0.16
+    },
+    {
+      "repeat": 2,
+      "agents": 10,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "rounds",
+      "elapsed_seconds": 0.00358,
+      "turns_per_second": 11173.06,
+      "traced_peak_bytes": 40526,
+      "peak_active_turns": 8,
+      "messages": 40,
+      "stages": {
+        "queued": 40,
+        "started": 40,
+        "finished": 40
+      },
+      "outcomes": {
+        "synthetic_action": 40
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 0.0,
+      "median_turn_ms": 0.19
+    },
+    {
+      "repeat": 2,
+      "agents": 10,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "independent",
+      "elapsed_seconds": 0.002429,
+      "turns_per_second": 16466.27,
+      "traced_peak_bytes": 44124,
+      "peak_active_turns": 8,
+      "messages": 40,
+      "stages": {
+        "queued": 40,
+        "started": 40,
+        "finished": 40
+      },
+      "outcomes": {
+        "synthetic_action": 40
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 0.18,
+      "median_turn_ms": 0.17
+    },
+    {
+      "repeat": 0,
+      "agents": 20,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "rounds",
+      "elapsed_seconds": 0.004641,
+      "turns_per_second": 17238.75,
+      "traced_peak_bytes": 72269,
+      "peak_active_turns": 8,
+      "messages": 80,
+      "stages": {
+        "queued": 80,
+        "started": 80,
+        "finished": 80
+      },
+      "outcomes": {
+        "synthetic_action": 80
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 0.2,
+      "median_turn_ms": 0.19
+    },
+    {
+      "repeat": 0,
+      "agents": 20,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "independent",
+      "elapsed_seconds": 0.004632,
+      "turns_per_second": 17272.71,
+      "traced_peak_bytes": 77381,
+      "peak_active_turns": 8,
+      "messages": 80,
+      "stages": {
+        "queued": 80,
+        "started": 80,
+        "finished": 80
+      },
+      "outcomes": {
+        "synthetic_action": 80
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 0.555,
+      "median_turn_ms": 0.235
+    },
+    {
+      "repeat": 1,
+      "agents": 20,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "independent",
+      "elapsed_seconds": 0.003577,
+      "turns_per_second": 22365.89,
+      "traced_peak_bytes": 77833,
+      "peak_active_turns": 8,
+      "messages": 80,
+      "stages": {
+        "queued": 80,
+        "started": 80,
+        "finished": 80
+      },
+      "outcomes": {
+        "synthetic_action": 80
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 0.45,
+      "median_turn_ms": 0.19
+    },
+    {
+      "repeat": 1,
+      "agents": 20,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "rounds",
+      "elapsed_seconds": 0.004048,
+      "turns_per_second": 19762.24,
+      "traced_peak_bytes": 69997,
+      "peak_active_turns": 8,
+      "messages": 80,
+      "stages": {
+        "queued": 80,
+        "started": 80,
+        "finished": 80
+      },
+      "outcomes": {
+        "synthetic_action": 80
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 0.165,
+      "median_turn_ms": 0.16
+    },
+    {
+      "repeat": 2,
+      "agents": 20,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "rounds",
+      "elapsed_seconds": 0.003911,
+      "turns_per_second": 20457.31,
+      "traced_peak_bytes": 69981,
+      "peak_active_turns": 8,
+      "messages": 80,
+      "stages": {
+        "queued": 80,
+        "started": 80,
+        "finished": 80
+      },
+      "outcomes": {
+        "synthetic_action": 80
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 0.155,
+      "median_turn_ms": 0.155
+    },
+    {
+      "repeat": 2,
+      "agents": 20,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "independent",
+      "elapsed_seconds": 0.003971,
+      "turns_per_second": 20148.39,
+      "traced_peak_bytes": 77901,
+      "peak_active_turns": 8,
+      "messages": 80,
+      "stages": {
+        "queued": 80,
+        "started": 80,
+        "finished": 80
+      },
+      "outcomes": {
+        "synthetic_action": 80
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 0.505,
+      "median_turn_ms": 0.2
+    },
+    {
+      "repeat": 0,
+      "agents": 100,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "rounds",
+      "elapsed_seconds": 0.019983,
+      "turns_per_second": 20016.6,
+      "traced_peak_bytes": 351870,
+      "peak_active_turns": 8,
+      "messages": 400,
+      "stages": {
+        "queued": 400,
+        "started": 400,
+        "finished": 400
+      },
+      "outcomes": {
+        "synthetic_action": 400
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 1.86,
+      "median_turn_ms": 0.17
+    },
+    {
+      "repeat": 0,
+      "agents": 100,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "independent",
+      "elapsed_seconds": 0.019151,
+      "turns_per_second": 20886.91,
+      "traced_peak_bytes": 352676,
+      "peak_active_turns": 8,
+      "messages": 400,
+      "stages": {
+        "queued": 400,
+        "started": 400,
+        "finished": 400
+      },
+      "outcomes": {
+        "synthetic_action": 400
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 4.115,
+      "median_turn_ms": 0.2
+    },
+    {
+      "repeat": 1,
+      "agents": 100,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "independent",
+      "elapsed_seconds": 0.018805,
+      "turns_per_second": 21270.99,
+      "traced_peak_bytes": 352628,
+      "peak_active_turns": 8,
+      "messages": 400,
+      "stages": {
+        "queued": 400,
+        "started": 400,
+        "finished": 400
+      },
+      "outcomes": {
+        "synthetic_action": 400
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 4.04,
+      "median_turn_ms": 0.19
+    },
+    {
+      "repeat": 1,
+      "agents": 100,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "rounds",
+      "elapsed_seconds": 0.019363,
+      "turns_per_second": 20657.82,
+      "traced_peak_bytes": 324494,
+      "peak_active_turns": 8,
+      "messages": 400,
+      "stages": {
+        "queued": 400,
+        "started": 400,
+        "finished": 400
+      },
+      "outcomes": {
+        "synthetic_action": 400
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 1.8250000000000002,
+      "median_turn_ms": 0.17
+    },
+    {
+      "repeat": 2,
+      "agents": 100,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "rounds",
+      "elapsed_seconds": 0.019174,
+      "turns_per_second": 20861.54,
+      "traced_peak_bytes": 324470,
+      "peak_active_turns": 8,
+      "messages": 400,
+      "stages": {
+        "queued": 400,
+        "started": 400,
+        "finished": 400
+      },
+      "outcomes": {
+        "synthetic_action": 400
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 1.875,
+      "median_turn_ms": 0.17
+    },
+    {
+      "repeat": 2,
+      "agents": 100,
+      "concurrency": 8,
+      "ticks": 4,
+      "scheduling": "independent",
+      "elapsed_seconds": 0.019365,
+      "turns_per_second": 20656.13,
+      "traced_peak_bytes": 352556,
+      "peak_active_turns": 8,
+      "messages": 400,
+      "stages": {
+        "queued": 400,
+        "started": 400,
+        "finished": 400
+      },
+      "outcomes": {
+        "synthetic_action": 400
+      },
+      "max_retained_inbox": 4,
+      "median_queue_ms": 4.18,
+      "median_turn_ms": 0.2
+    }
+  ]
+}

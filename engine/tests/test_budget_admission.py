@@ -110,6 +110,30 @@ def test_failed_call_releases_reservation() -> None:
     assert budget.exhausted is False
 
 
+def test_legacy_budget_records_separate_transport_invocations() -> None:
+    class RetriesOnce(CountingProvider):
+        async def complete(self, messages, *, model=None, max_tokens=256):
+            if self.calls == 0:
+                self.calls += 1
+                raise ProviderError("temporary timeout")
+            return await super().complete(messages, model=model, max_tokens=max_tokens)
+
+    provider = RetriesOnce()
+    budget = _budget(10_000)
+    rows = []
+    result = asyncio.run(complete_admitted(
+        provider, [ChatMessage(role="user", content="hello")], model="stub", max_tokens=16,
+        attempts=2, budget=budget, lock=asyncio.Lock(), provider_name="openai", attempt_trace=rows.append,
+    ))
+    assert result is not None and provider.calls == 2 and budget.tokens_used == 50
+    assert [row["state"] for row in rows] == [
+        "dispatch", "transport_started", "transport_failed", "transport_started", "transport_returned", "settled",
+    ]
+    assert {row["attempt_id"] for row in rows} == {"r1"}
+    assert rows[0]["reservation_kind"] == "estimated"
+    assert rows[-1]["usage"] == "reported" and rows[-1]["input_tokens"] == 40
+
+
 def test_reported_usage_is_kept_when_it_exceeds_the_reservation() -> None:
     budget = _budget(10_000)
     reservation, status = budget.try_reserve(20, 0.0)

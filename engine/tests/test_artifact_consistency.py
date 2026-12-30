@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import tempfile
 from hashlib import sha256
 from pathlib import Path
@@ -16,7 +17,7 @@ from swarm_lab.experiments.resolve import resolve_run_config
 from swarm_lab.harness.manager import RunManager
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.teamwork import TeamworkEngine
-from swarm_lab.harness.types import RunAnalysis, RunConfig, RunMetrics, RunRecord
+from swarm_lab.harness.types import RunAnalysis, RunConfig, RunMetrics, RunRecord, SwarmMessage, TraceEntry
 from swarm_lab.harness.workspace import SwarmSpace
 from swarm_lab.providers.bounded import AttemptReply
 from swarm_lab.providers.registry import ProviderRegistry
@@ -191,7 +192,7 @@ def test_alias_mismatch_uses_one_canonical_artifact_everywhere() -> None:
 
 
 def test_comments_only_draft_does_not_complete() -> None:
-    manager, _root, provider, _config = _manager({"slides.md": COMMENTS_ONLY})
+    manager, root, provider, _config = _manager({"slides.md": COMMENTS_ONLY})
     try:
         record = manager.store.get_run("r")
         assert record is not None
@@ -202,8 +203,15 @@ def test_comments_only_draft_does_not_complete() -> None:
         assert stored is not None
         assert stored["deck_produced"] is False
         assert stored["artifact_structure"]["ok"] is False
+        assert stored["deliverable"]["state"] == "invalid"
+        assert stored["deliverable"]["path"] == "slides.md"
         assert "mentor_critique" not in [event.kind for event in manager.store.list_events("r")]
         assert provider.mentor_artifacts == []
+        (root / "workspaces" / "r" / "shared" / "slides.md").write_text(VALID, encoding="utf-8")
+        observation = manager.replay("r")["teamwork"]
+        assert observation["current"]["deliverable"]["state"] == "present"
+        assert observation["deliverable"] == stored["deliverable"]
+        assert manager.replay("r", view="dashboard")["teamwork"]["deliverable"] == stored["deliverable"]
     finally:
         manager.close()
 
@@ -250,6 +258,9 @@ def test_revision_changes_current_identity_and_keeps_finalized_version() -> None
         assert view["identity_changed"] is True
         assert view["deck_markdown"] == VALID
         assert view["current"]["deck_markdown"] == REVISED
+        dashboard = manager.replay("r", view="dashboard")["teamwork"]
+        assert dashboard["presentation"]["slides"][0]["html"].count("Opening slide with a sourced 2026 claim") == 1
+        assert "Opening slide now names" not in dashboard["presentation"]["slides"][0]["html"]
     finally:
         manager.close()
 
@@ -263,6 +274,7 @@ def test_summary_and_read_endpoints_do_not_write_workspace() -> None:
         html.unlink()
         before = _workspace_digest(root / "workspaces" / "r")
         summary = manager.replay("r", view="summary")
+        dashboard = manager.replay("r", view="dashboard")
         full = manager.replay("r")
         teamwork = manager.teamwork("r")
         analysis = asyncio.run(manager.analyze("r"))
@@ -271,6 +283,7 @@ def test_summary_and_read_endpoints_do_not_write_workspace() -> None:
         assert not html.exists()
         assert summary["teamwork"]["deck_html"]
         assert full["teamwork"]["finalized"]["deck_html"]
+        assert len(dashboard["teamwork"]["presentation"]["slides"]) == 2
         assert teamwork["teamwork"]["current"]["deck_html"] in {None, ""}
         assert analysis.evidence is not None
         stored_analysis = manager.store.get_run("r").analysis
@@ -279,6 +292,52 @@ def test_summary_and_read_endpoints_do_not_write_workspace() -> None:
         assert replay_analysis["summary"] == endpoint.summary
         if stored_analysis is not None:
             assert manager.replay("r")["analysis_stored"]["summary"] == stored_analysis.summary
+    finally:
+        manager.close()
+
+
+@pytest.mark.parametrize("change", ["artifact", "trace", "message"])
+def test_dashboard_uses_finalized_evidence_until_its_inputs_change(monkeypatch, change):
+    manager, root, _provider, _config = _manager({"slides.md": VALID}, mentor=False)
+    try:
+        asyncio.run(manager._analyze_quietly("r"))
+        archive = manager.store.get_teamwork("r")
+        assert archive["dashboard_evidence"]["files"]["slides.md"]
+        loaded = set()
+        for name in ("list_traces", "list_messages"):
+            original = getattr(manager.store, name)
+
+            def read(*args, loader=original, kind=name, **kwargs):
+                loaded.add(kind)
+                return loader(*args, **kwargs)
+
+            monkeypatch.setattr(manager.store, name, read)
+
+        first = manager.replay("r", view="dashboard")["teamwork"]
+        assert loaded == set()
+        assert first["runtime"] == archive["runtime"]
+        assert first["identity_changed"] is False
+
+        if change == "artifact":
+            path = root / "workspaces" / "r" / "shared" / "slides.md"
+            times = path.stat()
+            path.write_text(VALID.replace("2026", "1999"), encoding="utf-8")
+            os.utime(path, ns=(times.st_atime_ns, times.st_mtime_ns))
+        elif change == "trace":
+            manager.store.append_trace(TraceEntry(
+                run_id="r", seq=manager.store.next_trace_seq("r"), ts="later", kind="handoff",
+                payload={"round": 1, "from_agent": "a000", "to_agent": "a001", "path": "notes.md"},
+            ))
+        else:
+            manager.store.append_message(SwarmMessage(
+                run_id="r", id="late-message", round=1, sender="a000", recipients=["a001"], text="A late observation.",
+            ))
+
+        updated = manager.replay("r", view="dashboard")["teamwork"]
+        assert loaded == {"list_traces", "list_messages"}
+        assert updated["identity_changed"] is (change == "artifact")
+        assert updated["presentation"] == first["presentation"]
+        assert manager.store.get_teamwork("r") == archive
     finally:
         manager.close()
 

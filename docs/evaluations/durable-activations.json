@@ -1,0 +1,50 @@
+{
+  "workload": "scripted addressed ring with 2 ms simulated turn latency",
+  "python": "3.13.7",
+  "sqlite": "3.50.4",
+  "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "cases": [
+    {
+      "population": 100,
+      "active_agents": 8,
+      "concurrency": 4,
+      "peak_in_flight": 4,
+      "activations": 16,
+      "status": {
+        "finished": 8,
+        "waiting": 92
+      },
+      "enroll_ms": 0.563,
+      "dispatch_ms": 16.326,
+      "database_bytes": 65536
+    },
+    {
+      "population": 1000,
+      "active_agents": 8,
+      "concurrency": 4,
+      "peak_in_flight": 4,
+      "activations": 16,
+      "status": {
+        "finished": 8,
+        "waiting": 992
+      },
+      "enroll_ms": 4.427,
+      "dispatch_ms": 14.36,
+      "database_bytes": 147456
+    },
+    {
+      "population": 10000,
+      "active_agents": 8,
+      "concurrency": 4,
+      "peak_in_flight": 4,
+      "activations": 16,
+      "status": {
+        "finished": 8,
+        "waiting": 9992
+      },
+      "enroll_ms": 45.228,
+      "dispatch_ms": 14.335,
+      "database_bytes": 884736
+    }
+  ]
+}

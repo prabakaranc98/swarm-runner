@@ -4,6 +4,7 @@ import asyncio
 import random
 import re
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 from uuid import uuid4
@@ -375,6 +376,10 @@ async def complete_admitted(
                 return None
         if reservation_id is None:
             await asyncio.sleep(0.005)
+    context.update(
+        attempt_id=reservation_id, reserved_tokens=reserved_tokens, reserved_usd=reserved_cost,
+        reservation_kind="verified" if strict else "estimated",
+    )
     if strict:
         # No await between reserving, journaling and starting the one request.
         # Settling is synchronous so cancellation cannot release an unknown debit.
@@ -440,6 +445,8 @@ async def complete_admitted(
                 "input_tokens": known[0] if known is not None else None,
                 "output_tokens": known[1] if known is not None else None,
                 "allocated_unknown_tokens": reserved_tokens if known is None else 0,
+                "allocated_unknown_usd": reserved_cost if known is None else 0.0,
+                "reported_usd": token_cost(provider.name, *known, actual_model or model) if known is not None else None,
                 "request_id": reply.request_id if reply is not None else None,
                 "reported_model": actual_model,
                 "bound_violated": violated,
@@ -466,6 +473,15 @@ async def complete_admitted(
         if reply is None or reply.completion is None or known is None:
             raise ProviderError("Provider did not return a usable reply with valid usage")
         return reply.completion
+    def record_transport(payload: dict[str, Any]) -> None:
+        if attempt_trace is not None:
+            attempt_trace({**context, **payload})
+
+    try:
+        record_transport({"state": "dispatch"})
+    except BaseException:
+        budget.release(reservation_id)
+        raise
     try:
         result = await complete_with_backoff(
             provider,
@@ -473,15 +489,19 @@ async def complete_admitted(
             model=model,
             max_tokens=max_tokens,
             attempts=attempts,
+            record_transport=record_transport if attempt_trace is not None else None,
         )
-    except Exception:
-        async with lock:
-            budget.release(reservation_id)
+    except BaseException as exc:
+        budget.release(reservation_id)
+        record_transport({"state": "settled", "usage": "unknown", "error": type(exc).__name__})
         raise
     actual_tokens = result.input_tokens + result.output_tokens
     actual_cost = token_cost(provider_name, result.input_tokens, result.output_tokens, result.model or model)
-    async with lock:
-        budget.commit(reservation_id, actual_tokens, actual_cost, result.model or model)
+    budget.commit(reservation_id, actual_tokens, actual_cost, result.model or model)
+    record_transport({
+        "state": "settled", "usage": "reported", "input_tokens": result.input_tokens,
+        "output_tokens": result.output_tokens, "reported_usd": actual_cost, "reported_model": result.model or model,
+    })
     return result
 
 
@@ -492,13 +512,20 @@ async def complete_with_backoff(
     model: str | None,
     max_tokens: int,
     attempts: int,
+    record_transport: Callable[[dict[str, Any]], None] | None = None,
 ) -> CompletionResult:
     delay = 0.4
     last_error: Exception | None = None
     for attempt in range(attempts):
+        if record_transport is not None:
+            record_transport({"state": "transport_started", "invocation": attempt + 1})
         try:
-            return await provider.complete(messages, model=model, max_tokens=max_tokens)
-        except ProviderError as exc:
+            reply = await provider.complete(messages, model=model, max_tokens=max_tokens)
+        except BaseException as exc:
+            if record_transport is not None:
+                record_transport({"state": "transport_failed", "invocation": attempt + 1, "error": type(exc).__name__})
+            if not isinstance(exc, ProviderError):
+                raise
             last_error = exc
             text = str(exc).lower()
             retryable = any(token in text for token in ("rate", "429", "timeout", "temporar", "unavailable"))
@@ -506,4 +533,8 @@ async def complete_with_backoff(
                 raise
             await asyncio.sleep(delay)
             delay *= 2
+        else:
+            if record_transport is not None:
+                record_transport({"state": "transport_returned", "invocation": attempt + 1})
+            return reply
     raise ProviderError(str(last_error) if last_error else "provider failed")

@@ -24,6 +24,7 @@ CUSTOM_NOTE_CHARS = 480
 KEEP_PREFIXES = (
     "Goal:",
     "Missing from shared context:",
+    "Shared deliverable:",
     "Changed:",
     "Error:",
     "Full ",

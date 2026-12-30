@@ -9,6 +9,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from pydantic import BaseModel, Field
+
 from swarm_lab.harness.context import (
     LISTING_CHARS,
     TOOL_RESULT_CHARS,
@@ -24,7 +26,7 @@ from swarm_lab.schemas import ChatMessage, CompletionResult, ProviderName
 
 CallKind = Literal["turn", "length_recovery"]
 StopReason = Literal["stopped", "denied"]
-TurnStatus = Literal["acted", "pass", "failed", "stopped", "denied", "step_limit"]
+TurnStatus = Literal["acted", "pass", "failed", "stopped", "denied", "step_limit", "yielded"]
 EventKind = Literal["prompt", "reply", "action"]
 MEMORY_TOOLS = frozenset({"memory_read", "memory_write"})
 ACTION_FIELDS = frozenset({"action", "tool", "args", "text", "to", "path", "with", "attendees", "uses"})
@@ -141,6 +143,10 @@ class TurnPorts:
     interact: ActionPort
     observe: Callable[[EventKind, dict[str, Any]], Awaitable[None]]
     stop: Callable[[], StopReason | None]
+    persistence: TurnPersistence | None = None
+    # A selected port can replay its operation by action ID. It must invalidate
+    # the cursor before starting any projection that cannot safely run twice.
+    replay_before_projection: Callable[[ActionCall], bool] = lambda _call: False
 
 
 @dataclass(frozen=True)
@@ -158,22 +164,66 @@ class TurnResult:
     accepted_attempt_ids: tuple[str, ...]
 
 
+class TurnCursor(BaseModel):
+    """Position within a normalized provider reply, including acknowledged action feedback."""
+
+    step: int = Field(ge=1)
+    calls: tuple[ActionCall, ...]
+    next_action: int = Field(ge=0)
+    receipts: tuple[ActionReceipt, ...]
+    accepted: tuple[str, ...]
+    prior_heard: dict[str, str]
+    initial_tool_result: str | None
+    feedback: tuple[str, ...]
+    missing_reads: tuple[str, ...]
+    prior_missing: tuple[str, ...]
+    last_public: str
+    talk_follow_up: bool
+    work_used: int = Field(ge=0)
+
+    def verify(self, request: TurnRequest) -> None:
+        turn_id = f"{request.round_index}.{request.agent_id}.{self.step}"
+        if self.step > request.max_work_steps + 4 or self.next_action > len(self.calls) or not self.calls:
+            raise ValueError("Turn cursor is outside the assignment")
+        if any(call.turn_id != turn_id or call.action_id != f"{turn_id}.{ordinal}"
+               for ordinal, call in enumerate(self.calls, 1)):
+            raise ValueError("Saved actions belong to a different assignment")
+        acknowledged = tuple(receipt.call for receipt in self.receipts if receipt.call.turn_id == turn_id)
+        if acknowledged != self.calls[:self.next_action] or any(receipt.outcome.get("effect_unknown") for receipt in self.receipts):
+            raise ValueError("Turn cursor does not match its acknowledged effects")
+
+
+@dataclass(frozen=True)
+class TurnPersistence:
+    save: Callable[[TurnCursor], None]
+    invalidate: Callable[[], None]
+    resume: TurnCursor | None = None
+
+
 async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
     profile = request.profile
     goal = f"Goal: {request.goal}"
-    initial_tool_result = ports.memory.last_result()
-    prior_heard: dict[str, str] = {}
-    feedback: list[str] = []
-    receipts: list[ActionReceipt] = []
-    accepted: list[str] = []
-    missing_reads: set[str] = set()
-    last_public = ""
-    talk_follow_up = False
-    work_used = 0
+    persistence = ports.persistence
+    resumed = persistence.resume if persistence is not None else None
+    if resumed is not None:
+        resumed.verify(request)
+    initial_tool_result = resumed.initial_tool_result if resumed is not None else ports.memory.last_result()
+    prior_heard = dict(resumed.prior_heard) if resumed is not None else {}
+    feedback = list(resumed.feedback) if resumed is not None else []
+    receipts = list(resumed.receipts) if resumed is not None else []
+    accepted = list(resumed.accepted) if resumed is not None else []
+    missing_reads = set(resumed.missing_reads) if resumed is not None else set()
+    last_public = resumed.last_public if resumed is not None else ""
+    talk_follow_up = resumed.talk_follow_up if resumed is not None else False
+    work_used = resumed.work_used if resumed is not None else 0
     invalid_replies = 0
+    checkpointable = persistence is not None
 
     def finish(status: TurnStatus) -> TurnResult:
         return TurnResult(status, tuple(receipts), tuple(accepted))
+
+    if resumed is not None and receipts and receipts[-1].outcome.get("yield_turn"):
+        return finish("yielded")
 
     def finish_actions() -> TurnResult:
         work = [receipt for receipt in receipts if receipt.call.action["action"] != "pass"]
@@ -181,135 +231,164 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             return finish("pass")
         return finish("acted" if any(receipt.outcome.get("ok") for receipt in work) else "failed")
 
-    for step in range(1, request.max_work_steps + 5):
+    def save(step: int, calls: tuple[ActionCall, ...], next_action: int, prior_missing: set[str]) -> None:
+        if persistence is not None and checkpointable:
+            persistence.save(TurnCursor(
+                step=step, calls=calls, next_action=next_action, receipts=tuple(receipts),
+                accepted=tuple(accepted), prior_heard=prior_heard, initial_tool_result=initial_tool_result,
+                feedback=tuple(feedback), missing_reads=tuple(sorted(missing_reads)),
+                prior_missing=tuple(sorted(prior_missing)), last_public=last_public,
+                talk_follow_up=talk_follow_up, work_used=work_used,
+            ))
+
+    first_step = resumed.step if resumed is not None else 1
+    for step in range(first_step, request.max_work_steps + 5):
         if reason := ports.stop():
             return finish(reason)
-        snapshot = await ports.context()
-        heard, prior_heard = latest_teammate_updates(snapshot.heard, previous=prior_heard)
-        notice = snapshot.change_notice
-        listing = bound_text(
-            f"{snapshot.workspace_listing}\n{notice}" if notice else snapshot.workspace_listing,
-            LISTING_CHARS,
-            durable="shared file ledger" if notice else "workspace listing",
-            keep=[goal, notice],
-        )
-        memory_notes = [
-            bound_text(note, 220, durable="memory/journal.md") if len(note) > 220 else note
-            for note in summarize_memory(ports.memory.working_notes())
-        ]
-        raw_result = "\n".join(feedback) if feedback else initial_tool_result
-        bounded_result = raw_result
-        if raw_result:
-            durable = "trace tool_call"
-            if len(raw_result) > TOOL_RESULT_CHARS:
-                durable = ports.memory.save_overflow(raw_result) or durable
-            bounded_result = (
-                bound_turn_results(feedback, durable=durable)
-                if feedback else bound_tool_result(raw_result, durable=durable)
+        if resumed is not None:
+            calls = resumed.calls
+            next_action = resumed.next_action
+            prior_missing = set(resumed.prior_missing)
+            resumed = None
+        else:
+            if persistence is not None:
+                persistence.invalidate()
+            snapshot = await ports.context()
+            heard, prior_heard = latest_teammate_updates(snapshot.heard, previous=prior_heard)
+            notice = snapshot.change_notice
+            listing = bound_text(
+                f"{snapshot.workspace_listing}\n{notice}" if notice else snapshot.workspace_listing,
+                LISTING_CHARS,
+                durable="shared file ledger" if notice else "workspace listing",
+                keep=[goal, notice],
             )
-        supplement = profile.supplement
-        if supplement:
-            supplement = bound_text(supplement, profile.supplement_chars, durable=profile.supplement_source)
-        messages = fit_messages(
-            profile.build_prompt(PromptInput(bound_heard(heard), listing, memory_notes, bounded_result, supplement)),
-            keep=[goal, notice, "Shared objective:", "Follow-up objective:"],
-        )
-        input_refs = visible_refs(snapshot.displayed_refs, messages[-1].content, raw_result) if messages else []
-        turn_id = f"{request.round_index}.{request.agent_id}.{step}"
-        await ports.observe("prompt", {
-            "round": request.round_index, "turn_id": turn_id, "input_refs": input_refs,
-            "messages": [item.model_dump() for item in messages],
-        })
+            memory_notes = [
+                bound_text(note, 220, durable="memory/journal.md") if len(note) > 220 else note
+                for note in summarize_memory(ports.memory.working_notes())
+            ]
+            raw_result = "\n".join(feedback) if feedback else initial_tool_result
+            bounded_result = raw_result
+            if raw_result:
+                durable = "trace tool_call"
+                if len(raw_result) > TOOL_RESULT_CHARS:
+                    durable = ports.memory.save_overflow(raw_result) or durable
+                bounded_result = (
+                    bound_turn_results(feedback, durable=durable)
+                    if feedback else bound_tool_result(raw_result, durable=durable)
+                )
+            supplement = profile.supplement
+            if supplement:
+                supplement = bound_text(supplement, profile.supplement_chars, durable=profile.supplement_source)
+            messages = fit_messages(
+                profile.build_prompt(PromptInput(bound_heard(heard), listing, memory_notes, bounded_result, supplement)),
+                keep=[goal, notice, "Shared objective:", "Follow-up objective:"],
+            )
+            input_refs = visible_refs(snapshot.displayed_refs, messages[-1].content, raw_result) if messages else []
+            turn_id = f"{request.round_index}.{request.agent_id}.{step}"
+            await ports.observe("prompt", {
+                "round": request.round_index, "turn_id": turn_id, "input_refs": input_refs,
+                "messages": [item.model_dump() for item in messages],
+            })
 
-        started = time.perf_counter()
-        call_cap = request.max_tokens
-        reply = await ports.complete(CompletionCall(turn_id, messages, call_cap, "turn"))
-        if reply is None:
-            return finish(ports.stop() or "denied")
-        result = reply.completion
-        tokens = result.input_tokens + result.output_tokens
-        cost = reply.cost_usd
-        parsed = parse_actions(result.text)
-        truncated = (result.finish_reason or "").lower() in {"length", "max_tokens"}
-        if truncated and not (result.text or "").strip():
-            parsed = _reject("truncated", "The reply was cut off before a usable action.")
-        if truncated and (parsed.get("broken") or not result.text.strip()) and call_cap < request.max_tokens:
-            retry = await ports.complete(CompletionCall(turn_id, messages, request.max_tokens, "length_recovery"))
-            if retry is None:
+            started = time.perf_counter()
+            call_cap = request.max_tokens
+            reply = await ports.complete(CompletionCall(turn_id, messages, call_cap, "turn"))
+            if reply is None:
                 return finish(ports.stop() or "denied")
-            reply = retry
-            result = retry.completion
-            tokens += result.input_tokens + result.output_tokens
-            cost = round(cost + retry.cost_usd, 8)
+            result = reply.completion
+            tokens = result.input_tokens + result.output_tokens
+            cost = reply.cost_usd
             parsed = parse_actions(result.text)
-        actions = parsed["actions"]
-        for action in actions:
-            requested = action.get("uses")
-            action["uses"] = [ref for ref in input_refs if isinstance(requested, list) and ref in requested]
-        if reply.attempt_id is not None:
-            accepted.append(reply.attempt_id)
-        provider_text, provider_text_truncated = bounded_provider_text(result.text)
-        reply_event = {
-            "round": request.round_index,
-            "text": json.dumps({"actions": actions}),
-            "provider_text": provider_text,
-            "provider_text_truncated": provider_text_truncated,
-            "normalized": True,
-            "parse": "invalid" if parsed.get("broken") else "actions",
-            "provider_text_empty": not (result.text or "").strip(),
-            "turn_id": turn_id,
-            "attempt_id": reply.attempt_id,
-            "tokens": tokens,
-            "latency_ms": result.latency_ms or round((time.perf_counter() - started) * 1000, 2),
-            "cost_usd": cost,
-            "model": result.model,
-            "provider": result.provider,
-        }
-        if result.finish_reason:
-            reply_event["finish_reason"] = result.finish_reason
-        if parsed.get("broken"):
-            reply_event["error"] = parsed["error"]
-            if parsed.get("reason"):
-                reply_event["reason"] = parsed["reason"]
-        await ports.observe("reply", reply_event)
-        if parsed.get("broken"):
-            error = json.dumps({
-                "ok": False,
-                "error": parsed["error"],
-                "goal": request.goal,
-            }, ensure_ascii=True)
-            ports.memory.remember_error(error)
-            feedback = [error]
-            invalid_replies += 1
-            if invalid_replies >= max(1, request.max_invalid_replies):
-                return finish("failed")
-            continue
-        invalid_replies = 0
+            truncated = (result.finish_reason or "").lower() in {"length", "max_tokens"}
+            if truncated and not (result.text or "").strip():
+                parsed = _reject("truncated", "The reply was cut off before a usable action.")
+            if truncated and (parsed.get("broken") or not result.text.strip()) and call_cap < request.max_tokens:
+                retry = await ports.complete(CompletionCall(turn_id, messages, request.max_tokens, "length_recovery"))
+                if retry is None:
+                    return finish(ports.stop() or "denied")
+                reply = retry
+                result = retry.completion
+                tokens += result.input_tokens + result.output_tokens
+                cost = round(cost + retry.cost_usd, 8)
+                parsed = parse_actions(result.text)
+            actions = parsed["actions"]
+            for action in actions:
+                requested = action.get("uses")
+                action["uses"] = [ref for ref in input_refs if isinstance(requested, list) and ref in requested]
+            if reply.attempt_id is not None:
+                accepted.append(reply.attempt_id)
+            provider_text, provider_text_truncated = bounded_provider_text(result.text)
+            reply_event = {
+                "round": request.round_index,
+                "text": json.dumps({"actions": actions}),
+                "provider_text": provider_text,
+                "provider_text_truncated": provider_text_truncated,
+                "normalized": True,
+                "parse": "invalid" if parsed.get("broken") else "actions",
+                "provider_text_empty": not (result.text or "").strip(),
+                "turn_id": turn_id,
+                "attempt_id": reply.attempt_id,
+                "tokens": tokens,
+                "latency_ms": result.latency_ms or round((time.perf_counter() - started) * 1000, 2),
+                "cost_usd": cost,
+                "model": result.model,
+                "provider": result.provider,
+            }
+            if result.finish_reason:
+                reply_event["finish_reason"] = result.finish_reason
+            if parsed.get("broken"):
+                reply_event["error"] = parsed["error"]
+                if parsed.get("reason"):
+                    reply_event["reason"] = parsed["reason"]
+            await ports.observe("reply", reply_event)
+            if parsed.get("broken"):
+                error = json.dumps({
+                    "ok": False,
+                    "error": parsed["error"],
+                    "goal": request.goal,
+                }, ensure_ascii=True)
+                ports.memory.remember_error(error)
+                feedback = [error]
+                invalid_replies += 1
+                if invalid_replies >= max(1, request.max_invalid_replies):
+                    return finish("failed")
+                continue
+            invalid_replies = 0
 
-        if (
-            len(actions) == 1
-            and actions[0]["action"] == "say"
-            and last_public
-            and str(actions[0].get("text") or "").strip() == last_public
-        ):
-            actions = [{"action": "pass"}]
-        feedback = []
-        prior_missing = set(missing_reads)
-        tool_actions = []
-        for index, action in enumerate(actions, 1):
-            call = ActionCall(
-                action, turn_id, f"{turn_id}.{index}", result.provider, action.get("uses", []),
-                tokens, cost, result.latency_ms,
+            if (
+                len(actions) == 1
+                and actions[0]["action"] == "say"
+                and last_public
+                and str(actions[0].get("text") or "").strip() == last_public
+            ):
+                actions = [{"action": "pass"}]
+            calls = tuple(
+                ActionCall(action, turn_id, f"{turn_id}.{index}", result.provider, action.get("uses", []),
+                           tokens, cost, result.latency_ms)
+                for index, action in enumerate(actions, 1)
             )
+            feedback = []
+            next_action = 0
+            prior_missing = set(missing_reads)
+            save(step, calls, next_action, prior_missing)
+
+        actions = [call.action for call in calls]
+        tool_actions = [action for action in actions if action["action"] == "tool"]
+        for index in range(next_action, len(calls)):
+            call = calls[index]
+            if persistence is not None and not ports.replay_before_projection(call):
+                persistence.invalidate()
+            action = call.action
             kind = action["action"]
             if kind == "pass":
                 outcome = {"tried": {"action": "pass"}, "ok": True, "public_message": ""}
             elif kind == "tool":
-                tool_actions.append(action)
                 outcome = await ports.tool(call)
             else:
                 outcome = await ports.interact(call)
             receipts.append(ActionReceipt(call, outcome))
+            if outcome.get("effect_unknown"):
+                checkpointable = False
             await ports.observe("action", {
                 "round": request.round_index, **call.trace_link(), "tried": outcome.get("tried"),
                 "ok": outcome.get("ok"), "error": outcome.get("error"),
@@ -323,6 +402,9 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                     work_used += 1
                 if tool == "fs_read" and not outcome.get("ok"):
                     missing_reads.add(_read_path(action))
+            save(step, calls, index + 1, prior_missing)
+            if outcome.get("yield_turn"):
+                return finish("yielded")
         if not tool_actions:
             if (
                 profile.talk_follow_up and not talk_follow_up and work_used == 0

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 import threading
 from datetime import datetime, timezone
@@ -21,57 +22,116 @@ class AgentStore:
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
-        self._conn = sqlite3.connect(self.path, check_same_thread=False)
-        self._conn.row_factory = sqlite3.Row
-        self._init_schema()
+        self._conn: sqlite3.Connection | None = None
+        self._initialized = False
+        self._closed = False
+
+    def release(self) -> None:
+        """Release the connection while keeping the store available for the next turn."""
+        with self._lock:
+            self._disconnect_locked()
 
     def close(self) -> None:
         with self._lock:
-            self._conn.close()
+            self._closed = True
+            self._disconnect_locked()
 
-    def _init_schema(self) -> None:
+    def _disconnect_locked(self) -> None:
+        if self._conn is not None:
+            self._conn.close()
+            self._conn = None
+
+    def _connection_locked(self) -> sqlite3.Connection:
+        if self._closed:
+            raise sqlite3.ProgrammingError("Cannot operate on a closed agent store")
+        if self._conn is not None:
+            return self._conn
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        initialize = not self._initialized or not self.path.exists()
+        connection = sqlite3.connect(self.path, check_same_thread=False)
+        connection.row_factory = sqlite3.Row
+        try:
+            if initialize:
+                self._init_schema(connection)
+                self._initialized = True
+        except BaseException:
+            connection.close()
+            raise
+        self._conn = connection
+        return connection
+
+    @staticmethod
+    def _init_schema(connection: sqlite3.Connection) -> None:
+        connection.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS memory_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ts TEXT NOT NULL,
+                round INTEGER NOT NULL,
+                note TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS notes (
+                path TEXT PRIMARY KEY,
+                updated_at TEXT NOT NULL,
+                round INTEGER NOT NULL,
+                bytes INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS checkpoints (
+                seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                phase TEXT NOT NULL,
+                tick INTEGER NOT NULL,
+                state_json TEXT NOT NULL,
+                UNIQUE (phase, tick)
+            );
+            CREATE TABLE IF NOT EXISTS local_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ts TEXT NOT NULL,
+                round INTEGER NOT NULL,
+                kind TEXT NOT NULL,
+                detail TEXT NOT NULL
+            );
+            """
+        )
+
+    def checkpoint(self, phase: str, tick: int, state: dict[str, Any]) -> None:
+        """Commit the agent's private state after an assignment settles."""
         with self._lock:
-            self._conn.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS memory_log (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    ts TEXT NOT NULL,
-                    round INTEGER NOT NULL,
-                    note TEXT NOT NULL
-                );
-                CREATE TABLE IF NOT EXISTS notes (
-                    path TEXT PRIMARY KEY,
-                    updated_at TEXT NOT NULL,
-                    round INTEGER NOT NULL,
-                    bytes INTEGER NOT NULL
-                );
-                CREATE TABLE IF NOT EXISTS local_log (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    ts TEXT NOT NULL,
-                    round INTEGER NOT NULL,
-                    kind TEXT NOT NULL,
-                    detail TEXT NOT NULL
-                );
-                """
-            )
-            self._conn.commit()
+            connection = self._connection_locked()
+            with connection:
+                connection.execute(
+                    """
+                    INSERT INTO checkpoints (phase, tick, state_json) VALUES (?, ?, ?)
+                    ON CONFLICT(phase, tick) DO UPDATE SET state_json = excluded.state_json
+                    """,
+                    (phase, tick, json.dumps(state)),
+                )
+
+    def latest_checkpoint(self) -> dict[str, Any] | None:
+        with self._lock:
+            row = self._connection_locked().execute(
+                "SELECT phase, tick, state_json FROM checkpoints ORDER BY seq DESC LIMIT 1"
+            ).fetchone()
+        if row is None:
+            return None
+        return {"phase": row["phase"], "tick": row["tick"], **json.loads(row["state_json"])}
 
     def record_memory(self, note: str, *, round_index: int) -> None:
         cleaned = " ".join(note.split())
         if not cleaned:
             return
         with self._lock:
-            self._conn.execute(
+            connection = self._connection_locked()
+            connection.execute(
                 "INSERT INTO memory_log (ts, round, note) VALUES (?, ?, ?)",
                 (utc_now(), round_index, cleaned),
             )
-            self._conn.commit()
+            connection.commit()
 
     def record_note(self, path: str, *, round_index: int, size: int) -> None:
         with self._lock:
-            self._conn.execute(
+            connection = self._connection_locked()
+            connection.execute(
                 """
                 INSERT INTO notes (path, updated_at, round, bytes)
                 VALUES (?, ?, ?, ?)
@@ -82,19 +142,20 @@ class AgentStore:
                 """,
                 (path, utc_now(), round_index, size),
             )
-            self._conn.commit()
+            connection.commit()
 
     def record_event(self, kind: str, detail: str, *, round_index: int) -> None:
         with self._lock:
-            self._conn.execute(
+            connection = self._connection_locked()
+            connection.execute(
                 "INSERT INTO local_log (ts, round, kind, detail) VALUES (?, ?, ?, ?)",
                 (utc_now(), round_index, kind, detail[:500]),
             )
-            self._conn.commit()
+            connection.commit()
 
     def recent_memory(self, limit: int = 12) -> list[str]:
         with self._lock:
-            rows = self._conn.execute(
+            rows = self._connection_locked().execute(
                 "SELECT note FROM memory_log ORDER BY id DESC LIMIT ?",
                 (max(1, limit),),
             ).fetchall()
@@ -102,7 +163,7 @@ class AgentStore:
 
     def list_notes(self) -> list[dict[str, Any]]:
         with self._lock:
-            rows = self._conn.execute(
+            rows = self._connection_locked().execute(
                 "SELECT path, updated_at, round, bytes FROM notes ORDER BY path"
             ).fetchall()
         return [dict(row) for row in rows]

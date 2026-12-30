@@ -69,16 +69,36 @@ def short_goal(goal: str) -> str:
     return text[: SHORT_GOAL - 1].rstrip() + "…"
 
 
+def deliverable_notice(status: dict, names: tuple[str, ...], *, last_main_turn: bool) -> str:
+    path = status.get("path")
+    if status["state"] == "present":
+        return f"Shared deliverable: {path or 'The draft'} passes the submission check."
+    detail = short_goal(status.get("detail") or "")
+    if status["state"] == "missing":
+        files = path or ", ".join(names)
+        notice = f"Missing from shared context: {files}. {detail}".rstrip()
+    else:
+        notice = f"Shared deliverable: {path or 'The draft'} needs changes. {detail}".rstrip()
+    if last_main_turn:
+        notice += " This is your last assigned main turn."
+    return notice
+
+
 def compact_listing(
     space: SwarmSpace,
     agent_id: str,
     *,
     goal: str = "",
     artifacts: tuple[str, ...] | list[str] | None = None,
+    include_work: bool = False,
 ) -> str:
     parts = []
     if goal:
         parts.append(f"Goal: {short_goal(goal)}")
+    if include_work and space.work_board is not None:
+        work = space.work_board.preview(agent_id)
+        if work:
+            parts.append(work)
     parts.append("Open claims:")
     parts.append(open_claims_text(space))
     handed = list(getattr(space, "received", {}).get(agent_id) or [])

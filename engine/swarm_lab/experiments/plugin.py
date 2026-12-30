@@ -3,7 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
-from swarm_lab.harness.types import AgentState, RunConfig
+from swarm_lab.harness.types import AgentState, RunConfig, TraceEntry
+from swarm_lab.harness.workspace import SwarmSpace
 from swarm_lab.schemas import ChatMessage
 
 TurnProtocol = Literal["legacy", "actions"]
@@ -13,7 +14,8 @@ class ObservationSpec:
     """How the general observer should read a teamwork run.
 
     Subgoal names, file hints, and coverage terms belong to the experiment,
-    not to the runner. A later study can swap in a different list.
+    not to the runner. List every file used by the read-only submission check
+    in artifact_names so writing any of them refreshes the prompt status.
     """
 
     subgoals: tuple[str, ...]
@@ -32,6 +34,8 @@ class ObservationSpec:
     judgment_path_hints: tuple[str, ...] = ()
     low_agency_phrases: tuple[str, ...] = ()
     artifact_kind: str = "slides"
+    # Opt in when dashboard draft checks depend only on artifact_names and these extra shared inputs.
+    dashboard_archive_inputs: tuple[str, ...] | None = None
 
 
 class TeamworkPlugin(Protocol):
@@ -86,6 +90,45 @@ class TeamworkPlugin(Protocol):
         config: RunConfig,
         system_prompt: str,
     ) -> dict[str, Any]: ...
+
+
+def annotate_observation(
+    plugin: TeamworkPlugin, space: SwarmSpace, observation: dict, traces: list[TraceEntry],
+) -> None:
+    annotate = getattr(plugin, "annotate_observation", None)
+    if callable(annotate):
+        annotate(space, observation)
+    annotate_trace = getattr(plugin, "annotate_trace_observation", None)
+    if callable(annotate_trace):
+        annotate_trace(observation, traces)
+
+
+def required_artifact_report(plugin: TeamworkPlugin, space: SwarmSpace) -> dict:
+    """Use the study's read-only structural check, or require one nonblank file."""
+    names = plugin.observation.artifact_names
+    if not names:
+        return {"ok": True}
+    reporter = getattr(plugin, "required_artifact_report", None)
+    if callable(reporter):
+        report = reporter(space)
+        if isinstance(report, dict) and "ok" in report:
+            return report
+    for name in names:
+        try:
+            text = space.shared.read(name, limit=0)
+        except (FileNotFoundError, KeyError, OSError, ValueError):
+            continue
+        if str(text or "").strip():
+            return {"ok": True, "reason": None, "detail": None, "path": name}
+    return {"ok": False, "reason": "missing", "detail": "No required draft file is present.", "path": None}
+
+
+def artifact_status(report: dict) -> dict:
+    return {
+        "state": "present" if report["ok"] else "missing" if report.get("reason") in {None, "missing"} else "invalid",
+        "path": report.get("path"),
+        "detail": report.get("detail"),
+    }
 
 
 @dataclass(frozen=True)

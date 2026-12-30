@@ -114,6 +114,19 @@ export function RunAnalysisCard({
                     Trace examples: {fact.refs.map((ref) => `#${ref.seq} ${ref.kind} (${ref.outcome})`).join(" · ")}
                   </p>
                 ) : null}
+                {fact.trace_paths?.map((path) => (
+                  <ol key={path.at(-1)?.seq} aria-label="File evidence path" className="mt-2 flex flex-wrap gap-2">
+                    {path.map((step, index) => (
+                      <li key={step.seq} className="flex min-w-0 items-center gap-2">
+                        {index > 0 ? <span aria-hidden="true" className="text-muted-foreground">→</span> : null}
+                        <span className="min-w-0 rounded-md border bg-muted/30 px-2 py-1 text-xs wrap-anywhere">
+                          <span className="mr-1 font-mono text-muted-foreground">#{step.seq}</span>
+                          {step.outcome}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                ))}
               </li>
             ))}
           </ul>

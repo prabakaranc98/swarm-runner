@@ -1,4 +1,4 @@
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -12,21 +12,10 @@ TopologyName = Literal[
     "broadcast_board",
 ]
 IncentiveKind = Literal["individual", "shared", "competing"]
-ExperimentName = Literal[
-    "generic",
-    "naming_game",
-    "majority",
-    "public_goods",
-    "competing_incentives",
-    "capstone_roundup",
-    "lunchbox_design",
-    "open_collective",
-    "social_meetup",
-    "market_exchange",
-    "mechanism_vote",
-]
+ExperimentName = Annotated[str, Field(min_length=1, max_length=80, pattern=r"^[a-z][a-z0-9_]*$")]
 PromptCondition = Literal["implicit", "explicit"]
 LabPurpose = Literal["work", "experiment"]
+SchedulingMode = Literal["rounds", "independent"]
 ScalePreset = Literal[3, 8, 20, 50, 100]
 SCALE_PRESETS: tuple[int, ...] = (3, 8, 20, 50, 100)
 SpeakPolicy = Literal["all", "round_robin", "random_subset"]
@@ -40,7 +29,9 @@ RunStatus = Literal[
     "budget_exhausted",
 ]
 EventKind = Literal[
+    "agent_turn",
     "run_started",
+    "run_resumed",
     "round_started",
     "prompt",
     "reply",
@@ -69,8 +60,10 @@ EventKind = Literal[
     "revision",
 ]
 TraceKind = Literal[
+    "agent_turn",
     "communication",
     "model_attempt",
+    "effect",
     "handoff",
     "interaction",
     "tool_call",
@@ -91,6 +84,8 @@ AnalysisSource = Literal["llm", "mock", "local"]
 
 CAPSTONE_TOKEN_CAP = 1_000_000
 CAPSTONE_DEFAULT_BUDGET_TOKENS = 400_000
+MAX_SOCIAL_AGENTS = 100
+MAX_TEAMWORK_AGENTS = 1_000
 
 DEFAULT_VOCABULARY = ("amber", "cobalt", "dax", "ember", "flint")
 
@@ -98,7 +93,7 @@ DEFAULT_VOCABULARY = ("amber", "cobalt", "dax", "ember", "flint")
 class RunConfig(BaseModel):
     experiment: ExperimentName = "generic"
     preset: ScalePreset | None = None
-    n_agents: int = Field(default=8, ge=3, le=100)
+    n_agents: int = Field(default=8, ge=1, le=MAX_TEAMWORK_AGENTS)
     topology: TopologyName = "ring"
     incentive: IncentiveKind = "shared"
     provider: ProviderName = "mock"
@@ -109,6 +104,7 @@ class RunConfig(BaseModel):
     history_limit: int = Field(default=8, ge=1, le=40)
     memory_limit: int = Field(default=12, ge=1, le=80)
     concurrency: int = Field(default=8, ge=1, le=32)
+    scheduling: SchedulingMode = "rounds"
     budget_tokens: int = Field(default=200_000, ge=1)
     budget_usd: float = Field(default=2.0, ge=0)
     speak_policy: SpeakPolicy = "all"
@@ -134,6 +130,7 @@ class RunConfig(BaseModel):
     mentor_critique_rounds: int | None = Field(default=None, ge=1, le=4)
     mentor_revision_rounds: int | None = Field(default=None, ge=1, le=4)
     tool_permissions: dict[str, list[str]] | None = None
+    agent_skills: dict[str, list[str]] | None = None
 
 
 class AgentState(BaseModel):
@@ -191,6 +188,7 @@ class AnalysisFact(BaseModel):
     detail: str
     counts: dict[str, int] = Field(default_factory=dict)
     refs: list[AnalysisTraceRef] = Field(default_factory=list)
+    trace_paths: list[list[AnalysisTraceRef]] | None = None
     provenance: dict[str, Any] | None = None
 
 
@@ -209,6 +207,7 @@ class RunAnalysis(BaseModel):
     # When evidence is present, the legacy numeric score is a compatibility
     # placeholder, not a measured zero or a quality judgment.
     evidence: list[AnalysisFact] | None = None
+    evidence_version: int | None = None
     unverified: list[str] = Field(default_factory=list)
     trace_counts: dict[str, int] = Field(default_factory=dict)
     fallback_reason: str | None = None

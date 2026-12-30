@@ -1,0 +1,819 @@
+{
+  "evidence_class": "mock_http_acceptance",
+  "conditions": 16,
+  "limitations": "Scripted mock providers; not model quality or live emergence.",
+  "results": [
+    {
+      "experiment": "majority",
+      "scheduling": "rounds",
+      "status": "completed",
+      "runtime": {
+        "recorded": false,
+        "note": "Turn lifecycle telemetry was not recorded for this run."
+      }
+    },
+    {
+      "experiment": "naming_game",
+      "scheduling": "rounds",
+      "status": "completed",
+      "runtime": {
+        "recorded": false,
+        "note": "Turn lifecycle telemetry was not recorded for this run."
+      }
+    },
+    {
+      "experiment": "public_goods",
+      "scheduling": "rounds",
+      "status": "completed",
+      "runtime": {
+        "recorded": false,
+        "note": "Turn lifecycle telemetry was not recorded for this run."
+      }
+    },
+    {
+      "experiment": "competing_incentives",
+      "scheduling": "rounds",
+      "status": "completed",
+      "runtime": {
+        "recorded": false,
+        "note": "Turn lifecycle telemetry was not recorded for this run."
+      }
+    },
+    {
+      "experiment": "capstone_roundup",
+      "scheduling": "rounds",
+      "status": "completed",
+      "runtime": {
+        "recorded": true,
+        "stages": {
+          "queued": 160,
+          "started": 160,
+          "finished": 160
+        },
+        "outcomes": {
+          "scripted": 160
+        },
+        "agents": {
+          "a000": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a001": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a002": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a003": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a004": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a005": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a006": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a007": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a008": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a009": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          }
+        },
+        "peak_active_turns": 8,
+        "active_turns": 0,
+        "median_queue_ms": 0.68,
+        "median_turn_ms": 144.09,
+        "note": "Execution and exposure are measured; these counts do not establish cooperation or understanding."
+      }
+    },
+    {
+      "experiment": "capstone_roundup",
+      "scheduling": "independent",
+      "status": "completed",
+      "runtime": {
+        "recorded": true,
+        "stages": {
+          "queued": 160,
+          "started": 160,
+          "finished": 160
+        },
+        "outcomes": {
+          "scripted": 160
+        },
+        "agents": {
+          "a000": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a001": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a002": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a003": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a004": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a005": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a006": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a007": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a008": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          },
+          "a009": {
+            "queued": 16,
+            "started": 16,
+            "finished": 16
+          }
+        },
+        "peak_active_turns": 8,
+        "active_turns": 0,
+        "median_queue_ms": 3.53,
+        "median_turn_ms": 220.37,
+        "note": "Execution and exposure are measured; these counts do not establish cooperation or understanding."
+      }
+    },
+    {
+      "experiment": "lunchbox_design",
+      "scheduling": "rounds",
+      "status": "completed",
+      "runtime": {
+        "recorded": true,
+        "stages": {
+          "queued": 96,
+          "started": 96,
+          "finished": 96
+        },
+        "outcomes": {
+          "scripted": 96
+        },
+        "agents": {
+          "a000": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          },
+          "a001": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          },
+          "a002": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          },
+          "a003": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          },
+          "a004": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          },
+          "a005": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          },
+          "a006": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          },
+          "a007": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          }
+        },
+        "peak_active_turns": 8,
+        "active_turns": 0,
+        "median_queue_ms": 0.62,
+        "median_turn_ms": 330.05,
+        "note": "Execution and exposure are measured; these counts do not establish cooperation or understanding."
+      }
+    },
+    {
+      "experiment": "lunchbox_design",
+      "scheduling": "independent",
+      "status": "completed",
+      "runtime": {
+        "recorded": true,
+        "stages": {
+          "queued": 96,
+          "started": 96,
+          "finished": 96
+        },
+        "outcomes": {
+          "scripted": 96
+        },
+        "agents": {
+          "a000": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          },
+          "a001": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          },
+          "a002": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          },
+          "a003": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          },
+          "a004": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          },
+          "a005": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          },
+          "a006": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          },
+          "a007": {
+            "queued": 12,
+            "started": 12,
+            "finished": 12
+          }
+        },
+        "peak_active_turns": 8,
+        "active_turns": 0,
+        "median_queue_ms": 0.6,
+        "median_turn_ms": 274.26,
+        "note": "Execution and exposure are measured; these counts do not establish cooperation or understanding."
+      }
+    },
+    {
+      "experiment": "open_collective",
+      "scheduling": "rounds",
+      "status": "completed",
+      "runtime": {
+        "recorded": true,
+        "stages": {
+          "queued": 48,
+          "started": 48,
+          "finished": 48
+        },
+        "outcomes": {
+          "scripted": 48
+        },
+        "agents": {
+          "a000": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a001": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a002": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a003": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a004": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a005": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a006": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a007": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          }
+        },
+        "peak_active_turns": 8,
+        "active_turns": 0,
+        "median_queue_ms": 0.59,
+        "median_turn_ms": 53.14,
+        "note": "Execution and exposure are measured; these counts do not establish cooperation or understanding."
+      }
+    },
+    {
+      "experiment": "open_collective",
+      "scheduling": "independent",
+      "status": "completed",
+      "runtime": {
+        "recorded": true,
+        "stages": {
+          "queued": 48,
+          "started": 48,
+          "finished": 48
+        },
+        "outcomes": {
+          "scripted": 48
+        },
+        "agents": {
+          "a000": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a001": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a002": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a003": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a004": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a005": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a006": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a007": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          }
+        },
+        "peak_active_turns": 8,
+        "active_turns": 0,
+        "median_queue_ms": 0.61,
+        "median_turn_ms": 174.47,
+        "note": "Execution and exposure are measured; these counts do not establish cooperation or understanding."
+      }
+    },
+    {
+      "experiment": "social_meetup",
+      "scheduling": "rounds",
+      "status": "completed",
+      "runtime": {
+        "recorded": true,
+        "stages": {
+          "queued": 48,
+          "started": 48,
+          "finished": 48
+        },
+        "outcomes": {
+          "scripted": 48
+        },
+        "agents": {
+          "a000": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a001": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a002": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a003": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a004": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a005": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a006": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a007": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          }
+        },
+        "peak_active_turns": 8,
+        "active_turns": 0,
+        "median_queue_ms": 0.62,
+        "median_turn_ms": 45.41,
+        "note": "Execution and exposure are measured; these counts do not establish cooperation or understanding."
+      }
+    },
+    {
+      "experiment": "market_exchange",
+      "scheduling": "rounds",
+      "status": "completed",
+      "runtime": {
+        "recorded": true,
+        "stages": {
+          "queued": 48,
+          "started": 48,
+          "finished": 48
+        },
+        "outcomes": {
+          "scripted": 48
+        },
+        "agents": {
+          "a000": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a001": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a002": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a003": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a004": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a005": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a006": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a007": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          }
+        },
+        "peak_active_turns": 8,
+        "active_turns": 0,
+        "median_queue_ms": 0.6,
+        "median_turn_ms": 47.73,
+        "note": "Execution and exposure are measured; these counts do not establish cooperation or understanding."
+      }
+    },
+    {
+      "experiment": "social_meetup",
+      "scheduling": "independent",
+      "status": "completed",
+      "runtime": {
+        "recorded": true,
+        "stages": {
+          "queued": 48,
+          "started": 48,
+          "finished": 48
+        },
+        "outcomes": {
+          "scripted": 48
+        },
+        "agents": {
+          "a000": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a001": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a002": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a003": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a004": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a005": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a006": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a007": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          }
+        },
+        "peak_active_turns": 8,
+        "active_turns": 0,
+        "median_queue_ms": 0.58,
+        "median_turn_ms": 179.26,
+        "note": "Execution and exposure are measured; these counts do not establish cooperation or understanding."
+      }
+    },
+    {
+      "experiment": "mechanism_vote",
+      "scheduling": "rounds",
+      "status": "completed",
+      "runtime": {
+        "recorded": true,
+        "stages": {
+          "queued": 48,
+          "started": 48,
+          "finished": 48
+        },
+        "outcomes": {
+          "scripted": 48
+        },
+        "agents": {
+          "a000": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a001": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a002": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a003": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a004": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a005": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a006": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a007": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          }
+        },
+        "peak_active_turns": 8,
+        "active_turns": 0,
+        "median_queue_ms": 0.61,
+        "median_turn_ms": 56.75,
+        "note": "Execution and exposure are measured; these counts do not establish cooperation or understanding."
+      }
+    },
+    {
+      "experiment": "market_exchange",
+      "scheduling": "independent",
+      "status": "completed",
+      "runtime": {
+        "recorded": true,
+        "stages": {
+          "queued": 48,
+          "started": 48,
+          "finished": 48
+        },
+        "outcomes": {
+          "scripted": 48
+        },
+        "agents": {
+          "a000": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a001": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a002": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a003": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a004": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a005": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a006": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a007": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          }
+        },
+        "peak_active_turns": 8,
+        "active_turns": 0,
+        "median_queue_ms": 0.66,
+        "median_turn_ms": 176.08,
+        "note": "Execution and exposure are measured; these counts do not establish cooperation or understanding."
+      }
+    },
+    {
+      "experiment": "mechanism_vote",
+      "scheduling": "independent",
+      "status": "completed",
+      "runtime": {
+        "recorded": true,
+        "stages": {
+          "queued": 48,
+          "started": 48,
+          "finished": 48
+        },
+        "outcomes": {
+          "scripted": 48
+        },
+        "agents": {
+          "a000": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a001": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a002": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a003": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a004": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a005": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a006": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          },
+          "a007": {
+            "queued": 6,
+            "started": 6,
+            "finished": 6
+          }
+        },
+        "peak_active_turns": 8,
+        "active_turns": 0,
+        "median_queue_ms": 0.67,
+        "median_turn_ms": 72.28,
+        "note": "Execution and exposure are measured; these counts do not establish cooperation or understanding."
+      }
+    }
+  ]
+}

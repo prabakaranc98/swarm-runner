@@ -6,7 +6,9 @@ import re
 import pytest
 
 from swarm_lab.config import Settings
+from swarm_lab.experiments.capstone.references import EDITION, REFERENCES
 from swarm_lab.experiments.resolve import resolve_run_config
+from swarm_lab.harness.analysis import local_analysis
 from swarm_lab.harness.context import PROMPT_CHARS
 from swarm_lab.harness.manager import RunManager
 from swarm_lab.harness.types import RunRecord
@@ -93,6 +95,109 @@ async def _run(tmp_path, policy, *, provider_type=_Strict, **overrides):
     manager.store.create_run(RunRecord(id="integrated", status="running", config=config, created_at="t"))
     status, _metrics = await manager.engine.run("integrated", config, should_stop=lambda: False)
     return manager, provider, status, config
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("scheduling", ["rounds", "independent"])
+async def test_submission_feedback_follows_current_shared_draft(tmp_path, scheduling):
+    prompts = []
+    steps = iter([
+        tool("fs_write", scope="private", path="deck.md", content=SLIDES),
+        tool("fs_write", scope="shared", path="slides.md", content="An unfinished draft."),
+        tool("publish", path="deck.md"),
+        {"action": "pass"},
+    ])
+
+    def policy(messages):
+        prompt = messages[-1].content
+        if "You are a000" in messages[0].content and prompt.startswith("Round 1 "):
+            prompts.append(prompt)
+            return json.dumps({"actions": [next(steps, {"action": "pass"})]})
+        return json.dumps({"actions": [{"action": "pass"}]})
+
+    manager, _, status, _ = await _run(
+        tmp_path, policy, scheduling=scheduling, concurrency=1, mentor_enabled=False,
+    )
+    assert status == "completed"
+    assert all("Missing from shared context: slides.md" in prompt for prompt in prompts[:2])
+    assert "This is your last assigned main turn." in prompts[0]
+    assert "Shared deliverable: slides.md needs changes." in prompts[2]
+    assert "not normal Marp markdown" in prompts[2]
+    assert "Shared deliverable: deck.md passes the submission check." in prompts[3]
+    assert "Missing from shared context:" not in prompts[3]
+    archived = manager.store.get_teamwork("integrated")
+    replayed = manager.replay("integrated", view="dashboard")["teamwork"]
+    assert archived["deliverable"] == replayed["deliverable"]
+    assert replayed["deliverable"]["state"] == "present"
+    assert replayed["deliverable"]["path"] == "deck.md"
+    manager.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("scheduling", ["rounds", "independent"])
+async def test_pinned_source_read_checks_the_selected_deck_version(tmp_path, scheduling):
+    first, late = (next(row for row in REFERENCES if row.id == key) for key in ("coordination", "audit"))
+    scope = "private" if scheduling == "independent" else "shared"
+    draft = tool("fs_write", scope=scope, path="slides.md", content=(
+        SLIDES + f"\n[Coordination study]({first.url})\n[Audit]({late.url})\n"
+    ))
+    steps = [
+        [tool("source_reference")],
+        [tool("source_reference", id=first.id)],
+        [draft, tool("publish", path="slides.md")] if scope == "private" else [draft],
+        [tool("source_reference", id=late.id)],
+    ]
+
+    def policy(messages):
+        prompt = messages[-1].content
+        actions = [{"action": "pass"}]
+        if "You are a000" in messages[0].content and prompt.startswith("Round 1 ") and steps:
+            assert "Tool source_reference:" in messages[0].content
+            if steps[0][0].get("args", {}).get("id") == first.id:
+                assert EDITION in prompt
+                assert '"coordination":' in prompt
+                assert '"read_ref":' not in prompt
+            actions = steps.pop(0)
+            if actions[0]["tool"] == "fs_write":
+                assert first.url in prompt
+                ref = re.search(r'"read_ref": "([^"]+)"', prompt)[1]
+                actions[0]["uses"] = [ref, "fabricated"]
+        return json.dumps({"actions": actions})
+
+    manager, _, status, _ = await _run(
+        tmp_path, policy, scheduling=scheduling, mentor_enabled=False, blog_rounds=1,
+    )
+    assert status == "completed" and not steps
+    replay = manager.replay("integrated")
+    refs = [
+        row["payload"] for row in replay["trace"]
+        if row["kind"] == "tool_call" and row["payload"].get("tool") == "source_reference"
+    ]
+    assert len(refs) == 3
+    assert "read_ref" not in refs[0]["result"]
+    assert refs[1]["result"]["read_ref"] == refs[1]["action_id"]
+    assert refs[2]["result"]["reference"]["id"] == late.id
+    write = next(
+        row["payload"] for row in replay["trace"]
+        if row["kind"] == "file_write" and row["payload"].get("path") == "slides.md"
+        and row["payload"].get("scope") == scope
+    )
+    assert write["uses"] == [refs[1]["action_id"]]
+    view = replay["teamwork"]
+    check = next(row for row in view["artifact_checks"] if row["label"] == "Pinned source links")
+    assert check["met"] and check["detail"].startswith("1 of 2")
+    assert "cited 1" in check["detail"]
+    assert manager.replay("integrated", view="summary")["teamwork"]["current"]["artifact_checks"] == view["artifact_checks"]
+    analysis = local_analysis(manager.store, manager.store.get_run("integrated"))
+    pinned = next(fact for fact in analysis.evidence if fact.label == "Pinned sources")
+    assert pinned.counts == {"index returned": 1, "reference returned": 2}
+
+    shared = manager.workspace_root / "integrated" / "shared"
+    (shared / "slides.md").write_text(SLIDES + f"\n[Coordination study]({first.url})\n", encoding="utf-8")
+    changed = manager.replay("integrated", view="summary")["teamwork"]
+    assert changed["identity_changed"]
+    assert changed["artifact_checks"][-1] == check
+    assert changed["current"]["artifact_checks"][-1]["met"] is False
 
 
 @pytest.mark.asyncio

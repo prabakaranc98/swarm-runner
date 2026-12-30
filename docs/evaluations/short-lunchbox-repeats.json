@@ -1,0 +1,255 @@
+{
+  "provider": "mock",
+  "study": "lunchbox_design",
+  "population": 3,
+  "main_ticks": 3,
+  "concurrency": 2,
+  "seed": 7,
+  "mentor": false,
+  "repeats": 6,
+  "condition_order": "alternated, one run at a time",
+  "summary": {
+    "rounds": {
+      "failed": 6
+    },
+    "independent": {
+      "completed": 6
+    }
+  },
+  "cases": [
+    {
+      "repeat": 1,
+      "scheduler": "rounds",
+      "id": "bba833ea142645ce96b087ec56a4f7d1",
+      "status": "failed",
+      "stop_reason": "required_artifact_missing",
+      "writes": {
+        "design.md": {
+          "agent": "a002",
+          "tick": 3,
+          "write_id": "bee347f951fe4193bafa578d81a5848f"
+        }
+      },
+      "effects": {
+        "returned": 44
+      }
+    },
+    {
+      "repeat": 1,
+      "scheduler": "independent",
+      "id": "5b706b7a33ed4e52b4e540cf93fcb63e",
+      "status": "completed",
+      "stop_reason": "rounds_completed",
+      "writes": {
+        "design.md": {
+          "agent": "a001",
+          "tick": 3,
+          "write_id": "4fe494ff1d564916b56910fc4331c11a"
+        },
+        "lunchbox.html": {
+          "agent": "a002",
+          "tick": 3,
+          "write_id": "b6b2c967b27a41c28c54a75dd79b72bb"
+        }
+      },
+      "effects": {
+        "returned": 49
+      }
+    },
+    {
+      "repeat": 2,
+      "scheduler": "independent",
+      "id": "4da6098f94da4e0280a9e0ecd3e8fadd",
+      "status": "completed",
+      "stop_reason": "rounds_completed",
+      "writes": {
+        "design.md": {
+          "agent": "a001",
+          "tick": 3,
+          "write_id": "3ea076c6bae2453fabe0a781fa343fae"
+        },
+        "lunchbox.html": {
+          "agent": "a002",
+          "tick": 3,
+          "write_id": "82a4537df6684ab5a749edc238fe08c4"
+        }
+      },
+      "effects": {
+        "returned": 49
+      }
+    },
+    {
+      "repeat": 2,
+      "scheduler": "rounds",
+      "id": "f5b98a9f08dc4db69b132b4ee8c1c911",
+      "status": "failed",
+      "stop_reason": "required_artifact_missing",
+      "writes": {
+        "design.md": {
+          "agent": "a002",
+          "tick": 3,
+          "write_id": "1475d56b61ea4355b65945485e84b75d"
+        }
+      },
+      "effects": {
+        "returned": 44
+      }
+    },
+    {
+      "repeat": 3,
+      "scheduler": "rounds",
+      "id": "1e2de0641ed74175be668a137d742561",
+      "status": "failed",
+      "stop_reason": "required_artifact_missing",
+      "writes": {
+        "design.md": {
+          "agent": "a002",
+          "tick": 3,
+          "write_id": "110aefbbd77b454d9ce5706ff6db043e"
+        }
+      },
+      "effects": {
+        "returned": 44
+      }
+    },
+    {
+      "repeat": 3,
+      "scheduler": "independent",
+      "id": "c0e8dd82a0144a9fb29ace64a2f405b1",
+      "status": "completed",
+      "stop_reason": "rounds_completed",
+      "writes": {
+        "design.md": {
+          "agent": "a001",
+          "tick": 3,
+          "write_id": "04e1ce92d43e4982bba670b3b1922299"
+        },
+        "lunchbox.html": {
+          "agent": "a002",
+          "tick": 3,
+          "write_id": "6996065fcb104b49b9f15b1adaf5ab4e"
+        }
+      },
+      "effects": {
+        "returned": 49
+      }
+    },
+    {
+      "repeat": 4,
+      "scheduler": "independent",
+      "id": "4601356269ae423c9b5213bf745eaf35",
+      "status": "completed",
+      "stop_reason": "rounds_completed",
+      "writes": {
+        "design.md": {
+          "agent": "a001",
+          "tick": 3,
+          "write_id": "fc22b91b005a44e3bfe589a9da560f97"
+        },
+        "lunchbox.html": {
+          "agent": "a002",
+          "tick": 3,
+          "write_id": "a79edadf370c49fda742efcab8b4565d"
+        }
+      },
+      "effects": {
+        "returned": 49
+      }
+    },
+    {
+      "repeat": 4,
+      "scheduler": "rounds",
+      "id": "2445ec5207c24f359bb261c3131ae4a5",
+      "status": "failed",
+      "stop_reason": "required_artifact_missing",
+      "writes": {
+        "design.md": {
+          "agent": "a002",
+          "tick": 3,
+          "write_id": "03f079ad6ffc4151b7cffeb986788d2f"
+        }
+      },
+      "effects": {
+        "returned": 44
+      }
+    },
+    {
+      "repeat": 5,
+      "scheduler": "rounds",
+      "id": "245a61be659642f3b7135d93701e9d94",
+      "status": "failed",
+      "stop_reason": "required_artifact_missing",
+      "writes": {
+        "design.md": {
+          "agent": "a002",
+          "tick": 3,
+          "write_id": "1d3813cc6d554097b48bd8a6b2b8a75b"
+        }
+      },
+      "effects": {
+        "returned": 44
+      }
+    },
+    {
+      "repeat": 5,
+      "scheduler": "independent",
+      "id": "b0b87eb1a27949e5b1b0e9fe1f7f844c",
+      "status": "completed",
+      "stop_reason": "rounds_completed",
+      "writes": {
+        "design.md": {
+          "agent": "a001",
+          "tick": 3,
+          "write_id": "eb39be2ef9a5465ba50d061b778a5809"
+        },
+        "lunchbox.html": {
+          "agent": "a002",
+          "tick": 3,
+          "write_id": "65f5a507ff83477b800b3fe7d69ab618"
+        }
+      },
+      "effects": {
+        "returned": 49
+      }
+    },
+    {
+      "repeat": 6,
+      "scheduler": "independent",
+      "id": "a6c58a9efdc64d33b3cb27676b044b06",
+      "status": "completed",
+      "stop_reason": "rounds_completed",
+      "writes": {
+        "design.md": {
+          "agent": "a001",
+          "tick": 3,
+          "write_id": "68fadbb60fce4447a7f9232c63904caa"
+        },
+        "lunchbox.html": {
+          "agent": "a002",
+          "tick": 3,
+          "write_id": "f7b83fa0dca041fd8247c1c61d678518"
+        }
+      },
+      "effects": {
+        "returned": 49
+      }
+    },
+    {
+      "repeat": 6,
+      "scheduler": "rounds",
+      "id": "9f7b25dab4d54ef2844bb4a4c47c843f",
+      "status": "failed",
+      "stop_reason": "required_artifact_missing",
+      "writes": {
+        "design.md": {
+          "agent": "a002",
+          "tick": 3,
+          "write_id": "4fcb34a9bbdf493cbae6177990b34be8"
+        }
+      },
+      "effects": {
+        "returned": 44
+      }
+    }
+  ]
+}

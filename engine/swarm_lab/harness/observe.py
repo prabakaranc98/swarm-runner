@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+
 import re
 from collections import Counter, defaultdict
 from typing import Any
 
 from swarm_lab.experiments.plugin import ObservationSpec
 from swarm_lab.harness.activity import observe_activity
+from swarm_lab.harness.effects import work_board_observation
+from swarm_lab.harness.telemetry import runtime_telemetry
 from swarm_lab.harness.marp import is_marp_markdown, split_slides
 from swarm_lab.harness.workspace import SwarmSpace, Workspace
 from swarm_lab.harness.types import AgentState, SwarmMessage, TraceEntry
@@ -35,27 +38,32 @@ def observe_teamwork(
     deck_html = None
     if spec.artifact_kind == "view":
         source = workspace.artifact(("lunchbox.html",))
-        if source and materialize:
+        if source and materialize and workspace.artifact(("view.html",)) != source:
             from swarm_lab.harness.view import render_view
 
             render_view(workspace.root, workspace.resolve("lunchbox.html"))
-        view_html = workspace.artifact(("view.html", "lunchbox.html"))
+        view_html = source or workspace.artifact(("view.html",))
         if view_html:
             deck = view_html
-    else:
+    elif spec.artifact_kind != "web_app":
         deck_html = workspace.artifact(("deck.html",))
         if deck and not deck_html and materialize:
             from swarm_lab.harness.marp import render_html
 
             deck_html = render_html(deck)
             workspace.write("deck.html", deck_html, agent_id="observe", round_index=0)
-    quality = score_artifact(spec, deck, revisions, traces, messages)
-    figured, unresolved = figured_vs_unresolved(spec, subgoals, quality, deck, revisions)
+    if spec.artifact_kind == "web_app":
+        quality, figured, unresolved = None, [], []
+    else:
+        quality = score_artifact(spec, deck, revisions, traces, messages)
+        figured, unresolved = figured_vs_unresolved(spec, subgoals, quality, deck, revisions)
     leaders = [row["agent_id"] for row in work_split if row.get("lead")]
     free_riders = [row["agent_id"] for row in work_split if row.get("free_ride")]
     return {
         "subgoals": subgoals,
+        "runtime": runtime_telemetry(traces),
         "work_split": work_split,
+        "work_board": work_board_observation(traces),
         "revisions": revisions,
         "quality": quality,
         "figured_out": figured,
@@ -78,7 +86,7 @@ def observe_teamwork(
         "shared_context": [
             entry.payload for entry in traces if entry.kind == "shared_context"
         ],
-        "slide_count": 0 if spec.artifact_kind == "view" else (len(split_slides(deck)) if deck else 0),
+        "slide_count": 0 if spec.artifact_kind in {"view", "web_app"} else (len(split_slides(deck)) if deck else 0),
         "coverage_terms": list(spec.coverage_terms),
         "tool_use": observe_tool_use(agents, traces, messages),
         "memory_files": _memory_files(space, agents),
@@ -105,7 +113,7 @@ def _storage_view(space: SwarmSpace | None, agents: list[AgentState]) -> dict[st
     artifacts = [
         path
         for path in space.shared.list_files(".")
-        if path.endswith((".md", ".html", ".py"))
+        if path.endswith((".md", ".html", ".py", ".json"))
     ]
     return {
         "shared_artifacts": artifacts,

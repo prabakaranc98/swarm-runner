@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+from functools import lru_cache
 
 from swarm_lab.harness.agents import agent_id
 from swarm_lab.harness.types import RunConfig, TopologyName
@@ -8,6 +9,8 @@ from swarm_lab.harness.types import RunConfig, TopologyName
 
 def neighbor_map(config: RunConfig, round_index: int) -> dict[str, list[str]]:
     ids = [agent_id(i) for i in range(config.n_agents)]
+    if len(ids) < 2:
+        return {identity: [] for identity in ids}
     topology = config.topology
     if topology == "ring":
         return _ring(ids)
@@ -19,6 +22,39 @@ def neighbor_map(config: RunConfig, round_index: int) -> dict[str, list[str]]:
         return _random_pairs(ids, config.seed, round_index)
     if topology == "small_world":
         return _small_world(ids, config.seed)
+    raise ValueError(f"unknown topology: {topology}")
+
+
+def neighbors_for_agent(config: RunConfig, round_index: int, identity: str) -> list[str]:
+    """Resolve one route without building a matrix for dense topologies."""
+    ids = _identities(config.n_agents)
+    try:
+        index = int(identity[1:])
+    except ValueError:
+        return []
+    if len(ids) < 2 or not 0 <= index < len(ids) or ids[index] != identity:
+        return []
+    if config.topology in {"fully_connected", "broadcast_board"}:
+        return [other for other in ids if other != identity]
+    if config.topology == "ring":
+        left, right = ids[(index - 1) % len(ids)], ids[(index + 1) % len(ids)]
+        return [left] if left == right else [left, right]
+    tick = round_index if config.topology == "random_pairs" else 0
+    return list(_sparse_graph(config.topology, config.n_agents, config.seed, tick)[identity])
+
+
+@lru_cache(maxsize=8)
+def _identities(population: int) -> tuple[str, ...]:
+    return tuple(agent_id(index) for index in range(population))
+
+
+@lru_cache(maxsize=8)
+def _sparse_graph(topology: TopologyName, population: int, seed: int, tick: int) -> dict[str, list[str]]:
+    ids = list(_identities(population))
+    if topology == "random_pairs":
+        return _random_pairs(ids, seed, tick)
+    if topology == "small_world":
+        return _small_world(ids, seed)
     raise ValueError(f"unknown topology: {topology}")
 
 

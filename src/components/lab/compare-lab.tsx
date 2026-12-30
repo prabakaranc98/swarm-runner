@@ -9,7 +9,19 @@ import { EmptyState, ErrorState } from "@/components/lab/states";
 import { Button } from "@/components/ui/button";
 import { formatUsd, runSummary } from "@/lib/lab-format";
 import { fetchReplay } from "@/lib/lab-api";
+import { getArtifactChecks } from "@/lib/lab-types";
 import type { LabStatus, ReplayPayload, RunRecord } from "@/lib/lab-types";
+
+function artifactReview(replay: ReplayPayload | null) {
+  const result = replay?.teamwork;
+  if (!result) return undefined;
+  if (!result.deck_produced) return "Draft missing or invalid";
+  const checks = getArtifactChecks(result);
+  if (!checks?.length) return "Draft present";
+  const gaps = checks.filter((check) => !check.met).length;
+  if (gaps === 0) return "Automated checks passed";
+  return gaps === 1 ? "1 draft gap" : gaps + " draft gaps";
+}
 
 export function CompareLab({
   status,
@@ -33,23 +45,38 @@ export function CompareLab({
   const leftRun = runs.find((run) => run.id === leftParam);
   const rightRun = runs.find((run) => run.id === rightParam);
   const canCompare = Boolean(left && right && left !== right);
-  const [leftReplay, setLeftReplay] = useState<ReplayPayload | null>(null);
-  const [rightReplay, setRightReplay] = useState<ReplayPayload | null>(null);
+  const [comparison, setComparison] = useState<{
+    left: string;
+    right: string;
+    replays: [ReplayPayload, ReplayPayload] | null;
+    error: string | null;
+  } | null>(null);
+  const currentComparison =
+    comparison?.left === leftParam && comparison.right === rightParam
+      ? comparison
+      : null;
+  const leftReplay = currentComparison?.replays?.[0] ?? null;
+  const rightReplay = currentComparison?.replays?.[1] ?? null;
 
   useEffect(() => {
     if (!leftParam || !rightParam) {
-      setLeftReplay(null);
-      setRightReplay(null);
       return;
     }
     let cancelled = false;
-    void Promise.all([fetchReplay(leftParam), fetchReplay(rightParam)]).then(
-      ([leftBody, rightBody]) => {
+    void Promise.all([fetchReplay(leftParam), fetchReplay(rightParam)])
+      .then((replays) => {
         if (cancelled) return;
-        setLeftReplay(leftBody);
-        setRightReplay(rightBody);
-      },
-    );
+        setComparison({ left: leftParam, right: rightParam, replays, error: null });
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setComparison({
+          left: leftParam,
+          right: rightParam,
+          replays: null,
+          error: err instanceof Error ? err.message : "Could not load comparison details.",
+        });
+      });
     return () => {
       cancelled = true;
     };
@@ -85,31 +112,7 @@ export function CompareLab({
       ["Polarization", leftRun.metrics.polarization, rightRun.metrics.polarization],
       ["Free-riding", leftRun.metrics.free_riding, rightRun.metrics.free_riding],
       ["Cost", formatUsd(leftRun.metrics.cost_usd), formatUsd(rightRun.metrics.cost_usd)],
-      [
-        "Deck quality",
-        leftReplay?.teamwork?.quality?.score,
-        rightReplay?.teamwork?.quality?.score,
-      ],
-      [
-        "Slide design",
-        leftReplay?.teamwork?.quality?.design,
-        rightReplay?.teamwork?.quality?.design,
-      ],
-      [
-        "Diagram",
-        leftReplay?.teamwork?.quality?.diagram,
-        rightReplay?.teamwork?.quality?.diagram,
-      ],
-      [
-        "Hierarchy",
-        leftReplay?.teamwork?.quality?.hierarchy,
-        rightReplay?.teamwork?.quality?.hierarchy,
-      ],
-      [
-        "Substance",
-        leftReplay?.teamwork?.quality?.substance,
-        rightReplay?.teamwork?.quality?.substance,
-      ],
+      ["Artifact review", artifactReview(leftReplay), artifactReview(rightReplay)],
       [
         "Meetings",
         leftReplay?.teamwork?.meetings?.length,
@@ -155,6 +158,13 @@ export function CompareLab({
           <ErrorState
             title="Could not compare those runs"
             detail="One or both run ids are missing from the engine log. Pick two runs from the list."
+          />
+        ) : null}
+
+        {currentComparison?.error ? (
+          <ErrorState
+            title="Could not load comparison details"
+            detail={currentComparison.error}
           />
         ) : null}
 
@@ -213,8 +223,8 @@ export function CompareLab({
               </div>
             ) : null}
             <div className="grid gap-6 lg:grid-cols-2">
-              <RunBoard runId={leftParam} compact />
-              <RunBoard runId={rightParam} compact />
+              <RunBoard key={`left:${leftParam}`} runId={leftParam} compact />
+              <RunBoard key={`right:${rightParam}`} runId={rightParam} compact />
             </div>
           </div>
         ) : null}

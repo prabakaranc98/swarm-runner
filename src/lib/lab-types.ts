@@ -9,17 +9,10 @@ export type TopologyName =
 
 export type IncentiveKind = "individual" | "shared" | "competing";
 
-export type ExperimentId =
-  | "naming_game"
-  | "majority"
-  | "public_goods"
-  | "competing_incentives"
-  | "capstone_roundup"
-  | "lunchbox_design"
-  | "open_collective"
-  | "social_meetup"
-  | "market_exchange"
-  | "mechanism_vote";
+// Study identifiers and form metadata come from the engine catalog.
+export type ExperimentId = string;
+export type SchedulingMode = "rounds" | "independent";
+export type SpeakPolicy = "all" | "round_robin" | "random_subset";
 
 export type PromptCondition = "implicit" | "explicit";
 export type LabPurpose = "work" | "experiment";
@@ -57,6 +50,8 @@ export type ExperimentPreset = {
   topology: TopologyName;
   incentive: IncentiveKind;
   rounds: number;
+  scheduling?: SchedulingMode;
+  concurrency?: number;
   committed_fraction?: number;
   stop_on_consensus?: boolean;
   cheap_model_note?: string;
@@ -74,9 +69,12 @@ export type ExperimentSpec = {
     stop_on_consensus?: boolean;
     prompt_condition?: PromptCondition;
   };
+  scheduling_modes?: SchedulingMode[];
   runner?: "social" | "teamwork";
   kind?: string;
   default_n_agents?: number;
+  tools?: { name: string; description: string; default_enabled: boolean; version: string }[];
+  skills?: { name: string; version: string; description: string }[];
   prompt_conditions?: PromptCondition[];
   parameters: Record<string, string>;
   presets: ExperimentPreset[];
@@ -87,6 +85,7 @@ export type ExperimentSpec = {
 export type ExperimentCatalog = {
   ready: boolean;
   scale_presets: number[];
+  teamwork_population_max?: number;
   cheap_models: Record<ProviderName, string>;
   strict_capstone_models?: Partial<Record<ProviderName, string>>;
   review_presets?: Record<string, unknown>;
@@ -103,6 +102,8 @@ export type RunConfig = {
   model: string | null;
   seed: number;
   rounds: number;
+  scheduling?: SchedulingMode;
+  concurrency?: number;
   committed_fraction: number;
   stop_on_consensus: boolean;
   budget_usd: number;
@@ -166,8 +167,10 @@ export type RunRecord = {
 };
 
 export type TraceKind =
+  | "agent_turn"
   | "communication"
   | "model_attempt"
+  | "effect"
   | "handoff"
   | "interaction"
   | "tool_call"
@@ -176,6 +179,7 @@ export type TraceKind =
   | "private_work"
   | "shared_context"
   | "mentor_critique"
+  | "downstream_skipped"
   | "reasoning"
   | "memory"
   | "work_time"
@@ -213,6 +217,7 @@ export type RunAnalysis = {
     detail: string;
     counts: Record<string, number>;
     refs: { seq: number; kind: TraceKind; outcome: string }[];
+    trace_paths?: { seq: number; kind: TraceKind; outcome: string }[][] | null;
     provenance?: BlogProvenance | null;
   }[] | null;
   unverified?: string[];
@@ -328,6 +333,31 @@ export type DeckQuality = {
 
 export type BlogStatus = "agent_authored" | "missing" | "unverified";
 
+type PackoutDimensions = [number, number, number];
+
+export type PackoutFit = {
+  state: "missing" | "invalid";
+  issues: string[];
+} | {
+  state: "evaluated";
+  passed: boolean;
+  issues: string[];
+  source_lines: [number, number];
+  envelope_mm: PackoutDimensions;
+  tray_mm: PackoutDimensions;
+  clearance_mm: number;
+  bays: { id: string; origin_mm: [number, number]; clear_mm: PackoutDimensions }[];
+  items: {
+    name: string;
+    bay: string;
+    size_mm: PackoutDimensions;
+    placed_mm: PackoutDimensions;
+    remaining_mm: PackoutDimensions;
+    rotated: boolean;
+    fits: boolean;
+  }[];
+};
+
 export type BlogProvenance = {
   path: string;
   agent_id: string;
@@ -344,6 +374,7 @@ export type BlogProvenance = {
 export type TeamworkObservation = {
   experiment?: string;
   common_goal?: string;
+  packout_fit?: PackoutFit;
   prompt_condition?: PromptCondition;
   subgoals: SubgoalEvent[];
   work_split: WorkSplitRow[];
@@ -356,6 +387,11 @@ export type TeamworkObservation = {
   deck_markdown: string | null;
   deck_html?: string | null;
   deck_produced: boolean;
+  deliverable?: {
+    state: "missing" | "invalid" | "present";
+    path: string | null;
+    detail: string | null;
+  };
   artifact_structure?: {
     ok: boolean;
     reason: string | null;
@@ -365,9 +401,16 @@ export type TeamworkObservation = {
   };
   artifact_rendered?: boolean;
   artifact_current?: boolean;
+  presentation?: {
+    title: string;
+    style: string;
+    csp: string;
+    slides: { title: string; html: string }[];
+  };
   artifact_authored?: boolean;
   quality_is_structural?: boolean;
   quality_role?: "diagnostic";
+  context_documents?: { id: string; title: string; sha256: string; agents: string[] | null }[];
   evidence_view?: "finalized" | "current";
   identity_changed?: boolean;
   artifact_identity?: {
@@ -381,7 +424,10 @@ export type TeamworkObservation = {
   finalized?: TeamworkObservation | null;
   current?: TeamworkObservation | null;
   view_html?: string | null;
+  design_note?: string | null;
   artifact_kind?: string;
+  artifact_validation?: { ok: boolean; detail?: string | null };
+  artifact_checks?: { label: string; met: boolean; detail: string }[];
   files: string[];
   writers: { path: string; last_writer: string; writes: Record<string, number>; revisions: number }[];
   slide_count: number;
@@ -422,10 +468,24 @@ export type TeamworkObservation = {
     summaries?: { agent_id?: string; round?: number; summary?: string }[];
   };
   memory_files?: { agent_id: string; path: string; content: string }[];
+  runtime?: {
+    recorded: boolean;
+    stages?: Record<string, number>;
+    outcomes?: Record<string, number>;
+    agents_started?: number;
+    peak_active_turns?: number;
+    active_turns?: number;
+    median_queue_ms?: number | null;
+    median_turn_ms?: number | null;
+    note?: string;
+  };
   tool_kit?: string[];
   execution?: {
     mode?: string;
+    scheduling?: SchedulingMode;
     agents_run?: string;
+    main_turns_planned?: number;
+    main_slots_omitted?: number;
     environment?: string[];
     interaction?: string[];
   };
@@ -438,6 +498,8 @@ export type TeamworkObservation = {
       database?: string;
       memory?: string;
       permissions?: string[];
+      skills?: { name: string; version: string }[];
+      database_initialized?: boolean;
     }
   >;
   storage?: {
@@ -466,19 +528,32 @@ export type TeamworkObservation = {
     team?: unknown;
     critique?: MentorRound[];
   };
+  work_board?: {
+    counts: Partial<Record<"open" | "claimed" | "done", number>>;
+    total: number;
+    items: {
+      id: number;
+      title: string;
+      creator: string;
+      suggested_peer: string | null;
+      state: "open" | "claimed" | "done";
+      owner: string | null;
+      artifact: { path: string; version: number; write_id: string } | null;
+    }[];
+  };
   work_graph?: {
     nodes: { id: string; kind: string; label: string }[];
     edges: { from: string; to: string; kind: string; count: number }[];
   };
   communication_over_time?: {
-    agents: string[];
+    agents?: string[];
     rounds: {
       round: number;
       messages: number;
       meetings: number;
       handoffs: number;
-      speakers: string[];
-      edges: { from: string; to: string; count: number }[];
+      speakers?: string[];
+      edges?: { from: string; to: string; count: number }[];
     }[];
   };
   agent_work_time?: {
@@ -501,6 +576,10 @@ export type TeamworkObservation = {
     }[];
   };
 };
+
+export function getArtifactChecks(observation: TeamworkObservation | null) {
+  return observation?.artifact_checks ?? (observation?.identity_changed ? undefined : observation?.current?.artifact_checks);
+}
 
 export function getTeamBlog(observation: TeamworkObservation):
   | { status: "agent_authored"; markdown: string; provenance: BlogProvenance }
@@ -576,16 +655,42 @@ export type AgentSnapshot = {
   agents: AgentState[];
 };
 
+export type SnapshotSummary = {
+  round: number;
+  unique_stances: number;
+};
+
+export type MessageSummary = { round: number; messages: number; deliveries: number };
+
+export type MessageRoute = { from: string; to: string; count: number };
+
+export type StudyPhase = {
+  id: string;
+  kind: "main" | "follow_up" | "mentor_revision";
+  label: string;
+  first_round: number;
+  planned: number;
+  completed: number;
+  last_round: number | null;
+  state: "complete" | "active" | "pending" | "skipped" | "interrupted" | "ended_early";
+  critique_received: boolean;
+  skip_reason: string | null;
+};
+
 export type ReplayPayload = {
   run: RunRecord;
+  recovery?: { available: boolean; detail: string } | null;
   agents: AgentState[];
   snapshots: AgentSnapshot[];
+  snapshot_summaries?: SnapshotSummary[];
   events: unknown[];
+  phases?: StudyPhase[];
   messages: SwarmMessage[];
+  message_summaries?: MessageSummary[];
   metrics: RunMetrics | null;
   trace: TraceEntry[];
   trace_counts?: Record<string, number>;
-  view?: "full" | "summary";
+  view?: "full" | "summary" | "dashboard";
   analysis: RunAnalysis | null;
   teamwork?: TeamworkObservation | null;
   capstone?: TeamworkObservation | null;
@@ -599,6 +704,13 @@ export type EstimateResponse = {
   reason: string | null;
 };
 
+export type RunContextDocument = {
+  id: string;
+  title: string;
+  content: string;
+  agents?: string[];
+};
+
 export type StartRunPayload = {
   experiment: ExperimentId;
   preset?: number;
@@ -609,6 +721,9 @@ export type StartRunPayload = {
   model?: string | null;
   seed: number;
   rounds: number;
+  scheduling?: SchedulingMode;
+  speak_policy?: SpeakPolicy;
+  concurrency?: number;
   committed_fraction?: number;
   prompt_condition?: PromptCondition;
   purpose?: LabPurpose;
@@ -619,6 +734,9 @@ export type StartRunPayload = {
   agent_goals?: Record<string, string>;
   agent_behavior?: Record<string, string>;
   agent_models?: Record<string, string>;
+  tool_permissions?: Record<string, string[]>;
+  agent_skills?: Record<string, string[]>;
+  context_documents?: RunContextDocument[];
 };
 
 export const TERMINAL_STATUSES: RunStatus[] = [

@@ -1,26 +1,36 @@
 from __future__ import annotations
 
 import json
+import os
+import stat
 import threading
 import uuid
 from hashlib import sha256
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from swarm_lab.harness.work_board import WorkBoard
 
 
 HIDDEN_NAMES = {".ledger.jsonl", ".memory", "agent.sqlite"}
+STAGED_WRITE_PREFIX = ".swarm-write-"
 
 
 class Workspace:
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, *, initialize: bool = True) -> None:
         self.root = root.resolve()
-        self.root.mkdir(parents=True, exist_ok=True)
-        (self.root / "notes").mkdir(exist_ok=True)
-        (self.root / ".memory").mkdir(exist_ok=True)
         self.ledger_path = self.root / ".ledger.jsonl"
         self._ledger_lock = threading.Lock()
         self._ledger_rows: list[dict] | None = None
         self._ledger_sig: tuple[int, int, int] | None = None
+        if initialize:
+            self.initialize()
+
+    def initialize(self) -> None:
+        self.root.mkdir(parents=True, exist_ok=True)
+        (self.root / "notes").mkdir(exist_ok=True)
+        (self.root / ".memory").mkdir(exist_ok=True)
 
     def resolve(self, relative: str) -> Path:
         cleaned = (relative or ".").strip() or "."
@@ -31,18 +41,34 @@ class Workspace:
             raise ValueError("path escapes the run workspace")
         return candidate
 
+    def file_stamps(self, paths: tuple[str, ...]) -> dict[str, list[int] | None] | None:
+        """Cheap invalidation for a recorded view on the same local filesystem."""
+        stamps: dict[str, list[int] | None] = {}
+        for path in paths:
+            try:
+                info = self.resolve(path).stat()
+            except (FileNotFoundError, NotADirectoryError):
+                stamps[path] = None
+            except (OSError, ValueError, RuntimeError):
+                return None
+            else:
+                if not stat.S_ISREG(info.st_mode):
+                    return None
+                stamps[path] = [info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+        return stamps
+
     def list_files(self, relative: str = ".") -> list[str]:
         target = self.resolve(relative)
         if not target.exists():
             return []
         if target.is_file():
-            return [self._rel(target)]
+            return [] if target.name.startswith(STAGED_WRITE_PREFIX) else [self._rel(target)]
         found: list[str] = []
         for path in sorted(target.rglob("*")):
             if not path.is_file():
                 continue
             rel = self._rel(path)
-            if rel.startswith(".memory/") or rel in {".ledger.jsonl", "agent.sqlite"}:
+            if rel.startswith(".memory/") or rel in {".ledger.jsonl", "agent.sqlite"} or path.name.startswith(STAGED_WRITE_PREFIX):
                 continue
             found.append(rel)
         return found
@@ -102,25 +128,34 @@ class Workspace:
         if path == self.root or path.name.startswith("."):
             raise ValueError("refusing to write a hidden or root path")
         path.parent.mkdir(parents=True, exist_ok=True)
-        previous = path.read_text(encoding="utf-8") if path.is_file() else None
         data = content.encode("utf-8")
-        path.write_bytes(data)
-        record = {
-            "path": self._rel(path),
-            "agent_id": agent_id,
-            "round": round_index,
-            "bytes": len(data),
-            "write_id": uuid.uuid4().hex,
-            "sha256": sha256(data).hexdigest(),
-            "revision": previous is not None,
-            "previous_bytes": len(previous.encode("utf-8")) if previous is not None else 0,
-        }
-        if handoff_id:
-            record["handoff_id"] = handoff_id
-        line = json.dumps(record) + "\n"
+        write_id = uuid.uuid4().hex
         with self._ledger_lock:
+            previous = path.stat() if path.is_file() else None
+            staged = path.with_name(f"{STAGED_WRITE_PREFIX}{write_id}")
+            created = False
+            try:
+                with staged.open("xb") as handle:
+                    created = True
+                    handle.write(data)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                if previous is not None:
+                    staged.chmod(stat.S_IMODE(previous.st_mode))
+                os.replace(staged, path)
+            finally:
+                if created:
+                    staged.unlink(missing_ok=True)
+
+            record = {
+                "path": self._rel(path), "agent_id": agent_id, "round": round_index, "bytes": len(data),
+                "write_id": write_id, "sha256": sha256(data).hexdigest(), "revision": previous is not None,
+                "previous_bytes": previous.st_size if previous is not None else 0,
+            }
+            if handoff_id:
+                record["handoff_id"] = handoff_id
             with self.ledger_path.open("a", encoding="utf-8") as handle:
-                handle.write(line)
+                handle.write(json.dumps(record) + "\n")
                 handle.flush()
             self._ledger_rows = None
             self._ledger_sig = None
@@ -217,15 +252,18 @@ class Workspace:
 class SwarmSpace:
     """Shared context plus one private workspace per agent."""
 
-    def __init__(self, root: Path, agent_ids: list[str]) -> None:
+    def __init__(self, root: Path, agent_ids: list[str], *, initialize: bool = True) -> None:
         self.root = root.resolve()
-        self.root.mkdir(parents=True, exist_ok=True)
-        self.shared = Workspace(self.root / "shared")
-        self.private = {agent_id: Workspace(self.root / "agents" / agent_id) for agent_id in agent_ids}
+        self.shared = Workspace(self.root / "shared", initialize=initialize)
+        self.private = {
+            agent_id: Workspace(self.root / "agents" / agent_id, initialize=False)
+            for agent_id in agent_ids
+        }
         self.searches: list[dict[str, str]] = []
         self.claims: dict[str, dict[str, Any]] = {}
         self.seen: dict[str, dict[str, int]] = {agent_id: {} for agent_id in agent_ids}
         self.received: dict[str, list[dict[str, str]]] = {agent_id: [] for agent_id in agent_ids}
+        self.work_board: WorkBoard | None = None
 
     def agent(self, agent_id: str) -> Workspace:
         try:

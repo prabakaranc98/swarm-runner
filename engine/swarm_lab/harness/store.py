@@ -4,9 +4,11 @@ import json
 import sqlite3
 import threading
 import uuid
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from swarm_lab.harness.context_documents import ContextDocument
 from swarm_lab.harness.types import (
     AgentState,
     BudgetSnapshot,
@@ -20,6 +22,31 @@ from swarm_lab.harness.types import (
     SwarmMessage,
     TraceEntry,
 )
+
+_TRACE_ROUND = "COALESCE(json_extract(payload_json, '$.round'), 0)"
+_TRACE_ACTOR = (
+    "COALESCE(json_extract(payload_json, '$.agent_id'), json_extract(payload_json, '$.sender'), "
+    "json_extract(payload_json, '$.caller'), json_extract(payload_json, '$.from_agent'))"
+)
+
+
+def _trace_selection(
+    run_id: str, round_index: int | None, through_round: int | None, actor: str | None, include_reasoning: bool,
+) -> tuple[str, list[Any]]:
+    filters = ["run_id = ?"]
+    params: list[Any] = [run_id]
+    if round_index is not None:
+        filters.append(f"{_TRACE_ROUND} = ?")
+        params.append(round_index)
+    if through_round is not None:
+        filters.append(f"{_TRACE_ROUND} <= ?")
+        params.append(through_round)
+    if actor is not None:
+        filters.append(f"{_TRACE_ACTOR} = ?")
+        params.append(actor)
+    if not include_reasoning:
+        filters.append("kind <> 'reasoning'")
+    return " AND ".join(filters), params
 
 
 class RunStore:
@@ -69,6 +96,7 @@ class RunStore:
                     round INTEGER NOT NULL,
                     sender TEXT NOT NULL,
                     recipients_json TEXT NOT NULL,
+                    recipient_count INTEGER,
                     text TEXT NOT NULL,
                     stance TEXT,
                     tokens INTEGER NOT NULL,
@@ -79,6 +107,7 @@ class RunStore:
                     run_id TEXT NOT NULL,
                     round INTEGER NOT NULL,
                     agents_json TEXT NOT NULL,
+                    unique_stances INTEGER,
                     PRIMARY KEY (run_id, round)
                 );
                 CREATE TABLE IF NOT EXISTS traces (
@@ -93,6 +122,10 @@ class RunStore:
                     run_id TEXT PRIMARY KEY,
                     payload_json TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS run_context (
+                    run_id TEXT PRIMARY KEY REFERENCES runs(id),
+                    documents_json TEXT NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS handoffs (
                     id TEXT PRIMARY KEY,
                     run_id TEXT NOT NULL,
@@ -103,12 +136,24 @@ class RunStore:
                     text TEXT NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS traces_run_kind ON traces (run_id, kind);
+                CREATE INDEX IF NOT EXISTS traces_run_round ON traces (
+                    run_id, COALESCE(json_extract(payload_json, '$.round'), 0), seq
+                );
+                CREATE INDEX IF NOT EXISTS events_study_progress ON events (run_id, seq)
+                    WHERE kind IN ('round_started', 'round_ended', 'follow_up_started', 'mentor_critique', 'downstream_skipped');
                 CREATE INDEX IF NOT EXISTS messages_run_round ON messages (run_id, round);
+                CREATE INDEX IF NOT EXISTS messages_run_sender ON messages (run_id, sender, round);
                 CREATE INDEX IF NOT EXISTS handoffs_run_round ON handoffs (run_id, round);
                 """
             )
+            self._conn.execute(f"""
+                CREATE INDEX IF NOT EXISTS traces_run_actor_round
+                ON traces (run_id, {_TRACE_ACTOR}, {_TRACE_ROUND}, seq)
+            """)
             self._ensure_column("runs", "notes", "TEXT NOT NULL DEFAULT ''")
             self._ensure_column("runs", "analysis_json", "TEXT")
+            self._ensure_column("agent_snapshots", "unique_stances", "INTEGER")
+            self._ensure_column("messages", "recipient_count", "INTEGER")
             self._conn.commit()
 
     def _ensure_column(self, table: str, column: str, ddl: str) -> None:
@@ -117,8 +162,8 @@ class RunStore:
         if column not in names:
             self._conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
 
-    def create_run(self, record: RunRecord) -> None:
-        with self._lock:
+    def create_run(self, record: RunRecord, *, documents: Sequence[ContextDocument] = ()) -> None:
+        with self._lock, self._conn:
             self._conn.execute(
                 """
                 INSERT INTO runs (
@@ -143,7 +188,16 @@ class RunStore:
                     record.analysis.model_dump_json() if record.analysis else None,
                 ),
             )
-            self._conn.commit()
+            if documents:
+                self._conn.execute(
+                    "INSERT INTO run_context (run_id, documents_json) VALUES (?, ?)",
+                    (record.id, json.dumps([doc.model_dump() for doc in documents])),
+                )
+
+    def context_documents(self, run_id: str) -> list[ContextDocument]:
+        with self._lock:
+            row = self._conn.execute("SELECT documents_json FROM run_context WHERE run_id = ?", (run_id,)).fetchone()
+        return [ContextDocument.model_validate(item) for item in json.loads(row["documents_json"])] if row else []
 
     def update_run(
         self,
@@ -253,6 +307,32 @@ class RunStore:
             for row in rows
         ]
 
+    def study_progress_events(self, run_id: str) -> list[dict[str, Any]]:
+        """Project lifecycle fields without loading prompts, audiences or workspaces."""
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT kind, json_extract(payload_json, '$.phase') AS phase,
+                    json_extract(payload_json, '$.round') AS round,
+                    json_extract(payload_json, '$.critique_round') AS critique_round,
+                    json_extract(payload_json, '$.skipped') AS skipped,
+                    json_extract(payload_json, '$.reason') AS reason
+                FROM events WHERE run_id = ?
+                    AND kind IN ('round_started', 'round_ended', 'follow_up_started', 'mentor_critique', 'downstream_skipped')
+                ORDER BY seq
+                """,
+                (run_id,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def first_event_payload(self, run_id: str, kind: str) -> dict[str, Any]:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT payload_json FROM events WHERE run_id = ? AND kind = ? ORDER BY seq LIMIT 1",
+                (run_id, kind),
+            ).fetchone()
+        return json.loads(row["payload_json"]) if row is not None else {}
+
     def append_handoff(
         self,
         *,
@@ -286,9 +366,9 @@ class RunStore:
             self._conn.execute(
                 """
                 INSERT INTO messages (
-                    id, run_id, round, sender, recipients_json, text, stance,
+                    id, run_id, round, sender, recipients_json, recipient_count, text, stance,
                     tokens, latency_ms, cost_usd
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     message.id,
@@ -296,6 +376,7 @@ class RunStore:
                     message.round,
                     message.sender,
                     json.dumps(message.recipients),
+                    len(message.recipients),
                     message.text,
                     message.stance,
                     message.tokens,
@@ -305,12 +386,36 @@ class RunStore:
             )
             self._conn.commit()
 
-    def list_messages(self, run_id: str) -> list[SwarmMessage]:
+    def list_messages(
+        self,
+        run_id: str,
+        *,
+        delivery_order: bool = False,
+        newest_first: bool = False,
+        round_index: int | None = None,
+        sender: str | None = None,
+        recipient: str | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[SwarmMessage]:
+        filters = ["run_id = ?"]
+        params: list[str | int] = [run_id]
+        if round_index is not None:
+            filters.append("round = ?")
+            params.append(round_index)
+        if sender is not None:
+            filters.append("sender = ?")
+            params.append(sender)
+        if recipient is not None:
+            filters.append("EXISTS (SELECT 1 FROM json_each(recipients_json) WHERE value = ?)")
+            params.append(recipient)
+        ordering = "rowid DESC" if newest_first else "rowid" if delivery_order else "round, sender, rowid"
+        query = f"SELECT * FROM messages WHERE {' AND '.join(filters)} ORDER BY {ordering}"
+        if limit is not None:
+            query += " LIMIT ? OFFSET ?"
+            params.extend((limit, offset))
         with self._lock:
-            rows = self._conn.execute(
-                "SELECT * FROM messages WHERE run_id = ? ORDER BY round ASC, sender ASC",
-                (run_id,),
-            ).fetchall()
+            rows = self._conn.execute(query, params).fetchall()
         return [
             SwarmMessage(
                 id=row["id"],
@@ -327,32 +432,95 @@ class RunStore:
             for row in rows
         ]
 
+    def message_summaries(self, run_id: str) -> list[dict[str, int]]:
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT round, COUNT(*) AS messages,
+                    SUM(COALESCE(recipient_count, json_array_length(recipients_json))) AS deliveries
+                FROM messages WHERE run_id = ? GROUP BY round ORDER BY round
+                """,
+                (run_id,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def message_routes(
+        self, run_id: str, *, round_index: int | None, sender: str | None, limit: int,
+    ) -> dict:
+        filters = ["run_id = ?"]
+        params: list[str | int] = [run_id]
+        if round_index is not None:
+            filters.append("round = ?")
+            params.append(round_index)
+        if sender is not None:
+            filters.append("sender = ?")
+            params.append(sender)
+        params.append(limit)
+        with self._lock:
+            rows = self._conn.execute(
+                f"""
+                WITH sends AS (
+                    SELECT sender, recipients_json, COUNT(*) AS n
+                    FROM messages WHERE {' AND '.join(filters)} GROUP BY sender, recipients_json
+                ), routes AS (
+                    SELECT sends.sender, recipients.value AS recipient, SUM(sends.n) AS deliveries
+                    FROM sends, json_each(sends.recipients_json) AS recipients
+                    GROUP BY sends.sender, recipients.value
+                )
+                SELECT sender, recipient, deliveries, COUNT(*) OVER () AS route_count
+                FROM routes ORDER BY deliveries DESC, sender, recipient LIMIT ?
+                """,
+                params,
+            ).fetchall()
+        return {
+            "route_count": rows[0]["route_count"] if rows else 0,
+            "routes": [{"from": row["sender"], "to": row["recipient"], "count": row["deliveries"]} for row in rows],
+        }
+
     def save_snapshot(self, run_id: str, round_index: int, agents: list[AgentState]) -> None:
         payload = json.dumps([agent.model_dump() for agent in agents])
+        unique_stances = len({agent.stance for agent in agents})
         with self._lock:
             self._conn.execute(
                 """
-                INSERT OR REPLACE INTO agent_snapshots (run_id, round, agents_json)
-                VALUES (?, ?, ?)
+                INSERT OR REPLACE INTO agent_snapshots (run_id, round, agents_json, unique_stances)
+                VALUES (?, ?, ?, ?)
                 """,
-                (run_id, round_index, payload),
+                (run_id, round_index, payload, unique_stances),
             )
             self._conn.commit()
 
-    def latest_snapshot(self, run_id: str) -> list[AgentState]:
+    def snapshot_at(self, run_id: str, *, round_index: int | None = None) -> dict | None:
+        query = "SELECT round, agents_json FROM agent_snapshots WHERE run_id = ?"
+        params: list[str | int] = [run_id]
+        if round_index is not None:
+            query += " AND round <= ?"
+            params.append(round_index)
         with self._lock:
             row = self._conn.execute(
-                """
-                SELECT agents_json FROM agent_snapshots
-                WHERE run_id = ?
-                ORDER BY round DESC
-                LIMIT 1
-                """,
-                (run_id,),
+                query + " ORDER BY round DESC LIMIT 1", params,
             ).fetchone()
         if row is None:
-            return []
-        return [AgentState.model_validate(item) for item in json.loads(row["agents_json"])]
+            return None
+        return {"round": row["round"], "agents": json.loads(row["agents_json"])}
+
+    def latest_snapshot(self, run_id: str, *, round_index: int | None = None) -> list[AgentState]:
+        snapshot = self.snapshot_at(run_id, round_index=round_index)
+        return [AgentState.model_validate(agent) for agent in snapshot["agents"]] if snapshot else []
+
+    def snapshot_summaries(self, run_id: str) -> list[dict[str, int]]:
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT round, COALESCE(unique_stances, (
+                    SELECT COUNT(DISTINCT json_extract(value, '$.stance'))
+                    FROM json_each(agents_json)
+                )) AS unique_stances
+                FROM agent_snapshots WHERE run_id = ? ORDER BY round ASC
+                """,
+                (run_id,),
+            ).fetchall()
+        return [dict(row) for row in rows]
 
     def append_trace(self, entry: TraceEntry) -> None:
         with self._lock:
@@ -386,9 +554,13 @@ class RunStore:
         kind: str | None = None,
         limit: int | None = None,
         offset: int = 0,
+        round_index: int | None = None,
+        through_round: int | None = None,
+        actor: str | None = None,
+        include_reasoning: bool = True,
     ) -> list[TraceEntry]:
-        query = "SELECT * FROM traces WHERE run_id = ?"
-        params: list[Any] = [run_id]
+        selection, params = _trace_selection(run_id, round_index, through_round, actor, include_reasoning)
+        query = f"SELECT * FROM traces WHERE {selection}"
         if kind:
             query += " AND kind = ?"
             params.append(kind)
@@ -409,11 +581,15 @@ class RunStore:
             for row in rows
         ]
 
-    def trace_counts(self, run_id: str) -> dict[str, int]:
+    def trace_counts(
+        self, run_id: str, *, round_index: int | None = None, through_round: int | None = None,
+        actor: str | None = None, include_reasoning: bool = True,
+    ) -> dict[str, int]:
+        selection, params = _trace_selection(run_id, round_index, through_round, actor, include_reasoning)
         with self._lock:
             rows = self._conn.execute(
-                "SELECT kind, COUNT(*) AS n FROM traces WHERE run_id = ? GROUP BY kind",
-                (run_id,),
+                f"SELECT kind, COUNT(*) AS n FROM traces WHERE {selection} GROUP BY kind",
+                params,
             ).fetchall()
         return {str(row["kind"]): int(row["n"]) for row in rows}
 

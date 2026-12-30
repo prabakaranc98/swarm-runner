@@ -5,10 +5,15 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from swarm_lab.experiments.catalog import experiment_defaults, scale_defaults
-from swarm_lab.experiments.registry import is_teamwork_experiment, teamwork_default_n
+from swarm_lab.experiments.catalog import EXPERIMENT_IDS, experiment_defaults, scale_defaults
+from swarm_lab.experiments.registry import get_teamwork_plugin, is_teamwork_experiment, teamwork_default_n
+from swarm_lab.harness.capabilities import study_kit
+from swarm_lab.harness.context_documents import ContextDocument, ContextPack, MAX_CONTEXT_DOCUMENTS
+from swarm_lab.harness.skills import study_skills
 from swarm_lab.harness.types import (
     CAPSTONE_TOKEN_CAP,
+    MAX_SOCIAL_AGENTS,
+    MAX_TEAMWORK_AGENTS,
     SCALE_PRESETS,
     ExperimentName,
     IncentiveKind,
@@ -17,6 +22,7 @@ from swarm_lab.harness.types import (
     LabPurpose,
     PromptCondition,
     SpeakPolicy,
+    SchedulingMode,
     TopologyName,
 )
 from swarm_lab.schemas import ProviderName
@@ -36,7 +42,7 @@ LARGE_N_FIELDS = (
 class StartRunRequest(BaseModel):
     experiment: ExperimentName | None = None
     preset: ScalePreset | None = None
-    n_agents: int | None = Field(default=None, ge=3, le=100)
+    n_agents: int | None = Field(default=None, ge=1, le=MAX_TEAMWORK_AGENTS)
     topology: TopologyName | None = None
     incentive: IncentiveKind | None = None
     provider: ProviderName | None = None
@@ -47,6 +53,7 @@ class StartRunRequest(BaseModel):
     history_limit: int | None = Field(default=None, ge=1, le=40)
     memory_limit: int | None = Field(default=None, ge=1, le=80)
     concurrency: int | None = Field(default=None, ge=1, le=32)
+    scheduling: SchedulingMode | None = None
     budget_tokens: int | None = Field(default=None, ge=1)
     budget_usd: float | None = Field(default=None, ge=0)
     speak_policy: SpeakPolicy | None = None
@@ -72,12 +79,20 @@ class StartRunRequest(BaseModel):
     mentor_critique_rounds: int | None = Field(default=None, ge=1, le=4)
     mentor_revision_rounds: int | None = Field(default=None, ge=1, le=4)
     tool_permissions: dict[str, list[str]] | None = None
+    agent_skills: dict[str, list[str]] | None = None
+    context_documents: list[ContextDocument] = Field(default_factory=list, max_length=MAX_CONTEXT_DOCUMENTS)
 
 
 def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) -> RunConfig:
-    request = _as_request(payload)
-    provided = request.model_dump(exclude_unset=True)
+    request = as_run_request(payload)
+    provided = request.model_dump(exclude_unset=True, exclude={"context_documents"})
     experiment: ExperimentName = request.experiment or "generic"
+
+    if experiment != "generic" and experiment not in EXPERIMENT_IDS and not is_teamwork_experiment(experiment):
+        raise ValueError(f"unknown experiment: {experiment}")
+
+    if request.scheduling == "independent" and not is_teamwork_experiment(experiment):
+        raise ValueError("independent scheduling requires a teamwork study; social studies use synchronized rounds")
 
     if request.preset is not None and request.preset not in SCALE_PRESETS:
         raise ValueError(f"preset must be one of {list(SCALE_PRESETS)}")
@@ -90,6 +105,13 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
 
     default_n = teamwork_default_n(experiment) if is_teamwork_experiment(experiment) else 8
     n_agents = request.n_agents or request.preset or default_n
+    if not is_teamwork_experiment(experiment):
+        if request.context_documents:
+            raise ValueError("Run context documents require a teamwork study")
+        if n_agents < 3:
+            raise ValueError("Social experiments require at least three agents")
+        if n_agents > MAX_SOCIAL_AGENTS:
+            raise ValueError(f"Social experiments support up to {MAX_SOCIAL_AGENTS} agents")
     merged: dict[str, Any] = RunConfig().model_dump()
     merged["experiment"] = experiment
     merged["n_agents"] = n_agents
@@ -154,6 +176,30 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
             merged["mentor_enabled"] = True
         _reject_unbounded_notes(merged.get("agent_goals"), "agent goal")
         _reject_unbounded_notes(merged.get("agent_behavior"), "agent behavior")
+        selections = merged.get("agent_skills") or {}
+        grants = merged.get("tool_permissions") or {}
+        if selections or grants or request.context_documents:
+            plugin = get_teamwork_plugin(experiment)
+            config = RunConfig.model_validate(merged)
+            identities = {agent.id for agent in plugin.build_agents(config)}
+            available = study_skills(plugin)
+            for identity, names in selections.items():
+                if identity not in identities or set(names) - available.keys():
+                    raise ValueError(f"Unknown agent or skill in selection for {identity}")
+            documents = request.context_documents
+            if len({document.id for document in documents}) != len(documents):
+                raise ValueError("Run context document IDs must be unique")
+            for document in documents:
+                if set(document.agents or ()) - identities:
+                    raise ValueError(f"Unknown agent in audience for document {document.id}")
+            tool_names = set(study_kit(
+                plugin, enable_wait=config.scheduling == "independent", context=ContextPack(documents),
+            ).names())
+            for identity, names in grants.items():
+                if identity not in identities:
+                    raise ValueError(f"Unknown agent in tool grant for {identity}")
+                if unknown := set(names) - tool_names:
+                    raise ValueError(f"Unknown tool in grant for {identity}: {', '.join(sorted(unknown))}")
 
     return RunConfig.model_validate(merged)
 
@@ -183,7 +229,7 @@ def _resolve_target(merged: dict[str, Any]) -> str:
     return vocabulary[rng.randrange(len(vocabulary))]
 
 
-def _as_request(payload: StartRunRequest | RunConfig | dict[str, Any]) -> StartRunRequest:
+def as_run_request(payload: StartRunRequest | RunConfig | dict[str, Any]) -> StartRunRequest:
     if isinstance(payload, StartRunRequest):
         return payload
     if isinstance(payload, RunConfig):

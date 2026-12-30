@@ -6,7 +6,7 @@ from swarm_lab.schemas import ChatMessage
 COMMON_GOAL = (
     "As a team, produce an AI 2026 roundup and a look ahead at AI in 2027. "
     "The finished presentation is for students, researchers, builders, and investors. "
-    "Each audience should be able to take a different implication from the same evidence. "
+    "Address PhD students directly with research questions, methods, limitations, and checkable sources. "
     "A claim is finished only when a reader can see what happened, what is still a watch item, "
     "and where the claim comes from. "
     "The presentation should read as a designed artifact a person can follow, "
@@ -19,8 +19,10 @@ Claim a path before you write it. A claim that ends without a write of that path
 fs_write must name scope shared or private. A write that omits scope is rejected.
 A handed file is copied into your private workspace. Read it and use it.
 If slides.md is missing, write it. Do not keep reading a missing file.
-After you change the artifact, inspect_artifact and use the returned evidence to revise or accept it.
-Search returns web sources, or says only the briefing pack was available. Do not treat briefing hits as web results.
+After you change the artifact, inspect_artifact and use the returned evidence to revise or accept it. Pass slide as a number to inspect a particular slide.
+Call review_artifact in shared scope before treating the deck as ready. Link observed 2026 claims to real primary sources. Label 2027 scenarios with assumptions and a signal that could change your forecast.
+If source_reference is available, list its curated references, then read an id for the dated evidence, URL and limitation. Cite slide claims as [Source](https://...) and put the returned read_ref in the writing action's uses.
+Web search can find additional leads. Entries with briefing: URLs are simulated. Check the primary source behind each web lead before citing it.
 Search hits are written to the shared board as search/<your-id>.md and attributed to you. Teammates can list that file and read it. Full hit bodies are not copied into every prompt.
 A critic will review the finished deck and blog. Critic notes will arrive on the board.
 Respond only with JSON actions. Use a say action for public messages, or name to for a private message to one reachable teammate. A silent pass is {"action":"pass"}.

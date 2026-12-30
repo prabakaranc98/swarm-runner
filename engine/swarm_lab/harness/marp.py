@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 SLIDE_SPLIT = re.compile(r"\n---\n")
+_SOURCE_LINK = re.compile(r"\[([^\[\]\n]+)\]\((https?://[^\s)<>]+)\)", re.IGNORECASE)
 
 
 def is_marp_markdown(text: str) -> bool:
@@ -20,6 +21,17 @@ def split_slides(markdown: str) -> list[str]:
             body = parts[2]
     slides = [chunk.strip() for chunk in SLIDE_SPLIT.split(body) if chunk.strip()]
     return slides or [markdown.strip()]
+
+
+def source_links(markdown: str) -> set[str]:
+    """Extract HTTP links in the slide bodies, excluding comments and front matter."""
+    return markdown_links("\n".join(split_slides(markdown)))
+
+
+def markdown_links(markdown: str) -> set[str]:
+    """Extract inline links from visible Markdown."""
+    visible = re.sub(r"<!--.*?-->", "", markdown, flags=re.S)
+    return {url for _, url in _SOURCE_LINK.findall(visible)}
 
 
 def _theme(markdown: str) -> dict[str, str]:
@@ -51,6 +63,18 @@ def _diagram_html(text: str) -> str:
     return f'<div class="diagram">{"".join(rows)}</div>'
 
 
+def _inline_html(text: str) -> str:
+    parts = []
+    previous = 0
+    for match in _SOURCE_LINK.finditer(text):
+        parts.append(html.escape(text[previous:match.start()]))
+        label, url = match.groups()
+        parts.append(f'<a href="{html.escape(url, quote=True)}">{html.escape(label)}</a>')
+        previous = match.end()
+    parts.append(html.escape(text[previous:]))
+    return "".join(parts)
+
+
 def _slide_html(slide: str) -> str:
     parts: list[str] = []
     diagram: list[str] | None = None
@@ -73,13 +97,13 @@ def _slide_html(slide: str) -> str:
             diagram.append(line)
             continue
         if line.startswith("# "):
-            parts.append(f"<h1>{html.escape(line[2:])}</h1>")
+            parts.append(f"<h1>{_inline_html(line[2:])}</h1>")
         elif line.startswith("## "):
-            parts.append(f"<h2>{html.escape(line[3:])}</h2>")
+            parts.append(f"<h2>{_inline_html(line[3:])}</h2>")
         elif line.startswith("- ") or line.startswith("* "):
-            parts.append(f'<p class="point">{html.escape(line[2:])}</p>')
+            parts.append(f'<p class="point">{_inline_html(line[2:])}</p>')
         else:
-            parts.append(f'<p class="lead">{html.escape(line)}</p>')
+            parts.append(f'<p class="lead">{_inline_html(line)}</p>')
     if diagram:
         parts.append(_diagram_html("\n".join(diagram)))
     return "\n".join(parts)
@@ -99,12 +123,13 @@ def render_html(markdown: str, title: str = "Capstone deck") -> str:
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>{html.escape(title)}</title>
   <style>
     body {{ margin: 0; font-family: Georgia, serif; background: {theme["paper"]}; color: {theme["ink"]}; }}
-    .slide {{ min-height: 100vh; padding: 3rem; box-sizing: border-box; border-bottom: 1px solid {theme["accent"]}; }}
+    .slide {{ min-height: 100vh; padding: clamp(1rem, 6vw, 3rem); box-sizing: border-box; border-bottom: 1px solid {theme["accent"]}; overflow-wrap: anywhere; }}
     .num, .kicker {{ color: {theme["accent"]}; font-size: 0.85rem; letter-spacing: 0.14em; text-transform: uppercase; }}
-    h1 {{ font-size: 2.4rem; margin: 0.4rem 0 1rem; }}
+    h1 {{ font-size: clamp(1.65rem, 5vw, 2.4rem); margin: 0.4rem 0 1rem; line-height: 1.12; }}
     h2 {{ font-size: 1rem; letter-spacing: 0.08em; text-transform: uppercase; color: {theme["accent"]}; }}
     .lead, .point {{ font-size: 1.15rem; line-height: 1.45; max-width: 42rem; }}
     .point {{ border-left: 2px solid {theme["accent"]}; padding-left: 0.8rem; }}
@@ -112,6 +137,7 @@ def render_html(markdown: str, title: str = "Capstone deck") -> str:
     .schema {{ display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.4rem 0; }}
     .node {{ border: 1px solid {theme["accent"]}; padding: 0.35rem 0.6rem; }}
     .arrow {{ color: {theme["accent"]}; }}
+    a {{ color: {theme["accent"]}; text-underline-offset: .16em; }}
   </style>
 </head>
 <body>

@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from typing import Any
 
-from swarm_lab.harness.analysis_evidence import teamwork_evidence
+from swarm_lab.harness.analysis_evidence import TEAMWORK_EVIDENCE_VERSION, teamwork_evidence
 from swarm_lab.harness.budget import token_cost
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.types import RunAnalysis, RunMetrics, RunRecord, TraceEntry
@@ -410,6 +410,7 @@ def _teamwork_analysis(digest: dict[str, Any]) -> RunAnalysis:
         findings=findings,
         score=0.0,
         evidence=facts,
+        evidence_version=TEAMWORK_EVIDENCE_VERSION,
         unverified=[
             "Effective coordination, avoided duplicate work, and use of handed-off or remembered material.",
             "Artifact quality and whether its sources support its claims.",

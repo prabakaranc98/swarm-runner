@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
+from swarm_lab.experiments.lunchbox.concepts import CONCEPTS_FILE
 from swarm_lab.harness.types import RunConfig
 from swarm_lab.harness.view import lunchbox_html
 
@@ -23,16 +25,47 @@ SEARCH_HITS = (
     },
 )
 
-DESIGN = """# School lunchbox
+DESIGN = """# School lunchbox concept
 
-Audience: a child who packs and opens it, and a parent who cleans it.
+## Envelope and tray
 
-- Size: 18 cm × 12 cm × 7 cm, from the school-bag briefing.
-- Three compartments keep foods separate.
-- The lid opens with one hand. The seal lifts out so a parent can wash the tray.
-- The empty box stays light enough for a school bag.
+18 cm × 12 cm × 7 cm is a target from the mock bag-fit briefing. The usable tray target is 172 × 112 × 58 mm after allowing for the walls, base and lid. The main bay holds a sandwich, and a divider splits the narrower column into fruit and snack bays.
 
-The shared view is lunchbox.html, rendered as a WebGL wireframe.
+## Representative packout
+
+These food dimensions are design assumptions. The model checks each item's rectangular bounds and allows a quarter turn. The 2 mm target is total spare room on each axis. The fruit bundle fits after turning it across the tray.
+
+```packout
+{
+  "envelope_mm": [180, 120, 70], "tray_mm": [172, 112, 58], "clearance_mm": 2,
+  "bays": [
+    {"id": "sandwich", "origin_mm": [0, 0], "clear_mm": [108, 112, 55]},
+    {"id": "fruit", "origin_mm": [111, 0], "clear_mm": [61, 54, 52]},
+    {"id": "snack", "origin_mm": [111, 57], "clear_mm": [61, 55, 50]}
+  ],
+  "items": [
+    {"name": "Sandwich", "bay": "sandwich", "size_mm": [100, 100, 35]},
+    {"name": "Fruit bundle", "bay": "fruit", "size_mm": [50, 57, 35]},
+    {"name": "Snack packet", "bay": "snack", "size_mm": [50, 45, 22]}
+  ]
+}
+```
+
+## Opening and cleaning
+
+A front thumb latch and rear hinge are the proposed closure. A removable tray and gasket would expose the channels that collect food. The tray plan shows the compartment layout. The rotating shell does not model the latch or hinge.
+
+## Tradeoff
+
+Three fixed bays keep a small snack separate and limit the shapes that fit. A two-bay version with a removable divider gives larger food more room and adds a loose part that can go missing. The concept uses the three-bay layout for the declared school meal. The main bay has 8 mm of width to spare for the selected sandwich. A sandwich measuring 110 × 110 × 35 mm would exceed the bay before adding clearance.
+
+## Prototype checks
+
+- Opening test: place the box on a desk. Pass if the child can release and lift the lid without adult help.
+- Cleaning test: put a food-safe tracer under the gasket, then remove it and rinse. Pass if no visible tracer remains in the channel.
+- Carry test: load the box in the intended bag and tilt it on its side. Pass if the bag closes normally and the compartments stay separate.
+
+The mechanism, materials and test outcomes are unverified design assumptions.
 """
 
 SIZES_PY = """width_cm = 18
@@ -41,6 +74,41 @@ height_cm = 7
 compartments = 3
 print(f"{width_cm} cm x {depth_cm} cm x {height_cm} cm, {compartments} compartments")
 """
+
+CONCEPTS = json.dumps([
+    {
+        "name": "Thumb-latch clamshell", "closure": "hinge", "color": "#477967",
+        "envelope_mm": [180, 120, 70], "tray_mm": [172, 112, 58],
+        "use": "Press the wide front latch and swing the lid open while the base stays on the desk.",
+        "tradeoff": "The lid stays attached, but it needs room behind the box when open.",
+        "bays": [
+            {"id": "sandwich", "origin_mm": [0, 0], "clear_mm": [108, 112, 55]},
+            {"id": "fruit", "origin_mm": [111, 0], "clear_mm": [61, 54, 52]},
+            {"id": "snack", "origin_mm": [111, 57], "clear_mm": [61, 55, 50]},
+        ],
+    },
+    {
+        "name": "Twin-clip lift-off", "closure": "lift", "color": "#b85e48",
+        "envelope_mm": [205, 135, 75], "tray_mm": [195, 125, 63],
+        "use": "Release both side clips and lift the lid to expose two roomy bays.",
+        "tradeoff": "The wider bays suit awkward shapes. The detached lid needs a place to sit.",
+        "bays": [
+            {"id": "main", "origin_mm": [0, 0], "clear_mm": [116, 125, 59]},
+            {"id": "side", "origin_mm": [119, 0], "clear_mm": [76, 125, 59]},
+        ],
+    },
+    {
+        "name": "Low-profile slider", "closure": "slide", "color": "#4a6692",
+        "envelope_mm": [195, 127, 52], "tray_mm": [185, 117, 44],
+        "use": "Pull the front tab and slide the shallow lid along its side rails.",
+        "tradeoff": "The box needs less headroom, but the rails add surfaces to clean.",
+        "bays": [
+            {"id": "flat-main", "origin_mm": [0, 0], "clear_mm": [116, 117, 40]},
+            {"id": "fruit", "origin_mm": [119, 0], "clear_mm": [66, 57, 39]},
+            {"id": "snack", "origin_mm": [119, 60], "clear_mm": [66, 57, 39]},
+        ],
+    },
+], indent=2)
 
 
 def search(query: str) -> list[dict[str, str]]:
@@ -118,7 +186,9 @@ def mock_plan(
                 _tool("claim", {"key": "design.md"}),
                 _tool("fs_read", {"path": "notes/brief.md", "scope": "shared"}),
                 _tool("fs_write", {"path": "design.md", "content": DESIGN}),
+                _tool("check_packout", {"path": "design.md", "scope": "private"}),
                 _tool("publish", {"path": "design.md"}),
+                _tool("fs_write", {"path": CONCEPTS_FILE, "scope": "shared", "content": CONCEPTS}),
                 _say("I published a design note a parent and a reviewer can read."),
             ]
         )

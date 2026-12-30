@@ -100,6 +100,38 @@ def test_shared_names_accept_the_first_valid_required_file(tmp_path) -> None:
     assert report["path"] == "deck.md"
 
 
+def test_capstone_review_checks_links_on_evidence_slides_and_pairs_methods_with_limits(tmp_path) -> None:
+    to_review = """---
+marp: true
+---
+
+# 2026 results
+We used a baseline.
+
+---
+
+# 2027 forecast
+Two speculative scenarios.
+
+---
+
+# Sources and limitations
+[Study A](https://example.com/a) and [Study B](https://example.com/b).
+"""
+    space = SwarmSpace(tmp_path, ["a000"])
+    plugin = CapstonePlugin()
+    space.shared.write("slides.md", "draft", agent_id="a000", round_index=1)
+    space.shared.write("deck.md", to_review, agent_id="a000", round_index=1)
+    assert not any(check["met"] for check in plugin.review_draft(space.shared)[:3])
+
+    revised = to_review.replace("We used a baseline.", (
+        "We used a baseline from [Study A](https://example.com/a) and "
+        "[Study B](https://example.com/b). A limitation was the size of the sample."
+    )).replace("Two speculative scenarios.", "Watch the measured tool failure threshold.")
+    space.shared.write("deck.md", revised, agent_id="a000", round_index=2)
+    assert all(check["met"] for check in plugin.review_draft(space.shared))
+
+
 class _Write:
     name = "openai"
     default_model = "stub"

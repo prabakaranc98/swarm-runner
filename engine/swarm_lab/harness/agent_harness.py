@@ -1,8 +1,13 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+from collections.abc import Callable, Collection
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any
 
+from swarm_lab.harness.agent_turn import MemoryPort, TurnPorts, TurnRequest, TurnResult, run_turn
+from swarm_lab.harness.skills import Skill
+from swarm_lab.schemas import ChatMessage
 from swarm_lab.harness.primitives import (
     AGENT_ENVIRONMENT,
     MEMORY_FILE,
@@ -17,6 +22,26 @@ from swarm_lab.harness.primitives import (
     run_agent_tool,
     update_memory_file,
 )
+
+if TYPE_CHECKING:
+    from swarm_lab.harness.activations import Activation, TurnCommit
+    from swarm_lab.harness.durable_turn import TurnDecision
+
+
+def describe_environment(
+    agent_id: str, workspace: Workspace, permissions: frozenset[str], skills: tuple[Skill, ...],
+) -> dict[str, Any]:
+    database = workspace.root / "agent.sqlite"
+    return {
+        "agent_id": agent_id,
+        "parts": list(AGENT_ENVIRONMENT),
+        "workspace": str(workspace.root),
+        "database": str(database),
+        "memory": MEMORY_FILE,
+        "permissions": sorted(permissions),
+        "skills": [{"name": skill.name, "version": skill.version} for skill in skills],
+        "database_initialized": database.is_file(),
+    }
 
 
 class AgentEnvironment:
@@ -36,6 +61,7 @@ class AgentEnvironment:
     ) -> None:
         self.agent_id = agent_id
         self.workspace = space.agent(agent_id)
+        self.workspace.initialize()
         self.database = AgentStore(self.workspace.root / "agent.sqlite")
         self.memory = MEMORY_FILE
         self.permissions = permissions
@@ -43,14 +69,7 @@ class AgentEnvironment:
         ensure_memory_file(self.workspace, agent_id)
 
     def describe(self) -> dict[str, Any]:
-        return {
-            "agent_id": self.agent_id,
-            "parts": list(AGENT_ENVIRONMENT),
-            "workspace": str(self.workspace.root),
-            "database": str(self.database.path),
-            "memory": self.memory,
-            "permissions": sorted(self.permissions),
-        }
+        return describe_environment(self.agent_id, self.workspace, self.permissions, ())
 
 
 class AgentHarness:
@@ -63,11 +82,13 @@ class AgentHarness:
         *,
         kit: ToolKit | None = None,
         permissions: frozenset[str] | None = None,
+        skills: tuple[Skill, ...] = (),
     ) -> None:
         self.agent_id = agent_id
         self.space = space
+        self.skills = skills
         self.kit = kit or default_kit()
-        self.permissions = permissions or frozenset(self.kit.names())
+        self.permissions = self.kit.default_permissions() if permissions is None else permissions
         self.environment = AgentEnvironment(
             agent_id,
             space,
@@ -79,15 +100,80 @@ class AgentHarness:
         self.last_inspect: dict[str, Any] | None = None
         self.read_shared_paths: set[str] = set()
         self.store = self.environment.database
-        ensure_memory_file(self.private, agent_id)
+        self._turn_lock = asyncio.Lock()
+
+    def describe(self) -> dict[str, Any]:
+        return describe_environment(self.agent_id, self.private, self.permissions, self.skills)
+
+    def with_environment(self, messages: list[ChatMessage], *, omit_tools: tuple[str, ...] = ()) -> list[ChatMessage]:
+        lines = []
+        if {"fs_read", "fs_write"} <= self.permissions:
+            lines.append(
+                'When a file you read informs a write, put its returned read_ref in the writing action\'s "uses" array.'
+            )
+        for name in sorted(self.permissions):
+            spec = self.kit.get(name)
+            if name not in omit_tools and spec and spec.description:
+                lines.append(f"- Tool {name}: {spec.description[:240]}")
+        if "skill_read" in self.permissions:
+            lines.extend(
+                f"- Skill {skill.name} ({skill.version}): {skill.description[:200]}"
+                for skill in self.skills
+            )
+        if not lines:
+            return messages
+        guidance = "\n".join(["", "Capabilities available to this agent:", *lines])[:1800]
+        index = next((i for i, message in enumerate(messages) if message.role == "system"), None)
+        if index is None:
+            return [ChatMessage(role="system", content=guidance), *messages]
+        updated = list(messages)
+        updated[index] = messages[index].model_copy(update={"content": messages[index].content + guidance})
+        return updated
 
     def memory_notes(self, fallback: list[str]) -> list[str]:
-        """Journal plus the short active notes. The journal is the durable store."""
+        """Resume from bounded journal entries, including explicit memory writes."""
         notes = [item for item in fallback if item]
-        recent = self.store.recent_memory(4)
-        if recent:
-            notes.append("Recent memory: " + "; ".join(recent[-4:]))
-        return notes[-6:]
+        journal = [line[2:] for line in self.memory_file().splitlines() if line.startswith("- ")]
+        # These are prompt summaries, not evidence that a journal ref was cited.
+        return [*notes[-2:], *(f"Journal: {line[:220]}" for line in journal[-4:])]
+
+    def memory_port(self, active_notes: Callable[[], list[str]], *, round_index: int) -> MemoryPort:
+        def save_overflow(text: str) -> str | None:
+            path = "memory/last-tool-result.txt"
+            try:
+                self.private.write(path, text, agent_id=self.agent_id, round_index=round_index)
+            except (OSError, ValueError):
+                return None
+            return path
+
+        return MemoryPort(
+            working_notes=lambda: self.memory_notes(active_notes()),
+            last_result=lambda: self.last_tool,
+            remember_error=lambda text: setattr(self, "last_tool", text),
+            save_overflow=save_overflow,
+        )
+
+    async def run_turn(self, request: TurnRequest, ports: TurnPorts) -> TurnResult:
+        """Run the reusable action loop in this agent's private environment."""
+        if request.agent_id != self.agent_id:
+            raise ValueError("turn belongs to a different agent")
+        async with self._turn_lock:
+            return await run_turn(request, ports)
+
+    async def run_activation(
+        self, activation: Activation, request: TurnRequest, ports: TurnPorts,
+        *, peers: Collection[str], decide: TurnDecision,
+    ) -> TurnCommit:
+        """Use this agent's private turn lock and capability guidance on durable work."""
+        from swarm_lab.harness.durable_turn import run_durable_turn
+
+        if request.agent_id != self.agent_id:
+            raise ValueError("turn belongs to a different agent")
+        profile = replace(request.profile, build_prompt=lambda inputs: self.with_environment(
+            request.profile.build_prompt(inputs),
+        ))
+        async with self._turn_lock:
+            return await run_durable_turn(activation, replace(request, profile=profile), ports, peers=peers, decide=decide)
 
     def memory_file(self) -> str:
         return read_memory_file(self.private, self.agent_id)
@@ -104,6 +190,19 @@ class AgentHarness:
     def listing(self) -> str:
         return self.space.combined_listing(self.agent_id)
 
+    def checkpoint(self, phase: str, tick: int, outcome: str, memory: list[str]) -> None:
+        self.store.checkpoint(phase, tick, {"outcome": outcome, "memory": memory, "last_tool": self.last_tool})
+
+    def restore_checkpoint(self) -> dict[str, Any] | None:
+        """Restore working context when a caller reopens this agent's workspace."""
+        checkpoint = self.store.latest_checkpoint()
+        if checkpoint is not None:
+            self.last_tool = checkpoint["last_tool"]
+        return checkpoint
+
+    def close(self) -> None:
+        self.store.close()
+
     async def run_tool(
         self,
         *,
@@ -114,6 +213,17 @@ class AgentHarness:
         search_fn: SearchFn | None = None,
     ) -> dict[str, Any]:
         """Run one tool off the event loop. Bash, search, and Python can block."""
+        spec = self.kit.get(tool)
+        if spec and spec.asynchronous:
+            from swarm_lab.harness.tools import resolve_agent_tool_scope
+
+            scope, error = resolve_agent_tool_scope(tool, args)
+            if error or spec.scope not in {"either", scope}:
+                return {"ok": False, "tool": tool, "error": error or f"{tool} cannot use {scope} scope"}
+            outcome = await self.kit.run_async(tool, agent_id=self.agent_id, args=args, permissions=self.permissions)
+            if outcome["ok"]:
+                outcome["result"]["scope"] = scope
+            return outcome
         return await asyncio.to_thread(
             run_agent_tool,
             self.space,

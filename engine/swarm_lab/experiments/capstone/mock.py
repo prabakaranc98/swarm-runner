@@ -23,10 +23,10 @@ background: "#f6f1e7"
 accent: "#1f4e79"
 ---
 
-<!-- kicker: Roundup -->
+<!-- kicker: Scripted example -->
 # AI in 2026 and a look at 2027
 
-A sourced briefing for students, researchers, builders, and investors.
+A practice briefing for students, researchers, builders, and investors. The 2026 claims are simulated.
 
 ## The question
 What changed in 2026, and what should each reader watch in 2027?
@@ -36,7 +36,7 @@ What changed in 2026, and what should each reader watch in 2027?
 <!-- kicker: 2026 -->
 # Models and agents
 
-Two claims from the 2026 record. Each one keeps its source.
+Two simulated 2026 developments from the study briefing.
 
 - {_claim("models-2026")}
 - {_claim("agents-2026")}
@@ -68,7 +68,7 @@ The outlook is a watch list, not a forecast dressed up as a fact.
 <!-- kicker: Sources -->
 # Where the claims come from
 
-Lab briefing pack, cited by title on each claim.
+Simulated lab briefing records, cited by title on each claim.
 
 - Frontier and open models in 2026
 - Agent products and swarms in 2026
@@ -76,13 +76,13 @@ Lab briefing pack, cited by title on each claim.
 """
 
 SLIDES_REVIEWED = SLIDES_DRAFT.replace(
-    "A sourced briefing for students, researchers, builders, and investors.",
-    "A sourced briefing. Each 2027 claim keeps its briefing title.",
+    "A practice briefing for students, researchers, builders, and investors. The 2026 claims are simulated.",
+    "The 2026 claims are simulated. Each 2027 scenario retains its study briefing title.",
 )
 
 SLIDES_REVISED = SLIDES_DRAFT.replace(
-    "A sourced briefing for students, researchers, builders, and investors.",
-    "A sourced roundup. Each audience gets a different implication from the same 2026 record and 2027 outlook.",
+    "A practice briefing for students, researchers, builders, and investors. The 2026 claims are simulated.",
+    "The 2026 claims are simulated. Each audience gets a different implication from the study briefing.",
 ) + """
 ---
 

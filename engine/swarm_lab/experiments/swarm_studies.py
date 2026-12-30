@@ -87,6 +87,8 @@ class SwarmStudyPlugin:
                 f"\nYour own goal: {agent.private_goal}. "
                 "It does not replace the shared objective. You still interact with the team."
             )
+        if behavior := (config.agent_behavior or {}).get(agent.id):
+            own += f"\nWorking preference: {behavior}"
         return (
             f"You are {agent.id}, one of {config.n_agents} teammates.\n"
             f"Shared objective: {self.common_goal}\n"

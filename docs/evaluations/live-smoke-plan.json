@@ -1,0 +1,62 @@
+{
+  "status": "executed",
+  "provider": "OpenAI",
+  "model": "gpt-6-luna",
+  "destinations": [
+    "https://api.openai.com/v1/responses/input_tokens",
+    "https://api.openai.com/v1/responses"
+  ],
+  "aggregate_token_ceiling": 100000,
+  "preflight": {
+    "max_output_tokens": 64,
+    "purpose": "Verify model, Standard tier, count parity, valid usage and a legal pass response"
+  },
+  "runs": [
+    {
+      "experiment": "capstone_roundup",
+      "n_agents": 3,
+      "rounds": 2,
+      "blog_rounds": 1,
+      "mentor_enabled": false,
+      "seed": 7,
+      "prompt_condition": "explicit",
+      "scheduling": "rounds",
+      "concurrency": 2,
+      "max_tokens": 2048,
+      "retry_attempts": 1,
+      "budget_tokens": 49000
+    },
+    {
+      "experiment": "capstone_roundup",
+      "n_agents": 3,
+      "rounds": 2,
+      "blog_rounds": 1,
+      "mentor_enabled": false,
+      "seed": 7,
+      "prompt_condition": "explicit",
+      "scheduling": "independent",
+      "concurrency": 2,
+      "max_tokens": 2048,
+      "retry_attempts": 1,
+      "budget_tokens": 49000
+    }
+  ],
+  "sent_content": [
+    "Capstone system instructions and tool descriptions",
+    "Private working notes and bounded journal context for the executing agent",
+    "Recent delivered teammate messages",
+    "Shared/private file listings, artifact excerpts and tool feedback as requested by the agent",
+    "Live search results if an agent chooses web_search"
+  ],
+  "credentials": "Loaded locally for authentication; not intentionally placed in model prompts or report files",
+  "storage": "Temporary isolated SQLite/workspace, report exported to docs/evaluations",
+  "account_gate": "Permanent .env/account gate remains unchanged. Only the isolated process is marked verified after the canary passes.",
+  "stop_conditions": [
+    "Any preflight contract failure",
+    "Provider bound violation",
+    "Per-run budget exhaustion",
+    "100000 aggregate token ceiling"
+  ],
+  "authorization": "User explicitly approved OpenAI gpt-6-luna, the described project-context transfer, and a 100000-token aggregate cap.",
+  "evidence": "live-smoke-campaign.json"
+}

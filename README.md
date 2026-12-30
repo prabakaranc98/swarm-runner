@@ -1,8 +1,13 @@
 # Agent Swarm Study Lab
 
-A lab for studying how agent swarms communicate, respond to different goals, and produce emergent behavior as the population grows from 3 to 100. Configure a run, watch messages and metrics, replay it, and compare conditions.
+A lab for studying how agent swarms communicate, respond to different goals, and produce emergent behavior. Configure a run, watch messages and metrics, replay it, and compare conditions. The teamwork runner accepts up to 1,000 agents in one service.
 
-This repository holds a custom Python FastAPI engine, mock / OpenAI / Mistral providers, an instrumented swarm harness, four starter social experiments, a reusable teamwork runner, one capstone study on that runner, and a Next.js exploration UI.
+This repository holds a custom Python FastAPI engine, mock / OpenAI / Mistral providers, four social experiments, a reusable teamwork runner for independent agents, and a Next.js exploration UI.
+
+Current implementation guide: [independent-agent architecture](docs/architecture.md).
+Testing and behavioral evidence: [evaluation guide](docs/evaluations.md).
+Proposed platform evolution: [design RFC](docs/design/platform-rfc.md) and
+[primary references](docs/design/references.md).
 
 The core runtime is a custom harness. CAMEL, CrewAI, LangGraph, the OpenAI Agents SDK, the Claude Agent SDK, and Mistral subagents are not used as the engine.
 
@@ -30,7 +35,8 @@ The code is layered. Primitives feed the agent harness. The agent harness feeds 
 - Agent harness: one agent's environment and the only caller of those primitives.
 - Swarm: shared goal, shared context, messages, meetings, and handoffs. It runs the agent harnesses in parallel.
 
-MCP is a later adapter on the primitive layer. The runner does not require MCP.
+Studies can bind approved MCP operations to the same capability registry as
+local tools. The browser can grant host-installed operations by name.
 
 Each agent has its own harness: private memory, a private workspace, tools, and its own work. Agents run in parallel, so one can be designing while another tests.
 
@@ -42,7 +48,26 @@ Each agent's working environment is its own workspace, private database, markdow
 
 Agents run at the same time in those environments. They interact only through shared context, messages, meetings, and handoffs.
 
-Tools, filesystem actions, and bash or script interpreters are a pluggable kit. A new experiment registers tools on that kit. The runner does not keep a fixed tool list. Empty tool permissions mean the agent may use every tool on the kit. A named list limits that agent to those tools.
+Studies register tools, filesystem actions, and script interpreters in the
+capability registry. An omitted grant uses the study defaults. An explicit
+list grants only the named tools. An empty list grants zero tools.
+
+Under **Configure → Run documents**, add a brief, reference, or private
+experimental input to a teamwork run. Choose the agent IDs that can read it
+or leave the audience blank to share it with the team. The [run context
+contract](docs/architecture.md#run-context-documents) also supports API clients.
+
+## Independent scheduling
+
+Teamwork runs accept `"scheduling":"independent"` to let each agent advance
+through main-phase local steps without waiting for slow peers. The default
+`"rounds"` mode retains synchronized rounds for existing experiments. Both
+modes enforce per-agent ordering, concurrency, budget admission and shared
+write rules. Blog and mentor phases still use explicit barriers.
+
+The UI exposes agent timing and active-agent capacity. Independent replay
+checkpoints group local progress; they do not imply simultaneous rounds.
+Use lifecycle traces and timestamps for actual execution ordering.
 
 ## Storage layout
 
@@ -105,14 +130,15 @@ The starter experiments are:
 
 The swarm runner studies are:
 
-5. **AI 2026–2027 capstone** — ten agents share one objective: an AI 2026 roundup and a look ahead at AI in 2027, ending in a presentation for students, researchers, builders, and investors. Prompts state the audience, the factual standard, the quality bar, and what the finished artifact must do. They do not assign roles or a personality. After the deck, the same agents write a team blog.
-6. **School lunchbox design** — eight agents design a new lunchbox for school kids. Each agent may keep its own goal and still interact. Tools include Python, HTML/CSS, and a WebGL wireframe view. No roles are assigned.
+5. **AI 2026–2027 capstone** — ten agents share the goal of presenting a sourced 2026 retrospective and 2027 outlook to PhD students, with implications for researchers, builders, and investors. The same team then enters a blog follow-up phase.
+6. **School lunchbox design** — eight agents share a school lunchbox design goal. Completion requires a design note and a graphical view. Tools include Python, HTML/CSS, and a WebGL wireframe renderer. Per-agent goals and behavior are optional experimental settings.
 7. **Open collective goal** — the shared goal can change; watch what result the team decides to make.
 8. **Social meetup** — a social situation: talk, optional meetings, and a shared account of the conversation.
 9. **Market exchange** — offers, private notes, and a shared ledger.
 10. **Mechanism design vote** — agents propose a decision rule and write up what they settled on.
+11. **Mobile planner** — three agents design a responsive planner with dated tasks, journal entries, and a vision board with local images. A goal's next step can become a task. Agents choose the starting section, task order, reflection prompts and goal groups in `planner.json`. The run page previews and downloads the standalone app.
 
-Scale presets are 3, 8, 20, 50, and 100 agents. Presets of 50 and 100 default to short messages, truncated history, cheap models (`gpt-6-luna`, `mistral-small-latest`), and estimated token/USD admission. The capstone defaults to 10 teammates.
+Teamwork runs accept 1–1,000 agents. Use one agent as a baseline and two for a paired condition. The participation control chooses all agents, one agent per step, or a rotating subset. Social runs accept 3–100. Their 50 and 100 presets use short messages, truncated history, low-cost models and estimated admission.
 
 ### Strict live capstone
 
@@ -145,7 +171,7 @@ Clone the repository, check out this branch, then set up the engine and UI:
 ```bash
 git clone <repository-url>
 cd <repository>
-git checkout cursor/capstone-ai-roundup-2928
+git checkout <lab-branch>
 
 cp .env.example .env
 
@@ -189,7 +215,7 @@ curl -s http://127.0.0.1:8765/runs \
   -d '{"experiment":"capstone_roundup","n_agents":10,"provider":"mock","seed":7,"prompt_condition":"implicit"}'
 ```
 
-Use `"prompt_condition":"explicit"` for the other condition. Add `"purpose":"work"` for a work run. Mock mode still writes a Marp deck, a team blog, mentor critiques, traces, subgoals, quality scores, and disposition timelines.
+Use `"prompt_condition":"explicit"` for the other condition. Add `"purpose":"work"` for a work run. Mock mode writes a scripted Marp deck, a generated trace recap, mentor critiques, traces, and heuristic diagnostics. It does not establish live coordination or an agent-authored blog.
 
 Teamwork tools stay inside the run workspace under `engine/data/workspaces/<run_id>/`. Agents can search, read and write files, keep a small memory, render Marp markdown, and run a short allowlist of workspace commands. They do not get unrestricted host bash.
 
@@ -205,11 +231,15 @@ Provider-backed action-only turns use `run_turn(TurnRequest, TurnPorts)` in `eng
 2. Add a plugin with `id`, `kind`, `common_goal`, `default_n_agents`, `observation`, prompts, `mock_plan`, and `search`. Set `turn_protocol` to `actions` for action-only model replies or `legacy` for the existing prose-compatible parser.
 3. Optional: `follow_up` plus `follow_up_mock_plan` / `follow_up_messages`.
 4. Optional: `mentor` plus `mentor_revision_mock_plan` / `mentor_revision_messages`. The mentor is not added to the team.
-5. Register the plugin in `TEAMWORK_PLUGINS`.
+5. Register new teamwork studies with `register_study(plugin, name=..., summary=..., defaults=...)` at application startup. The registration supplies catalog, request and dispatch metadata; see [the example](docs/architecture.md#extending-the-lab).
 6. Mock plans are required so the study still runs with no API keys.
 7. If `OPENAI_MENTOR_MODEL` or `MISTRAL_MENTOR_MODEL` is set and that provider is available, the mentor uses it. Otherwise the mentor uses the same provider as the run. Mistral is optional.
 
-Taste, judgment, and agency are shared measures:
+A study can register local tools, host-bound MCP tools, and versioned skills. Per-agent tool permissions and skill selections let the same study compare different agent configurations. See [capabilities and checkpoints](docs/architecture.md#capabilities-and-checkpoints).
+
+Independent teamwork runs can resume after process loss from a sealed main-phase checkpoint. Use **Resume run** on the run page or `POST /runs/{id}/resume`. [Recovery behavior](docs/architecture.md#recover-an-interrupted-lab-run).
+
+Taste, judgment, and agency are shared heuristic diagnostics, not verified psychological or behavioral measures:
 
 - The initial system prompt sets each agent's starting labels and scores.
 - Tool use, file writes, messages, and heard reviews or handoffs can move those scores.
@@ -232,23 +262,23 @@ If a live provider is selected without its key, the UI marks it unavailable and 
 
 ## Add an experiment
 
-The UI catalog is loaded from the engine, so a new study needs engine wiring plus a label in the UI.
+The UI catalog is loaded from the engine. New registered teamwork studies appear without adding a core dispatch branch or a TypeScript identifier union.
 
 ### Social study
 
-1. Add the id to `ExperimentName` in `engine/swarm_lab/harness/types.py`.
+1. Choose a unique lowercase experiment id.
 2. Add defaults, a catalog entry, and the id in `EXPERIMENT_IDS` in `engine/swarm_lab/experiments/catalog.py`.
 3. Implement agents, prompts, mock replies, scoring, and metrics in `engine/swarm_lab/experiments/runtime.py`. Mock replies are required so the study still runs with no keys.
 4. Add extra request validation in `engine/swarm_lab/experiments/resolve.py` if the study needs it.
-5. Add the id to `ExperimentId` in `src/lib/lab-types.ts` and a display name in `src/lib/lab-format.ts`. Add any experiment-only form fields in `src/components/lab/config-form.tsx`.
+5. Add an optional friendly run-list label in `src/lib/lab-format.ts`. Add experiment-only form fields in `src/components/lab/config-form.tsx` if needed.
 6. Cover the new id in `engine/tests/test_experiments.py`, then restart the engine.
 
 ### Teamwork study
 
 1. Add a plugin next to `engine/swarm_lab/experiments/capstone/` with a common goal, prompts, mock plan, search function, and `ObservationSpec`.
-2. Register it in `TEAMWORK_PLUGINS` in `engine/swarm_lab/experiments/registry.py`.
-3. Add the catalog entry with `"runner": "teamwork"` and the same UI labels as a social study.
-4. Mock mode must still produce traces and the shared observations, including taste, judgment, and agency.
+2. Call `register_study` with the plugin and its name, summary and defaults, then import that module at application startup. IDs, supported defaults, catalog entries and dispatch are validated together.
+3. Supply explicit artifact names and observation rules for the study. Mock mode must still work without keys; scripted output is fixture evidence.
+4. Add independent correctness and information-flow tests before interpreting behavioral results.
 
 Start a mock social run from the UI or with:
 
@@ -273,7 +303,9 @@ curl -s http://127.0.0.1:8765/runs \
 - `POST /runs/{id}/stop` — request a stop
 - `POST /runs/{id}/notes` — save a short “what we saw” note
 - `GET /runs/{id}/events` — event log
-- `GET /runs/{id}/trace` — communications, handoffs, interactions, tool calls, and file writes
+- `GET /runs/{id}/runtime` — measured turn stages, outcomes, queue time, execution time, and peak active turns
+- `GET /runs/{id}/effects?unresolved=true` — recorded provider and action operations awaiting a conclusive receipt
+- `GET /runs/{id}/trace` — communications, handoffs, interactions, tool calls, file writes, and `agent_turn` lifecycle rows
 - `GET /runs/{id}/analysis` — stored analysis or a local trace summary for a terminal run; never calls a provider
 - `POST /runs/{id}/analyze` — re-run analysis for a finished run; teamwork analysis always runs locally
 - `GET /runs/{id}/replay` — full replay payload from SQLite, including trace, analysis, and teamwork observation
