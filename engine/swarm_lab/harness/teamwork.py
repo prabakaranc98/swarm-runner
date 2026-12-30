@@ -1960,6 +1960,9 @@ class TeamworkEngine:
                     gate = evaluate(criteria, space, self.store.review_receipts(run_id),
                                     required_artifact_report(plugin, space))
                     harness.review_notice = shared_digest(gate, space, budget)
+                if progress := getattr(plugin, "shared_progress", None):
+                    # Study-specific public measurements only, never per-agent private results.
+                    harness.review_notice += "\n" + progress(space, agent.id)
                 if config.experiment == "mechanism_vote" and (choice := self.store.first_ballot(run_id, agent.id)):
                     harness.review_notice += (
                         f"\nYour vote for {choice} is recorded and final. Do not vote again. "
@@ -2124,7 +2127,7 @@ class TeamworkEngine:
                 max_work_steps=MAX_TOOL_STEPS,
                 max_invalid_replies=MAX_INVALID_REPLIES,
                 profile=TurnProfile(
-                    build_prompt=lambda context: harness.with_environment(study_prompt(context), omit_tools=omit_tools), supplement=recap_text,
+                    build_prompt=lambda context: harness.with_environment(study_prompt(context), omit_tools=omit_tools, actions=True), supplement=recap_text,
                     supplement_chars=CRITIQUE_CHARS if revision else RECAP_CHARS,
                     supplement_source=f"mentor_critique event {critique_round}" if revision else "run traces",
                     continue_after_work_message=config.purpose == "work",

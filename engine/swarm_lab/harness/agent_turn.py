@@ -327,6 +327,14 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                     f"\nYou have used {work_used} tool actions this turn. Apply what you have read now. "
                     "Write the actual deliverable or give a specific review. Pass if blocked. Avoid another read-only batch."
                 )
+            if not profile.review_context:
+                left = request.max_work_steps - work_used
+                guidance = (f"Turn budget remaining: {left} tool actions. "
+                            "Keep batches short. Reserve time to publish results and notify peers.")
+                if work_used >= request.max_work_steps // 2:
+                    guidance += (" Use the evidence now. Submit your work before any further exploration. "
+                                 "If blocked, describe the blocker to a teammate and pass.")
+                bounded_result = ((bounded_result or "") + "\n" + guidance).strip()
             supplement = profile.supplement
             if supplement:
                 supplement = bound_text(supplement, profile.supplement_chars, durable=profile.supplement_source)
@@ -553,6 +561,18 @@ def parse_actions(text: str) -> dict[str, Any]:
         if objects:
             return _reject("unrecognized_action", "The reply did not contain a recognized action.")
         return _reject("not_actions", "The reply was not JSON actions or pass.")
+    # Normalize before execution so stale-write guards, traces and the file see
+    # identical text. Never infer missing destinations or execute invalid JSON.
+    for action in actions:
+        args = action.get("args")
+        if (action["action"] == "tool" and action.get("tool") == "fs_write"
+                and isinstance(args, dict) and isinstance(args.get("path"), str)
+                and args["path"].endswith(".json") and isinstance(args.get("content"), dict)
+                and args["content"]):
+            try:
+                args["content"] = json.dumps(args["content"], allow_nan=False)
+            except (ValueError, RecursionError):
+                return _reject("invalid_json", "Write a finite JSON object.")
     return {"actions": actions or [{"action": "pass"}]}
 
 

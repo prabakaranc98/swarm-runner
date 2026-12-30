@@ -258,7 +258,7 @@ export function RunBoard({
   const recovery = replay.recovery;
   const isTeamwork = !!observation || [
     "capstone_roundup",
-    "storyboard", "newsletter", "startup_studio", "calendar_studio", "lunchbox_design", "product_3d", "curriculum_2027", "dispatch_search",
+    "fuel_economy", "storyboard", "newsletter", "startup_studio", "calendar_studio", "lunchbox_design", "product_3d", "curriculum_2027", "dispatch_search",
     "mobile_planner",
     "open_collective",
     "social_meetup",

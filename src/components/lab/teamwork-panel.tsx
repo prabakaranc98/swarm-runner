@@ -34,6 +34,7 @@ export function TeamworkPanel({
   mock?: boolean;
   focusedAgent?: string | null;
 }) {
+  const test = observation?.regression_test;
   const deck = observation?.deck_markdown ?? null;
   const viewHtml = observation?.view_html ?? null;
   const deckHtml = observation?.deck_html ?? null;
@@ -182,7 +183,23 @@ export function TeamworkPanel({
       </section>}
       {observation.lunchbox_concepts?.length ? <ProductViewer models={observation.lunchbox_concepts} /> : null}
       {packout && packout.state !== "missing" ? <PackoutFitPanel report={packout} /> : null}
-      {observation.pixel_panels ? null : observation.studio_files ? <StudioView files={observation.studio_files} /> : observation.policies ? <div className="grid gap-2">
+      {observation.regression_models ? <div className="grid min-w-0 gap-3 text-sm">
+        <h3 className="font-semibold">Auto MPG · validation leaderboard</h3>
+        <p>Ranked by worst annual mean absolute error plus 10% of the interval score. Lower is better. Only the validation winner faces the test years.</p>
+        {test && <section className="rounded-lg border bg-muted p-3">
+          <h4 className="font-semibold">1981–82 · {test.n} unseen cars · {test.agent}</h4>
+          <p>Score {test.objective.toFixed(2)} · reference {test.reference.objective.toFixed(2)} · {test.objective<test.reference.objective?"beat reference":"did not beat reference"}</p>
+          <p>Mean absolute error {test.mae.toFixed(2)} mpg · signed bias {test.bias.toFixed(2)} mpg · interval coverage {(test.coverage*100).toFixed(1)}% (target 90%)</p>
+        </section>}
+        {observation.regression_models.length===0 && <p>No valid model submitted yet.</p>}
+        {observation.regression_models.map((m,i)=><details key={m.agent} className="rounded-lg border p-2">
+          <summary className="cursor-pointer">#{i+1} · {m.agent} · {m.validation.objective.toFixed(3)} validation score · {(m.validation.coverage*100).toFixed(1)}% coverage</summary>
+          <p className="mt-2">{m.features.join(", ")} · ridge {m.ridge} · ±{m.radius} mpg</p>
+          <p className="my-1">Agent rationale · {m.reason}</p>
+        </details>)}
+        <h4 className="font-semibold">Team report · agent claims require verification</h4>
+        <p className="whitespace-pre-wrap wrap-anywhere">{deck || "No shared report."}</p>
+      </div> : observation.pixel_panels ? null : observation.studio_files ? <StudioView files={observation.studio_files} /> : observation.policies ? <div className="grid gap-2">
         <p className="text-sm">Policies ranked by validation cost · lower is better</p>
         {observation.policies.map(row => <div key={row.version} className="rounded-lg border p-3 text-sm">
           <b>{row.agent} · {row.a}, {row.b} · cost {row.validation}</b><p>{row.lesson}</p>

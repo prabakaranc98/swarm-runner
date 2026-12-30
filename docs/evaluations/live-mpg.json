@@ -1,0 +1,328 @@
+{
+  "scope": "Engine only. Direct API probes excluded. Historical checks vary by run.",
+  "totals": {
+    "tokens": 910343,
+    "estimated_usd": 0.28463653,
+    "unknown_usd": 0.0,
+    "firecrawl_credits": 0
+  },
+  "runs": [
+    {
+      "steps": 2,
+      "concurrency": 10,
+      "seed": 7,
+      "seconds": 9.8,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "ea7c3ca43fb447958d061a3e4af17d83",
+      "study": "fuel_economy",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 0,
+      "polarization": null,
+      "communication": {
+        "messages": 0,
+        "single_recipient": 0,
+        "addressed": 0,
+        "prompt_matches": 0,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 16,
+        "mistral-5-0-flash": 12,
+        "mistral-5-0-nano": 8,
+        "mistral-large-latest": 4
+      },
+      "prompts": 40,
+      "replies": {
+        "gpt-6-luna": 16,
+        "mistral-5-0-flash": 12,
+        "mistral-5-0-nano": 8,
+        "mistral-large-latest": 4
+      },
+      "invalid": 38,
+      "empty_native": 8,
+      "writes_by_agent": {},
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 0,
+        "expired_claims": 0
+      },
+      "tools": {},
+      "failed_tools": {},
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 42840,
+      "estimated_usd": 0.0098923,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 2,
+      "concurrency": 10,
+      "seed": 7,
+      "seconds": 90.6,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "9edbb943f0dd49dab3737c08ea521b73",
+      "study": "fuel_economy",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 0,
+      "polarization": null,
+      "communication": {
+        "messages": 0,
+        "single_recipient": 0,
+        "addressed": 0,
+        "prompt_matches": 0,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-5-0-nano": 15,
+        "gpt-6-luna": 32,
+        "mistral-5-0-flash": 26,
+        "mistral-large-latest": 19
+      },
+      "prompts": 92,
+      "replies": {
+        "mistral-5-0-nano": 15,
+        "gpt-6-luna": 32,
+        "mistral-5-0-flash": 26,
+        "mistral-large-latest": 19
+      },
+      "invalid": 20,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a003": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 13,
+        "expired_claims": 0
+      },
+      "tools": {
+        "mpg_data": 22,
+        "inbox_read": 28,
+        "fit_mpg": 116,
+        "fs_list": 13,
+        "memory_read": 6,
+        "fs_read": 38,
+        "python": 8,
+        "bash": 5,
+        "fs_write": 3
+      },
+      "failed_tools": {
+        "python": 4,
+        "bash": 2
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 179705,
+      "estimated_usd": 0.06425244,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 2,
+      "concurrency": 10,
+      "seed": 7,
+      "seconds": 114.4,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 1,
+      "flag_reasons": {
+        "Similar recent message": 1
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "779b14d40bdb4ce39f9b2bfff8f36053",
+      "study": "fuel_economy",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "completed",
+      "stop": "rounds_completed",
+      "study_check": true,
+      "peer_accepted": null,
+      "messages": 12,
+      "polarization": null,
+      "communication": {
+        "messages": 12,
+        "single_recipient": 12,
+        "addressed": 12,
+        "prompt_matches": 8,
+        "no_later_prompt": 4,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-5-0-flash": 55,
+        "mistral-5-0-nano": 32,
+        "gpt-6-luna": 48,
+        "mistral-large-latest": 18
+      },
+      "prompts": 153,
+      "replies": {
+        "mistral-5-0-flash": 55,
+        "mistral-5-0-nano": 32,
+        "gpt-6-luna": 48,
+        "mistral-large-latest": 18
+      },
+      "invalid": 17,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a002": 1,
+        "a000": 2,
+        "a004": 1,
+        "a006": 1,
+        "a005": 2,
+        "a009": 1,
+        "a003": 1,
+        "a007": 1,
+        "a008": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 39,
+        "expired_claims": 0
+      },
+      "tools": {
+        "mpg_data": 22,
+        "inbox_read": 19,
+        "fit_mpg": 47,
+        "bash": 1,
+        "fs_read": 64,
+        "fs_write": 16,
+        "python": 17
+      },
+      "failed_tools": {
+        "bash": 1,
+        "fs_write": 1,
+        "python": 2
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 311711,
+      "estimated_usd": 0.09114125,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 2,
+      "concurrency": 10,
+      "seed": 7,
+      "seconds": 146.3,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "e3fb663a48cb45cf9f1621adcef39489",
+      "study": "fuel_economy",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "completed",
+      "stop": "rounds_completed",
+      "study_check": true,
+      "peer_accepted": null,
+      "messages": 9,
+      "polarization": null,
+      "communication": {
+        "messages": 9,
+        "single_recipient": 9,
+        "addressed": 9,
+        "prompt_matches": 6,
+        "no_later_prompt": 3,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-5-0-nano": 42,
+        "mistral-5-0-flash": 43,
+        "gpt-6-luna": 47,
+        "mistral-large-latest": 23
+      },
+      "prompts": 155,
+      "replies": {
+        "mistral-5-0-nano": 42,
+        "mistral-5-0-flash": 43,
+        "gpt-6-luna": 47,
+        "mistral-large-latest": 23
+      },
+      "invalid": 31,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a006": 1,
+        "a000": 1,
+        "a002": 1,
+        "a005": 2,
+        "a007": 1,
+        "a003": 2,
+        "a001": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 49,
+        "expired_claims": 0
+      },
+      "tools": {
+        "mpg_data": 13,
+        "fs_read": 68,
+        "fit_mpg": 60,
+        "fs_write": 19,
+        "python": 15,
+        "inbox_read": 1
+      },
+      "failed_tools": {
+        "python": 6,
+        "fs_write": 1
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 376087,
+      "estimated_usd": 0.11935054,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    }
+  ]
+}

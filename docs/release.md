@@ -10,6 +10,8 @@ The [campaign data](evaluations/live-release.json) covers the live-provider run 
 
 [Parallel execution](evaluations/parallel.md) compares four and ten slots with the same ten-agent OpenAI and Mistral team. [Pixel storyboards](evaluations/storyboards.md) shows two six-panel drafts and their review gaps. The original 46 attempts remain frozen below. The five follow-up attempts bring the total estimated runner spend to $6.56 across 51 attempts, excluding direct probes and Firecrawl credits. [Master checklist](master-checklist.md) tracks outstanding tests.
 
+Four subsequent [Auto MPG forecasting trials](evaluations/forecast.md) tested the action format, publication and shared evidence. Across all 55 attempts the runner estimated $6.84 in model charges, excluding direct probes and Firecrawl. The final selection agreed with the report, but its overall test score missed the reference.
+
 ## Why the work fell short
 
 | Study and local replay | Observed outcome | Failure to catch |

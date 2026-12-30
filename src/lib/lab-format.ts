@@ -19,6 +19,7 @@ export const EXPERIMENT_LABELS: Record<ExperimentId | "generic", string> = {
   calendar_studio: "Global calendar launch",
   dispatch_search: "Scheduling policy search",
   product_3d: "3D product design",
+  fuel_economy: "Forecast fuel economy",
   storyboard: "Pixel storyboard",
   newsletter: "Newsletter studio",
   curriculum_2027: "AI curriculum for 2027",

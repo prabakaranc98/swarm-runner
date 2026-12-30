@@ -41,7 +41,7 @@ def test_status_and_catalog_list_experiments(client: TestClient) -> None:
     assert body["ready"] is True
     assert body["scale_presets"] == list(SCALE_PRESETS)
     ids = [item["id"] for item in body["experiments"]]
-    assert ids == [*EXPERIMENT_IDS, "mobile_planner", "product_3d", "storyboard", "newsletter", "curriculum_2027", "dispatch_search", "startup_studio", "calendar_studio"]
+    assert ids == [*EXPERIMENT_IDS, "mobile_planner", "product_3d", "fuel_economy", "storyboard", "newsletter", "curriculum_2027", "dispatch_search", "startup_studio", "calendar_studio"]
     for item in body["experiments"]:
         assert [preset["n_agents"] for preset in item["presets"]] == list(SCALE_PRESETS)
 

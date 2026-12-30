@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ForecastResults } from "@/components/lab/forecast-results";
 import { ExperimentResults } from "@/components/lab/experiment-results";
 import { Suspense } from "react";
 import { LabHeader } from "@/components/lab/lab-header";
@@ -19,6 +20,7 @@ async function LiveResults() {
           <div key={label}><div className="text-sm text-slate-300">{label}</div><span className="text-2xl font-medium tabular-nums">{n}</span></div>)}
     </div>
     <p className="text-sm text-muted-foreground">Live providers in the latest 200 local runs. Costs use local rates and exclude external tool credits. Older runs checked structure alone. A completed run can still miss the goal. Open a run to inspect messages, checks and actual tool results.</p>
+    <ForecastResults ids={new Set(rows.map(row=>row.id))}/>
     <ExperimentResults ids={new Set(rows.map(row=>row.id))}/>
     {groups.map(group=>{
       const runs=rows.filter(r=>r.config.experiment===group);

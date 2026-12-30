@@ -392,7 +392,14 @@ export type ProductModel = {
   use: string; tradeoff: string;
 };
 
+export type RegressionScore = {
+  n:number; objective:number; coverage:number; bias:number; mae:number;
+  interval_score:number; yearly_mae:Record<string,number>;
+};
+
 export type TeamworkObservation = {
+  regression_models?:{agent:string;features:string[];ridge:number;radius:number;reason:string;validation:RegressionScore}[];
+  regression_test?:RegressionScore & {agent:string;reference:RegressionScore};
   pixel_panels?: {path:string;author:string;image:string;caption:string}[];
   lunchbox_concepts?: ProductModel[];
   skill_proposals?: {agent: string; version: string; observation: string; instructions: string}[];

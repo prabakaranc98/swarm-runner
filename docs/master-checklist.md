@@ -93,6 +93,7 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 | Newsletter | Three audience editions, versioned criticism and revision | All current files accepted and independent readers able to use each example |
 | Pixel stories | Six rendered shots in each of two drafts, shared cast and text previews | Resolve ambiguous poses, approve latest cast and frames |
 | Social reasoning | Real ring and broadcast comparison, rule election and incentive trial | Replicated seeds, withheld information and calibrated influence measures |
+| [Fuel economy](evaluations/forecast.md) | Four mixed trials, ten concurrent calls, model submissions, held-out scoring and a corrected report | Fresh test period, rolling calibration, solo control and independent review of numerical claims |
 | Discovery | Solo and group policy submissions with held-out scoring | Equal-cost ablations, independent baselines and generalization across tasks |
 
 ## 7. Release checks for every new study

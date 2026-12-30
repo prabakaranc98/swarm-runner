@@ -10,6 +10,7 @@ from swarm_lab.experiments.lunchbox.plugin import LunchboxPlugin, Product3DPlugi
 from swarm_lab.experiments.curriculum import Curriculum
 from swarm_lab.experiments.newsletter import Newsletter
 from swarm_lab.experiments.storyboard import Storyboard
+from swarm_lab.experiments.mpg import FuelEconomy
 from swarm_lab.experiments.discovery import Discovery
 from swarm_lab.experiments.studio import Studio, STARTUP, CALENDAR
 from swarm_lab.experiments.planner.plugin import PlannerPlugin
@@ -110,6 +111,12 @@ register_study(
     summary="Model a school lunchbox with hinged, sliding and lift-off lids. All three dimensioned models must validate.",
     defaults={"rounds": 8, "mentor_enabled": False},
     watch=("Valid geometry", "Tradeoffs across mechanisms", "Design review"),
+)
+register_study(
+    FuelEconomy(), name="Forecast fuel economy",
+    summary="Predict future cars from UCI Auto MPG. Balance error and 90% interval quality under changing conditions.",
+    defaults={"rounds": 2, "mentor_enabled": False, "max_tokens": 1600, "budget_tokens": 750000},
+    watch=("Exploration in Python", "Validation and interval tradeoffs", "Performance on unseen years"),
 )
 register_study(
     Storyboard(), name="Pixel storyboard",

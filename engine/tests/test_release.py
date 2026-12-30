@@ -500,3 +500,82 @@ def test_parallel_measurement_counts_invocations_and_closes_failed_retries():
         assert report["turns_open"] == report["unmatched_transports"] == report["same_agent_overlaps"] == 0
         assert report["occupancy"] == round(12 / 14, 4)
         assert report["median_queue_ms"] == 30
+
+
+def test_action_contract_without_any_review_notice(tmp_path):
+    from swarm_lab.harness.agent_harness import AgentHarness
+    from swarm_lab.harness.agent_turn import parse_actions
+    from swarm_lab.harness.workspace import SwarmSpace
+    from swarm_lab.schemas import ChatMessage
+    import json
+
+    space = SwarmSpace(tmp_path, ["a000"])
+    harness = AgentHarness("a000", space, permissions=frozenset({"fs_write", "fs_read"}))
+    try:
+        prompt = [ChatMessage(role="system", content="Study the data.")]
+        text = harness.with_environment(prompt, actions=True)[0].content
+        assert '"actions"' in text and "fs_write" in text and "fs_list" not in text
+        assert harness.with_environment(prompt)[0].content.count('"actions"') == 0
+        action = dict(action="tool", tool="fs_write", args=dict(path="m.json", content={"features":["year"]}))
+        args = parse_actions(json.dumps(action))["actions"][0]["args"]
+        assert "scope" not in args and json.loads(args["content"]) == action["args"]["content"]
+        action["args"]["path"] = "m.md"
+        assert isinstance(parse_actions(json.dumps(action))["actions"][0]["args"]["content"],dict)
+        assert parse_actions('{"actions":[{"action":"tool"')["broken"]
+    finally:
+        harness.close()
+
+
+def test_mpg_split_grants_and_validation_only(tmp_path):
+    from swarm_lab.experiments.mpg import dataset, fit, rows, FuelEconomy, candidates
+    from swarm_lab.harness.workspace import SwarmSpace
+    import json
+
+    space = SwarmSpace(tmp_path, ["a000", "a001"])
+    w = space.agent("a000")
+    info = dataset(workspace=w, agent_id="a000", round_index=1, args={})
+    assert info["files"] == {"train.csv":280,"validation.csv":58}
+    assert not w.resolve("test.csv").exists() and not space.agent("a001").resolve("train.csv").exists()
+    assert max(r["year"] for r in rows("train")) < min(r["year"] for r in rows("validation"))
+    assert max(r["year"] for r in rows("validation")) < min(r["year"] for r in rows("test"))
+    params = dict(features=["year","weight"], ridge=1, radius=7)
+    result = fit(args=params)
+    assert result["validation"] == result["reference"]
+    assert result["validation"]["objective"] == pytest.approx(10.40126)
+    for change in ({"split":"test"},{"features":["mpg"]},{"radius":float("nan")},{"ridge":True}):
+        with pytest.raises(ValueError):
+            fit(args={**params,**change})
+    submission = json.dumps({**params,"reason":"Validation baseline established."})
+    space.write_shared("a000","models/a001.json",submission,round_index=1)
+    assert not candidates(space)
+    space.write_shared("a000","models/a000.json",submission,round_index=1)
+    obs = {}
+    plugin = FuelEconomy()
+    plugin.annotate_observation(space,obs)
+    assert len(obs["regression_models"])==1 and "regression_test" not in obs
+    plugin.finalize_observation(obs,None)
+    assert obs["regression_test"]["n"]==60
+
+
+def test_public_leader_changes_invalidate_outdated_reports(tmp_path):
+    import json
+    from swarm_lab.experiments.mpg import FuelEconomy, candidates
+    from swarm_lab.harness.workspace import SwarmSpace
+
+    space = SwarmSpace(tmp_path, ["a000", "a001"])
+    study = FuelEconomy()
+    def submit(actor, features):
+        content = json.dumps(dict(features=features, ridge=1, radius=7, reason="Compared validation errors."))
+        space.write_shared(actor, f"models/{actor}.json", content, round_index=1)
+    submit("a000", ["weight","year"])
+    selection = study.selection(candidates(space)[0])
+    space.write_shared("a000","report.md",selection+"\n"+"Evidence under review. "*6,round_index=1)
+    assert study.required_artifact_report(space)["ok"]
+    submit("a001", ["weight","year","inv_weight"])
+    assert not study.required_artifact_report(space)["ok"]
+    assert "Selected a001" in study.shared_progress(space,"a001")
+    assert "1981" not in study.shared_progress(space,"a001")
+    assert "already saw" not in study.shared_progress(space,"a001")
+    assert "already saw" in study.shared_progress(space,"a000")  # author
+    space.mark_seen("a001", "report.md")
+    assert "already saw" in study.shared_progress(space,"a001")

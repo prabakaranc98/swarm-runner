@@ -121,7 +121,7 @@ function defaultsFor(
     provider,
     model: defaultModel(catalog, experiment, provider),
     seed: 7,
-    rounds: experiment==="storyboard" ? 4 : experiment==="newsletter" ? 5 : spec?.live_only ? 9 : presetRow?.rounds ?? (spec?.defaults.prompt_condition ? 8 : 6),
+    rounds: experiment==="fuel_economy" ? 2 : experiment==="storyboard" ? 4 : experiment==="newsletter" ? 5 : spec?.live_only ? 9 : presetRow?.rounds ?? (spec?.defaults.prompt_condition ? 8 : 6),
     scheduling: "rounds",
     speakPolicy: "all",
     concurrency: 8,
@@ -673,7 +673,7 @@ export function ConfigForm({
                   onChange={e => setForm(current => ({...current, brief: e.target.value}))}/>
                 <p className="text-xs text-muted-foreground">Use Open collective goal for custom projects. The selected study still defines the output checks. Scripted runs use fixed examples.</p>
               </Field>
-              {form.experiment==="storyboard" ? <p className="text-sm text-muted-foreground">Give the team a story in the brief. It draws a shared cast and six pixel panels, then reviews them for continuity.</p> : form.experiment==="newsletter" ? <p className="text-sm text-muted-foreground">Create one pitch and three reader editions. Assign distinct reader perspectives or let the agents choose. Two reviewers and a revision are needed for acceptance.</p> : spec?.live_only && <p className="text-sm text-muted-foreground">The team must plan, compare evidence, build one consistent product and revise after feedback. Two peers must approve across the current files. Rounds and budget set the upper limits.</p>}
+              {form.experiment==="fuel_economy" ? <p className="text-sm">Use the 1970–78 cars to predict fuel economy and calibrate 90% intervals on 1979–80. Choose an editor for report.md. The validation winner faces 60 unseen cars from 1981–82.</p> : form.experiment==="storyboard" ? <p className="text-sm text-muted-foreground">Give the team a story in the brief. It draws a shared cast and six pixel panels, then reviews them for continuity.</p> : form.experiment==="newsletter" ? <p className="text-sm text-muted-foreground">Create one pitch and three reader editions. Assign distinct reader perspectives or let the agents choose. Two reviewers and a revision are needed for acceptance.</p> : spec?.live_only && <p className="text-sm text-muted-foreground">The team must plan, compare evidence, build one consistent product and revise after feedback. Two peers must approve across the current files. Rounds and budget set the upper limits.</p>}
               <AgentProfiles product={form.experiment==="startup_studio"?"prototype.html":form.experiment==="calendar_studio"?"calendar.html":undefined} mix={form.provider!=="mock" && !strictCapstone} count={form.nAgents} profiles={form.profiles}
                 onChange={profiles => setForm(current => ({...current, profiles}))} />
             </>
