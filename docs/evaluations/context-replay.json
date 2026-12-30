@@ -1,0 +1,2560 @@
+{
+  "runs": 5,
+  "stops": {
+    "review_limit": 3,
+    "token budget exhausted": 2
+  },
+  "findings": [
+    {
+      "finding": "warning · context · excerpt_only",
+      "occurrences": 233,
+      "runs": 1
+    },
+    {
+      "finding": "error · response · truncated",
+      "occurrences": 68,
+      "runs": 5
+    },
+    {
+      "finding": "warning · context · no_later_prompt",
+      "occurrences": 51,
+      "runs": 5
+    },
+    {
+      "finding": "warning · review · repeated_verdict",
+      "occurrences": 49,
+      "runs": 5
+    },
+    {
+      "finding": "warning · turn · step_limit",
+      "occurrences": 39,
+      "runs": 4
+    },
+    {
+      "finding": "warning · context · absent_from_later_prompts",
+      "occurrences": 38,
+      "runs": 4
+    },
+    {
+      "finding": "error · tool · fs_write · rejected",
+      "occurrences": 32,
+      "runs": 4
+    },
+    {
+      "finding": "error · response · invalid_json",
+      "occurrences": 30,
+      "runs": 5
+    },
+    {
+      "finding": "error · turn · failed",
+      "occurrences": 22,
+      "runs": 4
+    },
+    {
+      "finding": "error · tool · fs_write · unread_write_version",
+      "occurrences": 22,
+      "runs": 2
+    },
+    {
+      "finding": "error · tool · peer_check · rejected",
+      "occurrences": 21,
+      "runs": 2
+    },
+    {
+      "finding": "warning · review · current_version_objected",
+      "occurrences": 13,
+      "runs": 4
+    },
+    {
+      "finding": "error · turn · denied",
+      "occurrences": 11,
+      "runs": 2
+    },
+    {
+      "finding": "error · tool · peer_check · unread_review_version",
+      "occurrences": 11,
+      "runs": 3
+    },
+    {
+      "finding": "error · response · unsupported_action",
+      "occurrences": 11,
+      "runs": 3
+    },
+    {
+      "finding": "error · response · bare_tool",
+      "occurrences": 7,
+      "runs": 4
+    },
+    {
+      "finding": "error · tool · peer_check · review_requires_peer",
+      "occurrences": 5,
+      "runs": 2
+    },
+    {
+      "finding": "error · outcome · review_limit",
+      "occurrences": 3,
+      "runs": 3
+    },
+    {
+      "finding": "error · outcome · token budget exhausted",
+      "occurrences": 2,
+      "runs": 2
+    },
+    {
+      "finding": "error · response · invalid_message",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error · tool · fs_read · rejected",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error · tool · memory_write · rejected",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error · tool · skill_read · rejected",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error · tool · claim · invalid_scope",
+      "occurrences": 1,
+      "runs": 1
+    }
+  ],
+  "reports": [
+    {
+      "id": "1c34a9a54dd9484ca2e3bad343e03ba1",
+      "study": "newsletter",
+      "status": "failed",
+      "stop": "review_limit",
+      "checks": [
+        {
+          "metric": "invalid_fraction",
+          "op": "<=",
+          "value": 0.05,
+          "observed": 0.08333333333333333,
+          "state": "fail"
+        },
+        {
+          "metric": "tool_error_fraction",
+          "op": "<=",
+          "value": 0.05,
+          "observed": 0.06037735849056604,
+          "state": "fail"
+        },
+        {
+          "metric": "full_delivery_fraction",
+          "op": ">=",
+          "value": 0.9,
+          "observed": 0.022813688212927757,
+          "state": "fail"
+        },
+        {
+          "metric": "shared_writes",
+          "op": ">",
+          "value": 0,
+          "observed": 21,
+          "state": "pass"
+        },
+        {
+          "metric": "mean_input_tokens",
+          "op": "<=",
+          "value": 2700,
+          "observed": 2707.1184210526317,
+          "state": "fail"
+        }
+      ],
+      "metrics": {
+        "replies": 228,
+        "invalid_replies": 19,
+        "finished_turns": 40,
+        "dispatches": 228,
+        "settled": 228,
+        "shared_writes": 21,
+        "tool_calls": 265,
+        "tool_errors": 16,
+        "invalid_fraction": 0.08333333333333333,
+        "tool_error_fraction": 0.06037735849056604,
+        "prompts": 228,
+        "peak_prompt_chars": 14694,
+        "metered": 228,
+        "measured_prompts": 0,
+        "paced_turns": 0,
+        "input_tokens": 617223,
+        "output_tokens": 123595,
+        "peak_input_tokens": 3769,
+        "raw_feedback_chars": null,
+        "projected_feedback_chars": null,
+        "stale_results_suppressed": null,
+        "mean_input_tokens": 2707.1184210526317,
+        "mean_prompt_chars": 10980.030701754386,
+        "messages": 39,
+        "single_recipient": 11,
+        "addressed": 263,
+        "prompt_matches": 239,
+        "no_later_prompt": 24,
+        "tagged_deliveries": 263,
+        "prompt_ids": 239,
+        "excerpt_only": 233,
+        "inbox_shown": 6,
+        "replied": 239,
+        "cited_deliveries": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "verified_handoffs": 0,
+        "handoffs_accepted": 0,
+        "handoffs_cited": 0,
+        "full_delivery_fraction": 0.022813688212927757
+      },
+      "findings": [
+        {
+          "layer": "response",
+          "code": "invalid_json",
+          "level": "error",
+          "count": 10,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 252,
+              "agent": "a000",
+              "round": 1,
+              "turn_id": "1.a000.8",
+              "attempt_id": "r38",
+              "model": "gpt-6-luna"
+            },
+            {
+              "clock": "event",
+              "seq": 258,
+              "agent": "a009",
+              "round": 1,
+              "turn_id": "1.a009.6",
+              "attempt_id": "r36",
+              "model": "mistral-5-0-nano"
+            },
+            {
+              "clock": "event",
+              "seq": 327,
+              "agent": "a001",
+              "round": 1,
+              "turn_id": "1.a001.6",
+              "attempt_id": "r48",
+              "model": "mistral-large-latest"
+            }
+          ]
+        },
+        {
+          "layer": "response",
+          "code": "truncated",
+          "level": "error",
+          "count": 9,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 152,
+              "agent": "a009",
+              "round": 1,
+              "turn_id": "1.a009.4",
+              "attempt_id": "r18",
+              "model": "mistral-5-0-nano"
+            },
+            {
+              "clock": "event",
+              "seq": 587,
+              "agent": "a009",
+              "round": 2,
+              "turn_id": "2.a009.2",
+              "attempt_id": "r87",
+              "model": "mistral-5-0-nano"
+            },
+            {
+              "clock": "event",
+              "seq": 650,
+              "agent": "a008",
+              "round": 2,
+              "turn_id": "2.a008.4",
+              "attempt_id": "r102",
+              "model": "mistral-5-0-nano"
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "fs_write · rejected",
+          "level": "error",
+          "count": 9,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 106,
+              "agent": "a009",
+              "round": 1,
+              "turn_id": "1.a009.2",
+              "action_id": "1.a009.2.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 126,
+              "agent": "a000",
+              "round": 1,
+              "turn_id": "1.a000.1",
+              "action_id": "1.a000.1.2"
+            },
+            {
+              "clock": "trace",
+              "seq": 153,
+              "agent": "a001",
+              "round": 1,
+              "turn_id": "1.a001.1",
+              "action_id": "1.a001.1.1"
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "peer_check · rejected",
+          "level": "error",
+          "count": 7,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 347,
+              "agent": "a000",
+              "round": 1,
+              "turn_id": "1.a000.7",
+              "action_id": "1.a000.7.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 371,
+              "agent": "a005",
+              "round": 1,
+              "turn_id": "1.a005.3",
+              "action_id": "1.a005.3.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 384,
+              "agent": "a003",
+              "round": 1,
+              "turn_id": "1.a003.3",
+              "action_id": "1.a003.3.2"
+            }
+          ]
+        },
+        {
+          "layer": "turn",
+          "code": "failed",
+          "level": "error",
+          "count": 6,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 564,
+              "agent": "a002",
+              "round": 2
+            },
+            {
+              "clock": "event",
+              "seq": 697,
+              "agent": "a008",
+              "round": 2
+            },
+            {
+              "clock": "event",
+              "seq": 707,
+              "agent": "a009",
+              "round": 2
+            }
+          ]
+        },
+        {
+          "layer": "outcome",
+          "code": "review_limit",
+          "level": "error",
+          "count": 1,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 1303,
+              "agent": null,
+              "round": null
+            }
+          ]
+        },
+        {
+          "layer": "context",
+          "code": "excerpt_only",
+          "level": "warning",
+          "count": 233,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 46,
+              "agent": "a002",
+              "round": 1,
+              "message_id": "3bfb38871e304f1b8b5b49eae6cdb7e5"
+            },
+            {
+              "clock": "event",
+              "seq": 58,
+              "agent": "a006",
+              "round": 1,
+              "message_id": "c3296e1ffb7e4e7486a545533ed9c1e4"
+            },
+            {
+              "clock": "event",
+              "seq": 106,
+              "agent": "a000",
+              "round": 1,
+              "message_id": "564139ef6343499eb7221fd54a247464"
+            }
+          ]
+        },
+        {
+          "layer": "context",
+          "code": "no_later_prompt",
+          "level": "warning",
+          "count": 24,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 1126,
+              "agent": "a006",
+              "round": 4,
+              "message_id": "a6960e61ae6b4fd3afd65d9084532a15"
+            },
+            {
+              "clock": "event",
+              "seq": 1144,
+              "agent": "a008",
+              "round": 4,
+              "message_id": "037f3760d1f146e4acd8c95f4a064a89"
+            },
+            {
+              "clock": "event",
+              "seq": 1227,
+              "agent": "a007",
+              "round": 4,
+              "message_id": "48de64e999444e1c8bcb083c88e4b620"
+            }
+          ]
+        },
+        {
+          "layer": "turn",
+          "code": "step_limit",
+          "level": "warning",
+          "count": 12,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 224,
+              "agent": "a008",
+              "round": 1
+            },
+            {
+              "clock": "event",
+              "seq": 306,
+              "agent": "a000",
+              "round": 1
+            },
+            {
+              "clock": "event",
+              "seq": 335,
+              "agent": "a003",
+              "round": 1
+            }
+          ]
+        },
+        {
+          "layer": "review",
+          "code": "repeated_verdict",
+          "level": "warning",
+          "count": 12,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 565,
+              "agent": "a005",
+              "round": 1,
+              "turn_id": "1.a005.7",
+              "action_id": "1.a005.7.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 589,
+              "agent": "a007",
+              "round": 1,
+              "turn_id": "1.a007.7",
+              "action_id": "1.a007.7.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 610,
+              "agent": "a005",
+              "round": 1,
+              "turn_id": "1.a005.9",
+              "action_id": "1.a005.9.1"
+            }
+          ]
+        },
+        {
+          "layer": "review",
+          "code": "current_version_objected",
+          "level": "warning",
+          "count": 1,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 2060,
+              "agent": "a007",
+              "round": 4,
+              "turn_id": "4.a007.6",
+              "action_id": "4.a007.6.1"
+            }
+          ]
+        }
+      ],
+      "current_file_checks": [
+        {
+          "path": "student.md",
+          "unit": "words",
+          "minimum": 90,
+          "maximum": 180,
+          "observed": 191,
+          "met": false
+        },
+        {
+          "path": "owner.md",
+          "unit": "words",
+          "minimum": 90,
+          "maximum": 180,
+          "observed": 188,
+          "met": false
+        },
+        {
+          "path": "teacher.md",
+          "unit": "words",
+          "minimum": 90,
+          "maximum": 180,
+          "observed": 180,
+          "met": true
+        }
+      ]
+    },
+    {
+      "id": "dcd1d13a99d84002b80af94647accb58",
+      "study": "newsletter",
+      "status": "budget_exhausted",
+      "stop": "token budget exhausted",
+      "checks": [
+        {
+          "metric": "invalid_fraction",
+          "op": "<=",
+          "value": 0.05,
+          "observed": 0.12448132780082988,
+          "state": "fail"
+        },
+        {
+          "metric": "tool_error_fraction",
+          "op": "<=",
+          "value": 0.05,
+          "observed": 0.07473309608540925,
+          "state": "fail"
+        },
+        {
+          "metric": "full_delivery_fraction",
+          "op": ">=",
+          "value": 0.9,
+          "observed": 0.9232673267326733,
+          "state": "pass"
+        },
+        {
+          "metric": "shared_writes",
+          "op": ">",
+          "value": 0,
+          "observed": 21,
+          "state": "pass"
+        },
+        {
+          "metric": "mean_input_tokens",
+          "op": "<=",
+          "value": 2700,
+          "observed": 2884.3070539419086,
+          "state": "fail"
+        }
+      ],
+      "metrics": {
+        "replies": 241,
+        "invalid_replies": 30,
+        "finished_turns": 40,
+        "dispatches": 241,
+        "settled": 241,
+        "shared_writes": 21,
+        "tool_calls": 281,
+        "tool_errors": 21,
+        "invalid_fraction": 0.12448132780082988,
+        "tool_error_fraction": 0.07473309608540925,
+        "prompts": 248,
+        "peak_prompt_chars": 16300,
+        "metered": 241,
+        "measured_prompts": 0,
+        "paced_turns": 0,
+        "input_tokens": 695118,
+        "output_tokens": 148827,
+        "peak_input_tokens": 4072,
+        "raw_feedback_chars": null,
+        "projected_feedback_chars": null,
+        "stale_results_suppressed": null,
+        "mean_input_tokens": 2884.3070539419086,
+        "mean_prompt_chars": 12035.387096774193,
+        "messages": 52,
+        "single_recipient": 8,
+        "addressed": 404,
+        "prompt_matches": 373,
+        "no_later_prompt": 8,
+        "tagged_deliveries": 404,
+        "prompt_ids": 373,
+        "excerpt_only": 0,
+        "inbox_shown": 6,
+        "replied": 365,
+        "cited_deliveries": 1,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "verified_handoffs": 0,
+        "handoffs_accepted": 0,
+        "handoffs_cited": 0,
+        "full_delivery_fraction": 0.9232673267326733
+      },
+      "findings": [
+        {
+          "layer": "response",
+          "code": "truncated",
+          "level": "error",
+          "count": 18,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 105,
+              "agent": "a008",
+              "round": 1,
+              "turn_id": "1.a008.1",
+              "attempt_id": "r9",
+              "model": "mistral-5-0-nano"
+            },
+            {
+              "clock": "event",
+              "seq": 217,
+              "agent": "a008",
+              "round": 1,
+              "turn_id": "1.a008.3",
+              "attempt_id": "r25",
+              "model": "mistral-5-0-nano"
+            },
+            {
+              "clock": "event",
+              "seq": 274,
+              "agent": "a008",
+              "round": 1,
+              "turn_id": "1.a008.5",
+              "attempt_id": "r44",
+              "model": "mistral-5-0-nano"
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "peer_check · rejected",
+          "level": "error",
+          "count": 14,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 224,
+              "agent": "a002",
+              "round": 1,
+              "turn_id": "1.a002.4",
+              "action_id": "1.a002.4.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 1075,
+              "agent": "a007",
+              "round": 2,
+              "turn_id": "2.a007.4",
+              "action_id": "2.a007.4.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 1133,
+              "agent": "a005",
+              "round": 2,
+              "turn_id": "2.a005.8",
+              "action_id": "2.a005.8.1"
+            }
+          ]
+        },
+        {
+          "layer": "response",
+          "code": "invalid_json",
+          "level": "error",
+          "count": 10,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 133,
+              "agent": "a000",
+              "round": 1,
+              "turn_id": "1.a000.3",
+              "attempt_id": "r18",
+              "model": "gpt-6-luna"
+            },
+            {
+              "clock": "event",
+              "seq": 193,
+              "agent": "a009",
+              "round": 1,
+              "turn_id": "1.a009.3",
+              "attempt_id": "r26",
+              "model": "mistral-5-0-nano"
+            },
+            {
+              "clock": "event",
+              "seq": 298,
+              "agent": "a001",
+              "round": 1,
+              "turn_id": "1.a001.4",
+              "attempt_id": "r46",
+              "model": "mistral-large-latest"
+            }
+          ]
+        },
+        {
+          "layer": "turn",
+          "code": "denied",
+          "level": "error",
+          "count": 8,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 1361,
+              "agent": "a000",
+              "round": 4
+            },
+            {
+              "clock": "event",
+              "seq": 1363,
+              "agent": "a007",
+              "round": 4
+            },
+            {
+              "clock": "event",
+              "seq": 1365,
+              "agent": "a009",
+              "round": 4
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "fs_write · rejected",
+          "level": "error",
+          "count": 7,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 98,
+              "agent": "a005",
+              "round": 1,
+              "turn_id": "1.a005.1",
+              "action_id": "1.a005.1.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 173,
+              "agent": "a009",
+              "round": 1,
+              "turn_id": "1.a009.1",
+              "action_id": "1.a009.1.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 230,
+              "agent": "a003",
+              "round": 1,
+              "turn_id": "1.a003.1",
+              "action_id": "1.a003.1.1"
+            }
+          ]
+        },
+        {
+          "layer": "turn",
+          "code": "failed",
+          "level": "error",
+          "count": 6,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 335,
+              "agent": "a008",
+              "round": 1
+            },
+            {
+              "clock": "event",
+              "seq": 364,
+              "agent": "a009",
+              "round": 1
+            },
+            {
+              "clock": "event",
+              "seq": 665,
+              "agent": "a008",
+              "round": 2
+            }
+          ]
+        },
+        {
+          "layer": "response",
+          "code": "bare_tool",
+          "level": "error",
+          "count": 2,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 810,
+              "agent": "a004",
+              "round": 3,
+              "turn_id": "3.a004.1",
+              "attempt_id": "r140",
+              "model": "gpt-6-luna"
+            },
+            {
+              "clock": "event",
+              "seq": 1197,
+              "agent": "a006",
+              "round": 4,
+              "turn_id": "4.a006.1",
+              "attempt_id": "r214",
+              "model": "gpt-6-luna"
+            }
+          ]
+        },
+        {
+          "layer": "outcome",
+          "code": "token budget exhausted",
+          "level": "error",
+          "count": 1,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 1379,
+              "agent": null,
+              "round": null
+            }
+          ]
+        },
+        {
+          "layer": "context",
+          "code": "absent_from_later_prompts",
+          "level": "warning",
+          "count": 23,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 52,
+              "agent": "a004",
+              "round": 1,
+              "message_id": "9f442be0e87e47fd8827e12aa88a7c45"
+            },
+            {
+              "clock": "event",
+              "seq": 473,
+              "agent": "a006",
+              "round": 2,
+              "message_id": "1f82bbdef06d4cf983a7e284d2d5a21f"
+            },
+            {
+              "clock": "event",
+              "seq": 486,
+              "agent": "a004",
+              "round": 2,
+              "message_id": "cc967426c44e4a958896304454c0d4b1"
+            }
+          ]
+        },
+        {
+          "layer": "turn",
+          "code": "step_limit",
+          "level": "warning",
+          "count": 8,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 308,
+              "agent": "a003",
+              "round": 1
+            },
+            {
+              "clock": "event",
+              "seq": 321,
+              "agent": "a007",
+              "round": 1
+            },
+            {
+              "clock": "event",
+              "seq": 723,
+              "agent": "a005",
+              "round": 2
+            }
+          ]
+        },
+        {
+          "layer": "context",
+          "code": "no_later_prompt",
+          "level": "warning",
+          "count": 8,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 1263,
+              "agent": "a004",
+              "round": 4,
+              "message_id": "baf07a4b5dee4b51a94427ba4ef2e774"
+            },
+            {
+              "clock": "event",
+              "seq": 1285,
+              "agent": "a005",
+              "round": 4,
+              "message_id": "56070d5f1d5141d0811890297e74eaed"
+            },
+            {
+              "clock": "event",
+              "seq": 1298,
+              "agent": "a000",
+              "round": 4,
+              "message_id": "5b05e915adaf4b0d9821d88ee68e31b4"
+            }
+          ]
+        },
+        {
+          "layer": "review",
+          "code": "repeated_verdict",
+          "level": "warning",
+          "count": 7,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 871,
+              "agent": "a007",
+              "round": 2,
+              "turn_id": "2.a007.2",
+              "action_id": "2.a007.2.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 990,
+              "agent": "a004",
+              "round": 2,
+              "turn_id": "2.a004.7",
+              "action_id": "2.a004.7.2"
+            },
+            {
+              "clock": "trace",
+              "seq": 1018,
+              "agent": "a004",
+              "round": 2,
+              "turn_id": "2.a004.8",
+              "action_id": "2.a004.8.2"
+            }
+          ]
+        }
+      ],
+      "current_file_checks": [
+        {
+          "path": "student.md",
+          "unit": "words",
+          "minimum": 90,
+          "maximum": 180,
+          "observed": 227,
+          "met": false
+        },
+        {
+          "path": "owner.md",
+          "unit": "words",
+          "minimum": 90,
+          "maximum": 180,
+          "observed": 190,
+          "met": false
+        },
+        {
+          "path": "teacher.md",
+          "unit": "words",
+          "minimum": 90,
+          "maximum": 180,
+          "observed": 172,
+          "met": true
+        }
+      ]
+    },
+    {
+      "id": "d8083aa97df44f8d928dd477256e0d48",
+      "study": "newsletter",
+      "status": "budget_exhausted",
+      "stop": "token budget exhausted",
+      "checks": [
+        {
+          "metric": "invalid_fraction",
+          "op": "<=",
+          "value": 0.05,
+          "observed": 0.07352941176470588,
+          "state": "fail"
+        },
+        {
+          "metric": "tool_error_fraction",
+          "op": "<=",
+          "value": 0.05,
+          "observed": 0.06097560975609756,
+          "state": "fail"
+        },
+        {
+          "metric": "full_delivery_fraction",
+          "op": ">=",
+          "value": 0.9,
+          "observed": 0.9662921348314607,
+          "state": "pass"
+        },
+        {
+          "metric": "shared_writes",
+          "op": ">",
+          "value": 0,
+          "observed": 18,
+          "state": "pass"
+        },
+        {
+          "metric": "mean_input_tokens",
+          "op": "<=",
+          "value": 2700,
+          "observed": 2542.3786764705883,
+          "state": "pass"
+        }
+      ],
+      "metrics": {
+        "replies": 272,
+        "invalid_replies": 20,
+        "finished_turns": 40,
+        "dispatches": 272,
+        "settled": 272,
+        "shared_writes": 18,
+        "tool_calls": 328,
+        "tool_errors": 20,
+        "invalid_fraction": 0.07352941176470588,
+        "tool_error_fraction": 0.06097560975609756,
+        "prompts": 274,
+        "peak_prompt_chars": 14322,
+        "metered": 272,
+        "measured_prompts": 274,
+        "paced_turns": 0,
+        "input_tokens": 691527,
+        "output_tokens": 152685,
+        "peak_input_tokens": 3546,
+        "raw_feedback_chars": 563258,
+        "projected_feedback_chars": 438111,
+        "stale_results_suppressed": 9,
+        "mean_input_tokens": 2542.3786764705883,
+        "mean_prompt_chars": 10563.142335766423,
+        "messages": 43,
+        "single_recipient": 15,
+        "addressed": 267,
+        "prompt_matches": 258,
+        "no_later_prompt": 5,
+        "tagged_deliveries": 267,
+        "prompt_ids": 258,
+        "excerpt_only": 0,
+        "inbox_shown": 55,
+        "replied": 258,
+        "cited_deliveries": 2,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "verified_handoffs": 0,
+        "handoffs_accepted": 0,
+        "handoffs_cited": 0,
+        "full_delivery_fraction": 0.9662921348314607
+      },
+      "findings": [
+        {
+          "layer": "response",
+          "code": "truncated",
+          "level": "error",
+          "count": 12,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 183,
+              "agent": "a008",
+              "round": 1,
+              "turn_id": "1.a008.5",
+              "attempt_id": "r19",
+              "model": "mistral-5-0-nano"
+            },
+            {
+              "clock": "event",
+              "seq": 253,
+              "agent": "a009",
+              "round": 1,
+              "turn_id": "1.a009.4",
+              "attempt_id": "r32",
+              "model": "mistral-5-0-nano"
+            },
+            {
+              "clock": "event",
+              "seq": 648,
+              "agent": "a003",
+              "round": 2,
+              "turn_id": "2.a003.2",
+              "attempt_id": "r84",
+              "model": "mistral-5-0-flash"
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "fs_write · rejected",
+          "level": "error",
+          "count": 11,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 153,
+              "agent": "a000",
+              "round": 1,
+              "turn_id": "1.a000.2",
+              "action_id": "1.a000.2.2"
+            },
+            {
+              "clock": "trace",
+              "seq": 164,
+              "agent": "a004",
+              "round": 1,
+              "turn_id": "1.a004.2",
+              "action_id": "1.a004.2.2"
+            },
+            {
+              "clock": "trace",
+              "seq": 171,
+              "agent": "a009",
+              "round": 1,
+              "turn_id": "1.a009.1",
+              "action_id": "1.a009.1.1"
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "peer_check · unread_review_version",
+          "level": "error",
+          "count": 6,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 444,
+              "agent": "a005",
+              "round": 1,
+              "turn_id": "1.a005.5",
+              "action_id": "1.a005.5.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 458,
+              "agent": "a000",
+              "round": 1,
+              "turn_id": "1.a000.8",
+              "action_id": "1.a000.8.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 500,
+              "agent": "a007",
+              "round": 1,
+              "turn_id": "1.a007.3",
+              "action_id": "1.a007.3.1"
+            }
+          ]
+        },
+        {
+          "layer": "response",
+          "code": "invalid_json",
+          "level": "error",
+          "count": 4,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 238,
+              "agent": "a000",
+              "round": 1,
+              "turn_id": "1.a000.6",
+              "attempt_id": "r31",
+              "model": "gpt-6-luna"
+            },
+            {
+              "clock": "event",
+              "seq": 573,
+              "agent": "a006",
+              "round": 2,
+              "turn_id": "2.a006.3",
+              "attempt_id": "r96",
+              "model": "gpt-6-luna"
+            },
+            {
+              "clock": "event",
+              "seq": 609,
+              "agent": "a009",
+              "round": 2,
+              "turn_id": "2.a009.4",
+              "attempt_id": "r98",
+              "model": "mistral-5-0-nano"
+            }
+          ]
+        },
+        {
+          "layer": "turn",
+          "code": "denied",
+          "level": "error",
+          "count": 3,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 1513,
+              "agent": "a008",
+              "round": 4
+            },
+            {
+              "clock": "event",
+              "seq": 1515,
+              "agent": "a009",
+              "round": 4
+            },
+            {
+              "clock": "event",
+              "seq": 1519,
+              "agent": "a007",
+              "round": 4
+            }
+          ]
+        },
+        {
+          "layer": "response",
+          "code": "bare_tool",
+          "level": "error",
+          "count": 2,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 542,
+              "agent": "a002",
+              "round": 2,
+              "turn_id": "2.a002.4",
+              "attempt_id": "r93",
+              "model": "gpt-6-luna"
+            },
+            {
+              "clock": "event",
+              "seq": 1338,
+              "agent": "a006",
+              "round": 4,
+              "turn_id": "4.a006.1",
+              "attempt_id": "r231",
+              "model": "gpt-6-luna"
+            }
+          ]
+        },
+        {
+          "layer": "response",
+          "code": "invalid_message",
+          "level": "error",
+          "count": 1,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 191,
+              "agent": "a001",
+              "round": 1,
+              "turn_id": "1.a001.2",
+              "attempt_id": "r16",
+              "model": "mistral-large-latest"
+            }
+          ]
+        },
+        {
+          "layer": "response",
+          "code": "unsupported_action",
+          "level": "error",
+          "count": 1,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 708,
+              "agent": "a001",
+              "round": 2,
+              "turn_id": "2.a001.4",
+              "attempt_id": "r118",
+              "model": "mistral-large-latest"
+            }
+          ]
+        },
+        {
+          "layer": "outcome",
+          "code": "token budget exhausted",
+          "level": "error",
+          "count": 1,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 1520,
+              "agent": null,
+              "round": null
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "fs_read · rejected",
+          "level": "error",
+          "count": 1,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 64,
+              "agent": "a002",
+              "round": 1,
+              "turn_id": "1.a002.1",
+              "action_id": "1.a002.1.1"
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "memory_write · rejected",
+          "level": "error",
+          "count": 1,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 1245,
+              "agent": "a009",
+              "round": 2,
+              "turn_id": "2.a009.8",
+              "action_id": "2.a009.8.2"
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "skill_read · rejected",
+          "level": "error",
+          "count": 1,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 2083,
+              "agent": "a001",
+              "round": 4,
+              "turn_id": "4.a001.7",
+              "action_id": "4.a001.7.1"
+            }
+          ]
+        },
+        {
+          "layer": "turn",
+          "code": "step_limit",
+          "level": "warning",
+          "count": 17,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 252,
+              "agent": "a008",
+              "round": 1
+            },
+            {
+              "clock": "event",
+              "seq": 344,
+              "agent": "a003",
+              "round": 1
+            },
+            {
+              "clock": "event",
+              "seq": 371,
+              "agent": "a009",
+              "round": 1
+            }
+          ]
+        },
+        {
+          "layer": "review",
+          "code": "repeated_verdict",
+          "level": "warning",
+          "count": 17,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 610,
+              "agent": "a005",
+              "round": 1,
+              "turn_id": "1.a005.9",
+              "action_id": "1.a005.9.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 654,
+              "agent": "a007",
+              "round": 1,
+              "turn_id": "1.a007.7",
+              "action_id": "1.a007.7.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 931,
+              "agent": "a005",
+              "round": 2,
+              "turn_id": "2.a005.2",
+              "action_id": "2.a005.2.1"
+            }
+          ]
+        },
+        {
+          "layer": "context",
+          "code": "no_later_prompt",
+          "level": "warning",
+          "count": 5,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 1255,
+              "agent": "a003",
+              "round": 4,
+              "message_id": "c844cae010f241c888a807e816e0bdbc"
+            },
+            {
+              "clock": "event",
+              "seq": 1416,
+              "agent": "a008",
+              "round": 4,
+              "message_id": "3cac428094664a028483c43be67bfb7c"
+            }
+          ]
+        },
+        {
+          "layer": "context",
+          "code": "absent_from_later_prompts",
+          "level": "warning",
+          "count": 4,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 52,
+              "agent": "a004",
+              "round": 1,
+              "message_id": "bb45a782243b4b7ba90db5cfd1b6684b"
+            },
+            {
+              "clock": "event",
+              "seq": 58,
+              "agent": "a000",
+              "round": 1,
+              "message_id": "611367eafb31456aa7c49a76131381ef"
+            },
+            {
+              "clock": "event",
+              "seq": 982,
+              "agent": "a004",
+              "round": 3,
+              "message_id": "0eda5ac388454ddba7acb46f54379fbe"
+            }
+          ]
+        },
+        {
+          "layer": "review",
+          "code": "current_version_objected",
+          "level": "warning",
+          "count": 4,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 2334,
+              "agent": "a000",
+              "round": 4,
+              "turn_id": "4.a000.6",
+              "action_id": "4.a000.6.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 2373,
+              "agent": "a004",
+              "round": 4,
+              "turn_id": "4.a004.7",
+              "action_id": "4.a004.7.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 2341,
+              "agent": "a004",
+              "round": 4,
+              "turn_id": "4.a004.6",
+              "action_id": "4.a004.6.1"
+            }
+          ]
+        }
+      ],
+      "current_file_checks": [
+        {
+          "path": "student.md",
+          "unit": "words",
+          "minimum": 90,
+          "maximum": 180,
+          "observed": 191,
+          "met": false
+        },
+        {
+          "path": "owner.md",
+          "unit": "words",
+          "minimum": 90,
+          "maximum": 180,
+          "observed": 174,
+          "met": true
+        },
+        {
+          "path": "teacher.md",
+          "unit": "words",
+          "minimum": 90,
+          "maximum": 180,
+          "observed": 177,
+          "met": true
+        }
+      ]
+    },
+    {
+      "id": "3e7aa14c8dde4c60b124f08171157118",
+      "study": "newsletter",
+      "status": "failed",
+      "stop": "review_limit",
+      "checks": [
+        {
+          "metric": "invalid_fraction",
+          "op": "<=",
+          "value": 0.05,
+          "observed": 0.13452914798206278,
+          "state": "fail"
+        },
+        {
+          "metric": "tool_error_fraction",
+          "op": "<=",
+          "value": 0.05,
+          "observed": 0.06390977443609022,
+          "state": "fail"
+        },
+        {
+          "metric": "full_delivery_fraction",
+          "op": ">=",
+          "value": 0.9,
+          "observed": 0.9271844660194175,
+          "state": "pass"
+        },
+        {
+          "metric": "shared_writes",
+          "op": ">",
+          "value": 0,
+          "observed": 14,
+          "state": "pass"
+        },
+        {
+          "metric": "mean_input_tokens",
+          "op": "<=",
+          "value": 2700,
+          "observed": 2636.345291479821,
+          "state": "pass"
+        }
+      ],
+      "metrics": {
+        "replies": 223,
+        "invalid_replies": 30,
+        "finished_turns": 40,
+        "dispatches": 223,
+        "settled": 223,
+        "shared_writes": 14,
+        "tool_calls": 266,
+        "tool_errors": 17,
+        "invalid_fraction": 0.13452914798206278,
+        "tool_error_fraction": 0.06390977443609022,
+        "prompts": 223,
+        "peak_prompt_chars": 14718,
+        "metered": 223,
+        "measured_prompts": 223,
+        "paced_turns": 16,
+        "input_tokens": 587905,
+        "output_tokens": 135066,
+        "peak_input_tokens": 3570,
+        "raw_feedback_chars": 466984,
+        "projected_feedback_chars": 381470,
+        "stale_results_suppressed": 4,
+        "mean_input_tokens": 2636.345291479821,
+        "mean_prompt_chars": 11100.29596412556,
+        "messages": 30,
+        "single_recipient": 8,
+        "addressed": 206,
+        "prompt_matches": 191,
+        "no_later_prompt": 9,
+        "tagged_deliveries": 206,
+        "prompt_ids": 191,
+        "excerpt_only": 0,
+        "inbox_shown": 53,
+        "replied": 191,
+        "cited_deliveries": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "verified_handoffs": 0,
+        "handoffs_accepted": 0,
+        "handoffs_cited": 0,
+        "full_delivery_fraction": 0.9271844660194175
+      },
+      "findings": [
+        {
+          "layer": "response",
+          "code": "truncated",
+          "level": "error",
+          "count": 19,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 226,
+              "agent": "a008",
+              "round": 1,
+              "turn_id": "1.a008.4",
+              "attempt_id": "r22",
+              "model": "mistral-5-0-nano"
+            },
+            {
+              "clock": "event",
+              "seq": 297,
+              "agent": "a009",
+              "round": 1,
+              "turn_id": "1.a009.5",
+              "attempt_id": "r48",
+              "model": "mistral-5-0-nano"
+            },
+            {
+              "clock": "event",
+              "seq": 300,
+              "agent": "a008",
+              "round": 1,
+              "turn_id": "1.a008.7",
+              "attempt_id": "r47",
+              "model": "mistral-5-0-nano"
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "fs_write · unread_write_version",
+          "level": "error",
+          "count": 8,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 210,
+              "agent": "a003",
+              "round": 1,
+              "turn_id": "1.a003.1",
+              "action_id": "1.a003.1.2"
+            },
+            {
+              "clock": "trace",
+              "seq": 228,
+              "agent": "a005",
+              "round": 1,
+              "turn_id": "1.a005.2",
+              "action_id": "1.a005.2.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 300,
+              "agent": "a009",
+              "round": 1,
+              "turn_id": "1.a009.2",
+              "action_id": "1.a009.2.2"
+            }
+          ]
+        },
+        {
+          "layer": "turn",
+          "code": "failed",
+          "level": "error",
+          "count": 7,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 340,
+              "agent": "a005",
+              "round": 1
+            },
+            {
+              "clock": "event",
+              "seq": 584,
+              "agent": "a008",
+              "round": 2
+            },
+            {
+              "clock": "event",
+              "seq": 781,
+              "agent": "a000",
+              "round": 3
+            }
+          ]
+        },
+        {
+          "layer": "response",
+          "code": "unsupported_action",
+          "level": "error",
+          "count": 5,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 325,
+              "agent": "a005",
+              "round": 1,
+              "turn_id": "1.a005.6",
+              "attempt_id": "r51",
+              "model": "mistral-5-0-flash"
+            },
+            {
+              "clock": "event",
+              "seq": 338,
+              "agent": "a005",
+              "round": 1,
+              "turn_id": "1.a005.7",
+              "attempt_id": "r56",
+              "model": "mistral-5-0-flash"
+            },
+            {
+              "clock": "event",
+              "seq": 537,
+              "agent": "a000",
+              "round": 2,
+              "turn_id": "2.a000.5",
+              "attempt_id": "r86",
+              "model": "gpt-6-luna"
+            }
+          ]
+        },
+        {
+          "layer": "response",
+          "code": "invalid_json",
+          "level": "error",
+          "count": 5,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 749,
+              "agent": "a000",
+              "round": 3,
+              "turn_id": "3.a000.2",
+              "attempt_id": "r128",
+              "model": "gpt-6-luna"
+            },
+            {
+              "clock": "event",
+              "seq": 806,
+              "agent": "a004",
+              "round": 3,
+              "turn_id": "3.a004.4",
+              "attempt_id": "r135",
+              "model": "gpt-6-luna"
+            },
+            {
+              "clock": "event",
+              "seq": 844,
+              "agent": "a004",
+              "round": 3,
+              "turn_id": "3.a004.5",
+              "attempt_id": "r142",
+              "model": "gpt-6-luna"
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "fs_write · rejected",
+          "level": "error",
+          "count": 5,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 111,
+              "agent": "a009",
+              "round": 1,
+              "turn_id": "1.a009.1",
+              "action_id": "1.a009.1.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 132,
+              "agent": "a008",
+              "round": 1,
+              "turn_id": "1.a008.2",
+              "action_id": "1.a008.2.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 147,
+              "agent": "a004",
+              "round": 1,
+              "turn_id": "1.a004.2",
+              "action_id": "1.a004.2.2"
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "peer_check · unread_review_version",
+          "level": "error",
+          "count": 2,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 545,
+              "agent": "a003",
+              "round": 1,
+              "turn_id": "1.a003.5",
+              "action_id": "1.a003.5.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 1408,
+              "agent": "a005",
+              "round": 3,
+              "turn_id": "3.a005.4",
+              "action_id": "3.a005.4.1"
+            }
+          ]
+        },
+        {
+          "layer": "response",
+          "code": "bare_tool",
+          "level": "error",
+          "count": 1,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 779,
+              "agent": "a000",
+              "round": 3,
+              "turn_id": "3.a000.3",
+              "attempt_id": "r131",
+              "model": "gpt-6-luna"
+            }
+          ]
+        },
+        {
+          "layer": "outcome",
+          "code": "review_limit",
+          "level": "error",
+          "count": 1,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 1267,
+              "agent": null,
+              "round": null
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "claim · invalid_scope",
+          "level": "error",
+          "count": 1,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 94,
+              "agent": "a005",
+              "round": 1,
+              "turn_id": "1.a005.1",
+              "action_id": "1.a005.1.1"
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "peer_check · review_requires_peer",
+          "level": "error",
+          "count": 1,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 840,
+              "agent": "a002",
+              "round": 2,
+              "turn_id": "2.a002.4",
+              "action_id": "2.a002.4.1"
+            }
+          ]
+        },
+        {
+          "layer": "context",
+          "code": "no_later_prompt",
+          "level": "warning",
+          "count": 9,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 1016,
+              "agent": "a000",
+              "round": 4,
+              "message_id": "89d1fb991383405b8d8688da7db720f9"
+            },
+            {
+              "clock": "event",
+              "seq": 1198,
+              "agent": "a007",
+              "round": 4,
+              "message_id": "36998537e4b94d11b04aea6926e22cd2"
+            },
+            {
+              "clock": "event",
+              "seq": 1226,
+              "agent": "a005",
+              "round": 4,
+              "message_id": "2a56043d7b2b47828704532697d7dc28"
+            }
+          ]
+        },
+        {
+          "layer": "context",
+          "code": "absent_from_later_prompts",
+          "level": "warning",
+          "count": 6,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 81,
+              "agent": "a002",
+              "round": 1,
+              "message_id": "2441a2f167ab42c389ee3c1ccbaf521a"
+            },
+            {
+              "clock": "event",
+              "seq": 87,
+              "agent": "a008",
+              "round": 1,
+              "message_id": "d3f91cd73af347a3a877517e28e0b18f"
+            },
+            {
+              "clock": "event",
+              "seq": 91,
+              "agent": "a004",
+              "round": 1,
+              "message_id": "a51022d91c8546499250d9b5357ae767"
+            }
+          ]
+        },
+        {
+          "layer": "review",
+          "code": "repeated_verdict",
+          "level": "warning",
+          "count": 6,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 887,
+              "agent": "a005",
+              "round": 2,
+              "turn_id": "2.a005.4",
+              "action_id": "2.a005.4.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 968,
+              "agent": "a005",
+              "round": 2,
+              "turn_id": "2.a005.6",
+              "action_id": "2.a005.6.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 1321,
+              "agent": "a006",
+              "round": 3,
+              "turn_id": "3.a006.5",
+              "action_id": "3.a006.5.1"
+            }
+          ]
+        },
+        {
+          "layer": "review",
+          "code": "current_version_objected",
+          "level": "warning",
+          "count": 4,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 1762,
+              "agent": "a001",
+              "round": 4,
+              "turn_id": "4.a001.9",
+              "action_id": "4.a001.9.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 1844,
+              "agent": "a006",
+              "round": 4,
+              "turn_id": "4.a006.2",
+              "action_id": "4.a006.2.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 1851,
+              "agent": "a004",
+              "round": 4,
+              "turn_id": "4.a004.2",
+              "action_id": "4.a004.2.1"
+            }
+          ]
+        }
+      ],
+      "current_file_checks": [
+        {
+          "path": "student.md",
+          "unit": "words",
+          "minimum": 90,
+          "maximum": 180,
+          "observed": 183,
+          "met": false
+        },
+        {
+          "path": "owner.md",
+          "unit": "words",
+          "minimum": 90,
+          "maximum": 180,
+          "observed": 204,
+          "met": false
+        },
+        {
+          "path": "teacher.md",
+          "unit": "words",
+          "minimum": 90,
+          "maximum": 180,
+          "observed": 168,
+          "met": true
+        }
+      ]
+    },
+    {
+      "id": "bace8f465de74aea8f61ab548ab67fd6",
+      "study": "newsletter",
+      "status": "failed",
+      "stop": "review_limit",
+      "checks": [
+        {
+          "metric": "invalid_fraction",
+          "op": "<=",
+          "value": 0.05,
+          "observed": 0.08181818181818182,
+          "state": "fail"
+        },
+        {
+          "metric": "tool_error_fraction",
+          "op": "<=",
+          "value": 0.05,
+          "observed": 0.07894736842105263,
+          "state": "fail"
+        },
+        {
+          "metric": "full_delivery_fraction",
+          "op": ">=",
+          "value": 0.9,
+          "observed": 0.9649122807017544,
+          "state": "pass"
+        },
+        {
+          "metric": "shared_writes",
+          "op": ">",
+          "value": 0,
+          "observed": 15,
+          "state": "pass"
+        },
+        {
+          "metric": "mean_input_tokens",
+          "op": "<=",
+          "value": 2700,
+          "observed": 2645.5,
+          "state": "pass"
+        }
+      ],
+      "metrics": {
+        "replies": 220,
+        "invalid_replies": 18,
+        "finished_turns": 40,
+        "dispatches": 220,
+        "settled": 220,
+        "shared_writes": 15,
+        "tool_calls": 266,
+        "tool_errors": 21,
+        "invalid_fraction": 0.08181818181818182,
+        "tool_error_fraction": 0.07894736842105263,
+        "prompts": 220,
+        "peak_prompt_chars": 15727,
+        "metered": 220,
+        "measured_prompts": 220,
+        "paced_turns": 13,
+        "input_tokens": 582010,
+        "output_tokens": 119363,
+        "peak_input_tokens": 3942,
+        "raw_feedback_chars": 439838,
+        "projected_feedback_chars": 343409,
+        "stale_results_suppressed": 7,
+        "mean_input_tokens": 2645.5,
+        "mean_prompt_chars": 10968.622727272726,
+        "messages": 37,
+        "single_recipient": 6,
+        "addressed": 285,
+        "prompt_matches": 275,
+        "no_later_prompt": 5,
+        "tagged_deliveries": 285,
+        "prompt_ids": 275,
+        "excerpt_only": 0,
+        "inbox_shown": 53,
+        "replied": 275,
+        "cited_deliveries": 2,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "verified_handoffs": 0,
+        "handoffs_accepted": 0,
+        "handoffs_cited": 0,
+        "full_delivery_fraction": 0.9649122807017544
+      },
+      "findings": [
+        {
+          "layer": "tool",
+          "code": "fs_write · unread_write_version",
+          "level": "error",
+          "count": 14,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 94,
+              "agent": "a005",
+              "round": 1,
+              "turn_id": "1.a005.1",
+              "action_id": "1.a005.1.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 105,
+              "agent": "a004",
+              "round": 1,
+              "turn_id": "1.a004.2",
+              "action_id": "1.a004.2.2"
+            },
+            {
+              "clock": "trace",
+              "seq": 125,
+              "agent": "a002",
+              "round": 1,
+              "turn_id": "1.a002.1",
+              "action_id": "1.a002.1.2"
+            }
+          ]
+        },
+        {
+          "layer": "response",
+          "code": "truncated",
+          "level": "error",
+          "count": 10,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 228,
+              "agent": "a008",
+              "round": 1,
+              "turn_id": "1.a008.5",
+              "attempt_id": "r33",
+              "model": "mistral-5-0-nano"
+            },
+            {
+              "clock": "event",
+              "seq": 253,
+              "agent": "a009",
+              "round": 1,
+              "turn_id": "1.a009.3",
+              "attempt_id": "r18",
+              "model": "mistral-5-0-nano"
+            },
+            {
+              "clock": "event",
+              "seq": 279,
+              "agent": "a009",
+              "round": 1,
+              "turn_id": "1.a009.4",
+              "attempt_id": "r44",
+              "model": "mistral-5-0-nano"
+            }
+          ]
+        },
+        {
+          "layer": "response",
+          "code": "unsupported_action",
+          "level": "error",
+          "count": 5,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 654,
+              "agent": "a005",
+              "round": 2,
+              "turn_id": "2.a005.6",
+              "attempt_id": "r108",
+              "model": "mistral-5-0-flash"
+            },
+            {
+              "clock": "event",
+              "seq": 834,
+              "agent": "a005",
+              "round": 3,
+              "turn_id": "3.a005.2",
+              "attempt_id": "r129",
+              "model": "mistral-5-0-flash"
+            },
+            {
+              "clock": "event",
+              "seq": 898,
+              "agent": "a005",
+              "round": 3,
+              "turn_id": "3.a005.4",
+              "attempt_id": "r148",
+              "model": "mistral-5-0-flash"
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "peer_check · review_requires_peer",
+          "level": "error",
+          "count": 4,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 746,
+              "agent": "a002",
+              "round": 2,
+              "turn_id": "2.a002.2",
+              "action_id": "2.a002.2.2"
+            },
+            {
+              "clock": "trace",
+              "seq": 1311,
+              "agent": "a003",
+              "round": 3,
+              "turn_id": "3.a003.2",
+              "action_id": "3.a003.2.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 1646,
+              "agent": "a002",
+              "round": 4,
+              "turn_id": "4.a002.2",
+              "action_id": "4.a002.2.2"
+            }
+          ]
+        },
+        {
+          "layer": "turn",
+          "code": "failed",
+          "level": "error",
+          "count": 3,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 281,
+              "agent": "a009",
+              "round": 1
+            },
+            {
+              "clock": "event",
+              "seq": 1265,
+              "agent": "a009",
+              "round": 4
+            },
+            {
+              "clock": "event",
+              "seq": 1270,
+              "agent": "a008",
+              "round": 4
+            }
+          ]
+        },
+        {
+          "layer": "tool",
+          "code": "peer_check · unread_review_version",
+          "level": "error",
+          "count": 3,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 483,
+              "agent": "a007",
+              "round": 1,
+              "turn_id": "1.a007.5",
+              "action_id": "1.a007.5.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 490,
+              "agent": "a005",
+              "round": 1,
+              "turn_id": "1.a005.5",
+              "action_id": "1.a005.5.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 545,
+              "agent": "a007",
+              "round": 1,
+              "turn_id": "1.a007.7",
+              "action_id": "1.a007.7.1"
+            }
+          ]
+        },
+        {
+          "layer": "response",
+          "code": "bare_tool",
+          "level": "error",
+          "count": 2,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 437,
+              "agent": "a004",
+              "round": 2,
+              "turn_id": "2.a004.1",
+              "attempt_id": "r63",
+              "model": "gpt-6-luna"
+            },
+            {
+              "clock": "event",
+              "seq": 490,
+              "agent": "a000",
+              "round": 2,
+              "turn_id": "2.a000.4",
+              "attempt_id": "r87",
+              "model": "gpt-6-luna"
+            }
+          ]
+        },
+        {
+          "layer": "response",
+          "code": "invalid_json",
+          "level": "error",
+          "count": 1,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 522,
+              "agent": "a002",
+              "round": 2,
+              "turn_id": "2.a002.4",
+              "attempt_id": "r85",
+              "model": "gpt-6-luna"
+            }
+          ]
+        },
+        {
+          "layer": "outcome",
+          "code": "review_limit",
+          "level": "error",
+          "count": 1,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 1283,
+              "agent": null,
+              "round": null
+            }
+          ]
+        },
+        {
+          "layer": "review",
+          "code": "repeated_verdict",
+          "level": "warning",
+          "count": 7,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 322,
+              "agent": "a004",
+              "round": 1,
+              "turn_id": "1.a004.6",
+              "action_id": "1.a004.6.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 902,
+              "agent": "a004",
+              "round": 2,
+              "turn_id": "2.a004.5",
+              "action_id": "2.a004.5.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 999,
+              "agent": "a005",
+              "round": 2,
+              "turn_id": "2.a005.4",
+              "action_id": "2.a005.4.1"
+            }
+          ]
+        },
+        {
+          "layer": "context",
+          "code": "absent_from_later_prompts",
+          "level": "warning",
+          "count": 5,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 448,
+              "agent": "a000",
+              "round": 2,
+              "message_id": "2532126a32344106b490f398fa8e4e30"
+            },
+            {
+              "clock": "event",
+              "seq": 452,
+              "agent": "a004",
+              "round": 2,
+              "message_id": "6a116ce2ae9749eeaa274e4f08a04d0d"
+            },
+            {
+              "clock": "event",
+              "seq": 487,
+              "agent": "a000",
+              "round": 2,
+              "message_id": "b3600fac9638447f91c714112be7e751"
+            }
+          ]
+        },
+        {
+          "layer": "context",
+          "code": "no_later_prompt",
+          "level": "warning",
+          "count": 5,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 1161,
+              "agent": "a004",
+              "round": 4,
+              "message_id": "e6a9686c522b498da6c510ca5af3cf85"
+            },
+            {
+              "clock": "event",
+              "seq": 1246,
+              "agent": "a007",
+              "round": 4,
+              "message_id": "6e8fbec03cc14e2ca26ed4f221b0cc11"
+            }
+          ]
+        },
+        {
+          "layer": "review",
+          "code": "current_version_objected",
+          "level": "warning",
+          "count": 4,
+          "examples": [
+            {
+              "clock": "trace",
+              "seq": 1536,
+              "agent": "a005",
+              "round": 3,
+              "turn_id": "3.a005.7",
+              "action_id": "3.a005.7.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 1908,
+              "agent": "a007",
+              "round": 4,
+              "turn_id": "4.a007.2",
+              "action_id": "4.a007.2.1"
+            },
+            {
+              "clock": "trace",
+              "seq": 1922,
+              "agent": "a004",
+              "round": 4,
+              "turn_id": "4.a004.5",
+              "action_id": "4.a004.5.1"
+            }
+          ]
+        },
+        {
+          "layer": "turn",
+          "code": "step_limit",
+          "level": "warning",
+          "count": 2,
+          "examples": [
+            {
+              "clock": "event",
+              "seq": 1095,
+              "agent": "a003",
+              "round": 4
+            },
+            {
+              "clock": "event",
+              "seq": 1104,
+              "agent": "a001",
+              "round": 4
+            }
+          ]
+        }
+      ],
+      "current_file_checks": [
+        {
+          "path": "student.md",
+          "unit": "words",
+          "minimum": 90,
+          "maximum": 180,
+          "observed": 172,
+          "met": true
+        },
+        {
+          "path": "owner.md",
+          "unit": "words",
+          "minimum": 90,
+          "maximum": 180,
+          "observed": 161,
+          "met": true
+        },
+        {
+          "path": "teacher.md",
+          "unit": "words",
+          "minimum": 90,
+          "maximum": 180,
+          "observed": 178,
+          "met": true
+        }
+      ]
+    }
+  ]
+}

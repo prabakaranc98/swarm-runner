@@ -2,7 +2,7 @@
 
 **Release status · local research preview, December 30, 2026.** One main branch. A study defines a goal, permissions and judging rules. Live models choose their actions. One agent and ten agents should work through the same private harness. Increasing population is useful only when the measured outcome improves at an acceptable cost.
 
-[Parallel execution](evaluations/parallel.md) · [Agent-drawn storyboards](evaluations/storyboards.md) · [System design](architecture.md) · [Audit, use cases and evaluation procedure](release.md) · [Live campaign](evaluations/live-release.json) · [Local run explorer](http://127.0.0.1:4317/evaluations) · [Configure a study](http://127.0.0.1:4317/configure)
+[Trace audit and context trials](evaluations/context.md) · [Parallel execution](evaluations/parallel.md) · [Agent-drawn storyboards](evaluations/storyboards.md) · [System design](architecture.md) · [Audit, use cases and evaluation procedure](release.md) · [Live campaign](evaluations/live-release.json) · [Local run explorer](http://127.0.0.1:4317/evaluations) · [Configure a study](http://127.0.0.1:4317/configure)
 
 Checked means the particular capability or measurement exists. It does not certify general reliability. Open items identify a specific missing test or behavior. **P0** blocks trusting the output. **P1** blocks scaling or reuse across operators. **P2** expands the research program.
 
@@ -46,7 +46,9 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 - [x] Return errors to the agent, constrain invalid replies and repeated reads, record attempts and settle token usage.
 - [x] Test one real agent against a held-out dispatch problem at one and four steps.
 - [x] Skill proposals and explicit trial overrides for a future run. No automatic code replacement.
-- [ ] **P0** Reserve a synthesis and repair step after research. Test missing files, a malformed long response, token pressure and conflicting briefs.
+- [x] Suppress outdated shared reads, remove action echoes, batch full messages, bound retained evidence and count input and output tokens separately.
+- [x] Optional final repair then review batches for checklist studies. Optional per-turn token targets are recalculated at each round or batch.
+- [ ] **P0** Reserve capacity for synthesis and repairs after final review. Test missing files, a malformed long response, token pressure and conflicting briefs.
 - [ ] **P0** Persist current objective, contested claims, next action and evidence across activations. Test delayed recall and stale reference invalidation.
 - [ ] **P1** Measure whether an agent can explain its goal, remaining work, constraints and most recent correction from its actual input.
 - [ ] **P1** Compare shared-goal-only and distinct perspectives at fixed tools, model mix and spend. Test private-goal leakage.
@@ -76,9 +78,12 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 - [x] First valid ballot counts once. A group can end undecided. Record dissent and distinguish abstention.
 - [x] Review current files by another author. Changed versions lose approval. Studio acceptance requires revision and multiple reviewers.
 - [ ] **P0** Assign unresolved feedback to an owner. Record accept, reject with rationale or supersede. Wake the author once and recheck the final revision.
-- [ ] **P0** Track actual message IDs in fitted prompts, read receipts and downstream use. Current prefix matching is approximate.
+- [x] Trace message IDs from addressed recipients through fitted prompts and model responses to explicitly attributed shared writes. Legacy runs retain estimated prefix matching.
+- [x] Keep private files intact on handoff collisions. Require an open of the transferred version before acceptance.
+- [x] Enforce operator-defined size requirements for declared text files at review. Evaluate prior work against these requirements separately.
+- [ ] **P0** Measure adoption of a specific correction across versions, including uncited changes and justified rejections. A prompt receipt alone cannot show adoption.
 - [ ] **P0** Prevent repeated critiques and simultaneous rewrites from consuming the final round. Test an objection arriving during the last writer turn.
-- [ ] **P1** Link transfer to content hash and explicit incorporation or refusal. Measure how often a handoff changes the deliverable.
+- [ ] **P1** Observe a live end-to-end file handoff with verified opening, acceptance and attributed incorporation. Measure how often it changes the deliverable.
 - [ ] **P2** Compare leadership, promotion, competition, role rotation and minority persistence. Measure proposal adoption, editing control and access to resources separately from speaking time.
 
 ## 6. Evaluation matrix
@@ -90,7 +95,7 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 | Startup | Page, prototype and strategy produced in some runs | Consistent positioning, real alternatives, working end-to-end path, demand test |
 | Calendar | Launch drafts, multiple critiques | Usability across locales, valid dates, accessibility, evidence of demand |
 | 3D concepts | Agent-authored geometry in a host viewer | Fit, collisions, tolerances, dimensions and real user evaluation |
-| Newsletter | Three audience editions, versioned criticism and revision | All current files accepted and independent readers able to use each example |
+| [Newsletter](evaluations/context.md) | Five additional live trials on visibility, staged review and pacing | All current files accepted and independent readers able to use each example |
 | Pixel stories | Six rendered shots in each of two drafts, shared cast and text previews | Resolve ambiguous poses, approve latest cast and frames |
 | Social reasoning | Real ring and broadcast comparison, rule election and incentive trial | Replicated seeds, withheld information and calibrated influence measures |
 | [Fuel economy](evaluations/forecast.md) | Four mixed trials, ten concurrent calls, model submissions, held-out scoring and a corrected report | Fresh test period, rolling calibration, solo control and independent review of numerical claims |

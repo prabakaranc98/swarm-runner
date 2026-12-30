@@ -1,0 +1,321 @@
+{
+  "runs": 66,
+  "stops": {
+    "rounds_completed": 21,
+    "consensus": 1,
+    "token budget exhausted": 5,
+    "required_artifact_missing": 18,
+    "required_artifact_invalid": 3,
+    "review_limit": 11,
+    "error": 2,
+    "undecided": 4,
+    "roundup_evidence_missing": 1
+  },
+  "findings": [
+    {
+      "finding": "warning · turn · step_limit",
+      "occurrences": 653,
+      "runs": 44
+    },
+    {
+      "finding": "error · tool · fs_read · rejected",
+      "occurrences": 395,
+      "runs": 34
+    },
+    {
+      "finding": "error · response · invalid_json",
+      "occurrences": 362,
+      "runs": 50
+    },
+    {
+      "finding": "warning · context · excerpt_only",
+      "occurrences": 233,
+      "runs": 1
+    },
+    {
+      "finding": "error · turn · failed",
+      "occurrences": 218,
+      "runs": 37
+    },
+    {
+      "finding": "error · response · empty_actions",
+      "occurrences": 213,
+      "runs": 14
+    },
+    {
+      "finding": "error · response · truncated",
+      "occurrences": 207,
+      "runs": 18
+    },
+    {
+      "finding": "error · response · bare_tool",
+      "occurrences": 187,
+      "runs": 19
+    },
+    {
+      "finding": "error · tool · fs_write · rejected",
+      "occurrences": 163,
+      "runs": 29
+    },
+    {
+      "finding": "error · response · unsupported_action",
+      "occurrences": 163,
+      "runs": 16
+    },
+    {
+      "finding": "warning · review · repeated_verdict",
+      "occurrences": 154,
+      "runs": 12
+    },
+    {
+      "finding": "error · tool · say · permission_denied",
+      "occurrences": 118,
+      "runs": 7
+    },
+    {
+      "finding": "error · tool · peer_check · rejected",
+      "occurrences": 107,
+      "runs": 10
+    },
+    {
+      "finding": "error · response · not_actions",
+      "occurrences": 90,
+      "runs": 9
+    },
+    {
+      "finding": "error · tool · source_reference · rejected",
+      "occurrences": 60,
+      "runs": 1
+    },
+    {
+      "finding": "warning · context · no_later_prompt",
+      "occurrences": 51,
+      "runs": 5
+    },
+    {
+      "finding": "error · tool · claim · rejected",
+      "occurrences": 45,
+      "runs": 10
+    },
+    {
+      "finding": "error · tool · publish · permission_denied",
+      "occurrences": 39,
+      "runs": 1
+    },
+    {
+      "finding": "warning · context · absent_from_later_prompts",
+      "occurrences": 38,
+      "runs": 4
+    },
+    {
+      "finding": "error · tool · firecrawl_search · rejected",
+      "occurrences": 37,
+      "runs": 7
+    },
+    {
+      "finding": "warning · review · current_version_objected",
+      "occurrences": 32,
+      "runs": 12
+    },
+    {
+      "finding": "error · tool · fs_write · unread_write_version",
+      "occurrences": 22,
+      "runs": 2
+    },
+    {
+      "finding": "error · tool · work_update · rejected",
+      "occurrences": 20,
+      "runs": 6
+    },
+    {
+      "finding": "error · outcome · required_artifact_missing",
+      "occurrences": 18,
+      "runs": 18
+    },
+    {
+      "finding": "error · turn · denied",
+      "occurrences": 17,
+      "runs": 4
+    },
+    {
+      "finding": "error · tool · work_list · rejected",
+      "occurrences": 16,
+      "runs": 1
+    },
+    {
+      "finding": "warning · scheduler · skipped",
+      "occurrences": 14,
+      "runs": 3
+    },
+    {
+      "finding": "warning · scheduler · failed",
+      "occurrences": 12,
+      "runs": 2
+    },
+    {
+      "finding": "error · tool · bash · nonzero_exit",
+      "occurrences": 11,
+      "runs": 2
+    },
+    {
+      "finding": "error · outcome · review_limit",
+      "occurrences": 11,
+      "runs": 11
+    },
+    {
+      "finding": "error · tool · peer_check · unread_review_version",
+      "occurrences": 11,
+      "runs": 3
+    },
+    {
+      "finding": "error · response · invalid_message",
+      "occurrences": 8,
+      "runs": 4
+    },
+    {
+      "finding": "error · response · native_tool_call",
+      "occurrences": 8,
+      "runs": 1
+    },
+    {
+      "finding": "error · tool · python · rejected",
+      "occurrences": 6,
+      "runs": 3
+    },
+    {
+      "finding": "error · tool · python · nonzero_exit",
+      "occurrences": 6,
+      "runs": 2
+    },
+    {
+      "finding": "error · outcome · token budget exhausted",
+      "occurrences": 5,
+      "runs": 5
+    },
+    {
+      "finding": "error · tool · inspect_artifact · rejected",
+      "occurrences": 5,
+      "runs": 3
+    },
+    {
+      "finding": "error · tool · check_packout · rejected",
+      "occurrences": 5,
+      "runs": 2
+    },
+    {
+      "finding": "error · tool · pass · permission_denied",
+      "occurrences": 5,
+      "runs": 2
+    },
+    {
+      "finding": "error · tool · bash · rejected",
+      "occurrences": 5,
+      "runs": 4
+    },
+    {
+      "finding": "error · tool · handoff_ack · rejected",
+      "occurrences": 5,
+      "runs": 4
+    },
+    {
+      "finding": "error · tool · cast_vote · rejected",
+      "occurrences": 5,
+      "runs": 3
+    },
+    {
+      "finding": "error · tool · peer_check · review_requires_peer",
+      "occurrences": 5,
+      "runs": 2
+    },
+    {
+      "finding": "error · tool · course_review · permission_denied",
+      "occurrences": 4,
+      "runs": 1
+    },
+    {
+      "finding": "error · tool · unknown · permission_denied",
+      "occurrences": 4,
+      "runs": 3
+    },
+    {
+      "finding": "error · outcome · undecided",
+      "occurrences": 4,
+      "runs": 4
+    },
+    {
+      "finding": "error · tool · web_search · permission_denied",
+      "occurrences": 4,
+      "runs": 2
+    },
+    {
+      "finding": "warning · workspace · empty_write",
+      "occurrences": 4,
+      "runs": 1
+    },
+    {
+      "finding": "error · tool · pixel_preview · rejected",
+      "occurrences": 4,
+      "runs": 2
+    },
+    {
+      "finding": "error · tool · memory_write · rejected",
+      "occurrences": 3,
+      "runs": 3
+    },
+    {
+      "finding": "error · outcome · required_artifact_invalid",
+      "occurrences": 3,
+      "runs": 3
+    },
+    {
+      "finding": "error · admission · denied",
+      "occurrences": 3,
+      "runs": 1
+    },
+    {
+      "finding": "error · tool · web_search · rejected",
+      "occurrences": 2,
+      "runs": 1
+    },
+    {
+      "finding": "error · tool · fs_claim · permission_denied",
+      "occurrences": 2,
+      "runs": 2
+    },
+    {
+      "finding": "error · tool · inspect_artifact · permission_denied",
+      "occurrences": 2,
+      "runs": 1
+    },
+    {
+      "finding": "error · tool · read_artifact · permission_denied",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error · tool · web_write · permission_denied",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error · outcome · roundup_evidence_missing",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error · tool · inbox_read · rejected",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error · tool · skill_read · rejected",
+      "occurrences": 1,
+      "runs": 1
+    },
+    {
+      "finding": "error · tool · claim · invalid_scope",
+      "occurrences": 1,
+      "runs": 1
+    }
+  ]
+}
