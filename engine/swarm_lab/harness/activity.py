@@ -13,7 +13,12 @@ def observe_activity(
     traces: list[TraceEntry],
     messages: list[SwarmMessage],
 ) -> dict[str, Any]:
+    proposals = [row.payload["result"] for row in traces if row.kind == "tool_call"
+                 and row.payload.get("tool") == "propose_skill" and row.payload.get("ok")
+                 and isinstance(row.payload.get("result"), dict)]
     return {
+        "skill_proposals": proposals[-20:],
+        "behavior": behavior_summary(traces, messages, {agent.id for agent in agents}),
         "work_graph": work_graph(agents, traces, messages),
         "communication_over_time": communication_over_time(agents, messages, traces),
         "agent_work_time": agent_work_time(agents, traces, messages),
@@ -170,3 +175,37 @@ def agent_work_time(
             }
         )
     return {"source": source, "agents": rows}
+
+
+def behavior_summary(traces: list[TraceEntry], messages: list[SwarmMessage], identities: set[str]) -> dict:
+    """Count observed actions. A delivery, read and cited contribution are distinct."""
+    from collections import Counter
+    from swarm_lab.harness.analysis_evidence import peer_file_evidence
+
+    senders = Counter(m.sender for m in messages)
+    writers = Counter()
+    read_count = peer_reads = expired = failed = 0
+    latest = None
+    for row in traces:
+        p = row.payload
+        if row.kind == "file_write" and p.get("scope") == "shared" and p.get("tool") in {"publish", "fs_write"}:
+            writers[p.get("agent_id")] += 1
+            latest = {"agent": p.get("agent_id"), "path": p.get("path"), "step": p.get("round"), "seq": row.seq}
+        if row.kind == "interaction" and p.get("kind") == "claim_expired":
+            expired += len(p.get("paths", []))
+        if row.kind != "tool_call":
+            continue
+        if p.get("ok") is False:
+            failed += 1
+        if p.get("tool") == "fs_read" and p.get("scope") == "shared" and p.get("ok"):
+            read_count += 1
+            author = (p.get("result") or {}).get("author")
+            if author and author in identities and author != p.get("agent_id"):
+                peer_reads += 1
+    return {
+        "senders": len(senders), "largest_sender_count": max(senders.values(), default=0),
+        "shared_writes": sum(writers.values()), "writers": len(writers), "last_write": latest,
+        "shared_reads": read_count, "peer_reads": peer_reads, "expired_claims": expired,
+        "linked_writes": sum(peer_file_evidence(traces, {}).counts.values()),
+        "failed_tools": failed,
+    }

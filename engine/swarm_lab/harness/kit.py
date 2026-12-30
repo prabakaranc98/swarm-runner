@@ -158,12 +158,14 @@ def default_kit() -> ToolKit:
     add("fs_list", tool_impl.list_handler, "local_read")
     add("fs_read", tool_impl.read_handler, "local_read")
     add("fs_write", tool_impl.write_handler, "workspace")
-    add("bash", tool_impl.bash_handler, "opaque")
+    kit.register(ToolSpec("bash", tool_impl.bash_handler, description=
+        'Private command, e.g. {"command":"ls"}. One command only, no && or pipes. Read-only. Use ls, cat, wc, head, tail, grep, pwd or echo.'))
     add("memory_read", tool_impl.memory_read_handler, "local_read", "private")
     add("memory_write", tool_impl.memory_write_handler, "workspace", "private")
     add("marp_render", tool_impl.marp_handler, "workspace")
     add("view_render", tool_impl.view_handler, "workspace")
-    add("python", tool_impl.python_handler, "opaque")
+    kit.register(ToolSpec("python", tool_impl.python_handler, description=
+        'Write a private .py using fs_write, run {"path":"check.py"} in private scope. Live checks use stdlib, print results, no network or file writes.'))
     add("publish", tool_impl.publish_handler, "workspace", "shared")
     add("claim", tool_impl.claim_handler, "workspace", "private")
     add("inspect_artifact", tool_impl.inspect_handler, "workspace", "shared")

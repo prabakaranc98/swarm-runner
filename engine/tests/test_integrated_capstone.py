@@ -205,10 +205,10 @@ async def test_integrated_positive_and_negative_capstone(tmp_path):
     manager, provider, status, config = await _run(tmp_path / "positive", _positive)
     record = manager.store.get_run("integrated")
     assert record is not None
-    assert config.budget_tokens == 400_000
+    assert config.budget_tokens == 2_000_000
     assert record.budget is not None
     assert record.budget.strict_tokens is True
-    assert record.budget.budget_tokens == 400_000
+    assert record.budget.budget_tokens == 2_000_000
     assert 0 < record.budget.tokens_used <= 400_000
     assert status in {"completed", "failed", "budget_exhausted"}
 

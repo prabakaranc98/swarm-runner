@@ -45,14 +45,14 @@ def observe_teamwork(
         view_html = source or workspace.artifact(("view.html",))
         if view_html:
             deck = view_html
-    elif spec.artifact_kind != "web_app":
+    elif spec.artifact_kind == "slides":
         deck_html = workspace.artifact(("deck.html",))
         if deck and not deck_html and materialize:
             from swarm_lab.harness.marp import render_html
 
             deck_html = render_html(deck)
             workspace.write("deck.html", deck_html, agent_id="observe", round_index=0)
-    if spec.artifact_kind == "web_app":
+    if spec.artifact_kind in {"web_app", "course", "policies", "studio"}:
         quality, figured, unresolved = None, [], []
     else:
         quality = score_artifact(spec, deck, revisions, traces, messages)
@@ -86,7 +86,7 @@ def observe_teamwork(
         "shared_context": [
             entry.payload for entry in traces if entry.kind == "shared_context"
         ],
-        "slide_count": 0 if spec.artifact_kind in {"view", "web_app"} else (len(split_slides(deck)) if deck else 0),
+        "slide_count": 0 if spec.artifact_kind in {"view", "web_app", "course", "policies", "studio"} else (len(split_slides(deck)) if deck else 0),
         "coverage_terms": list(spec.coverage_terms),
         "tool_use": observe_tool_use(agents, traces, messages),
         "memory_files": _memory_files(space, agents),

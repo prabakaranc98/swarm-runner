@@ -58,6 +58,7 @@ export type ExperimentPreset = {
 };
 
 export type ExperimentSpec = {
+  live_only?: boolean;
   id: ExperimentId;
   name: string;
   summary: string;
@@ -73,7 +74,7 @@ export type ExperimentSpec = {
   runner?: "social" | "teamwork";
   kind?: string;
   default_n_agents?: number;
-  tools?: { name: string; description: string; default_enabled: boolean; version: string }[];
+  tools?: { name: string; scope: string; effect: string; description: string; default_enabled: boolean; version: string }[];
   skills?: { name: string; version: string; description: string }[];
   prompt_conditions?: PromptCondition[];
   parameters: Record<string, string>;
@@ -92,7 +93,20 @@ export type ExperimentCatalog = {
   experiments: ExperimentSpec[];
 };
 
+export type ProgressRow = {
+  id: string; status: RunStatus; study: string; provider: ProviderName; scheduling: SchedulingMode;
+  planned: number; step: number | null; messages: number; tools: number; writes: number;
+  updated: string | null; event: string | null;
+};
+
 export type RunConfig = {
+  agent_models?: Record<string,string>;
+  tool_permissions?: Record<string,string[]>;
+  shared_brief?: string;
+  trial_skills?: Record<string, string>;
+  agent_goals?: Record<string,string>;
+  agent_behavior?: Record<string,string>;
+  secondary_incentives?: Record<string,string>;
   experiment: ExperimentId | "generic";
   preset: number | null;
   n_agents: number;
@@ -371,7 +385,28 @@ export type BlogProvenance = {
   source_action_id?: string | null;
 };
 
+export type ProductModel = {
+  name: string; color: string; closure: "hinge" | "lift" | "slide";
+  envelope_mm: PackoutDimensions; tray_mm: PackoutDimensions;
+  bays: { id: string; origin_mm: [number, number]; clear_mm: PackoutDimensions }[];
+  use: string; tradeoff: string;
+};
+
 export type TeamworkObservation = {
+  lunchbox_concepts?: ProductModel[];
+  skill_proposals?: {agent: string; version: string; observation: string; instructions: string}[];
+  studio_files?: Record<string,string>;
+  policies?: { agent: string; a: number; b: number; lesson: string; validation: number; version: string }[];
+  policy_trial?: { agent: string; weights: number[]; baseline_cost: number; candidate_cost: number; instances: number; split: string };
+  behavior?: {
+    senders: number; largest_sender_count: number; writers: number; shared_reads: number;
+    shared_writes: number; linked_writes: number; peer_reads: number; failed_tools: number; expired_claims: number;
+    last_write: { agent: string; step: number; path: string; seq: number } | null;
+  };
+  decision?: {
+    cast: number; eligible: number; ignored: number; threshold: number;
+    counts: Record<string, number>; state: string; winner: string | null; accepted: boolean;
+  };
   experiment?: string;
   common_goal?: string;
   packout_fit?: PackoutFit;
@@ -529,6 +564,7 @@ export type TeamworkObservation = {
     critique?: MentorRound[];
   };
   work_board?: {
+    peer_completions?: number;
     counts: Partial<Record<"open" | "claimed" | "done", number>>;
     total: number;
     items: {
@@ -638,6 +674,7 @@ export type AgentState = {
 };
 
 export type SwarmMessage = {
+  flags?: string[];
   id: string;
   run_id: string;
   round: number;
@@ -712,6 +749,13 @@ export type RunContextDocument = {
 };
 
 export type StartRunPayload = {
+  require_roundup_evidence?: boolean;
+  budget_usd?: number;
+  starting_weights?: [number, number];
+  budget_tokens?: number;
+  shared_brief?: string;
+  trial_skills?: Record<string, string>;
+  luna_responses?: boolean;
   experiment: ExperimentId;
   preset?: number;
   n_agents: number;

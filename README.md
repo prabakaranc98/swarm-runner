@@ -1,5 +1,7 @@
 # Agent Swarm Study Lab
 
+[First release guide, primitive inventory, experiments and results](docs/release.md)
+
 A lab for studying how agent swarms communicate, respond to different goals, and produce emergent behavior. Configure a run, watch messages and metrics, replay it, and compare conditions. The teamwork runner accepts up to 1,000 agents in one service.
 
 This repository holds a custom Python FastAPI engine, mock / OpenAI / Mistral providers, four social experiments, a reusable teamwork runner for independent agents, and a Next.js exploration UI.
@@ -23,7 +25,7 @@ Keep API keys on your machine. Copy `.env.example` to `.env` and fill keys there
 - Read an analysis of how the agents did, on the run page
 - Compare two runs side by side
 - Save a short “what we saw” note with a run
-- Run everything in mock mode with no API keys. Mock runs are scripted and call no model. Mock scores are not evidence of quality.
+- Use live providers for the studio studies. Legacy fixtures are available offline for selected studies and provide no model quality evidence.
 
 ## Harness design
 
@@ -142,7 +144,7 @@ Teamwork runs accept 1–1,000 agents. Use one agent as a baseline and two for a
 
 ### Strict live capstone
 
-Live capstone rejects budgets over 1,000,000 tokens and requires a documented per-request bound for every selected agent and mentor model. Select the exact model snapshot in the form or pass `model` explicitly. The previous GPT-6 Luna/Sol mixes are disabled: their whole-window reservations exceed the run cap, and Sol has no strict backend.
+Live capstone defaults to 2,000,000 tokens, rejects budgets over 8,000,000 tokens and requires a documented per-request bound for every selected agent and mentor model. Select the exact model snapshot in the form or pass `model` explicitly. The previous GPT-6 Luna/Sol mixes are disabled: their whole-window reservations exceed the run cap, and Sol has no strict backend.
 
 - [`mistral-small-2603`](https://docs.mistral.ai/models/mistral-small-4-0-26-03): reserves 262,144 tokens per attempt using the documented 256K context; the [Chat Completions contract](https://docs.mistral.ai/api/endpoint/chat) limits prompt plus requested completion to that context.
 - [`gpt-4o-2024-08-06`](https://developers.openai.com/api/docs/models/gpt-4o): reserves the documented 128,000-token input ceiling plus the requested completion limit. OpenAI [documents the context limit](https://developers.openai.com/api/docs/guides/conversation-state#managing-the-context-window) and the [completion limit, including reasoning](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create). OpenAI marks this snapshot deprecated; it requires account access to the snapshot. No automatic fallback uses an unverified model.

@@ -11,6 +11,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Participation } from "./participation";
+import { Dynamics } from "@/components/lab/dynamics";
 import { AgentGrid } from "@/components/lab/agent-grid";
 import { MessageStream } from "@/components/lab/message-stream";
 import { MetricCharts } from "@/components/lab/metric-charts";
@@ -120,6 +122,7 @@ export function RunBoard({
         }
       } catch (err) {
         if (!cancelled) {
+          timer = window.setTimeout(load, 4000);
           setError(err instanceof Error ? err.message : "Could not load this run.");
           setLoading(false);
         }
@@ -254,7 +257,7 @@ export function RunBoard({
   const recovery = replay.recovery;
   const isTeamwork = !!observation || [
     "capstone_roundup",
-    "lunchbox_design",
+    "startup_studio", "calendar_studio", "lunchbox_design", "product_3d", "curriculum_2027", "dispatch_search",
     "mobile_planner",
     "open_collective",
     "social_meetup",
@@ -275,6 +278,8 @@ export function RunBoard({
     : undefined;
   const artifactLabel = run.config.experiment === "mobile_planner" ? "Planner app"
     : run.config.experiment === "lunchbox_design" ? "Lunchbox design"
+    : run.config.experiment === "product_3d" ? "3D models"
+    : run.config.experiment === "curriculum_2027" ? "Course modules"
     : isCapstone ? "Presentation deck" : "Shared result";
   const deliverable = observation?.deliverable;
   const artifactPassed = deliverable ? deliverable.state === "present" : observation?.deck_produced;
@@ -289,7 +294,7 @@ export function RunBoard({
   const activeSnapshotRound = historical?.snapshot?.round ?? snapshotRound;
   const mainProgress = phases[0]?.completed ?? Math.min(run.config.rounds, run.metrics?.rounds_completed ?? maxRound);
   const navItems = [
-    ["activity", "Activity"], ["agents", "Agents"], ["messages", "Messages"],
+    ...(isTeamwork ? [["work", "Who did what"]] : []), ["activity", "Activity"], ["agents", "Agents"], ["messages", "Messages"],
     ...(isTeamwork ? [["artifacts", "Artifacts"]] : []), ["trace", "Trace"], ["analysis", "Analysis"],
   ];
 
@@ -324,6 +329,7 @@ export function RunBoard({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {!compact && isTeamwork && <a className="rounded-lg bg-teal-800 px-3 py-2 text-sm font-medium text-white" href="#artifacts">View output ↓</a>}
           {recovery?.available ? (
             <Button type="button" onClick={() => void handleResume()} disabled={resuming}>
               {resuming ? "Resuming…" : "Resume run"}
@@ -349,6 +355,7 @@ export function RunBoard({
         </div>
       </div>
 
+      {run.config.shared_brief && <p className="whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm"><b>Shared brief</b> · {run.config.shared_brief}</p>}
       {run.error ? (
         <ErrorState title="Run failed" detail={run.error} />
       ) : null}
@@ -368,6 +375,10 @@ export function RunBoard({
           {navItems.map(([id, label]) => <a key={id} href={`#${id}`} className="rounded-md px-2.5 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">{label}</a>)}
         </nav>
       ) : null}
+
+      {!compact && isTeamwork && <Participation key={runId} run={run} live={live} />}
+      {!compact && <Dynamics run={run} observation={activityObservation} team={isTeamwork}
+        agents={snapshotAgents} step={formatStep(activeSnapshotRound ?? round)} messages={messageCount} />}
 
       <div className={`grid grid-cols-2 gap-2 ${compact ? "" : "lg:grid-cols-4"}`}>
         {isTeamwork ? (
@@ -394,7 +405,7 @@ export function RunBoard({
         <Stat
           label={run.config.provider === "mock" ? "Provider cost" : "Cost"}
           value={formatUsd(run.metrics?.cost_usd ?? run.budget?.cost_usd ?? 0)}
-          detail={run.config.provider === "mock" ? "Scripted run" : `${(run.budget?.tokens_used ?? run.metrics?.tokens ?? 0).toLocaleString()} reported tokens`}
+          detail={`${(run.budget?.tokens_used ?? run.metrics?.tokens ?? 0).toLocaleString()} / ${run.config.budget_tokens.toLocaleString()} tokens · ${run.config.provider === "mock" ? "scripted" : "reported"}`}
         />
       </div>
 
@@ -489,6 +500,8 @@ export function RunBoard({
                   Stance {selected.stance} · goal {selected.private_goal} · payoff{" "}
                   {selected.payoff}
                 </p>
+                {run.config.agent_behavior?.[selected.id] && <p className="mt-1 text-xs">Working preference · {run.config.agent_behavior[selected.id]}</p>}
+                {selected.secondary_incentive && <p className="mt-1 text-xs">Side incentive · {selected.secondary_incentive.replaceAll("_", " ")}</p>}
                 <p className="mt-2 text-xs font-medium">Current memory</p>
                 <ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
                   {selected.memory

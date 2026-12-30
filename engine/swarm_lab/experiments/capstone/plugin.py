@@ -162,7 +162,9 @@ class CapstonePlugin:
         return deck_checks(selected or next((text for text in drafts if text is not None), None))
 
     def extra_tools(self):
-        return (reference_tool(EDITION, REFERENCES), review_tool(self.review_draft))
+        from swarm_lab.harness.acceptance import peer_tool
+        from swarm_lab.experiments.capstone.evidence import CRITERIA
+        return (reference_tool(EDITION, REFERENCES), review_tool(self.review_draft), peer_tool(CRITERIA))
 
     def annotate_observation(self, space, observation: dict) -> None:
         from swarm_lab.experiments.capstone.artifact import artifact_observation
@@ -182,7 +184,9 @@ class CapstonePlugin:
     def annotate_trace_observation(self, observation: dict, traces: list[TraceEntry]) -> None:
         canonical = observation.get("artifact_markdown")
         if canonical is not None:
+            from swarm_lab.experiments.capstone.evidence import coverage
             observation["artifact_checks"].append(citation_check(canonical, observation["artifact_identity"], traces))
+            observation["artifact_checks"].extend(coverage(canonical, observation["artifact_identity"], traces))
 
     def initial_disposition(
         self,

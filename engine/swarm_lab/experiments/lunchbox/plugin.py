@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 from swarm_lab.experiments.artifact_review import lunchbox_checks, review_tool
 from swarm_lab.experiments.lunchbox.concepts import CONCEPTS_FILE, CONCEPTS_TOOL, read_concepts
@@ -206,3 +207,21 @@ class LunchboxPlugin:
             system_prompt=excerpt,
             spec=self.observation,
         )
+
+
+class Product3DPlugin(LunchboxPlugin):
+    """Model-first variant of the same design brief with a stricter submission contract."""
+    id = "product_3d"
+    common_goal = COMMON_GOAL + " Three validated, dimensioned WebGL models are required for completion."
+    observation = replace(
+        LUNCHBOX_OBSERVATION, artifact_names=(*LUNCHBOX_OBSERVATION.artifact_names, CONCEPTS_FILE),
+    )
+
+    def required_artifact_report(self, space):
+        draft = super().required_artifact_report(space)
+        if not draft["ok"]:
+            return draft
+        models = read_concepts(space.shared)
+        if not models["concepts"]:
+            return {"ok": False, "path": CONCEPTS_FILE, "reason": "models", "detail": models["detail"]}
+        return {**draft, "paths": [*draft["paths"], CONCEPTS_FILE], "detail": models["detail"]}

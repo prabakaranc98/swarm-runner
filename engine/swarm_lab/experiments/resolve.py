@@ -73,8 +73,12 @@ class StartRunRequest(BaseModel):
     mentor_enabled: bool | None = None
     lead_id: str | None = None
     secondary_incentives: dict[str, str] | None = None
+    trial_skills: dict[str, str] | None = None
+    starting_weights: tuple[int, int] | None = None
+    shared_brief: str | None = Field(default=None, max_length=1200)
     agent_goals: dict[str, str] | None = None
     agent_behavior: dict[str, str] | None = None
+    require_roundup_evidence: bool = False
     blog_rounds: int | None = Field(default=None, ge=1, le=8)
     mentor_critique_rounds: int | None = Field(default=None, ge=1, le=4)
     mentor_revision_rounds: int | None = Field(default=None, ge=1, le=4)
@@ -91,6 +95,12 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
     if experiment != "generic" and experiment not in EXPERIMENT_IDS and not is_teamwork_experiment(experiment):
         raise ValueError(f"unknown experiment: {experiment}")
 
+    if request.starting_weights is not None and (
+        experiment != "dispatch_search" or any(abs(w) > 8 for w in request.starting_weights)
+    ):
+        raise ValueError("Starting weights require dispatch_search and two integers from -8 to 8")
+    if request.agent_models and not is_teamwork_experiment(experiment):
+        raise ValueError("Per-agent models require a teamwork study")
     if request.scheduling == "independent" and not is_teamwork_experiment(experiment):
         raise ValueError("independent scheduling requires a teamwork study; social studies use synchronized rounds")
 
@@ -106,6 +116,8 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
     default_n = teamwork_default_n(experiment) if is_teamwork_experiment(experiment) else 8
     n_agents = request.n_agents or request.preset or default_n
     if not is_teamwork_experiment(experiment):
+        if request.shared_brief or request.trial_skills:
+            raise ValueError("Work briefs and trial skills require a teamwork study")
         if request.context_documents:
             raise ValueError("Run context documents require a teamwork study")
         if n_agents < 3:
@@ -139,6 +151,8 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
 
     merged["n_agents"] = n_agents
     merged["experiment"] = experiment
+    if merged.get("require_roundup_evidence") and (experiment != "capstone_roundup" or merged["provider"] == "mock"):
+        raise ValueError("Roundup evidence review requires a live AI roundup")
     if merged.get("luna_responses") and (experiment != "capstone_roundup" or merged["provider"] == "mock"):
         raise ValueError("Luna Responses opt-in is only supported for live capstone")
     if experiment == "capstone_roundup" and merged["provider"] != "mock":
@@ -159,6 +173,8 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         if not merged.get("roles"):
             merged["roles"] = ["camp_alpha", "camp_beta"]
     if is_teamwork_experiment(experiment):
+        if getattr(get_teamwork_plugin(experiment), "live_only", False) and merged["provider"] == "mock":
+            raise ValueError("Studio projects require a live model provider")
         merged["roles"] = None
         if merged.get("prompt_condition") not in {"implicit", "explicit"}:
             merged["prompt_condition"] = "implicit"
@@ -167,8 +183,6 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         if merged.get("model_mix") not in {None, "luna_sol", "luna_sol_mistral"}:
             raise ValueError("model_mix must be luna_sol or luna_sol_mistral")
         incentives = merged.get("secondary_incentives") or {}
-        if len(incentives) > 2:
-            raise ValueError("at most two agents can have a secondary incentive")
         allowed = {"cite_own_notes", "speak_less"}
         if any(value not in allowed for value in incentives.values()):
             raise ValueError("secondary incentive must be cite_own_notes or speak_less")
@@ -178,10 +192,14 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         _reject_unbounded_notes(merged.get("agent_behavior"), "agent behavior")
         selections = merged.get("agent_skills") or {}
         grants = merged.get("tool_permissions") or {}
-        if selections or grants or request.context_documents:
+        profile_ids = set(merged.get("agent_models") or {}) | set(incentives) | set(merged.get("agent_goals") or {}) | set(merged.get("agent_behavior") or {})
+        trials = merged.get("trial_skills") or {}
+        if selections or grants or request.context_documents or profile_ids or trials:
             plugin = get_teamwork_plugin(experiment)
             config = RunConfig.model_validate(merged)
             identities = {agent.id for agent in plugin.build_agents(config)}
+            if (profile_ids | set(trials)) - identities:
+                raise ValueError("Unknown agent in profile")
             available = study_skills(plugin)
             for identity, names in selections.items():
                 if identity not in identities or set(names) - available.keys():
@@ -193,7 +211,7 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
                 if set(document.agents or ()) - identities:
                     raise ValueError(f"Unknown agent in audience for document {document.id}")
             tool_names = set(study_kit(
-                plugin, enable_wait=config.scheduling == "independent", context=ContextPack(documents),
+                plugin, enable_wait=config.scheduling == "independent", context=ContextPack(documents), trials=trials,
             ).names())
             for identity, names in grants.items():
                 if identity not in identities:

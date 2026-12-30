@@ -67,14 +67,11 @@ def bound_heard(heard: list[str], *, durable: str = "run messages") -> list[str]
 def latest_teammate_updates(
     heard: list[str], *, previous: dict[str, str] | None = None,
 ) -> tuple[list[str], dict[str, str]]:
-    """Keep the latest line from each sender, and only those that changed."""
-    latest: dict[str, str] = {}
-    for line in heard:
-        sender, _, _text = str(line).partition(": ")
-        if sender:
-            latest[sender] = str(line)
-    prior = previous or {}
-    return [line for sender, line in latest.items() if prior.get(sender) != line], latest
+    """Keep distinct updates in delivery order, even if a peer sends twice between calls."""
+    # Snapshots are bounded by the inbox. The previous cursor may still use sender keys.
+    seen = set((previous or {}).values())
+    current = list(dict.fromkeys(str(line) for line in heard if line))
+    return [line for line in current if line not in seen], {str(i): line for i, line in enumerate(current)}
 
 
 def summarize_memory(notes: list[str], *, limit: int = 4) -> list[str]:
@@ -149,7 +146,7 @@ def change_notice(rows: list[dict[str, Any]], *, limit: int = 4) -> str:
     return "Changed: " + "; ".join(bits)
 
 
-def fit_messages(messages: list[Any], *, keep: list[str] | None = None) -> list[Any]:
+def fit_messages(messages: list[Any], *, keep: list[str] | None = None, limit: int = PROMPT_CHARS) -> list[Any]:
     """Keep the assembled prompt inside PROMPT_CHARS without dropping task text.
 
     The system message, including an accepted custom goal or behavior, stays
@@ -157,15 +154,15 @@ def fit_messages(messages: list[Any], *, keep: list[str] | None = None) -> list[
     at the durable trace. If the required task text itself cannot fit, the
     call fails instead of silently dropping it.
     """
-    if prompt_chars(messages) <= PROMPT_CHARS:
+    if prompt_chars(messages) <= limit:
         return messages
     if not messages:
         return messages
     system = messages[0]
     system_text = str(getattr(system, "content", "") or "")
-    if len(system_text) > PROMPT_CHARS:
+    if len(system_text) > limit:
         raise ValueError("system prompt exceeds the prompt bound; task text was not shortened")
-    remaining = PROMPT_CHARS - len(system_text)
+    remaining = limit - len(system_text)
     fitted = [system]
     required = [line for line in (keep or []) if line]
     for message in messages[1:]:
@@ -189,7 +186,7 @@ def fit_messages(messages: list[Any], *, keep: list[str] | None = None) -> list[
     blob = "\n".join(str(getattr(item, "content", "") or "") for item in fitted)
     original = "\n".join(str(getattr(item, "content", "") or "") for item in messages)
     missing = [line for line in required if line in original and line not in blob]
-    if missing or prompt_chars(fitted) > PROMPT_CHARS:
+    if missing or prompt_chars(fitted) > limit:
         raise ValueError("prompt bound cannot keep the required task text")
     if system_text not in blob:
         raise ValueError("system prompt exceeds the prompt bound; task text was not shortened")

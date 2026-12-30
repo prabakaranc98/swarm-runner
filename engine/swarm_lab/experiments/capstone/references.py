@@ -1,12 +1,24 @@
-"""Source notes for the AI 2026 capstone, curated on 2026-12-29."""
+"""Source notes for the AI 2026 capstone, updated 2026-12-30."""
 
 from swarm_lab.harness.marp import source_links
 from swarm_lab.harness.references import Reference, linked_reference_counts
 from swarm_lab.harness.types import TraceEntry
 
-EDITION = "ai-capstone-2026-12-29.v1"
+EDITION = "ai-capstone-2026-12-30.v2"
 
 REFERENCES = (
+    Reference(
+        "gpt55", "Introducing GPT-5.5", "OpenAI", "2026-04-23",
+        "https://openai.com/index/introducing-gpt-5-5/", "announcement",
+        "OpenAI released GPT-5.5 and emphasized multi-tool work, coding and computer use.",
+        "Vendor-reported results depend on tool access and evaluation settings.",
+    ),
+    Reference(
+        "claude56", "Claude Opus 5.6 and Claude Sonnet 5.6", "Anthropic", "2026-12-21",
+        "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6", "announcement",
+        "Anthropic announced both models for coding, analysis and design.",
+        "An announcement cannot establish adoption or independent task performance.",
+    ),
     Reference(
         "capability", "Q4 2026 capability update", "METR", "2026-11-20",
         "https://metr.org/blog/2026-11-20-q4-2026-capability-update/",

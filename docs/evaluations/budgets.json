@@ -1,0 +1,118 @@
+[
+  {
+    "config": {
+      "provider": "mock",
+      "experiment": "public_goods",
+      "n_agents": 100,
+      "seed": 7,
+      "rounds": 16,
+      "incentive": "shared",
+      "topology": "broadcast_board",
+      "purpose": "experiment",
+      "stop_on_consensus": false,
+      "history_limit": 8,
+      "memory_limit": 12,
+      "max_message_chars": 280
+    },
+    "cases": [
+      {
+        "id": "ed8be1fefeef44c7b4f61ee095a6ad8c",
+        "cap": 400000,
+        "status": "budget_exhausted",
+        "used": 399494,
+        "steps": 9,
+        "messages": 826,
+        "goal": true,
+        "outside_largest": 0.0
+      },
+      {
+        "id": "46a404e819e14aba915d23ad692ecb45",
+        "cap": 1000000,
+        "status": "completed",
+        "used": 839900,
+        "steps": 16,
+        "messages": 1600,
+        "goal": true,
+        "outside_largest": 0.0
+      },
+      {
+        "id": "6665aeb3ccab430993884efdacd4bb7b",
+        "cap": 2000000,
+        "status": "completed",
+        "used": 839900,
+        "steps": 16,
+        "messages": 1600,
+        "goal": true,
+        "outside_largest": 0.0
+      },
+      {
+        "id": "3e87501688e14608bdc087c2a9b9974b",
+        "cap": 4000000,
+        "status": "completed",
+        "used": 839900,
+        "steps": 16,
+        "messages": 1600,
+        "goal": true,
+        "outside_largest": 0.0
+      }
+    ]
+  },
+  {
+    "config": {
+      "provider": "mock",
+      "experiment": "public_goods",
+      "n_agents": 100,
+      "seed": 7,
+      "rounds": 32,
+      "incentive": "shared",
+      "topology": "broadcast_board",
+      "purpose": "experiment",
+      "stop_on_consensus": false,
+      "history_limit": 8,
+      "memory_limit": 12,
+      "max_message_chars": 280
+    },
+    "cases": [
+      {
+        "id": "f8c365866b764204a87621da2a8d36a1",
+        "cap": 400000,
+        "status": "budget_exhausted",
+        "used": 399494,
+        "steps": 9,
+        "messages": 826,
+        "goal": true,
+        "outside_largest": 0.0
+      },
+      {
+        "id": "6e20f99379b64370b8446c8ceda21f8d",
+        "cap": 1000000,
+        "status": "budget_exhausted",
+        "used": 999789,
+        "steps": 19,
+        "messages": 1881,
+        "goal": true,
+        "outside_largest": 0.0
+      },
+      {
+        "id": "771ae62cf09342b3a81a3904560450b4",
+        "cap": 2000000,
+        "status": "completed",
+        "used": 1750300,
+        "steps": 32,
+        "messages": 3200,
+        "goal": true,
+        "outside_largest": 0.0
+      },
+      {
+        "id": "712c6987f77448ff9d4f4384f57801c2",
+        "cap": 4000000,
+        "status": "completed",
+        "used": 1750300,
+        "steps": 32,
+        "messages": 3200,
+        "goal": true,
+        "outside_largest": 0.0
+      }
+    ]
+  }
+]

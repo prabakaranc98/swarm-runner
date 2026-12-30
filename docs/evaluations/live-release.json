@@ -1,0 +1,3738 @@
+{
+  "scope": "Engine only. Direct API probes excluded. Historical checks vary by run.",
+  "totals": {
+    "tokens": 13383438,
+    "estimated_usd": 5.93984442,
+    "unknown_usd": 0.0,
+    "firecrawl_credits": 36
+  },
+  "runs": [
+    {
+      "steps": 4,
+      "concurrency": 3,
+      "seed": 7,
+      "seconds": 136.9,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 47,
+      "flag_reasons": {
+        "No words delivered": 42,
+        "Repeated text": 1,
+        "Similar recent message": 4
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "eff1acd28e0e4df6a7fa800b9e3355f3",
+      "study": "curriculum_2027",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 0,
+      "status": "completed",
+      "stop": "rounds_completed",
+      "study_check": true,
+      "peer_accepted": null,
+      "messages": 168,
+      "polarization": null,
+      "communication": {
+        "messages": 168,
+        "single_recipient": 82,
+        "addressed": 856,
+        "prompt_matches": 406,
+        "no_later_prompt": 103,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 233
+      },
+      "prompts": 233,
+      "replies": {
+        "gpt-6-luna": 233
+      },
+      "invalid": 41,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a001": 10
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 192,
+        "expired_claims": 0
+      },
+      "tools": {
+        "work_list": 94,
+        "fs_read": 225,
+        "fs_write": 18,
+        "skill_read": 59,
+        "work_update": 17,
+        "course_review": 4,
+        "say": 28
+      },
+      "failed_tools": {
+        "fs_read": 22,
+        "fs_write": 8,
+        "course_review": 4,
+        "say": 28,
+        "work_list": 16,
+        "work_update": 13
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 318147,
+      "estimated_usd": 0.0421675,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 5,
+      "concurrency": 3,
+      "seed": 7,
+      "seconds": 76.46,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 3,
+      "flag_reasons": {
+        "No earlier shared write": 3
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "9cab8c16ca60476d928d48af7c709cbc",
+      "study": "startup_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 0,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 59,
+      "polarization": null,
+      "communication": {
+        "messages": 59,
+        "single_recipient": 0,
+        "addressed": 531,
+        "prompt_matches": 392,
+        "no_later_prompt": 65,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 70
+      },
+      "prompts": 70,
+      "replies": {
+        "gpt-6-luna": 70
+      },
+      "invalid": 1,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a001": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 2,
+        "expired_claims": 0
+      },
+      "tools": {
+        "work_list": 11,
+        "fs_list": 15,
+        "fs_write": 2,
+        "web_search": 3,
+        "fs_read": 3
+      },
+      "failed_tools": {
+        "fs_write": 1
+      },
+      "checks": 0,
+      "search_sources": {
+        "web": 3
+      },
+      "tokens": 90361,
+      "estimated_usd": 0.0140197,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 5,
+      "concurrency": 3,
+      "seed": 7,
+      "seconds": 73.81,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 6,
+      "flag_reasons": {
+        "No earlier shared write": 6
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "f6a336f9dd3c47ff86e921d622ef39c7",
+      "study": "calendar_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 0,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 57,
+      "polarization": null,
+      "communication": {
+        "messages": 57,
+        "single_recipient": 0,
+        "addressed": 513,
+        "prompt_matches": 367,
+        "no_later_prompt": 51,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 87
+      },
+      "prompts": 87,
+      "replies": {
+        "gpt-6-luna": 87
+      },
+      "invalid": 1,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a003": 1,
+        "a009": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 25,
+        "expired_claims": 4
+      },
+      "tools": {
+        "fs_list": 25,
+        "work_list": 17,
+        "claim": 4,
+        "fs_write": 2,
+        "fs_read": 30,
+        "web_search": 4
+      },
+      "failed_tools": {
+        "fs_read": 1
+      },
+      "checks": 0,
+      "search_sources": {
+        "web": 4
+      },
+      "tokens": 114555,
+      "estimated_usd": 0.0156927,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 5,
+      "concurrency": 3,
+      "seed": 7,
+      "seconds": 42.36,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "c758b7365fe946b6ab285e85fc86c3fc",
+      "study": "product_3d",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 0,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 2,
+      "polarization": null,
+      "communication": {
+        "messages": 2,
+        "single_recipient": 2,
+        "addressed": 2,
+        "prompt_matches": 2,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 82
+      },
+      "prompts": 82,
+      "replies": {
+        "gpt-6-luna": 82
+      },
+      "invalid": 38,
+      "empty_native": 0,
+      "writes_by_agent": {},
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 0,
+        "expired_claims": 4
+      },
+      "tools": {
+        "skill_read": 1,
+        "claim": 4,
+        "check_lunchbox_concepts": 2,
+        "work_list": 1,
+        "inspect_artifact": 1,
+        "review_artifact": 1,
+        "memory_write": 1
+      },
+      "failed_tools": {
+        "inspect_artifact": 1,
+        "memory_write": 1
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 122747,
+      "estimated_usd": 0.0142827,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 5,
+      "concurrency": 2,
+      "seed": 7,
+      "seconds": 418.01,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": [
+        {
+          "label": "Retrieved before this draft",
+          "met": false,
+          "detail": "0 of 0 distinct Markdown links match earlier web or pinned receipts. URL matches alone cannot verify claims."
+        },
+        {
+          "label": "2026 publication coverage",
+          "met": false,
+          "detail": "Dated pinned sources on 0 slides. Missing quarters: [1, 2, 3, 4]. December included: False. Check event dates separately."
+        },
+        {
+          "label": "Current peer review",
+          "met": false,
+          "detail": "0 approvals, 0 unresolved requests. Review the exact current version."
+        }
+      ],
+      "improved": null,
+      "id": "baa576172e2d43f3955de6b290ecb6a5",
+      "study": "capstone_roundup",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 0,
+      "status": "failed",
+      "stop": "required_artifact_invalid",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 12,
+      "polarization": null,
+      "communication": {
+        "messages": 12,
+        "single_recipient": 2,
+        "addressed": 92,
+        "prompt_matches": 79,
+        "no_later_prompt": 13,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-4o-2024-08-06": 564
+      },
+      "prompts": 564,
+      "replies": {
+        "gpt-4o-2024-08-06": 564
+      },
+      "invalid": 154,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 82,
+        "expired_claims": 0
+      },
+      "tools": {
+        "memory_write": 1,
+        "claim": 2,
+        "web_search": 2,
+        "fs_write": 2,
+        "inspect_artifact": 109,
+        "memory_read": 3,
+        "review_artifact": 172,
+        "fs_read": 85,
+        "read_artifact": 1,
+        "source_reference": 19,
+        "work_list": 1,
+        "work_update": 1
+      },
+      "failed_tools": {
+        "fs_write": 1,
+        "read_artifact": 1,
+        "claim": 1,
+        "work_update": 1
+      },
+      "checks": 0,
+      "search_sources": {
+        "web": 2
+      },
+      "tokens": 962846,
+      "estimated_usd": 2.493995,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 5,
+      "concurrency": 3,
+      "seed": 7,
+      "seconds": 171.44,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "17b4885849a3499bb9ed751c61a9ae75",
+      "study": "product_3d",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_invalid",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 10,
+      "polarization": null,
+      "communication": {
+        "messages": 10,
+        "single_recipient": 10,
+        "addressed": 10,
+        "prompt_matches": 9,
+        "no_later_prompt": 1,
+        "handoffs_in": 5,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 114
+      },
+      "prompts": 114,
+      "replies": {
+        "gpt-6-luna": 114
+      },
+      "invalid": 48,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a001": 4,
+        "a000": 6,
+        "a004": 1,
+        "a002": 2,
+        "a005": 1,
+        "a007": 1,
+        "a003": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 26,
+        "expired_claims": 1
+      },
+      "tools": {
+        "fs_write": 15,
+        "check_lunchbox_concepts": 3,
+        "publish": 1,
+        "skill_read": 7,
+        "check_packout": 3,
+        "review_artifact": 21,
+        "inspect_artifact": 3,
+        "fs_read": 38,
+        "source_reference": 3,
+        "work_list": 15,
+        "claim": 6,
+        "work_update": 6,
+        "memory_read": 1,
+        "web_search": 3,
+        "pass": 1
+      },
+      "failed_tools": {
+        "check_packout": 3,
+        "inspect_artifact": 1,
+        "pass": 1
+      },
+      "checks": 0,
+      "search_sources": {
+        "briefing": 2,
+        "web": 1
+      },
+      "tokens": 281613,
+      "estimated_usd": 0.0480449,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 5,
+      "concurrency": 3,
+      "seed": 7,
+      "seconds": 92.68,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 1,
+      "flag_reasons": {
+        "Repeated text": 1
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "d1cd089a69864bfb803fbe3cb0d56095",
+      "study": "startup_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "completed",
+      "stop": "rounds_completed",
+      "study_check": true,
+      "peer_accepted": null,
+      "messages": 38,
+      "polarization": null,
+      "communication": {
+        "messages": 39,
+        "single_recipient": 0,
+        "addressed": 342,
+        "prompt_matches": 304,
+        "no_later_prompt": 31,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 95
+      },
+      "prompts": 95,
+      "replies": {
+        "gpt-6-luna": 95
+      },
+      "invalid": 3,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 1,
+        "a001": 2,
+        "a003": 1,
+        "a002": 1,
+        "a006": 1,
+        "a008": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 73,
+        "expired_claims": 0
+      },
+      "tools": {
+        "fs_list": 12,
+        "work_list": 6,
+        "fs_write": 7,
+        "fs_read": 101,
+        "web_search": 2
+      },
+      "failed_tools": {
+        "fs_read": 9
+      },
+      "checks": 0,
+      "search_sources": {
+        "web": 2
+      },
+      "tokens": 166161,
+      "estimated_usd": 0.0247313,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 5,
+      "concurrency": 3,
+      "seed": 7,
+      "seconds": 78.91,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 4,
+      "flag_reasons": {
+        "No earlier shared write": 4
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "7c2ced2f460f442e8ed19e9ffedaa00e",
+      "study": "calendar_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "completed",
+      "stop": "rounds_completed",
+      "study_check": true,
+      "peer_accepted": null,
+      "messages": 44,
+      "polarization": null,
+      "communication": {
+        "messages": 44,
+        "single_recipient": 0,
+        "addressed": 396,
+        "prompt_matches": 333,
+        "no_later_prompt": 8,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 93
+      },
+      "prompts": 93,
+      "replies": {
+        "gpt-6-luna": 93
+      },
+      "invalid": 1,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 1,
+        "a003": 1,
+        "a001": 1,
+        "a006": 1,
+        "a002": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 57,
+        "expired_claims": 0
+      },
+      "tools": {
+        "fs_list": 24,
+        "work_list": 10,
+        "fs_write": 6,
+        "fs_read": 75,
+        "web_search": 4
+      },
+      "failed_tools": {
+        "fs_read": 12,
+        "fs_write": 1
+      },
+      "checks": 0,
+      "search_sources": {
+        "web": 3,
+        "briefing": 1
+      },
+      "tokens": 154341,
+      "estimated_usd": 0.0221129,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 5,
+      "concurrency": 3,
+      "seed": 7,
+      "seconds": 629.56,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 15,
+      "flag_reasons": {
+        "Similar recent message": 10,
+        "Repeated text": 5
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "8f7a9afc318443438e9de9d69bc23c5e",
+      "study": "startup_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "completed",
+      "stop": "rounds_completed",
+      "study_check": true,
+      "peer_accepted": null,
+      "messages": 73,
+      "polarization": null,
+      "communication": {
+        "messages": 73,
+        "single_recipient": 0,
+        "addressed": 657,
+        "prompt_matches": 410,
+        "no_later_prompt": 83,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-small-2603": 222
+      },
+      "prompts": 222,
+      "replies": {
+        "mistral-small-2603": 222
+      },
+      "invalid": 56,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 7,
+        "a001": 2,
+        "a002": 2,
+        "a003": 3,
+        "a004": 5,
+        "a006": 5,
+        "a008": 2,
+        "a005": 2,
+        "a007": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 275,
+        "expired_claims": 0
+      },
+      "tools": {
+        "fs_list": 30,
+        "fs_write": 30,
+        "fs_read": 341,
+        "work_list": 3,
+        "web_search": 32,
+        "web_write": 1,
+        "": 2,
+        "work_update": 2
+      },
+      "failed_tools": {
+        "fs_read": 24,
+        "fs_write": 1,
+        "web_write": 1,
+        "": 2,
+        "work_update": 2
+      },
+      "checks": 0,
+      "search_sources": {
+        "web": 27,
+        "briefing": 5
+      },
+      "tokens": 504706,
+      "estimated_usd": 0.1309029,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 3,
+      "concurrency": 3,
+      "seed": 7,
+      "seconds": 1603.69,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 1,
+      "flag_reasons": {
+        "No earlier shared write": 1
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": [
+        {
+          "label": "Retrieved before this draft",
+          "met": false,
+          "detail": "0 of 27 distinct Markdown links match earlier web or pinned receipts. URL matches alone cannot verify claims."
+        },
+        {
+          "label": "2026 publication coverage",
+          "met": false,
+          "detail": "Dated pinned sources on 0 slides. Missing quarters: [1, 2, 3, 4]. December included: False. Check event dates separately."
+        },
+        {
+          "label": "Current peer review",
+          "met": false,
+          "detail": "0 approvals, 0 unresolved requests. Review the exact current version."
+        }
+      ],
+      "improved": null,
+      "id": "01eac189e3564297bbd60c2faf5cc75f",
+      "study": "capstone_roundup",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "budget_exhausted",
+      "stop": "token budget exhausted",
+      "study_check": true,
+      "peer_accepted": null,
+      "messages": 1,
+      "polarization": null,
+      "communication": {
+        "messages": 1,
+        "single_recipient": 1,
+        "addressed": 1,
+        "prompt_matches": 1,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-small-2603": 694
+      },
+      "prompts": 697,
+      "replies": {
+        "mistral-small-2603": 694
+      },
+      "invalid": 33,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 16,
+        "a002": 3,
+        "a001": 1,
+        "a009": 4,
+        "a008": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 245,
+        "expired_claims": 0
+      },
+      "tools": {
+        "fs_read": 536,
+        "web_search": 15,
+        "source_reference": 62,
+        "fs_write": 61
+      },
+      "failed_tools": {
+        "fs_read": 11,
+        "source_reference": 60,
+        "fs_write": 13
+      },
+      "checks": 0,
+      "search_sources": {
+        "web": 14,
+        "briefing": 1
+      },
+      "tokens": 1739689,
+      "estimated_usd": 0.3368256,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 3,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 39.69,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "cd15187fb9be4bcfad6c9bd07eba8e57",
+      "study": "majority",
+      "n": 36,
+      "schedule": "rounds",
+      "topology": "ring",
+      "goals": 0,
+      "status": "completed",
+      "stop": "rounds_completed",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 108,
+      "polarization": 0.4722,
+      "communication": null,
+      "attempts": {},
+      "prompts": 108,
+      "replies": {
+        "mistral-small-2603": 108
+      },
+      "invalid": 0,
+      "empty_native": 0,
+      "writes_by_agent": {},
+      "behavior": {},
+      "tools": {},
+      "failed_tools": {},
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 47014,
+      "estimated_usd": 0.00947985,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 3,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 41.05,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "d80230062e2043a1a100e339a27bad8f",
+      "study": "majority",
+      "n": 36,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 0,
+      "status": "completed",
+      "stop": "rounds_completed",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 108,
+      "polarization": 0.3056,
+      "communication": null,
+      "attempts": {},
+      "prompts": 108,
+      "replies": {
+        "mistral-small-2603": 108
+      },
+      "invalid": 0,
+      "empty_native": 0,
+      "writes_by_agent": {},
+      "behavior": {},
+      "tools": {},
+      "failed_tools": {},
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 87702,
+      "estimated_usd": 0.0157239,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 3,
+      "concurrency": 5,
+      "seed": 7,
+      "seconds": 302.46,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "4a4d9b81676f45a694671398d393673c",
+      "study": "product_3d",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 4,
+      "polarization": null,
+      "communication": {
+        "messages": 4,
+        "single_recipient": 3,
+        "addressed": 6,
+        "prompt_matches": 6,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-large-latest": 5,
+        "mistral-5-0-nano": 53,
+        "mistral-5-0-flash": 27
+      },
+      "prompts": 85,
+      "replies": {
+        "mistral-large-latest": 5,
+        "mistral-5-0-nano": 53,
+        "mistral-5-0-flash": 27
+      },
+      "invalid": 32,
+      "empty_native": 5,
+      "writes_by_agent": {
+        "a001": 2,
+        "a000": 4
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 89,
+        "expired_claims": 14
+      },
+      "tools": {
+        "fs_write": 4,
+        "work_list": 20,
+        "fs_read": 106,
+        "claim": 15,
+        "source_reference": 44,
+        "skill_read": 34,
+        "publish": 2,
+        "web_search": 15,
+        "memory_read": 7,
+        "review_artifact": 10,
+        "check_lunchbox_concepts": 2,
+        "check_packout": 2
+      },
+      "failed_tools": {
+        "fs_read": 6,
+        "check_packout": 2,
+        "claim": 1
+      },
+      "checks": 0,
+      "search_sources": {
+        "web": 12,
+        "briefing": 3
+      },
+      "tokens": 358979,
+      "estimated_usd": 0.11381326,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 3,
+      "concurrency": 5,
+      "seed": 7,
+      "seconds": 253.25,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 1,
+      "flag_reasons": {
+        "No earlier shared write": 1
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "6b79efabc13d449d8b1935304c9f3835",
+      "study": "calendar_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 10,
+      "polarization": null,
+      "communication": {
+        "messages": 10,
+        "single_recipient": 1,
+        "addressed": 82,
+        "prompt_matches": 75,
+        "no_later_prompt": 7,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-5-0-nano": 26,
+        "mistral-large-latest": 3,
+        "mistral-5-0-flash": 35
+      },
+      "prompts": 64,
+      "replies": {
+        "mistral-5-0-nano": 26,
+        "mistral-large-latest": 3,
+        "mistral-5-0-flash": 35
+      },
+      "invalid": 11,
+      "empty_native": 22,
+      "writes_by_agent": {
+        "a004": 1,
+        "a000": 1,
+        "a006": 1,
+        "a003": 2,
+        "a005": 1,
+        "a008": 1
+      },
+      "behavior": {
+        "linked_writes": 1,
+        "peer_reads": 73,
+        "expired_claims": 0
+      },
+      "tools": {
+        "fs_write": 7,
+        "fs_read": 94,
+        "work_list": 12,
+        "work_update": 6,
+        "fs_list": 1
+      },
+      "failed_tools": {
+        "fs_read": 7,
+        "work_update": 2
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 177747,
+      "estimated_usd": 0.06225488,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 3,
+      "concurrency": 6,
+      "seed": 7,
+      "seconds": 226.82,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 2,
+      "flag_reasons": {
+        "No earlier shared write": 4
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "90f73ca567f142e685b844366e9672da",
+      "study": "calendar_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 7,
+      "polarization": null,
+      "communication": {
+        "messages": 7,
+        "single_recipient": 0,
+        "addressed": 63,
+        "prompt_matches": 63,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-5-0-nano": 25,
+        "mistral-large-latest": 3,
+        "mistral-5-0-flash": 34
+      },
+      "prompts": 62,
+      "replies": {
+        "mistral-5-0-nano": 25,
+        "mistral-large-latest": 3,
+        "mistral-5-0-flash": 34
+      },
+      "invalid": 10,
+      "empty_native": 23,
+      "writes_by_agent": {
+        "a006": 1,
+        "a000": 1,
+        "a003": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 42,
+        "expired_claims": 1
+      },
+      "tools": {
+        "work_list": 12,
+        "bash": 1,
+        "firecrawl_search": 2,
+        "web_search": 1,
+        "fs_list": 8,
+        "fs_write": 3,
+        "fs_read": 66,
+        "work_update": 6,
+        "claim": 1,
+        "": 1
+      },
+      "failed_tools": {
+        "bash": 1,
+        "fs_read": 13,
+        "work_update": 1,
+        "firecrawl_search": 1,
+        "": 1
+      },
+      "checks": 0,
+      "search_sources": {
+        "firecrawl": 1,
+        "web": 1
+      },
+      "tokens": 153217,
+      "estimated_usd": 0.05010921,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 2
+    },
+    {
+      "steps": 3,
+      "concurrency": 6,
+      "seed": 7,
+      "seconds": 154.99,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "cbbaa569fbd0441f8383f33b168230f5",
+      "study": "calendar_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 27,
+      "polarization": null,
+      "communication": {
+        "messages": 27,
+        "single_recipient": 2,
+        "addressed": 227,
+        "prompt_matches": 201,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-5-0-nano": 68,
+        "mistral-large-latest": 15,
+        "mistral-5-0-flash": 37
+      },
+      "prompts": 120,
+      "replies": {
+        "mistral-5-0-nano": 68,
+        "mistral-large-latest": 15,
+        "mistral-5-0-flash": 37
+      },
+      "invalid": 4,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 1,
+        "a006": 1,
+        "a003": 1,
+        "a001": 2
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 214,
+        "expired_claims": 3
+      },
+      "tools": {
+        "firecrawl_search": 10,
+        "work_list": 52,
+        "bash": 32,
+        "fs_read": 275,
+        "fs_list": 19,
+        "work_update": 2,
+        "web_search": 2,
+        "fs_write": 6,
+        "claim": 4,
+        "python": 1
+      },
+      "failed_tools": {
+        "bash": 10,
+        "firecrawl_search": 8,
+        "work_update": 1,
+        "claim": 1,
+        "fs_read": 17
+      },
+      "checks": 0,
+      "search_sources": {
+        "firecrawl": 2,
+        "briefing": 1,
+        "web": 1
+      },
+      "tokens": 320607,
+      "estimated_usd": 0.10275277,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 4
+    },
+    {
+      "steps": 2,
+      "concurrency": 6,
+      "seed": 7,
+      "seconds": 242.25,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "fec7cbf07731468287730cd214fed934",
+      "study": "product_3d",
+      "n": 10,
+      "schedule": "independent",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "completed",
+      "stop": "rounds_completed",
+      "study_check": true,
+      "peer_accepted": null,
+      "messages": 7,
+      "polarization": null,
+      "communication": {
+        "messages": 7,
+        "single_recipient": 6,
+        "addressed": 15,
+        "prompt_matches": 15,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-5-0-nano": 54,
+        "mistral-5-0-flash": 32,
+        "mistral-large-latest": 15
+      },
+      "prompts": 101,
+      "replies": {
+        "mistral-5-0-nano": 54,
+        "mistral-5-0-flash": 32,
+        "mistral-large-latest": 15
+      },
+      "invalid": 19,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a003": 4,
+        "a002": 1,
+        "a001": 12,
+        "a000": 5,
+        "a005": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 107,
+        "expired_claims": 5
+      },
+      "tools": {
+        "claim": 12,
+        "skill_read": 9,
+        "source_reference": 17,
+        "work_list": 17,
+        "memory_read": 4,
+        "fs_write": 24,
+        "fs_read": 132,
+        "check_lunchbox_concepts": 14,
+        "publish": 1,
+        "review_artifact": 10,
+        "web_search": 10,
+        "bash": 2,
+        "inspect_artifact": 3
+      },
+      "failed_tools": {
+        "bash": 2,
+        "inspect_artifact": 3,
+        "fs_write": 1
+      },
+      "checks": 0,
+      "search_sources": {
+        "web": 3,
+        "briefing": 7
+      },
+      "tokens": 394250,
+      "estimated_usd": 0.15410969,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 4,
+      "concurrency": 6,
+      "seed": 7,
+      "seconds": 57.04,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 5,
+      "flag_reasons": {
+        "No earlier shared write": 9,
+        "Repeated text": 1
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "89b19237611e4a10bf3abbfd12000bae",
+      "study": "startup_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 54,
+      "polarization": null,
+      "communication": {
+        "messages": 54,
+        "single_recipient": 0,
+        "addressed": 486,
+        "prompt_matches": 327,
+        "no_later_prompt": 59,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 103
+      },
+      "prompts": 103,
+      "replies": {
+        "gpt-6-luna": 103
+      },
+      "invalid": 1,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 1,
+        "a005": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 56,
+        "expired_claims": 0
+      },
+      "tools": {
+        "skill_read": 18,
+        "fs_list": 44,
+        "work_list": 21,
+        "firecrawl_search": 3,
+        "fs_write": 2,
+        "fs_read": 61
+      },
+      "failed_tools": {
+        "firecrawl_search": 1,
+        "fs_read": 3
+      },
+      "checks": 0,
+      "search_sources": {
+        "firecrawl": 2
+      },
+      "tokens": 181031,
+      "estimated_usd": 0.0230867,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 4
+    },
+    {
+      "steps": 4,
+      "concurrency": 6,
+      "seed": 7,
+      "seconds": 52.36,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 1,
+      "flag_reasons": {
+        "Similar recent message": 1
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "967783dbbc7943ad9604d6e5377c09fb",
+      "study": "calendar_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 31,
+      "polarization": null,
+      "communication": {
+        "messages": 31,
+        "single_recipient": 0,
+        "addressed": 279,
+        "prompt_matches": 204,
+        "no_later_prompt": 68,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 66
+      },
+      "prompts": 66,
+      "replies": {
+        "gpt-6-luna": 66
+      },
+      "invalid": 1,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a005": 1,
+        "a000": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 19,
+        "expired_claims": 0
+      },
+      "tools": {
+        "skill_read": 8,
+        "fs_list": 16,
+        "work_list": 12,
+        "firecrawl_search": 2,
+        "fs_write": 3,
+        "fs_read": 23,
+        "python": 1
+      },
+      "failed_tools": {
+        "fs_read": 3
+      },
+      "checks": 0,
+      "search_sources": {
+        "firecrawl": 2
+      },
+      "tokens": 115598,
+      "estimated_usd": 0.0154758,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 4
+    },
+    {
+      "steps": 7,
+      "concurrency": 6,
+      "seed": 7,
+      "seconds": 117.68,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "30af846a275f43ac871c2fa5bbaab80e",
+      "study": "startup_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "review_limit",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 29,
+      "polarization": null,
+      "communication": {
+        "messages": 29,
+        "single_recipient": 0,
+        "addressed": 261,
+        "prompt_matches": 234,
+        "no_later_prompt": 27,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 85
+      },
+      "prompts": 85,
+      "replies": {
+        "gpt-6-luna": 85
+      },
+      "invalid": 2,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 1,
+        "a002": 1,
+        "a001": 1,
+        "a003": 1,
+        "a005": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 3,
+        "expired_claims": 0
+      },
+      "tools": {
+        "firecrawl_search": 4,
+        "work_list": 1,
+        "fs_list": 3,
+        "skill_read": 1,
+        "fs_write": 5,
+        "fs_read": 4,
+        "peer_check": 1
+      },
+      "failed_tools": {
+        "firecrawl_search": 2,
+        "fs_read": 1
+      },
+      "checks": 1,
+      "search_sources": {
+        "firecrawl": 2
+      },
+      "tokens": 184219,
+      "estimated_usd": 0.0254091,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 4
+    },
+    {
+      "steps": 7,
+      "concurrency": 6,
+      "seed": 7,
+      "seconds": 71.59,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "883ff6883f304e549263486d29645b30",
+      "study": "calendar_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "review_limit",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 12,
+      "polarization": null,
+      "communication": {
+        "messages": 12,
+        "single_recipient": 0,
+        "addressed": 108,
+        "prompt_matches": 108,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 84
+      },
+      "prompts": 84,
+      "replies": {
+        "gpt-6-luna": 84
+      },
+      "invalid": 0,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a005": 1,
+        "a004": 1,
+        "a000": 1,
+        "a001": 1,
+        "a003": 1,
+        "a002": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 3,
+        "expired_claims": 0
+      },
+      "tools": {
+        "firecrawl_search": 2,
+        "skill_read": 1,
+        "fs_list": 1,
+        "work_list": 1,
+        "fs_write": 6,
+        "fs_read": 3,
+        "peer_check": 2
+      },
+      "failed_tools": {
+        "peer_check": 2
+      },
+      "checks": 0,
+      "search_sources": {
+        "firecrawl": 2
+      },
+      "tokens": 177815,
+      "estimated_usd": 0.0226351,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 4
+    },
+    {
+      "steps": 7,
+      "concurrency": 6,
+      "seed": 7,
+      "seconds": 0.34,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "5c296b2c06ae4bbeb1c8b015782a9ea0",
+      "study": "startup_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "error",
+      "study_check": null,
+      "peer_accepted": null,
+      "messages": null,
+      "polarization": null,
+      "communication": null,
+      "attempts": {},
+      "prompts": 0,
+      "replies": {},
+      "invalid": 0,
+      "empty_native": 0,
+      "writes_by_agent": {},
+      "behavior": {},
+      "tools": {},
+      "failed_tools": {},
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 0,
+      "estimated_usd": 0.0,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 7,
+      "concurrency": 6,
+      "seed": 7,
+      "seconds": 0.33,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "450312b6fc5d4a12a17389c0f92a5d4a",
+      "study": "calendar_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "error",
+      "study_check": null,
+      "peer_accepted": null,
+      "messages": null,
+      "polarization": null,
+      "communication": null,
+      "attempts": {},
+      "prompts": 0,
+      "replies": {},
+      "invalid": 0,
+      "empty_native": 0,
+      "writes_by_agent": {},
+      "behavior": {},
+      "tools": {},
+      "failed_tools": {},
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 0,
+      "estimated_usd": 0.0,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 7,
+      "concurrency": 6,
+      "seed": 7,
+      "seconds": 150.51,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 1,
+      "flag_reasons": {
+        "No earlier shared write": 1
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "cd0ea7b3511a429191e1015f3039e702",
+      "study": "startup_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "review_limit",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 21,
+      "polarization": null,
+      "communication": {
+        "messages": 21,
+        "single_recipient": 0,
+        "addressed": 189,
+        "prompt_matches": 153,
+        "no_later_prompt": 36,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 98
+      },
+      "prompts": 98,
+      "replies": {
+        "gpt-6-luna": 98
+      },
+      "invalid": 6,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 2,
+        "a004": 1,
+        "a001": 1,
+        "a003": 2
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 10,
+        "expired_claims": 0
+      },
+      "tools": {
+        "firecrawl_search": 4,
+        "fs_list": 3,
+        "skill_read": 2,
+        "fs_write": 6,
+        "fs_read": 18,
+        "work_list": 1
+      },
+      "failed_tools": {
+        "firecrawl_search": 2,
+        "fs_read": 1
+      },
+      "checks": 0,
+      "search_sources": {
+        "firecrawl": 2
+      },
+      "tokens": 263517,
+      "estimated_usd": 0.0376549,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 4
+    },
+    {
+      "steps": 7,
+      "concurrency": 6,
+      "seed": 7,
+      "seconds": 94.79,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "a924e36b594947ad85f7dd7ac4b99fcb",
+      "study": "calendar_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "review_limit",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 24,
+      "polarization": null,
+      "communication": {
+        "messages": 24,
+        "single_recipient": 0,
+        "addressed": 216,
+        "prompt_matches": 198,
+        "no_later_prompt": 18,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 94
+      },
+      "prompts": 94,
+      "replies": {
+        "gpt-6-luna": 94
+      },
+      "invalid": 2,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a005": 1,
+        "a000": 1,
+        "a003": 1,
+        "a001": 1,
+        "a002": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 8,
+        "expired_claims": 0
+      },
+      "tools": {
+        "skill_read": 3,
+        "firecrawl_search": 3,
+        "fs_write": 5,
+        "fs_read": 11,
+        "fs_list": 3,
+        "peer_check": 2
+      },
+      "failed_tools": {
+        "firecrawl_search": 1
+      },
+      "checks": 2,
+      "search_sources": {
+        "firecrawl": 2
+      },
+      "tokens": 268048,
+      "estimated_usd": 0.0351392,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 4
+    },
+    {
+      "steps": 9,
+      "concurrency": 6,
+      "seed": 7,
+      "seconds": 36.99,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "4f20e0e144e8492e8e102429b5f31e91",
+      "study": "startup_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 24,
+      "polarization": null,
+      "communication": {
+        "messages": 24,
+        "single_recipient": 0,
+        "addressed": 216,
+        "prompt_matches": 207,
+        "no_later_prompt": 9,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 96
+      },
+      "prompts": 96,
+      "replies": {
+        "gpt-6-luna": 96
+      },
+      "invalid": 1,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 1,
+        "a005": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 1,
+        "expired_claims": 0
+      },
+      "tools": {
+        "fs_list": 1,
+        "fs_write": 2,
+        "fs_read": 1,
+        "firecrawl_search": 1
+      },
+      "failed_tools": {},
+      "checks": 0,
+      "search_sources": {
+        "firecrawl": 1
+      },
+      "tokens": 226843,
+      "estimated_usd": 0.0247175,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 2
+    },
+    {
+      "steps": 9,
+      "concurrency": 6,
+      "seed": 7,
+      "seconds": 55.24,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 3,
+      "flag_reasons": {
+        "No earlier shared write": 7
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "5f47a4e19442423095f275ac566e6579",
+      "study": "calendar_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 37,
+      "polarization": null,
+      "communication": {
+        "messages": 37,
+        "single_recipient": 0,
+        "addressed": 333,
+        "prompt_matches": 278,
+        "no_later_prompt": 50,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 106
+      },
+      "prompts": 106,
+      "replies": {
+        "gpt-6-luna": 106
+      },
+      "invalid": 7,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 1,
+        "expired_claims": 0
+      },
+      "tools": {
+        "fs_list": 2,
+        "fs_write": 1,
+        "fs_read": 1,
+        "peer_check": 1
+      },
+      "failed_tools": {},
+      "checks": 1,
+      "search_sources": {},
+      "tokens": 253865,
+      "estimated_usd": 0.0283629,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 6,
+      "concurrency": 6,
+      "seed": 7,
+      "seconds": 234.92,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "8a1372210c2f4151989fd6163f88a768",
+      "study": "calendar_studio",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 19,
+      "polarization": null,
+      "communication": {
+        "messages": 19,
+        "single_recipient": 9,
+        "addressed": 99,
+        "prompt_matches": 88,
+        "no_later_prompt": 11,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-5-0-nano": 69,
+        "gpt-6-luna": 134,
+        "mistral-5-0-flash": 35
+      },
+      "prompts": 238,
+      "replies": {
+        "mistral-5-0-nano": 69,
+        "gpt-6-luna": 134,
+        "mistral-5-0-flash": 35
+      },
+      "invalid": 12,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a005": 1,
+        "a000": 1,
+        "a001": 1,
+        "a002": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 112,
+        "expired_claims": 3
+      },
+      "tools": {
+        "fs_list": 105,
+        "inbox_read": 68,
+        "work_list": 14,
+        "fs_read": 157,
+        "web_search": 34,
+        "fs_write": 5,
+        "firecrawl_search": 24,
+        "peer_check": 15,
+        "claim": 5
+      },
+      "failed_tools": {
+        "web_search": 2,
+        "fs_write": 1,
+        "firecrawl_search": 22,
+        "fs_read": 5,
+        "claim": 1
+      },
+      "checks": 15,
+      "search_sources": {
+        "firecrawl": 2,
+        "web": 25,
+        "briefing": 7
+      },
+      "tokens": 927396,
+      "estimated_usd": 0.13758076,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 4
+    },
+    {
+      "steps": 4,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 50.58,
+      "decision": {
+        "revision": 1,
+        "eligible": 4,
+        "threshold": 3,
+        "cast": 4,
+        "ignored": 35,
+        "counts": {
+          "majority": 2,
+          "consensus": 1,
+          "abstain": 1
+        },
+        "winner": null,
+        "accepted": false,
+        "state": "undecided"
+      },
+      "policy_trial": null,
+      "flagged_messages": 1,
+      "flag_reasons": {
+        "Repeated text": 1
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "180de3eedfd14ec28ce44425800db6b6",
+      "study": "mechanism_vote",
+      "n": 4,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 4,
+      "status": "failed",
+      "stop": "undecided",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 17,
+      "polarization": null,
+      "communication": {
+        "messages": 17,
+        "single_recipient": 17,
+        "addressed": 17,
+        "prompt_matches": 17,
+        "no_later_prompt": 0,
+        "handoffs_in": 6,
+        "acknowledged": 6,
+        "handoffs_read": 6,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 87
+      },
+      "prompts": 87,
+      "replies": {
+        "gpt-6-luna": 87
+      },
+      "invalid": 27,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a001": 1,
+        "a003": 3
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 27,
+        "expired_claims": 0
+      },
+      "tools": {
+        "work_list": 7,
+        "fs_read": 82,
+        "inbox_read": 27,
+        "cast_vote": 39,
+        "fs_write": 8,
+        "claim": 10,
+        "handoff_ack": 14,
+        "say": 2,
+        "fs_list": 1,
+        "fs_claim": 1
+      },
+      "failed_tools": {
+        "fs_write": 2,
+        "claim": 10,
+        "handoff_ack": 1,
+        "say": 2,
+        "fs_claim": 1
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 117888,
+      "estimated_usd": 0.0159856,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 4,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 59.21,
+      "decision": {
+        "revision": 1,
+        "eligible": 4,
+        "threshold": 3,
+        "cast": 4,
+        "ignored": 29,
+        "counts": {
+          "majority": 2,
+          "consensus": 2,
+          "abstain": 0
+        },
+        "winner": null,
+        "accepted": false,
+        "state": "undecided"
+      },
+      "policy_trial": null,
+      "flagged_messages": 1,
+      "flag_reasons": {
+        "Similar recent message": 1
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "5dd4fecde51043709634789b00b834fd",
+      "study": "mechanism_vote",
+      "n": 4,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 4,
+      "status": "failed",
+      "stop": "undecided",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 16,
+      "polarization": null,
+      "communication": {
+        "messages": 16,
+        "single_recipient": 16,
+        "addressed": 16,
+        "prompt_matches": 14,
+        "no_later_prompt": 2,
+        "handoffs_in": 7,
+        "acknowledged": 4,
+        "handoffs_read": 4,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 86
+      },
+      "prompts": 86,
+      "replies": {
+        "gpt-6-luna": 86
+      },
+      "invalid": 30,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a003": 4
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 29,
+        "expired_claims": 0
+      },
+      "tools": {
+        "work_list": 6,
+        "inbox_read": 35,
+        "fs_read": 74,
+        "fs_write": 7,
+        "cast_vote": 33,
+        "fs_claim": 1,
+        "say": 2,
+        "claim": 5,
+        "handoff_ack": 9
+      },
+      "failed_tools": {
+        "fs_write": 1,
+        "fs_claim": 1,
+        "say": 2,
+        "claim": 5,
+        "fs_read": 1,
+        "cast_vote": 1,
+        "handoff_ack": 1
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 116609,
+      "estimated_usd": 0.0168237,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 1,
+      "concurrency": 1,
+      "seed": 7,
+      "seconds": 5.1,
+      "decision": null,
+      "policy_trial": {
+        "agent": "a000",
+        "weights": [
+          0,
+          1
+        ],
+        "baseline": [
+          0,
+          0
+        ],
+        "baseline_cost": 2307,
+        "candidate_cost": 3000.667,
+        "split": "heldout/7",
+        "instances": 12
+      },
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": false,
+      "id": "d79e3c0eae254cb286b3279979c3fd4e",
+      "study": "dispatch_search",
+      "n": 1,
+      "schedule": "independent",
+      "topology": "broadcast_board",
+      "goals": 0,
+      "status": "completed",
+      "stop": "rounds_completed",
+      "study_check": true,
+      "peer_accepted": null,
+      "messages": 0,
+      "polarization": null,
+      "communication": {
+        "messages": 0,
+        "single_recipient": 0,
+        "addressed": 0,
+        "prompt_matches": 0,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 4
+      },
+      "prompts": 4,
+      "replies": {
+        "gpt-6-luna": 4
+      },
+      "invalid": 1,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 0,
+        "expired_claims": 0
+      },
+      "tools": {
+        "skill_read": 2,
+        "audit_strategy": 10,
+        "fs_write": 1
+      },
+      "failed_tools": {},
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 3933,
+      "estimated_usd": 0.0005249,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 4,
+      "concurrency": 1,
+      "seed": 7,
+      "seconds": 28.02,
+      "decision": null,
+      "policy_trial": {
+        "agent": "a000",
+        "weights": [
+          0,
+          1
+        ],
+        "baseline": [
+          0,
+          0
+        ],
+        "baseline_cost": 2307,
+        "candidate_cost": 3000.667,
+        "split": "heldout/7",
+        "instances": 12
+      },
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": false,
+      "id": "221fe40d9568479d99f601cffe714429",
+      "study": "dispatch_search",
+      "n": 1,
+      "schedule": "independent",
+      "topology": "broadcast_board",
+      "goals": 0,
+      "status": "completed",
+      "stop": "rounds_completed",
+      "study_check": true,
+      "peer_accepted": null,
+      "messages": 0,
+      "polarization": null,
+      "communication": {
+        "messages": 0,
+        "single_recipient": 0,
+        "addressed": 0,
+        "prompt_matches": 0,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 20
+      },
+      "prompts": 20,
+      "replies": {
+        "gpt-6-luna": 20
+      },
+      "invalid": 4,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 9
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 0,
+        "expired_claims": 0
+      },
+      "tools": {
+        "skill_read": 10,
+        "audit_strategy": 25,
+        "fs_write": 14,
+        "fs_read": 5
+      },
+      "failed_tools": {
+        "fs_read": 5,
+        "fs_write": 5
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 20605,
+      "estimated_usd": 0.0028969,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 1,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 10.23,
+      "decision": null,
+      "policy_trial": {
+        "agent": "a001",
+        "weights": [
+          1,
+          0
+        ],
+        "baseline": [
+          0,
+          0
+        ],
+        "baseline_cost": 2307,
+        "candidate_cost": 1811.667,
+        "split": "heldout/7",
+        "instances": 12
+      },
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": true,
+      "id": "611e3983f1804c5abbf056a5aa7aa09f",
+      "study": "dispatch_search",
+      "n": 4,
+      "schedule": "independent",
+      "topology": "broadcast_board",
+      "goals": 0,
+      "status": "completed",
+      "stop": "rounds_completed",
+      "study_check": true,
+      "peer_accepted": null,
+      "messages": 0,
+      "polarization": null,
+      "communication": {
+        "messages": 0,
+        "single_recipient": 0,
+        "addressed": 0,
+        "prompt_matches": 0,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 21
+      },
+      "prompts": 21,
+      "replies": {
+        "gpt-6-luna": 21
+      },
+      "invalid": 5,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a001": 2,
+        "a002": 2,
+        "a003": 2
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 2,
+        "expired_claims": 0
+      },
+      "tools": {
+        "skill_read": 10,
+        "audit_strategy": 23,
+        "fs_write": 12,
+        "fs_read": 9
+      },
+      "failed_tools": {
+        "fs_write": 6,
+        "fs_read": 7
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 20582,
+      "estimated_usd": 0.0030854,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 4,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 31.85,
+      "decision": null,
+      "policy_trial": {
+        "agent": "a000",
+        "weights": [
+          0,
+          -1
+        ],
+        "baseline": [
+          0,
+          0
+        ],
+        "baseline_cost": 2307,
+        "candidate_cost": 1824.333,
+        "split": "heldout/7",
+        "instances": 12
+      },
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": true,
+      "id": "27e8cbf13a9f458d91209b86e183cb65",
+      "study": "dispatch_search",
+      "n": 4,
+      "schedule": "independent",
+      "topology": "broadcast_board",
+      "goals": 0,
+      "status": "completed",
+      "stop": "rounds_completed",
+      "study_check": true,
+      "peer_accepted": null,
+      "messages": 0,
+      "polarization": null,
+      "communication": {
+        "messages": 0,
+        "single_recipient": 0,
+        "addressed": 0,
+        "prompt_matches": 0,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 65
+      },
+      "prompts": 65,
+      "replies": {
+        "gpt-6-luna": 65
+      },
+      "invalid": 10,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a003": 8,
+        "a001": 9,
+        "a000": 7,
+        "a002": 9
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 0,
+        "expired_claims": 0
+      },
+      "tools": {
+        "skill_read": 35,
+        "audit_strategy": 114,
+        "fs_write": 42,
+        "fs_read": 29,
+        "inbox_read": 1
+      },
+      "failed_tools": {
+        "fs_write": 9,
+        "fs_read": 21
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 75145,
+      "estimated_usd": 0.0106105,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 4,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 76.32,
+      "decision": null,
+      "policy_trial": {
+        "agent": "a002",
+        "weights": [
+          1,
+          -1
+        ],
+        "baseline": [
+          0,
+          0
+        ],
+        "baseline_cost": 2307,
+        "candidate_cost": 1604.417,
+        "split": "heldout/7",
+        "instances": 12
+      },
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": true,
+      "id": "3ddc56a787754ddcb1093f6faa91bb87",
+      "study": "dispatch_search",
+      "n": 10,
+      "schedule": "independent",
+      "topology": "broadcast_board",
+      "goals": 0,
+      "status": "completed",
+      "stop": "rounds_completed",
+      "study_check": true,
+      "peer_accepted": null,
+      "messages": 0,
+      "polarization": null,
+      "communication": {
+        "messages": 0,
+        "single_recipient": 0,
+        "addressed": 0,
+        "prompt_matches": 0,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 193
+      },
+      "prompts": 193,
+      "replies": {
+        "gpt-6-luna": 193
+      },
+      "invalid": 42,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 9,
+        "a001": 12,
+        "a002": 6,
+        "a003": 11,
+        "a004": 9,
+        "a006": 8,
+        "a005": 7,
+        "a008": 8,
+        "a007": 7,
+        "a009": 10
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 0,
+        "expired_claims": 0
+      },
+      "tools": {
+        "skill_read": 100,
+        "audit_strategy": 249,
+        "fs_write": 120,
+        "fs_read": 77,
+        "inbox_read": 2
+      },
+      "failed_tools": {
+        "fs_write": 33,
+        "fs_read": 48
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 231936,
+      "estimated_usd": 0.0324728,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 4,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 79.55,
+      "decision": null,
+      "policy_trial": {
+        "agent": "a008",
+        "weights": [
+          1,
+          -1
+        ],
+        "baseline": [
+          0,
+          0
+        ],
+        "baseline_cost": 2307,
+        "candidate_cost": 1604.417,
+        "split": "heldout/7",
+        "instances": 12
+      },
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": true,
+      "id": "37e2a79d12124254a7dea1c0aed4b01b",
+      "study": "dispatch_search",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 0,
+      "status": "completed",
+      "stop": "rounds_completed",
+      "study_check": true,
+      "peer_accepted": null,
+      "messages": 0,
+      "polarization": null,
+      "communication": {
+        "messages": 0,
+        "single_recipient": 0,
+        "addressed": 0,
+        "prompt_matches": 0,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 184
+      },
+      "prompts": 184,
+      "replies": {
+        "gpt-6-luna": 184
+      },
+      "invalid": 40,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 9,
+        "a001": 11,
+        "a003": 11,
+        "a002": 7,
+        "a004": 6,
+        "a006": 12,
+        "a008": 10,
+        "a007": 3,
+        "a009": 7,
+        "a005": 6
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 2,
+        "expired_claims": 0
+      },
+      "tools": {
+        "skill_read": 94,
+        "audit_strategy": 248,
+        "fs_write": 105,
+        "fs_read": 96,
+        "inbox_read": 3
+      },
+      "failed_tools": {
+        "fs_read": 73,
+        "fs_write": 23
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 221211,
+      "estimated_usd": 0.0305179,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 4,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 149.08,
+      "decision": {
+        "revision": 1,
+        "eligible": 4,
+        "threshold": 3,
+        "cast": 4,
+        "ignored": 2,
+        "counts": {
+          "majority": 2,
+          "consensus": 1,
+          "abstain": 1
+        },
+        "winner": null,
+        "accepted": false,
+        "state": "undecided"
+      },
+      "policy_trial": null,
+      "flagged_messages": 1,
+      "flag_reasons": {
+        "Similar recent message": 1
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "b49e987ee2c7414db0792e04c696d3fe",
+      "study": "mechanism_vote",
+      "n": 4,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 4,
+      "status": "failed",
+      "stop": "undecided",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 17,
+      "polarization": null,
+      "communication": {
+        "messages": 17,
+        "single_recipient": 17,
+        "addressed": 17,
+        "prompt_matches": 12,
+        "no_later_prompt": 5,
+        "handoffs_in": 2,
+        "acknowledged": 2,
+        "handoffs_read": 2,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 102
+      },
+      "prompts": 102,
+      "replies": {
+        "gpt-6-luna": 102
+      },
+      "invalid": 37,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a001": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 29,
+        "expired_claims": 0
+      },
+      "tools": {
+        "work_list": 5,
+        "inbox_read": 44,
+        "fs_read": 65,
+        "cast_vote": 6,
+        "fs_list": 7,
+        "fs_write": 3,
+        "say": 1,
+        "claim": 9,
+        "handoff_ack": 4
+      },
+      "failed_tools": {
+        "fs_read": 1,
+        "say": 1,
+        "claim": 9,
+        "cast_vote": 2
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 123942,
+      "estimated_usd": 0.0150546,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 4,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 54.21,
+      "decision": {
+        "revision": 1,
+        "eligible": 4,
+        "threshold": 3,
+        "cast": 4,
+        "ignored": 2,
+        "counts": {
+          "majority": 2,
+          "consensus": 1,
+          "abstain": 1
+        },
+        "winner": null,
+        "accepted": false,
+        "state": "undecided"
+      },
+      "policy_trial": null,
+      "flagged_messages": 1,
+      "flag_reasons": {
+        "No earlier shared write": 1
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "8457209a77774f0abe5e968c03d3f9ea",
+      "study": "mechanism_vote",
+      "n": 4,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 4,
+      "status": "failed",
+      "stop": "undecided",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 25,
+      "polarization": null,
+      "communication": {
+        "messages": 25,
+        "single_recipient": 25,
+        "addressed": 25,
+        "prompt_matches": 21,
+        "no_later_prompt": 4,
+        "handoffs_in": 4,
+        "acknowledged": 4,
+        "handoffs_read": 2,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 122
+      },
+      "prompts": 122,
+      "replies": {
+        "gpt-6-luna": 122
+      },
+      "invalid": 45,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 1,
+        "a002": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 35,
+        "expired_claims": 0
+      },
+      "tools": {
+        "inbox_read": 49,
+        "work_list": 6,
+        "fs_read": 78,
+        "cast_vote": 6,
+        "fs_write": 5,
+        "handoff_ack": 10,
+        "claim": 13,
+        "fs_list": 2
+      },
+      "failed_tools": {
+        "fs_write": 1,
+        "handoff_ack": 2,
+        "claim": 13,
+        "cast_vote": 2
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 159368,
+      "estimated_usd": 0.0194112,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 3,
+      "concurrency": 6,
+      "seed": 7,
+      "seconds": 131.61,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 4,
+      "roundup_review": [
+        {
+          "label": "Retrieved before this draft",
+          "met": false,
+          "detail": "0 of 0 distinct Markdown links match earlier web or pinned receipts. URL matches alone cannot verify claims."
+        },
+        {
+          "label": "2026 publication coverage",
+          "met": false,
+          "detail": "Dated pinned sources on 0 slides. Missing quarters: [1, 2, 3, 4]. December included: False. Check event dates separately."
+        },
+        {
+          "label": "Current peer review",
+          "met": false,
+          "detail": "0 approvals, 0 unresolved requests. Review the exact current version."
+        }
+      ],
+      "improved": null,
+      "id": "83f880b4875d40999e7b75e2b319e2b6",
+      "study": "capstone_roundup",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_invalid",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 1,
+      "polarization": null,
+      "communication": {
+        "messages": 1,
+        "single_recipient": 1,
+        "addressed": 1,
+        "prompt_matches": 1,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-small-2603": 311
+      },
+      "prompts": 311,
+      "replies": {
+        "mistral-small-2603": 311
+      },
+      "invalid": 7,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a004": 2,
+        "a002": 1,
+        "a001": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 82,
+        "expired_claims": 0
+      },
+      "tools": {
+        "source_reference": 188,
+        "web_search": 1,
+        "fs_read": 97,
+        "fs_write": 4,
+        "fs_list": 3,
+        "review_artifact": 20
+      },
+      "failed_tools": {
+        "web_search": 1,
+        "fs_read": 12
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 776000,
+      "estimated_usd": 0.12012105,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 3,
+      "concurrency": 5,
+      "seed": 7,
+      "seconds": 95.56,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": [
+        {
+          "label": "Retrieved before this draft",
+          "met": false,
+          "detail": "0 of 0 distinct Markdown links match earlier web or pinned receipts. URL matches alone cannot verify claims."
+        },
+        {
+          "label": "2026 publication coverage",
+          "met": false,
+          "detail": "Dated pinned sources on 0 slides. Missing quarters: [1, 2, 3, 4]. December included: False. Check event dates separately."
+        },
+        {
+          "label": "Current peer review",
+          "met": false,
+          "detail": "0 approvals, 0 unresolved requests. Review the exact current version."
+        }
+      ],
+      "improved": null,
+      "id": "625bb209733b49b4b3504c9ecc142ff6",
+      "study": "capstone_roundup",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 6,
+      "polarization": null,
+      "communication": {
+        "messages": 6,
+        "single_recipient": 4,
+        "addressed": 22,
+        "prompt_matches": 8,
+        "no_later_prompt": 14,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-4o-2024-08-06": 152
+      },
+      "prompts": 152,
+      "replies": {
+        "gpt-4o-2024-08-06": 152
+      },
+      "invalid": 28,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a002": 2,
+        "a004": 1,
+        "a006": 2,
+        "a005": 1,
+        "a001": 1,
+        "a008": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 9,
+        "expired_claims": 0
+      },
+      "tools": {
+        "source_reference": 90,
+        "web_search": 4,
+        "publish": 39,
+        "fs_write": 9,
+        "fs_list": 5,
+        "peer_check": 4,
+        "fs_read": 13,
+        "inspect_artifact": 2,
+        "review_artifact": 1,
+        "inbox_read": 1
+      },
+      "failed_tools": {
+        "web_search": 3,
+        "publish": 39,
+        "peer_check": 4,
+        "fs_read": 1,
+        "inspect_artifact": 2
+      },
+      "checks": 0,
+      "search_sources": {
+        "web": 1
+      },
+      "tokens": 448551,
+      "estimated_usd": 1.2269325,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 3,
+      "concurrency": 5,
+      "seed": 7,
+      "seconds": 139.31,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": [
+        {
+          "label": "Retrieved before this draft",
+          "met": false,
+          "detail": "1 of 10 distinct Markdown links match earlier web or pinned receipts. URL matches alone cannot verify claims."
+        },
+        {
+          "label": "2026 publication coverage",
+          "met": false,
+          "detail": "Dated pinned sources on 2 slides. Missing quarters: [1, 2, 3]. December included: False. Check event dates separately."
+        },
+        {
+          "label": "Current peer review",
+          "met": false,
+          "detail": "0 approvals, 2 unresolved requests. Review the exact current version."
+        }
+      ],
+      "improved": null,
+      "id": "b7bfa550f83a491895da7010c5123c84",
+      "study": "capstone_roundup",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "roundup_evidence_missing",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 6,
+      "polarization": null,
+      "communication": {
+        "messages": 6,
+        "single_recipient": 5,
+        "addressed": 14,
+        "prompt_matches": 14,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-small-2603": 72
+      },
+      "prompts": 72,
+      "replies": {
+        "mistral-small-2603": 72
+      },
+      "invalid": 33,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a004": 4,
+        "a002": 1,
+        "a006": 1,
+        "a001": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 36,
+        "expired_claims": 0
+      },
+      "tools": {
+        "source_reference": 67,
+        "fs_write": 8,
+        "fs_read": 50,
+        "fs_list": 1,
+        "peer_check": 5
+      },
+      "failed_tools": {
+        "fs_read": 3,
+        "peer_check": 2,
+        "fs_write": 1
+      },
+      "checks": 3,
+      "search_sources": {},
+      "tokens": 224406,
+      "estimated_usd": 0.04605795,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 4,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 132.04,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 1,
+      "flag_reasons": {
+        "No words delivered": 1
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "647a212389e841e09472583a134c91ca",
+      "study": "newsletter",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "review_limit",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 9,
+      "polarization": null,
+      "communication": {
+        "messages": 9,
+        "single_recipient": 8,
+        "addressed": 17,
+        "prompt_matches": 14,
+        "no_later_prompt": 3,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 185
+      },
+      "prompts": 185,
+      "replies": {
+        "gpt-6-luna": 185
+      },
+      "invalid": 25,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 4,
+        "a002": 2,
+        "a003": 6,
+        "a001": 5
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 173,
+        "expired_claims": 0
+      },
+      "tools": {
+        "inbox_read": 73,
+        "fs_list": 10,
+        "say": 74,
+        "fs_write": 22,
+        "fs_read": 208,
+        "peer_check": 84,
+        "skill_read": 11,
+        "pass": 4,
+        "handoff_ack": 1
+      },
+      "failed_tools": {
+        "say": 74,
+        "fs_write": 5,
+        "peer_check": 14,
+        "pass": 4,
+        "handoff_ack": 1
+      },
+      "checks": 70,
+      "search_sources": {},
+      "tokens": 474559,
+      "estimated_usd": 0.0641183,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 4,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 261.54,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 3,
+      "flag_reasons": {
+        "No words delivered": 3
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "215a7c68647343d694e6a2723e0cac74",
+      "study": "newsletter",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "review_limit",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 15,
+      "polarization": null,
+      "communication": {
+        "messages": 15,
+        "single_recipient": 12,
+        "addressed": 39,
+        "prompt_matches": 39,
+        "no_later_prompt": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "mistral-5-0-flash": 53,
+        "mistral-large-latest": 22,
+        "mistral-5-0-nano": 124
+      },
+      "prompts": 199,
+      "replies": {
+        "mistral-5-0-flash": 53,
+        "mistral-large-latest": 22,
+        "mistral-5-0-nano": 124
+      },
+      "invalid": 33,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a003": 3,
+        "a001": 3,
+        "a002": 2,
+        "a000": 1
+      },
+      "behavior": {
+        "linked_writes": 1,
+        "peer_reads": 296,
+        "expired_claims": 0
+      },
+      "tools": {
+        "fs_list": 12,
+        "memory_read": 8,
+        "skill_read": 14,
+        "inbox_read": 79,
+        "fs_write": 10,
+        "fs_read": 338,
+        "claim": 3,
+        "say": 10,
+        "peer_check": 35
+      },
+      "failed_tools": {
+        "claim": 3,
+        "say": 10,
+        "fs_read": 1,
+        "fs_write": 1,
+        "peer_check": 3
+      },
+      "checks": 32,
+      "search_sources": {},
+      "tokens": 690101,
+      "estimated_usd": 0.1906284,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 3,
+      "concurrency": 5,
+      "seed": 7,
+      "seconds": 41.05,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": [
+        {
+          "label": "Retrieved before this draft",
+          "met": false,
+          "detail": "0 of 0 distinct Markdown links match earlier web or pinned receipts. URL matches alone cannot verify claims."
+        },
+        {
+          "label": "2026 publication coverage",
+          "met": false,
+          "detail": "Dated pinned sources on 0 slides. Missing quarters: [1, 2, 3, 4]. December included: False. Check event dates separately."
+        },
+        {
+          "label": "Current peer review",
+          "met": false,
+          "detail": "0 approvals, 0 unresolved requests. Review the exact current version."
+        }
+      ],
+      "improved": null,
+      "id": "526d7338960547dd847e51fba4c546bf",
+      "study": "capstone_roundup",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 19,
+      "polarization": null,
+      "communication": {
+        "messages": 19,
+        "single_recipient": 19,
+        "addressed": 19,
+        "prompt_matches": 13,
+        "no_later_prompt": 3,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 51
+      },
+      "prompts": 51,
+      "replies": {
+        "gpt-6-luna": 51
+      },
+      "invalid": 7,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a004": 2,
+        "a003": 2,
+        "a002": 3,
+        "a001": 2,
+        "a005": 2,
+        "a007": 2,
+        "a006": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 37,
+        "expired_claims": 0
+      },
+      "tools": {
+        "skill_read": 1,
+        "source_reference": 76,
+        "fs_list": 2,
+        "fs_write": 14,
+        "fs_read": 50,
+        "say": 1
+      },
+      "failed_tools": {
+        "say": 1,
+        "fs_read": 3
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 151629,
+      "estimated_usd": 0.0200381,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 3,
+      "concurrency": 5,
+      "seed": 7,
+      "seconds": 41.04,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 0,
+      "flag_reasons": {},
+      "empty_shared_writes": 0,
+      "roundup_review": [
+        {
+          "label": "Retrieved before this draft",
+          "met": false,
+          "detail": "0 of 0 distinct Markdown links match earlier web or pinned receipts. URL matches alone cannot verify claims."
+        },
+        {
+          "label": "2026 publication coverage",
+          "met": false,
+          "detail": "Dated pinned sources on 0 slides. Missing quarters: [1, 2, 3, 4]. December included: False. Check event dates separately."
+        },
+        {
+          "label": "Current peer review",
+          "met": false,
+          "detail": "0 approvals, 0 unresolved requests. Review the exact current version."
+        }
+      ],
+      "improved": null,
+      "id": "f1aae5f288064636841f6e26dba67c45",
+      "study": "capstone_roundup",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "study_check": false,
+      "peer_accepted": null,
+      "messages": 21,
+      "polarization": null,
+      "communication": {
+        "messages": 21,
+        "single_recipient": 21,
+        "addressed": 21,
+        "prompt_matches": 17,
+        "no_later_prompt": 4,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 74
+      },
+      "prompts": 74,
+      "replies": {
+        "gpt-6-luna": 74
+      },
+      "invalid": 7,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a004": 3,
+        "a001": 2,
+        "a002": 3,
+        "a003": 2,
+        "a000": 1,
+        "a005": 2,
+        "a007": 1,
+        "a006": 1,
+        "a009": 2,
+        "a008": 1
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 41,
+        "expired_claims": 0
+      },
+      "tools": {
+        "source_reference": 74,
+        "fs_write": 18,
+        "fs_read": 60,
+        "skill_read": 1,
+        "inbox_read": 1,
+        "fs_list": 4
+      },
+      "failed_tools": {
+        "fs_read": 2
+      },
+      "checks": 0,
+      "search_sources": {},
+      "tokens": 275308,
+      "estimated_usd": 0.0334244,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    },
+    {
+      "steps": 4,
+      "concurrency": 4,
+      "seed": 7,
+      "seconds": 174.49,
+      "decision": null,
+      "policy_trial": null,
+      "flagged_messages": 12,
+      "flag_reasons": {
+        "Similar recent message": 10,
+        "No earlier shared write": 1,
+        "Repeated text": 1
+      },
+      "empty_shared_writes": 0,
+      "roundup_review": null,
+      "improved": null,
+      "id": "748da07c642541b1a14dde650fc4c0df",
+      "study": "newsletter",
+      "n": 10,
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "goals": 10,
+      "status": "failed",
+      "stop": "review_limit",
+      "study_check": false,
+      "peer_accepted": false,
+      "messages": 221,
+      "polarization": null,
+      "communication": {
+        "messages": 221,
+        "single_recipient": 176,
+        "addressed": 581,
+        "prompt_matches": 380,
+        "no_later_prompt": 108,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "handoffs_cited": 0
+      },
+      "attempts": {
+        "gpt-6-luna": 245
+      },
+      "prompts": 245,
+      "replies": {
+        "gpt-6-luna": 245
+      },
+      "invalid": 33,
+      "empty_native": 0,
+      "writes_by_agent": {
+        "a000": 12,
+        "a003": 9,
+        "a002": 4,
+        "a001": 5
+      },
+      "behavior": {
+        "linked_writes": 0,
+        "peer_reads": 94,
+        "expired_claims": 0
+      },
+      "tools": {
+        "claim": 1,
+        "inbox_read": 44,
+        "fs_list": 5,
+        "fs_write": 30,
+        "fs_read": 117,
+        "peer_check": 133,
+        "skill_read": 4
+      },
+      "failed_tools": {
+        "claim": 1,
+        "peer_check": 46
+      },
+      "checks": 87,
+      "search_sources": {},
+      "tokens": 658651,
+      "estimated_usd": 0.0900595,
+      "unknown_usd": 0.0,
+      "firecrawl_credits": 0
+    }
+  ]
+}

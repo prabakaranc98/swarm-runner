@@ -77,6 +77,11 @@ def work_board_observation(traces: list[TraceEntry], *, limit: int = 12) -> dict
     return {
         "counts": dict(counts),
         "total": len(latest),
+        "peer_completions": sum(
+            1 for item in latest.values()
+            if item["state"] == "done" and item.get("owner") and item.get("creator")
+            and item["owner"] != item["creator"]
+        ),
         "items": sorted(latest.values(), key=lambda item: item["seq"], reverse=True)[:limit],
     }
 

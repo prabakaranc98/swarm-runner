@@ -15,7 +15,7 @@ import type { LabStatus, ReplayPayload, RunRecord } from "@/lib/lab-types";
 function artifactReview(replay: ReplayPayload | null) {
   const result = replay?.teamwork;
   if (!result) return undefined;
-  if (!result.deck_produced) return "Draft missing or invalid";
+  if (result.deliverable ? result.deliverable.state !== "present" : !result.deck_produced) return "Draft missing or invalid";
   const checks = getArtifactChecks(result);
   if (!checks?.length) return "Draft present";
   const gaps = checks.filter((check) => !check.met).length;
@@ -105,30 +105,59 @@ export function CompareLab({
     if (!leftRun?.metrics || !rightRun?.metrics) {
       return [];
     }
-    return [
-      ["Consensus time", leftRun.metrics.consensus_time, rightRun.metrics.consensus_time],
-      ["Convention", leftRun.metrics.convention_winner, rightRun.metrics.convention_winner],
-      ["Messages", leftRun.metrics.message_volume, rightRun.metrics.message_volume],
-      ["Polarization", leftRun.metrics.polarization, rightRun.metrics.polarization],
-      ["Free-riding", leftRun.metrics.free_riding, rightRun.metrics.free_riding],
-      ["Cost", formatUsd(leftRun.metrics.cost_usd), formatUsd(rightRun.metrics.cost_usd)],
-      ["Artifact review", artifactReview(leftReplay), artifactReview(rightReplay)],
-      [
-        "Meetings",
-        leftReplay?.teamwork?.meetings?.length,
-        rightReplay?.teamwork?.meetings?.length,
-      ],
-      [
-        "Mentor",
-        leftReplay?.teamwork?.mentor_enabled === false ? "off" : "on",
-        rightReplay?.teamwork?.mentor_enabled === false ? "off" : "on",
-      ],
-      [
-        "Sol follow",
-        leftReplay?.teamwork?.model_follow?.notes,
-        rightReplay?.teamwork?.model_follow?.notes,
-      ],
-    ] as const;
+    const a = leftRun.config, b = rightRun.config;
+    const x = leftRun.metrics, y = rightRun.metrics;
+    const l = leftReplay?.teamwork, r = rightReplay?.teamwork;
+    const lb = l?.current?.behavior ?? l?.behavior, rb = r?.current?.behavior ?? r?.behavior;
+    const pct = (value: number) => +(value * 100).toFixed(2) + "%";
+    const rows: [string, unknown, unknown][] = [
+      ["Run status", leftRun.status, rightRun.status],
+      ["Goal", x.task_success ? "Met" : "Unmet", y.task_success ? "Met" : "Unmet"],
+      ["Stop reason", leftRun.stop_reason, rightRun.stop_reason],
+      ["Purpose", a.purpose, b.purpose],
+      ["Schedule", a.scheduling, b.scheduling],
+      ["Network", a.topology, b.topology],
+      ["Reward", a.incentive, b.incentive],
+      ["Seed", a.seed, b.seed],
+      ["Steps completed", x.rounds_completed, y.rounds_completed],
+      ["Messages", x.message_volume, y.message_volume],
+      ["Run token limit", a.budget_tokens, b.budget_tokens],
+      ["Tokens used", x.tokens, y.tokens],
+      ["Coordination prompt", a.prompt_condition, b.prompt_condition],
+      ["Private goals", Object.keys(a.agent_goals ?? {}).length, Object.keys(b.agent_goals ?? {}).length],
+      ["Side incentives", Object.keys(a.secondary_incentives ?? {}).length, Object.keys(b.secondary_incentives ?? {}).length],
+      ["Cost", formatUsd(x.cost_usd), formatUsd(y.cost_usd)],
+    ];
+    if (l || r) {
+      rows.push(
+        ["Output check", artifactReview(leftReplay), artifactReview(rightReplay)],
+        ["Senders", lb?.senders, rb?.senders],
+        ["Most messages by one agent", lb?.largest_sender_count, rb?.largest_sender_count],
+        ["Writers", lb?.writers, rb?.writers],
+        ["Shared writes", lb?.shared_writes, rb?.shared_writes],
+        ["Peer reads", lb?.peer_reads, rb?.peer_reads],
+        ["Linked writes", lb?.linked_writes, rb?.linked_writes],
+        ["Tool failures", lb?.failed_tools, rb?.failed_tools],
+        ["Expired claims", lb?.expired_claims, rb?.expired_claims],
+      );
+      if (l?.decision || r?.decision) {
+        rows.push(["Elected rule", l?.decision?.winner, r?.decision?.winner],
+          ["Valid votes", l?.decision?.cast, r?.decision?.cast],
+          ["Votes required", l?.decision?.threshold, r?.decision?.threshold]);
+      }
+    }
+    if (leftReplay && rightReplay && (!l || !r)) {
+      rows.push(
+        ["Committed", l ? null : pct(a.committed_fraction), r ? null : pct(b.committed_fraction)],
+        ["Consensus round", l ? null : x.consensus_time, r ? null : y.consensus_time],
+        ["Plurality", l ? null : x.convention_winner, r ? null : y.convention_winner],
+        ["Outside largest group", l ? null : pct(x.polarization), r ? null : pct(y.polarization)],
+        ["Mean payoff", l ? null : x.mean_payoff, r ? null : y.mean_payoff],
+      );
+      if ([a.experiment,b.experiment].includes("public_goods"))
+        rows.push(["Scored as withholding", a.experiment === "public_goods" ? pct(x.free_riding) : null, b.experiment === "public_goods" ? pct(y.free_riding) : null]);
+    }
+    return rows;
   }, [leftRun, rightRun, leftReplay, rightReplay]);
 
   return (
@@ -176,9 +205,10 @@ export function CompareLab({
         ) : null}
 
         {!error && runs.length >= 2 ? (
-          <>
+          <details open={!leftRun || !rightRun}>
+            <summary className="mb-3 cursor-pointer font-medium">Choose runs</summary>
             <RunList
-              runs={runs}
+              runs={runs.filter(run=>status?.mock_mode || run.config.provider!=="mock" || picked.includes(run.id))}
               selectable
               selectedIds={picked}
               onToggle={toggle}
@@ -191,11 +221,15 @@ export function CompareLab({
                 {picked.length}/2 selected
               </p>
             </div>
-          </>
+          </details>
         ) : null}
 
         {leftParam && rightParam && leftRun && rightRun ? (
           <div className="flex flex-col gap-4">
+            <p className="rounded-lg bg-muted p-3 text-sm">
+              {leftRun.config.provider === "mock" || rightRun.config.provider === "mock" ? "This comparison includes scripted agents. " : ""}
+              {leftRun.config.experiment !== rightRun.config.experiment ? "Different studies can have different success criteria." : "Read goal attainment separately from completion. A single pair cannot establish a causal effect."}
+            </p>
             {metricRows.length > 0 ? (
               <div className="overflow-x-auto rounded-xl border">
                 <table className="w-full text-sm">

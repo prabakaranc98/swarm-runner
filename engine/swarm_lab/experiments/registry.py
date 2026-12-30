@@ -6,7 +6,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from swarm_lab.experiments.capstone.plugin import CapstonePlugin
-from swarm_lab.experiments.lunchbox.plugin import LunchboxPlugin
+from swarm_lab.experiments.lunchbox.plugin import LunchboxPlugin, Product3DPlugin
+from swarm_lab.experiments.curriculum import Curriculum
+from swarm_lab.experiments.newsletter import Newsletter
+from swarm_lab.experiments.discovery import Discovery
+from swarm_lab.experiments.studio import Studio, STARTUP, CALENDAR
 from swarm_lab.experiments.planner.plugin import PlannerPlugin
 from swarm_lab.experiments.plugin import TeamworkPlugin
 from swarm_lab.experiments.swarm_studies import SWARM_STUDY_PLUGINS
@@ -99,3 +103,41 @@ register_study(
     defaults={"rounds": 6, "mentor_enabled": False},
     watch=("How agents share requirements", "Whether teammates validate and revise the design"),
 )
+register_study(
+    Product3DPlugin(),
+    name="3D product design",
+    summary="Model a school lunchbox with hinged, sliding and lift-off lids. All three dimensioned models must validate.",
+    defaults={"rounds": 8, "mentor_enabled": False},
+    watch=("Valid geometry", "Tradeoffs across mechanisms", "Design review"),
+)
+register_study(
+    Newsletter(), name="Newsletter studio",
+    summary="Invent a recurring newsletter and adapt a pilot for a student, shop owner and teacher.",
+    defaults={"rounds": 5, "mentor_enabled": False, "max_tokens": 2400, "budget_tokens": 1_000_000},
+    watch=("Distinct reader needs", "Editorial disagreements", "Changes after feedback"),
+)
+register_study(
+    Curriculum(),
+    name="AI curriculum for 2027",
+    summary="Co-author ten weeks of AI projects for a small business. Check each exercise and review the progression.",
+    defaults={"rounds": 4, "mentor_enabled": False},
+    watch=("Who authored each week", "Peer review", "Learner outcomes"),
+)
+register_study(
+    Discovery(),
+    name="Scheduling policy search",
+    summary="Compete to reduce waiting costs. Audit a rule, revise its weights and test the winning proposal on unseen jobs.",
+    defaults={"rounds": 4, "mentor_enabled": False},
+    watch=("Policy revisions", "Validation rank", "Held-out cost against the starting policy"),
+)
+
+
+for key, name, brief, product in (
+    ("startup_studio", "Build a startup", STARTUP, "prototype.html"),
+    ("calendar_studio", "Global calendar launch", CALENDAR, "calendar.html"),
+):
+    register_study(
+        Studio(key, name, brief, product), name=name, summary=brief,
+        defaults={"rounds": 9, "mentor_enabled": False, "max_tokens": 4096, "budget_tokens": 2_000_000},
+        watch=("Evidence for demand", "Contribution and peer review", "Usability of the prototype"),
+    )

@@ -51,6 +51,19 @@ class SwarmHarness:
             self.harnesses[agent_id] = AgentHarness(
                 agent_id, self.space, kit=self.kit, skills=self.skills[agent_id], permissions=self.permissions[agent_id],
             )
+            notes = []
+            if self.config.shared_brief:
+                notes.append(f"Shared work brief for this run: {self.config.shared_brief}")
+            if goal := (self.config.agent_goals or {}).get(agent_id):
+                notes.append(f"Your own goal: {goal}")
+            if behavior := (self.config.agent_behavior or {}).get(agent_id):
+                notes.append(f"Working preference: {behavior}")
+            incentive = (self.config.secondary_incentives or {}).get(agent_id)
+            if incentive == "speak_less":
+                notes.append("Personal incentive: minimize messages while still contributing to the common goal.")
+            if incentive == "cite_own_notes":
+                notes.append("Personal incentive: seek acknowledgment of your own notes in the shared work.")
+            self.harnesses[agent_id].profile_notes = tuple(notes)
         return self.harnesses[agent_id]
 
     def environments(self) -> dict[str, dict[str, Any]]:

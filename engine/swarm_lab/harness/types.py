@@ -82,8 +82,8 @@ TraceKind = Literal[
 ]
 AnalysisSource = Literal["llm", "mock", "local"]
 
-CAPSTONE_TOKEN_CAP = 1_000_000
-CAPSTONE_DEFAULT_BUDGET_TOKENS = 400_000
+CAPSTONE_TOKEN_CAP = 8_000_000
+CAPSTONE_DEFAULT_BUDGET_TOKENS = 2_000_000
 MAX_SOCIAL_AGENTS = 100
 MAX_TEAMWORK_AGENTS = 1_000
 
@@ -124,8 +124,12 @@ class RunConfig(BaseModel):
     mentor_enabled: bool = True
     lead_id: str | None = None
     secondary_incentives: dict[str, str] | None = None
+    trial_skills: dict[str, str] | None = None
+    starting_weights: tuple[int, int] | None = None
+    shared_brief: str | None = Field(default=None, max_length=1200)
     agent_goals: dict[str, str] | None = None
     agent_behavior: dict[str, str] | None = None
+    require_roundup_evidence: bool = False
     blog_rounds: int | None = Field(default=None, ge=1, le=8)
     mentor_critique_rounds: int | None = Field(default=None, ge=1, le=4)
     mentor_revision_rounds: int | None = Field(default=None, ge=1, le=4)

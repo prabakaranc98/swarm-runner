@@ -1,5 +1,7 @@
 # Independent-agent swarm architecture
 
+[First release guide, primitive inventory, experiments and results](release.md)
+
 Target evolution: [agent platform RFC](design/platform-rfc.md) and
 [primary design references](design/references.md). This page describes the
 implemented one-service system; the RFC describes proposed changes.

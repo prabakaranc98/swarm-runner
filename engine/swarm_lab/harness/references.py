@@ -29,12 +29,12 @@ def reference_tool(edition: str, references: tuple[Reference, ...]) -> ToolSpec:
         if key is None:
             return {"edition": edition, "entries": {row.id: row.title for row in references}}
         if not isinstance(key, str) or key not in index:
-            raise ValueError("Unknown reference ID. Call source_reference without an id to list entries.")
+            raise ValueError("Unknown reference ID. Choose exactly one of: " + ", ".join(index) + ".")
         return {"edition": edition, "reference": asdict(index[key])}
 
     return ToolSpec(
         "source_reference", read, "private",
-        'Read the pinned source pack. Use {} to list IDs or {"id":"…"} for a dated source URL, finding and limitation.',
+        'Read a dated source. Use {} to list entries or {"id":"<ID>"}. IDs: ' + ', '.join(index),
         effect="local_read", reference_field="reference",
     )
 

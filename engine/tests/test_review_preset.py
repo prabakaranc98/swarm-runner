@@ -20,7 +20,7 @@ def test_default_capstone_config_does_not_substitute_the_review_model() -> None:
     assert config.rounds == 8
     assert config.blog_rounds is None
     assert config.mentor_critique_rounds is None
-    assert config.budget_tokens == 400_000
+    assert config.budget_tokens == 2_000_000
     assert config.budget_usd == 4.0
     assert config.purpose == "experiment"
 

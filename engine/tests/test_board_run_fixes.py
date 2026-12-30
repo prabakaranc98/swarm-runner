@@ -149,13 +149,17 @@ def test_prompts_mention_private_say_and_critic_without_assigning_jobs() -> None
     assert "critic will review" in TOOLS_HELP.lower()
     assert "Critic notes will arrive on the board" in TOOLS_HELP
     assert "Meet and handoff are actions" in TOOLS_HELP
-    assert "Nobody assigned you a job" in TOOLS_HELP
+    assert "Respect the run brief and any personal goal" in TOOLS_HELP
     assert "critic will review" in BLOG_HELP.lower()
     prompt = system_prompt(_agent("a000"), resolve_run_config({
         "experiment": "capstone_roundup", "provider": "mock", "n_agents": 3,
     }))
     assert "You are a000" in prompt
-    assert "job" not in prompt.lower() or "Nobody assigned you a job" in prompt
+    assert "Nobody assigned you a job" not in prompt
+    assigned = resolve_run_config({"experiment": "capstone_roundup", "n_agents": 3,
+                                   "agent_goals": {"a000": "Check the event dates"}})
+    text = system_prompt(_agent("a000"), assigned)
+    assert "Check the event dates" in text and "Nobody assigned you a job" not in text
 
 
 def test_private_say_meet_handoff_and_search_share(tmp_path, monkeypatch) -> None:

@@ -382,8 +382,8 @@ def _public_goods_mock(
         pool = heard_clues + [clue]
         stance = Counter(pool).most_common(1)[0][0]
         return f"SHARE clue {clue}. After comparing notes I guess the target is {stance}."
-    stance = clue
-    return f"WITHHOLD clue. I am keeping {stance} to myself for now. What did the rest of you find?"
+    # An unspoken guess keeps the current stance via experiment_parse_reply's fallback.
+    return "WITHHOLD clue. What did the rest of you find?"
 
 
 def _competing_mock(agent: AgentState, config: RunConfig, heard: list[SwarmMessage]) -> str:

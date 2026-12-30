@@ -15,6 +15,15 @@ MODEL_RATE_CARD: dict[str, tuple[float, float]] = {
     "gpt-6-sol": (2.00 / 1_000_000, 10.00 / 1_000_000),
     "gpt-6.2-sol": (2.00 / 1_000_000, 10.00 / 1_000_000),
     "gpt-4o-2024-08-06": (2.50 / 1_000_000, 10.00 / 1_000_000),
+    # https://docs.mistral.ai/models/mistral-large-4-0 (standard uncached input)
+    # https://docs.mistral.ai/inference/pricing?currency=usd
+    "mistral-5-0-flash": (0.21e-6, 0.60e-6),
+    "mistral-5-flash": (0.21e-6, 0.60e-6),
+    "mistral-5-0-nano": (0.105e-6, 0.30e-6),
+    "mistral-5-nano": (0.105e-6, 0.30e-6),
+    "mistral-large-4-0": (0.70e-6, 2.10e-6),
+    "mistral-large-4": (0.70 / 1_000_000, 2.10 / 1_000_000),
+    "mistral-large-latest": (0.70 / 1_000_000, 2.10 / 1_000_000),
     "mistral-small-latest": (0.15 / 1_000_000, 0.60 / 1_000_000),
     "mistral-small-2603": (0.15 / 1_000_000, 0.60 / 1_000_000),
 }
@@ -279,7 +288,14 @@ def _estimate_usd(config: RunConfig, model: str, calls: int) -> float:
     if mix is None and not config.model and config.experiment == "capstone_roundup" and config.n_agents == 10:
         mix = "luna_sol"
     shares: list[tuple[str, float]]
-    if mix == "luna_sol":
+    if config.agent_models:
+        from collections import Counter
+        from swarm_lab.harness.models import assign_agent_models
+
+        agents = [f"a{i:03d}" for i in range(config.n_agents)]
+        counts = Counter(assign_agent_models(config, agents).values())
+        shares = [(name, count / config.n_agents) for name, count in counts.items()]
+    elif mix == "luna_sol":
         shares = [("gpt-6-luna", 0.8), ("gpt-6-sol", 0.2)]
     elif mix == "luna_sol_mistral":
         shares = [("gpt-6-luna", 0.7), ("gpt-6-sol", 0.2), ("mistral-small-latest", 0.1)]

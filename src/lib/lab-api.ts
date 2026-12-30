@@ -1,5 +1,6 @@
 import type {
   AgentSnapshot,
+  ProgressRow,
   EstimateResponse,
   ExperimentCatalog,
   LabStatus,
@@ -80,8 +81,12 @@ export function fetchExperiments(): Promise<ExperimentCatalog> {
   return request<ExperimentCatalog>("/experiments");
 }
 
+export function fetchActivity(): Promise<{ active: ProgressRow[] }> {
+  return request("/activity");
+}
+
 export function fetchRuns(): Promise<{ runs: RunRecord[] }> {
-  return request<{ runs: RunRecord[] }>("/runs?limit=50");
+  return request<{ runs: RunRecord[] }>("/runs?limit=200&compact=true");
 }
 
 export function fetchRun(runId: string): Promise<RunRecord> {

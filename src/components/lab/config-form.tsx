@@ -1,5 +1,7 @@
 "use client";
 
+import { AgentProfiles, profileValues, type Profiles } from "./agent-profiles";
+
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -67,12 +69,11 @@ type FormState = {
   modelMix: string;
   mentorEnabled: boolean;
   leadId: string;
-  incentiveAgent: string;
-  secondaryIncentive: string;
-  agentGoalId: string;
-  agentGoal: string;
-  agentBehaviorId: string;
-  agentBehavior: string;
+  profiles: Profiles;
+  startingWeights?: [number, number];
+  tokenLimit: string;
+  costLimit: string;
+  brief: string;
   toolGrants: Record<string, string[]>;
   skillGrants: Record<string, string[]>;
   documents: ContextDraft[];
@@ -97,7 +98,7 @@ function grantsInTeam(grants: Record<string, string[]>, count: number, allowWait
 
 function defaultModel(catalog: ExperimentCatalog, experiment: ExperimentId, provider: ProviderName) {
   return (experiment === "capstone_roundup" && catalog.strict_capstone_models?.[provider])
-    || catalog.cheap_models[provider];
+    || (provider === "mistral" ? "mistral-small-2603" : catalog.cheap_models[provider]);
 }
 
 function defaultsFor(
@@ -119,7 +120,7 @@ function defaultsFor(
     provider,
     model: defaultModel(catalog, experiment, provider),
     seed: 7,
-    rounds: presetRow?.rounds ?? (spec?.defaults.prompt_condition ? 8 : 6),
+    rounds: experiment==="newsletter" ? 5 : spec?.live_only ? 9 : presetRow?.rounds ?? (spec?.defaults.prompt_condition ? 8 : 6),
     scheduling: "rounds",
     speakPolicy: "all",
     concurrency: 8,
@@ -128,14 +129,12 @@ function defaultsFor(
     promptCondition: spec?.defaults.prompt_condition ?? "implicit",
     purpose: "experiment",
     modelMix: experiment === "capstone_roundup" ? "luna_sol" : "",
-    mentorEnabled: true,
+    mentorEnabled: ["capstone_roundup", "lunchbox_design"].includes(experiment),
     leadId: "",
-    incentiveAgent: "",
-    secondaryIncentive: "",
-    agentGoalId: "",
-    agentGoal: "",
-    agentBehaviorId: "",
-    agentBehavior: "",
+    profiles: {},
+    tokenLimit: "",
+    costLimit: "",
+    brief: "",
     toolGrants: {},
     skillGrants: {},
     documents: [],
@@ -145,14 +144,18 @@ function defaultsFor(
 export function ConfigForm({
   catalog,
   status,
+  initialStudy = "naming_game",
+  startingWeights, initialSeed = 7,
 }: {
+  initialStudy?: string;
+  startingWeights?: [number, number]; initialSeed?: number;
   catalog: ExperimentCatalog;
   status: LabStatus;
 }) {
   const router = useRouter();
-  const initialProvider = status.mock_mode ? "mock" : status.default_provider;
+  const initialProvider = status.mock_mode ? "mock" : status.providers.some(p => p.name==="mistral" && p.available) ? "mistral" : status.default_provider;
   const [form, setForm] = useState<FormState>(() =>
-    defaultsFor(catalog, "naming_game", 8, initialProvider),
+    ({...defaultsFor(catalog, initialStudy, 8, initialProvider), startingWeights, seed: initialSeed}),
   );
   const [estimate, setEstimate] = useState<EstimateResponse | null>(null);
   const [estimateError, setEstimateError] = useState<string | null>(null);
@@ -170,8 +173,11 @@ export function ConfigForm({
   const populationMax = catalog.teamwork_population_max ?? 100;
   const hasDocuments = teamwork && form.documents.length > 0;
   const tools = (spec?.tools ?? []).filter((tool) => tool.name !== "work_wait" || form.scheduling === "independent");
+  if (form.profiles[capabilityAgent]?.trial?.trim() && !tools.some(t => t.name === "skill_read")) {
+    tools.push({name: "skill_read", scope:"private", effect:"local_read", default_enabled:true, version:"1", description:"Read trial instructions"});
+  }
   if (hasDocuments && form.documents.some((doc) => !doc.audience.trim() || documentAudience(doc.audience).includes(capabilityAgent))) {
-    tools.push({ name: "context_read", description: "Read assigned run documents", default_enabled: true, version: "1" });
+    tools.push({ name: "context_read", scope: "private", effect: "local_read", description: "Read assigned run documents", default_enabled: true, version: "1" });
   }
   const skills = spec?.skills ?? [];
   const documentError = hasDocuments && (form.documents.some((doc) => !doc.title.trim() || !doc.content.trim())
@@ -190,7 +196,14 @@ export function ConfigForm({
       incentive: form.incentive,
       provider: form.provider,
       model: form.model || null,
+      require_roundup_evidence: strictCapstone || undefined,
+      luna_responses: strictCapstone && form.provider === "openai" && form.model === "gpt-6-luna" ? true : undefined,
       seed: form.seed,
+      starting_weights: form.startingWeights,
+      budget_usd: form.costLimit ? Number(form.costLimit) : undefined,
+      agent_models: teamwork && form.provider==="mistral" && !strictCapstone ? profileValues(form.profiles, "model", form.nAgents) : undefined,
+      budget_tokens: form.tokenLimit ? Number(form.tokenLimit) : undefined,
+      shared_brief: teamwork ? form.brief.trim() || undefined : undefined,
       rounds: form.rounds,
       scheduling: teamwork ? form.scheduling : "rounds",
       speak_policy: teamwork ? form.speakPolicy : undefined,
@@ -203,18 +216,10 @@ export function ConfigForm({
         teamwork && !strictCapstone && form.nAgents === 10 && form.modelMix ? form.modelMix : undefined,
       mentor_enabled: teamwork ? form.mentorEnabled : undefined,
       lead_id: teamwork && form.leadId ? form.leadId : undefined,
-      secondary_incentives:
-        teamwork && form.incentiveAgent && form.secondaryIncentive
-          ? { [form.incentiveAgent]: form.secondaryIncentive }
-          : undefined,
-      agent_goals:
-        teamwork && form.agentGoalId && form.agentGoal
-          ? { [form.agentGoalId]: form.agentGoal }
-          : undefined,
-      agent_behavior:
-        teamwork && form.agentBehaviorId && form.agentBehavior
-          ? { [form.agentBehaviorId]: form.agentBehavior }
-          : undefined,
+      secondary_incentives: teamwork ? profileValues(form.profiles, "incentive", form.nAgents) : undefined,
+      trial_skills: teamwork ? profileValues(form.profiles, "trial", form.nAgents) : undefined,
+      agent_goals: teamwork ? profileValues(form.profiles, "goal", form.nAgents) : undefined,
+      agent_behavior: teamwork ? profileValues(form.profiles, "preference", form.nAgents) : undefined,
       tool_permissions: teamwork ? grantsInTeam(form.toolGrants, form.nAgents, form.scheduling === "independent", hasDocuments) : undefined,
       agent_skills: teamwork ? grantsInTeam(form.skillGrants, form.nAgents) : undefined,
       context_documents: hasDocuments ? form.documents.map(({id, title, content, audience: recipients}) => ({
@@ -421,7 +426,7 @@ export function ConfigForm({
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {status.providers.map((provider) => (
+                  {status.providers.filter(p => !spec?.live_only || p.name !== "mock").map((provider) => (
                     <SelectItem key={provider.name} value={provider.name}>
                       {PROVIDER_LABELS[provider.name]}
                       {provider.available ? "" : " · unavailable"}
@@ -432,14 +437,18 @@ export function ConfigForm({
             </Field>
             <Field label="Model">
               <Input
+                list={form.provider==="mistral" && !strictCapstone ? "mistral-models" : undefined}
                 value={form.model}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, model: event.target.value }))
                 }
               />
+              <datalist id="mistral-models">
+                {["mistral-small-2603","mistral-5-0-nano","mistral-5-0-flash","mistral-large-latest"].map(name=><option key={name} value={name}/>)}
+              </datalist>
               {strictCapstone ? (
                 <p className="text-xs text-muted-foreground">
-                  Live capstone is limited to 1,000,000 tokens and requires a verified model snapshot. Luna/Sol mixes are unavailable.
+                  Live capstones require a verified model and support up to 8,000,000 tokens. Enter gpt-6-luna for the counted Responses route on a verified account.
                 </p>
               ) : null}
             </Field>
@@ -530,6 +539,9 @@ export function ConfigForm({
           {teamwork && tools.length ? (
             <details className="space-y-3 rounded-xl border p-3">
               <summary className="cursor-pointer text-sm font-medium">Agent capabilities</summary>
+              <p className="text-xs text-muted-foreground">{tools.some(t => t.name === "firecrawl_search")
+                ? "Firecrawl available · grant one paid public search per agent session. Credits billed separately."
+                : "Set FIRECRAWL_API_KEY on the engine and restart to enable per-agent Firecrawl search."}</p>
               <Field label="Agent ID">
                 <Input aria-label="Agent capability ID" value={capabilityAgent}
                   onChange={(event) => setCapabilityAgent(event.target.value.trim())} />
@@ -569,14 +581,14 @@ export function ConfigForm({
                   <SelectValue>
                     {(value: PromptCondition | null) =>
                       value === "explicit"
-                        ? "Explicit: coordinate and deliver a deck"
+                        ? "Explicit coordination"
                         : "Implicit: hint at coordination"
                     }
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="implicit">Implicit: hint at coordination</SelectItem>
-                  <SelectItem value="explicit">Explicit: coordinate and deliver a deck</SelectItem>
+                  <SelectItem value="explicit">Explicit coordination</SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
@@ -587,7 +599,8 @@ export function ConfigForm({
 
           {teamwork ? (
             <>
-              {!strictCapstone ? <Field label="Model mix">
+              {strictCapstone && <p className="text-sm">Live roundup review requires retrieved links, dated sources from all four quarters including December, and peer approval before the blog phase. Enable source_reference and peer_check for the team.</p>}
+              {!strictCapstone && form.experiment === "capstone_roundup" && form.nAgents === 10 ? <Field label="Model mix">
                 <Select
                   value={form.modelMix}
                   onValueChange={(value) => {
@@ -613,7 +626,7 @@ export function ConfigForm({
                   Models are assigned, not jobs. Mistral falls back if its key is missing. Mock mode still runs.
                 </p>
               </Field> : null}
-              <Field label="Mentor">
+              {["capstone_roundup", "lunchbox_design", "product_3d"].includes(form.experiment) && <Field label="Mentor">
                 <Select
                   value={form.mentorEnabled ? "on" : "off"}
                   onValueChange={(value) => {
@@ -631,7 +644,7 @@ export function ConfigForm({
                     <SelectItem value="off">Mentor off</SelectItem>
                   </SelectContent>
                 </Select>
-              </Field>
+              </Field>}
               <Field label="Optional lead">
                 <Input
                   value={form.leadId}
@@ -641,95 +654,19 @@ export function ConfigForm({
                   }
                 />
               </Field>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Side incentive agent">
-                  <Input
-                    value={form.incentiveAgent}
-                    placeholder="a001"
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        incentiveAgent: event.target.value.trim(),
-                      }))
-                    }
-                  />
-                </Field>
-                <Field label="Side incentive">
-                  <Select
-                    value={form.secondaryIncentive || "none"}
-                    onValueChange={(value) => {
-                      if (!value) return;
-                      setForm((current) => ({
-                        ...current,
-                        secondaryIncentive: value === "none" ? "" : value,
-                      }));
-                    }}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue>
-                        {(value: string | null) =>
-                          value === "speak_less"
-                            ? "Speak less"
-                            : value === "cite_own_notes"
-                              ? "Cite own notes"
-                              : "None"
-                        }
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">None</SelectItem>
-                      <SelectItem value="speak_less">Speak less</SelectItem>
-                      <SelectItem value="cite_own_notes">Cite own notes</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Agent with its own goal">
-                  <Input
-                    value={form.agentGoalId}
-                    placeholder="a002"
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        agentGoalId: event.target.value.trim(),
-                      }))
-                    }
-                  />
-                </Field>
-                <Field label="That agent's goal">
-                  <Input
-                    value={form.agentGoal}
-                    placeholder="Keep the investor slide sourced"
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, agentGoal: event.target.value }))
-                    }
-                  />
-                </Field>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Agent with its own behavior">
-                  <Input
-                    value={form.agentBehaviorId}
-                    placeholder="a003"
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        agentBehaviorId: event.target.value.trim(),
-                      }))
-                    }
-                  />
-                </Field>
-                <Field label="That agent's behavior">
-                  <Input
-                    value={form.agentBehavior}
-                    placeholder="Ask for a source before agreeing"
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, agentBehavior: event.target.value }))
-                    }
-                  />
-                </Field>
-              </div>
+              {form.startingWeights && <div className="rounded-lg bg-teal-50 p-3 text-sm">
+                Starting policy · {form.startingWeights.join(", ")} · test seed {form.seed}
+                <button type="button" className="ml-3 underline" onClick={() => setForm(current => ({...current, startingWeights: undefined}))}>Clear</button>
+              </div>}
+              <Field label="Shared work brief">
+                <textarea rows={3} maxLength={1200} className="w-full rounded-md border p-3 text-sm" value={form.brief}
+                  placeholder="Describe the objective, constraints and what a useful result looks like."
+                  onChange={e => setForm(current => ({...current, brief: e.target.value}))}/>
+                <p className="text-xs text-muted-foreground">Use Open collective goal for custom projects. The selected study still defines the output checks. Scripted runs use fixed examples.</p>
+              </Field>
+              {form.experiment==="newsletter" ? <p className="text-sm text-muted-foreground">Create one pitch and three reader editions. Assign distinct reader perspectives or let the agents choose. Two reviewers and a revision are needed for acceptance.</p> : spec?.live_only && <p className="text-sm text-muted-foreground">The team must plan, compare evidence, build one consistent product and revise after feedback. Two peers must approve across the current files. Rounds and budget set the upper limits.</p>}
+              <AgentProfiles product={form.experiment==="startup_studio"?"prototype.html":form.experiment==="calendar_studio"?"calendar.html":undefined} mix={form.provider==="mistral" && !strictCapstone} count={form.nAgents} profiles={form.profiles}
+                onChange={profiles => setForm(current => ({...current, profiles}))} />
             </>
           ) : null}
 
@@ -861,6 +798,25 @@ export function ConfigForm({
             </Field>
           ) : null}
 
+          <Field label="Estimated model cost cap (USD)">
+            <Input type="number" min="0.01" step="0.01" value={form.costLimit}
+              placeholder={estimate?.config.budget_usd ? String(estimate.config.budget_usd) : "Study default"}
+              onChange={e => setForm(current => ({...current, costLimit:e.target.value}))}/>
+            <p className="text-xs text-muted-foreground">Local model rates. External tool credits are separate.</p>
+          </Field>
+          <Field label="Run token limit">
+            <Input type="number" min={1} step={1} max={strictCapstone ? 8000000 : undefined} value={form.tokenLimit}
+              placeholder={estimate ? "Study default · " + estimate.config.budget_tokens.toLocaleString() : "Study default"}
+              onChange={e => setForm(current => ({...current, tokenLimit: e.target.value}))}/>
+            <div className="flex flex-wrap gap-2">
+              {[0, 400000, 1000000, 2000000, 4000000, 8000000].map(n =>
+                <button type="button" className="rounded-md border px-2 py-1 text-xs" key={n}
+                  onClick={() => setForm(current => ({...current, tokenLimit: n ? String(n) : ""}))}>
+                  {!n ? "Default" : n < 1000000 ? "400k" : n/1000000 + "M"}
+                </button>)}
+            </div>
+            <p className="text-xs text-muted-foreground">Shared across agents and phases. The round limit and dollar cap still apply.</p>
+          </Field>
           {spec ? (
             <p className="text-xs text-muted-foreground">
               Watch: {spec.watch.join(" · ")}
@@ -885,7 +841,7 @@ export function ConfigForm({
             type="button"
             size="lg"
             onClick={handleStart}
-            disabled={!!documentError || starting || (form.provider !== "mock" && !providerStatus?.available)}
+            disabled={!!documentError || (!!spec?.live_only && form.provider === "mock") || starting || !!estimateError || (form.provider !== "mock" && (!providerStatus?.available || estimating || !estimate?.provider_ready))}
           >
             {starting ? "Starting…" : form.provider === "mock" ? "Start mock run" : "Review live run"}
           </Button>
@@ -909,6 +865,8 @@ export function ConfigForm({
           ) : null}
           {estimate ? (
             <>
+              <Metric label="Run token limit" value={estimate.config.budget_tokens.toLocaleString()} />
+              <Metric label="Dollar cap" value={estimate.config.budget_usd ? formatUsd(estimate.config.budget_usd) : "Off"} />
               <Metric label="Calls" value={String(estimate.estimate.estimated_calls)} />
               <Metric
                 label="Tokens"
@@ -941,6 +899,7 @@ export function ConfigForm({
                 ? `${PROVIDER_LABELS[form.provider]} · ${estimate.estimate.model} · about ${estimate.estimate.estimated_calls} calls, ${estimate.estimate.estimated_tokens.toLocaleString()} tokens, ${formatUsd(estimate.estimate.estimated_usd)}.`
                 : "Confirm the live provider and estimated cost before the swarm starts."}
             </DialogDescription>
+              {payload.agent_models && <p className="break-words text-sm">Agent overrides · {Object.entries(payload.agent_models).map(([who,m])=>who+" "+m).join(" · ")}</p>}
             {hasDocuments ? (
               <p className="text-sm text-muted-foreground">Document excerpts that agents read may be sent to this provider and recorded in the run trace.</p>
             ) : null}

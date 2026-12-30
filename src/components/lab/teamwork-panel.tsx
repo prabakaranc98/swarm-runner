@@ -1,6 +1,8 @@
 "use client";
 
+import { StudioView } from "./studio-view";
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/lab/states";
@@ -14,6 +16,8 @@ import {
   type RunAnalysis,
   type TeamworkObservation,
 } from "@/lib/lab-types";
+
+const ProductViewer = dynamic(() => import("./product-viewer").then(m => m.ProductViewer), { ssr: false });
 
 export function TeamworkPanel({
   observation,
@@ -54,6 +58,8 @@ export function TeamworkPanel({
 
   const webApp = observation.artifact_kind === "web_app";
   const artifactChecks = getArtifactChecks(observation);
+  const retrieval = artifactChecks?.find(check=>check.label==="Retrieved before this draft")
+    ?? artifactChecks?.find(check=>check.label==="Pinned source links");
   const deliverable = observation.deliverable;
   const designNote = observation.design_note ?? observation.current?.design_note;
   const packout = observation.packout_fit;
@@ -143,7 +149,12 @@ export function TeamworkPanel({
         </details>
       ) : null}
 
-      {artifactChecks && observation.deck_produced ? (
+      {retrieval && !retrieval.met && <aside className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+        <h3 className="font-semibold">Unverified draft · check sources before use</h3>
+        <p className="mt-1">{retrieval.detail}</p>
+        <p className="mt-1">Check whether each event occurred in 2026 and whether each linked source supports the specific claim.</p>
+      </aside>}
+      {artifactChecks && (observation.deck_produced || observation.studio_files || observation.artifact_kind === "course" || observation.artifact_kind === "newsletter") ? (
         <section className="grid gap-2 rounded-lg border bg-muted/35 p-3" aria-label="Draft review checks">
           <h3 className="text-sm font-semibold">Draft review checks</h3>
           <p className="text-xs text-muted-foreground">{mock ? "Scripted example. " : ""}Checks identify evidence in the submitted files. Expert review is still needed for factual accuracy and design suitability.</p>
@@ -159,8 +170,21 @@ export function TeamworkPanel({
         </section>
       ) : null}
 
+      {observation.lunchbox_concepts?.length ? <ProductViewer models={observation.lunchbox_concepts} /> : null}
       {packout && packout.state !== "missing" ? <PackoutFitPanel report={packout} /> : null}
-      {viewHtml ? (
+      {observation.studio_files ? <StudioView files={observation.studio_files} /> : observation.policies ? <div className="grid gap-2">
+        <p className="text-sm">Policies ranked by validation cost · lower is better</p>
+        {observation.policies.map(row => <div key={row.version} className="rounded-lg border p-3 text-sm">
+          <b>{row.agent} · {row.a}, {row.b} · cost {row.validation}</b><p>{row.lesson}</p>
+        </div>)}
+      </div> : ["course", "newsletter"].includes(observation.artifact_kind ?? "") ? (
+        <div className="grid gap-3">{deck ? deck.split(/(?=^# )/m).map((lesson, i) => (
+          <article className="rounded-lg border p-4 text-sm" key={i}>
+            <h4 className="mb-2 font-semibold">{lesson.split("\n")[0].replace(/^# /, "")}</h4>
+            <p className="whitespace-pre-wrap">{lesson.slice(lesson.indexOf("\n")+1).trim()}</p>
+          </article>
+        )) : "Waiting for the first draft."}</div>
+      ) : viewHtml ? (
         <>
           <ArtifactView
             html={viewHtml}
@@ -197,7 +221,7 @@ export function TeamworkPanel({
       ) : (
         <EmptyState title="No deck yet" detail="The team can publish a presentation as Marp Markdown." />
       )}
-      {deck && (!viewHtml || webApp) ? (
+      {deck && !observation.studio_files && (!viewHtml || webApp) ? (
         <details className="rounded-lg border px-3 py-2">
           <summary className="cursor-pointer text-sm font-medium">{webApp ? "Planner design JSON" : "Markdown source"}</summary>
           <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap text-xs leading-5 text-muted-foreground">

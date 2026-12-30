@@ -3,8 +3,11 @@ import { Network } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 const LINKS = [
-  { href: "/", label: "Configure" },
+  { href: "/", label: "Studies" },
+  { href: "/configure", label: "New run" },
   { href: "/compare", label: "Compare" },
+  { href: "/primitives", label: "Primitives" },
+  { href: "/evaluations", label: "Evaluations" },
 ];
 
 export function LabHeader({
@@ -16,7 +19,7 @@ export function LabHeader({
 }) {
   return (
     <header className="border-b bg-background/90 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
             <Link href="/" className="inline-flex items-center gap-2 font-heading text-lg font-semibold tracking-tight">
               <Network className="size-4 text-chart-1" aria-hidden />Swarm Study Lab
@@ -29,7 +32,7 @@ export function LabHeader({
               <Badge>Live keys</Badge>
             ) : null}
         </div>
-        <nav className="flex items-center gap-1" aria-label="Lab">
+        <nav className="flex flex-wrap items-center gap-1" aria-label="Lab">
           {LINKS.map((link) => (
             <Link
               key={link.href}

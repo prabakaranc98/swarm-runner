@@ -25,7 +25,7 @@ export function RunList({
     return (
       <EmptyState
         title="No runs yet"
-        detail="Configure an experiment and start a mock run. Finished runs stay here for replay and compare."
+        detail="Configure an experiment and start a run. Finished runs stay here for replay and compare."
       />
     );
   }
@@ -48,14 +48,17 @@ export function RunList({
                   {experimentLabel(run.config.experiment)}
                 </Link>
                 <Badge variant="outline">{statusLabel(run.status)}</Badge>
+                {run.finished_at && run.metrics && <Badge variant="secondary">{run.metrics.task_success ? "Goal met" : "Goal unmet"}</Badge>}
                 <span className="font-mono text-xs text-muted-foreground">
                   {shortRunId(run.id)}
                 </span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 N={run.config.n_agents} · {PROVIDER_LABELS[run.config.provider]} ·{" "}
-                {run.config.topology.replaceAll("_", " ")} · seed {run.config.seed} ·{" "}
+                {run.config.agent_models ? "Mixed models" : run.config.model} · {run.config.agent_goals ? "Assigned goals" : "Shared brief"} ·{" "}
+                {run.config.topology.replaceAll("_", " ")} · {run.config.incentive} · {run.config.scheduling ?? "rounds"} · seed {run.config.seed} ·{" "}
                 {formatWhen(run.created_at)}
+                {run.stop_reason && " · " + run.stop_reason.replaceAll("_", " ")}
               </p>
               {run.notes ? (
                 <p className="mt-1 line-clamp-2 text-xs">{run.notes}</p>

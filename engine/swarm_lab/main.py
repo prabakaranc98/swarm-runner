@@ -105,7 +105,11 @@ async def harness_info() -> dict:
 
 @app.get("/experiments")
 async def list_experiments() -> dict:
-    return experiment_catalog()
+    catalog = experiment_catalog()
+    settings = get_settings()
+    if settings.openai_luna_responses_account_verified and settings.openai_api_key:
+        catalog["strict_capstone_models"]["openai"] = "gpt-6-luna"
+    return catalog
 
 
 @app.get("/experiments/{experiment_id}")
@@ -138,9 +142,14 @@ async def estimate_run(payload: StartRunRequest, request: Request) -> dict:
 
 
 @app.get("/runs")
-async def list_runs(limit: int = 50) -> dict:
+async def list_runs(limit: int = 50, compact: bool = False) -> dict:
     records = _manager().list(limit=max(1, min(limit, 200)))
-    return {"runs": [record.model_dump() for record in records]}
+    return {"runs": [record.model_dump(exclude={"analysis"} if compact else None) for record in records]}
+
+
+@app.get("/activity")
+async def activity() -> dict:
+    return {"active": _manager().store.active_progress()}
 
 
 @app.get("/runs/{run_id}")
@@ -175,6 +184,37 @@ async def resume_run(run_id: str, request: Request) -> dict:
     return record.model_dump()
 
 
+@app.get("/runs/{run_id}/participation")
+def participation(run_id: str, actor: str | None = None, before: int | None = Query(None, ge=1, le=2**63-1)):
+    manager = _manager()
+    record = manager.get(run_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    result = manager.store.participation(run_id, record.config.n_agents, actor, before)
+    if record.config.experiment in ("startup_studio", "calendar_studio", "newsletter"):
+        from swarm_lab.experiments.registry import get_teamwork_plugin
+        from swarm_lab.harness.acceptance import evaluate
+        from swarm_lab.harness.workspace import SwarmSpace
+
+        plugin = get_teamwork_plugin(record.config.experiment)
+        space = SwarmSpace(manager.workspace_root / run_id, [p["id"] for p in result["agents"]], initialize=False)
+        result["gate"] = evaluate(plugin.criteria, space, manager.store.review_receipts(run_id),
+                                  plugin.required_artifact_report(space))
+    if record.config.experiment == "capstone_roundup":
+        from swarm_lab.experiments.capstone.evidence import coverage, note_checks
+        from swarm_lab.experiments.registry import get_teamwork_plugin
+        from swarm_lab.harness.workspace import SwarmSpace
+
+        space = SwarmSpace(manager.workspace_root / run_id, [p["id"] for p in result["agents"]], initialize=False)
+        selected = get_teamwork_plugin(record.config.experiment).canonical_artifact(space)
+        receipts = manager.store.roundup_receipts(run_id)
+        result["roundup"] = {
+            "checks": coverage(selected.get("text") or "", selected, receipts),
+            "notes": [row for row, _ in note_checks(space, space.shared.ledger(), receipts)],
+        }
+    return result
+
+
 @app.get("/runs/{run_id}/events")
 async def run_events(run_id: str, after: int = 0) -> dict:
     if _manager().get(run_id) is None:
@@ -200,7 +240,7 @@ async def run_snapshot(run_id: str, round_index: int = Query(alias="round", ge=0
 
 
 @app.get("/runs/{run_id}/messages")
-async def run_messages(
+def run_messages(
     run_id: str,
     round_index: int | None = Query(default=None, alias="round", ge=0, le=2**63 - 1),
     sender: str | None = None, recipient: str | None = None,

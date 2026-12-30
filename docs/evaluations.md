@@ -1,9 +1,11 @@
 # Testing, evaluation and behavioral evidence
 
+[First release guide, primitive inventory, experiments and results](release.md)
+
 Use separate checks for runtime correctness, information flow, artifact
 quality, and observed behavior. Passing one does not imply the others.
 
-Latest results: [refactor verification](evaluations/verification.md).
+Earlier results in [refactor verification](evaluations/verification.md).
 Fresh experiments: [mock and authorized live smoke findings](evaluations/smoke-findings.md).
 
 ## Three teamwork studies

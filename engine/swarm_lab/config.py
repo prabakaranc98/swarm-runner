@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     )
 
     openai_api_key: str | None = None
+    firecrawl_api_key: str | None = None
     mistral_api_key: str | None = None
     openai_model: str = "gpt-6-luna"
     openai_luna_responses_account_verified: bool = False

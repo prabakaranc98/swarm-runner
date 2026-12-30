@@ -273,9 +273,13 @@ def test_http_api_rejects_high_cap_and_unverified_mix_without_dispatch(tmp_path,
     assert million.status_code == 200
     assert million.json()["config"]["budget_tokens"] == 1_000_000
     assert Budget(_config(budget_tokens=1_000_000)).budget_tokens == 1_000_000
-    rejected = client.post("/runs", json={**config, "budget_tokens": 1_000_001})
+    for cap in (2_000_000, 4_000_000, 8_000_000):
+        accepted = client.post("/runs/estimate", json={**config, "budget_tokens": cap})
+        assert accepted.status_code == 200 and accepted.json()["config"]["budget_tokens"] == cap
+        assert Budget(_config(budget_tokens=cap)).budget_tokens == cap
+    rejected = client.post("/runs", json={**config, "budget_tokens": 8_000_001})
     assert rejected.status_code == 400
-    assert "1,000,000" in rejected.json()["detail"]
+    assert "8,000,000" in rejected.json()["detail"]
     config.update(n_agents=10, preset=None, model_mix="luna_sol")
     estimate = client.post("/runs/estimate", json=config).json()
     assert not estimate["provider_ready"] and "No verified" in estimate["reason"]

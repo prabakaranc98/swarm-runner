@@ -212,6 +212,10 @@ def phase_rounds(config: RunConfig, plugin: TeamworkPlugin) -> tuple[int, int, i
 
 def validate_strict_backends(config: RunConfig, registry: ProviderRegistry) -> None:
     if not strict_capstone(config):
+        if config.provider != "mock" and config.agent_models:
+            models = assign_agent_models(config, [agent_id(index) for index in range(config.n_agents)])
+            for backend in {provider_for_model(name, config.provider) for name in models.values()}:
+                registry.get(backend)
         return
     assignments = assign_agent_models(config, [agent_id(index) for index in range(config.n_agents)])
     backends = {
@@ -376,6 +380,8 @@ class TeamworkEngine:
         harnesses = swarm.harnesses
         seq = self.store.next_seq(run_id)
         messages: list[SwarmMessage] = []
+        space.inbox_page = lambda who, offset: self.store.list_messages(
+            run_id, recipient=who, newest_first=True, offset=offset, limit=4)
         channel = LocalMessageBoard(
             [agent.id for agent in agents], run_id=run_id, history_limit=config.history_limit,
             record=self.store.append_message,
@@ -410,6 +416,13 @@ class TeamworkEngine:
 
         seq_box = {"seq": seq}
         agent_index = {agent.id: agent for agent in agents}
+
+        criteria = getattr(plugin, "criteria", None)
+
+        def review_state():
+            from swarm_lab.harness.acceptance import evaluate
+
+            return evaluate(criteria, space, self.store.review_receipts(run_id), required_artifact_report(plugin, space))
 
         async def dispatch(assignment: TurnAssignment) -> str | Wait:
             harness = swarm.harness(assignment.agent_id)
@@ -449,7 +462,8 @@ class TeamworkEngine:
             )
 
         scheduler = swarm.scheduler(dispatch_round, on_event=record_schedule)
-        stop_scheduling = lambda: should_stop() or budget.exhausted
+        converged = False
+        stop_scheduling = lambda: should_stop() or budget.exhausted or converged
         activation_store: ActivationStore | None = None
         main_completed = (resume_checkpoint or {}).get("completed_main_steps", min(positions.values(), default=0))
 
@@ -552,10 +566,12 @@ class TeamworkEngine:
                 seq_box["seq"] = seq
 
                 def progress(positions: dict[str, int], completed: int) -> None:
-                    nonlocal main_completed, rounds_completed
+                    nonlocal main_completed, rounds_completed, converged
                     if completed <= main_completed:
                         return
                     main_completed = completed
+                    if criteria:
+                        converged = review_state()["accepted"]
                     rounds_completed = completed
                     self.store.save_snapshot(run_id, completed, agents)
                     seq_box["seq"] = self._event(
@@ -655,6 +671,9 @@ class TeamworkEngine:
                 )
                 seq = self._event(run_id, seq, "budget", payload=budget.snapshot().model_dump())
 
+                if criteria and review_state()["accepted"]:
+                    break
+
             if summarize_main and status == "completed" and not should_stop():
                 seq = self._consolidate_round(
                     run_id=run_id,
@@ -702,6 +721,14 @@ class TeamworkEngine:
                     run_id,
                     error=skip_payload["error"],
                 )
+            if config.require_roundup_evidence and status == "completed" and summarize_main and artifact_now.get("ok"):
+                from swarm_lab.experiments.capstone.evidence import evidence_gate
+                gaps = evidence_gate(space, plugin, self.store.list_traces(run_id))
+                if gaps:
+                    status, stop_reason = "failed", "roundup_evidence_missing"
+                    self.store.update_run(run_id, error="Skipped the blog and mentor. Draft needs review. " +
+                                          " ".join(g["detail"] for g in gaps))
+                    trace.add("downstream_skipped", {"reason": stop_reason, "gaps": gaps})
             if summarize_main:
                 save_phase("blog" if follow_up is not None else "mentor" if mentor_enabled else "finalization")
             if (
@@ -1016,6 +1043,29 @@ class TeamworkEngine:
             artifact_markdown=_canonical_artifact_text(plugin, space),
         )
         annotate_observation(plugin, space, observation, traces)
+        if config.require_roundup_evidence:
+            from swarm_lab.experiments.capstone.evidence import evidence_gate
+            gaps = evidence_gate(space, plugin, traces)
+            observation["roundup_evidence_ok"] = not gaps
+            if gaps and status == "completed":
+                status, stop_reason = "failed", "roundup_evidence_missing"
+                self.store.update_run(run_id, error=" ".join(g["detail"] for g in gaps))
+        if finalize := getattr(plugin, "finalize_observation", None):
+            finalize(observation, config)
+        if criteria:
+            gate = observation["acceptance"] = review_state()
+            if status == "completed":
+                if gate["accepted"]:
+                    stop_reason = "peer_accepted"
+                else:
+                    status, stop_reason = "failed", "review_limit"
+                    self.store.update_run(run_id, error="Draft delivered. Round limit reached before peer acceptance.")
+        decision = observation.get("decision")
+        if status == "completed" and decision and not decision["accepted"]:
+            stop_reason = decision["state"]
+            if config.purpose == "work":
+                status = "failed"
+                self.store.update_run(run_id, error="The report was submitted but no rule won an absolute majority.")
         if required:
             observation["deliverable"] = artifact_status(artifact_final)
         if artifact_final.get("ok") and artifact_final.get("path"):
@@ -1266,9 +1316,17 @@ class TeamworkEngine:
             space = kwargs["space"]
             locks = kwargs["locks"]
             async with locks["space"]:
-                space.release_unfulfilled_claims(agent.id)
-            duration_ms = round((time.perf_counter() - started) * 1000, 2)
+                released = space.release_unfulfilled_claims(agent.id)
             trace = kwargs["trace"]
+            if released:
+                harness = kwargs["harness"]
+                note = "File claim expired without a write: " + ", ".join(released)
+                harness.remember(note, kwargs["round_index"])
+                if harness.last_tool and '"tool": "claim"' in harness.last_tool:
+                    harness.last_tool = json.dumps({"tool": "claim", "active": False, "note": note})
+                trace.add("interaction", {"kind": "claim_expired", "agent_id": agent.id,
+                                           "round": kwargs["round_index"], "paths": released})
+            duration_ms = round((time.perf_counter() - started) * 1000, 2)
             seq_box = kwargs["seq_box"]
             async with locks["seq"]:
                 trace.add(
@@ -1820,20 +1878,18 @@ class TeamworkEngine:
                 return wait
             if not any(action.get("action") == "tool" for action in actions):
                 said = any(action.get("action") == "say" for action in actions)
-                if said and not talk_follow_up and work_used == 0:
+                if (
+                    said and not talk_follow_up and (work_used == 0 or config.purpose == "work")
+                    and not any(a.get("action") == "pass" for a in actions)
+                ):
                     talk_follow_up = True
-                    turn_results = [
-                        json.dumps(
-                            {
-                                "ok": True,
-                                "note": (
-                                    "Your message was sent. Tools are still available this turn. "
-                                    "Read a handed file, write, claim, search, publish, inspect, or pass."
-                                ),
-                            },
-                            ensure_ascii=True,
-                        )
-                    ]
+                    if all(outcome.get("ok") for outcome in outcomes):
+                        turn_results.append(json.dumps({
+                            "ok": True,
+                            "note": "Your message was sent. Tools are still available this turn. "
+                                    "Read a handed file, write, claim, search, publish, inspect, or pass.",
+                        }))
+                    tool_result = "\n".join(turn_results)
                     continue
                 break
             work_used += work_tools
@@ -1898,6 +1954,21 @@ class TeamworkEngine:
             nonlocal assessed_writes, deliverable, reviewed_writes, review_notice
             heard = await channel.inbox(agent.id)
             async with locks["space"]:
+                harness.review_notice = ""
+                if criteria := getattr(plugin, "criteria", None):
+                    from swarm_lab.harness.acceptance import evaluate, shared_digest
+                    gate = evaluate(criteria, space, self.store.review_receipts(run_id),
+                                    required_artifact_report(plugin, space))
+                    harness.review_notice = shared_digest(gate, space, budget)
+                if config.experiment == "mechanism_vote" and (choice := self.store.first_ballot(run_id, agent.id)):
+                    harness.review_notice += (
+                        f"\nYour vote for {choice} is recorded and final. Do not vote again. "
+                        "Address a counterargument, contribute to the report, or pass if finished."
+                    )
+                if "handoff_ack" in harness.permissions:
+                    notices = self.store.handoff_notices(run_id, agent.id)
+                    if notices:
+                        harness.review_notice += "\nFile transfers. Read your private copy, then respond.\n" + "\n".join(notices)
                 listing = compact_listing(
                     space, agent.id, goal=goal, artifacts=() if show_deliverable else artifact_names,
                     include_work="work_list" in harness.permissions,
@@ -1905,8 +1976,25 @@ class TeamworkEngine:
                 ledger = space.shared.ledger()
                 notice = change_notice(ledger)
                 if show_deliverable:
-                    writes = {row["path"]: row.get("write_id", "") for row in ledger if row.get("path") in artifact_names}
+                    matches = getattr(plugin, "is_submission_path", artifact_names.__contains__)
+                    writes = {row["path"]: row.get("write_id", "") for row in ledger if matches(row.get("path", ""))}
                     key = tuple(sorted(writes.items()))
+                    if config.require_roundup_evidence:
+                        from swarm_lab.experiments.capstone.evidence import shared_findings
+                        receipts = self.store.roundup_receipts(run_id)
+                        harness.review_notice += shared_findings(space, ledger, receipts)
+                        if key:
+                            from swarm_lab.experiments.capstone.evidence import evidence_gate
+                            gaps = evidence_gate(space, plugin, receipts)
+                            harness.review_notice += "Current deck. " + (" ".join(g["detail"] for g in gaps)
+                                or "Checks met. Preserve this version and pass.")
+                            for receipt in reversed(receipts):
+                                r = receipt.payload.get("result") or {}
+                                if receipt.payload.get("tool") == "peer_check" and r.get("write_id") in writes.values():
+                                    harness.review_notice += "\nLatest peer feedback: " + str(r.get("evidence"))[:500]
+                                    break
+                        else:
+                            harness.review_notice += "No shared deck yet. Publish dated findings, then synthesize slides.md."
                     if key != assessed_writes:
                         report = artifact_status(required_artifact_report(plugin, space))
                         deliverable = deliverable_notice(report, artifact_names, last_main_turn=last_main_turn)
@@ -2032,12 +2120,15 @@ class TeamworkEngine:
         return await harness.run_turn(
             TurnRequest(
                 agent_id=agent.id, round_index=round_index, goal=goal,
-                max_tokens=config.max_tokens, max_work_steps=MAX_TOOL_STEPS,
+                max_tokens=config.max_tokens,
+                max_work_steps=MAX_TOOL_STEPS,
                 max_invalid_replies=MAX_INVALID_REPLIES,
                 profile=TurnProfile(
                     build_prompt=lambda context: harness.with_environment(study_prompt(context), omit_tools=omit_tools), supplement=recap_text,
                     supplement_chars=CRITIQUE_CHARS if revision else RECAP_CHARS,
                     supplement_source=f"mentor_critique event {critique_round}" if revision else "run traces",
+                    continue_after_work_message=config.purpose == "work",
+                    review_context=bool(getattr(plugin, "criteria", None)) or config.require_roundup_evidence,
                     talk_follow_up=(
                         "Your message was sent. Tools are still available this turn. "
                         "Read a handed file, write, claim, search, publish, inspect, or pass."
@@ -2177,7 +2268,19 @@ class TeamworkEngine:
             started_tool = time.perf_counter()
             permission_denied = tool not in harness.permissions
             if permission_denied:
-                outcome = {"ok": False, "tool": tool, "error": f"{tool} is not permitted for {agent.id}"}
+                error = f"{tool} is not permitted for {agent.id}"
+                if tool == "publish" and "fs_write" in harness.permissions:
+                    error += ". Use fs_write with scope shared, path and your full text in args.content."
+                outcome = {"ok": False, "tool": tool, "error": error}
+            elif (tool in {"web_search", "firecrawl_search"} and getattr(plugin, "plan_path", None)
+                  and not space.shared.artifact((plugin.plan_path,))):
+                outcome = {"ok": False, "tool": tool, "error": "Publish or coordinate the shared plan.md before search."}
+            elif tool == "cast_vote" and (choice := self.store.first_ballot(run_id, agent.id)):
+                outcome = {"ok": False, "tool": tool,
+                           "error": f"Already voted for {choice}. Your first vote counts. Contribute or pass."}
+            elif (phase == "blog" and tool in ("publish", "fs_write")
+                  and args.get("path") in plugin.observation.artifact_names):
+                outcome = {"ok": False, "tool": tool, "error": "Deck closed. Only update the team blog or notes."}
             elif scope_error:
                 outcome = {"ok": False, "tool": tool, "error": scope_error}
             elif tool == WORK_WAIT and not _can_wait_for_work(config, phase, round_index, has_next_turn):
@@ -2382,16 +2485,21 @@ class TeamworkEngine:
             }
 
         if kind == "meet":
-            attendees = [
-                str(item)
-                for item in (action.get("with") or action.get("attendees") or [])
-                if str(item) and str(item) != agent.id
-            ]
             neighbors = neighbors_for_agent(config, round_index, agent.id)
+            # Only an omitted audience is an open invitation. Never broaden an explicit request.
+            requested = action.get("with", action.get("attendees", neighbors))
             reachable = set(neighbors)
-            attendees = [item for item in attendees if item in reachable]
-            if not attendees:
-                attendees = list(neighbors)
+            if (
+                not isinstance(requested, list) or not requested
+                or ("with" in action and "attendees" in action)
+                or any(not isinstance(peer, str) or peer not in reachable for peer in requested)
+            ):
+                return {
+                    "tried": {"action": "meet", "with": requested},
+                    "ok": False, "delivered_to": [], "public_message": "",
+                    "error": "Meeting requires a nonempty list of reachable teammates. No invitations sent.",
+                }
+            attendees = list(dict.fromkeys(requested))
             text = truncate(str(action.get("text") or "Can we meet?").strip(), config.max_message_chars)
             message_id = await self._deliver(
                 run_id=run_id,
@@ -2434,8 +2542,14 @@ class TeamworkEngine:
                 "public_message": text,
             }
 
-        text = truncate(str(action.get("text") or "").strip() or "…", config.max_message_chars)
+        message_text = str(action.get("text") or "").strip()
+        if kind == "say" and (not message_text or message_text in {"…", "..."}):
+            return {"tried": {"action": "say"}, "ok": False, "error": "Provide message text or pass.",
+                    "delivered_to": [], "public_message": ""}
+        text = truncate(message_text or str(action.get("path") or "File transfer"), config.max_message_chars)
         target = str(action.get("to") or "").strip()
+        if kind == "say" and target == "team" and config.topology == "broadcast_board":
+            target = ""
         directed = bool(target) and kind in {"say", "handoff"}
         unrestricted = config.topology in {"fully_connected", "broadcast_board"}
         neighbors = [] if directed and unrestricted else neighbors_for_agent(config, round_index, agent.id)
@@ -3147,10 +3261,14 @@ def teamwork_metrics(
     n = len(agents) or 1
     return RunMetrics(
         consensus_time=None,
-        convention_winner="deck" if observation.get("deck_produced") else None,
+        convention_winner=(observation.get("decision") or {}).get("winner"),
         message_volume=message_volume,
         free_riding=round(len(free_riders) / n, 4),
-        task_success=bool(observation.get("deck_produced")),
+        task_success=(observation.get("deliverable") or {}).get("state") == "present" and bool(
+            (observation.get("decision") or {}).get("accepted", True)
+            and (observation.get("acceptance") or {}).get("accepted", True)
+            and observation.get("roundup_evidence_ok", True)
+        ),
         polarization=0.0,
         cost_usd=cost_usd,
         tokens=tokens,

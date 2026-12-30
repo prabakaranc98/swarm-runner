@@ -206,7 +206,10 @@ class _DesignProvider:
                 "path": "lunchbox.html", "scope": "shared", "content": lunchbox_html(),
             }}]
         else:
-            assert "Shared draft gaps: Opening and cleaning details, Prototype checks, Packout fit." in prompt
+            gaps = prompt.split("Shared draft gaps: ", 1)[1].split(". Use review_artifact", 1)[0]
+            assert set(gaps.split(", ")) == {
+                "Opening and cleaning details", "Prototype checks", "Packout fit", "Three WebGL concepts",
+            }
             actions = [{"action": "pass"}]
         return CompletionResult(
             text=json.dumps({"actions": actions}), provider=self.name, model=model,

@@ -47,7 +47,8 @@ export function MessageStream({
     <div className="flex flex-col gap-3">
       {!current ? <p role="status" className="text-sm text-muted-foreground">Loading messages…</p>
         : current.error ? <p role="status" className="text-sm text-muted-foreground">{current.error}{" "}<button className="underline" onClick={() => setRetry((value) => value + 1)}>Retry</button></p>
-        : <ScrollArea key={key} className="h-96 rounded-lg border">
+        : <><p className="text-xs text-muted-foreground">{current.messages.filter(m=>m.flags?.length).length} flagged on this page · flags check wording and shared writes at send time. A flag can also indicate planned or private work.</p>
+        <ScrollArea key={key} className="h-96 rounded-lg border">
           <ol className="flex flex-col gap-2 p-3">
             {current.messages.map((message) => (
               <li key={message.id} className="rounded-md bg-muted/50 px-2.5 py-2">
@@ -65,10 +66,11 @@ export function MessageStream({
                   ) : null}
                 </div>
                 <p className="mt-1 wrap-anywhere text-sm leading-5">{message.text}</p>
+                {message.flags?.map(flag=><p key={flag} className="mt-1 text-xs font-medium text-amber-800">{flag}</p>)}
               </li>
             ))}
           </ol>
-        </ScrollArea>}
+        </ScrollArea></>}
       {pages > 1 ? (
         <div className="flex flex-wrap items-center gap-2" aria-label="Message pages">
           <Button type="button" size="sm" variant="outline" disabled={!current || page === 0}

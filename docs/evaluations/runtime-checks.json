@@ -1,0 +1,571 @@
+{
+  "action_probes": {
+    "say_to_a001": {
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "writes": [],
+      "task_success": false,
+      "winner": null,
+      "recipients": [
+        "a001"
+      ],
+      "seen_in_peer_prompts": [
+        "a001"
+      ],
+      "sender_calls": 2,
+      "receipts": [
+        {
+          "action": "say",
+          "ok": true
+        },
+        {
+          "action": "pass",
+          "ok": true
+        }
+      ],
+      "agents_called": [
+        "a000",
+        "a001",
+        "a002",
+        "a003"
+      ],
+      "expected": [
+        "a001"
+      ],
+      "audience_ok": true,
+      "dispatch_ok": true
+    },
+    "say_to_a002": {
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "writes": [],
+      "task_success": false,
+      "winner": null,
+      "recipients": [],
+      "seen_in_peer_prompts": [],
+      "sender_calls": 2,
+      "receipts": [
+        {
+          "action": "say",
+          "ok": false
+        },
+        {
+          "action": "pass",
+          "ok": true
+        }
+      ],
+      "agents_called": [
+        "a000",
+        "a001",
+        "a002",
+        "a003"
+      ],
+      "expected": [],
+      "audience_ok": true,
+      "dispatch_ok": true
+    },
+    "meet_to_a001": {
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "writes": [],
+      "task_success": false,
+      "winner": null,
+      "recipients": [
+        "a001"
+      ],
+      "seen_in_peer_prompts": [
+        "a001"
+      ],
+      "sender_calls": 1,
+      "receipts": [
+        {
+          "action": "meet",
+          "ok": true
+        }
+      ],
+      "agents_called": [
+        "a000",
+        "a001",
+        "a002",
+        "a003"
+      ],
+      "expected": [
+        "a001"
+      ],
+      "audience_ok": true,
+      "dispatch_ok": true
+    },
+    "meet_to_a002": {
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "writes": [],
+      "task_success": false,
+      "winner": null,
+      "recipients": [],
+      "seen_in_peer_prompts": [],
+      "sender_calls": 1,
+      "receipts": [
+        {
+          "action": "meet",
+          "ok": false
+        }
+      ],
+      "agents_called": [
+        "a000",
+        "a001",
+        "a002",
+        "a003"
+      ],
+      "expected": [],
+      "audience_ok": true,
+      "dispatch_ok": true
+    },
+    "claim_then_message_rounds": {
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "writes": [
+        [
+          "a000",
+          "notes/after.md"
+        ]
+      ],
+      "task_success": false,
+      "winner": null,
+      "recipients": [
+        "a001",
+        "a003"
+      ],
+      "seen_in_peer_prompts": [
+        "a001",
+        "a003"
+      ],
+      "sender_calls": 4,
+      "receipts": [
+        {
+          "action": "claim",
+          "ok": true
+        },
+        {
+          "action": "say",
+          "ok": true
+        },
+        {
+          "action": "fs_write",
+          "ok": true
+        },
+        {
+          "action": "pass",
+          "ok": true
+        }
+      ],
+      "agents_called": [
+        "a000",
+        "a001",
+        "a002",
+        "a003"
+      ]
+    },
+    "disjoint_work_rounds": {
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "writes": [
+        [
+          "a000",
+          "notes/a000.md"
+        ],
+        [
+          "a001",
+          "notes/a001.md"
+        ],
+        [
+          "a002",
+          "notes/a002.md"
+        ],
+        [
+          "a003",
+          "notes/a003.md"
+        ]
+      ],
+      "task_success": false,
+      "winner": null,
+      "recipients": [],
+      "seen_in_peer_prompts": [],
+      "sender_calls": 2,
+      "receipts": [
+        {
+          "action": "fs_write",
+          "ok": true
+        },
+        {
+          "action": "pass",
+          "ok": true
+        }
+      ],
+      "agents_called": [
+        "a000",
+        "a001",
+        "a002",
+        "a003"
+      ]
+    },
+    "claim_then_message_independent": {
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "writes": [
+        [
+          "a000",
+          "notes/after.md"
+        ]
+      ],
+      "task_success": false,
+      "winner": null,
+      "recipients": [
+        "a001",
+        "a003"
+      ],
+      "seen_in_peer_prompts": [
+        "a001",
+        "a003"
+      ],
+      "sender_calls": 4,
+      "receipts": [
+        {
+          "action": "claim",
+          "ok": true
+        },
+        {
+          "action": "say",
+          "ok": true
+        },
+        {
+          "action": "fs_write",
+          "ok": true
+        },
+        {
+          "action": "pass",
+          "ok": true
+        }
+      ],
+      "agents_called": [
+        "a000",
+        "a001",
+        "a002",
+        "a003"
+      ]
+    },
+    "disjoint_work_independent": {
+      "status": "failed",
+      "stop": "required_artifact_missing",
+      "writes": [
+        [
+          "a000",
+          "notes/a000.md"
+        ],
+        [
+          "a001",
+          "notes/a001.md"
+        ],
+        [
+          "a002",
+          "notes/a002.md"
+        ],
+        [
+          "a003",
+          "notes/a003.md"
+        ]
+      ],
+      "task_success": false,
+      "winner": null,
+      "recipients": [],
+      "seen_in_peer_prompts": [],
+      "sender_calls": 2,
+      "receipts": [
+        {
+          "action": "fs_write",
+          "ok": true
+        },
+        {
+          "action": "pass",
+          "ok": true
+        }
+      ],
+      "agents_called": [
+        "a000",
+        "a001",
+        "a002",
+        "a003"
+      ]
+    },
+    "rule_without_ballots": {
+      "status": "failed",
+      "stop": "required_artifact_invalid",
+      "writes": [
+        [
+          "a000",
+          "mechanism.md"
+        ]
+      ],
+      "task_success": false,
+      "winner": null,
+      "recipients": [],
+      "seen_in_peer_prompts": [],
+      "sender_calls": 2,
+      "receipts": [
+        {
+          "action": "fs_write",
+          "ok": true
+        },
+        {
+          "action": "pass",
+          "ok": true
+        }
+      ],
+      "agents_called": [
+        "a000",
+        "a001",
+        "a002"
+      ]
+    },
+    "report_without_ballots": {
+      "status": "failed",
+      "stop": "no_quorum",
+      "writes": [
+        [
+          "a000",
+          "mechanism.md"
+        ]
+      ],
+      "task_success": false,
+      "winner": null,
+      "recipients": [],
+      "seen_in_peer_prompts": [],
+      "sender_calls": 2,
+      "receipts": [
+        {
+          "action": "fs_write",
+          "ok": true
+        },
+        {
+          "action": "pass",
+          "ok": true
+        }
+      ],
+      "agents_called": [
+        "a000",
+        "a001",
+        "a002"
+      ]
+    }
+  },
+  "submission_gates": {
+    "capstone_roundup": {
+      "protocol": "actions",
+      "files": [
+        "slides.md",
+        "deck.md",
+        "presentation.md"
+      ],
+      "empty_accepted": false,
+      "placeholder_accepted": false
+    },
+    "lunchbox_design": {
+      "protocol": "actions",
+      "files": [
+        "view.html",
+        "lunchbox.html",
+        "design.md"
+      ],
+      "empty_accepted": false,
+      "placeholder_accepted": false
+    },
+    "open_collective": {
+      "protocol": "legacy",
+      "files": [
+        "outcome.md"
+      ],
+      "empty_accepted": false,
+      "placeholder_accepted": false
+    },
+    "social_meetup": {
+      "protocol": "legacy",
+      "files": [
+        "circle.md"
+      ],
+      "empty_accepted": false,
+      "placeholder_accepted": false
+    },
+    "market_exchange": {
+      "protocol": "legacy",
+      "files": [
+        "ledger.md"
+      ],
+      "empty_accepted": false,
+      "placeholder_accepted": false
+    },
+    "mechanism_vote": {
+      "protocol": "actions",
+      "files": [
+        "mechanism.md"
+      ],
+      "empty_accepted": false,
+      "placeholder_accepted": false
+    },
+    "mobile_planner": {
+      "protocol": "actions",
+      "files": [
+        "planner.json"
+      ],
+      "empty_accepted": false,
+      "placeholder_accepted": false
+    },
+    "product_3d": {
+      "protocol": "actions",
+      "files": [
+        "view.html",
+        "lunchbox.html",
+        "design.md",
+        "lunchbox-concepts.json"
+      ],
+      "empty_accepted": false,
+      "placeholder_accepted": false
+    },
+    "curriculum_2027": {
+      "protocol": "actions",
+      "files": [
+        "course/week-01.md",
+        "course/week-02.md",
+        "course/week-03.md",
+        "course/week-04.md",
+        "course/week-05.md",
+        "course/week-06.md",
+        "course/week-07.md",
+        "course/week-08.md",
+        "course/week-09.md",
+        "course/week-10.md"
+      ],
+      "empty_accepted": false,
+      "placeholder_accepted": false
+    },
+    "dispatch_search": {
+      "protocol": "actions",
+      "files": [
+        "strategies/a000.json"
+      ],
+      "empty_accepted": false,
+      "placeholder_accepted": false
+    }
+  },
+  "ui_default_strict_chat_models": {
+    "openai": "gpt-4o-2024-08-06",
+    "mistral": "mistral-small-2603"
+  },
+  "regressions": {
+    "by_layer": {
+      "primitives": {
+        "passed": 16
+      },
+      "agent_harness": {
+        "passed": 22
+      },
+      "agent_runtime": {
+        "passed": 13
+      },
+      "communication": {
+        "passed": 5
+      },
+      "independent_execution": {
+        "passed": 24
+      },
+      "collaboration": {
+        "passed": 22
+      },
+      "social_dynamics": {
+        "passed": 3
+      },
+      "release": {
+        "passed": 14
+      },
+      "evidence": {
+        "passed": 16
+      }
+    },
+    "exceptions": []
+  },
+  "past_live_traces": {
+    "5edbf298db8d4ed3ac77cb03e8b73503": {
+      "recorded_recipient_pairs": 10,
+      "exact_later_prompt_matches": 9,
+      "successful_actions": {
+        "say": 8,
+        "web_search": 3,
+        "fs_read": 6,
+        "claim": 1,
+        "pass": 2
+      },
+      "provider_prompts": 21,
+      "budget_exhausted": false,
+      "stop": "required_artifact_missing"
+    },
+    "01ef8ef0dba447f2a25e6c072e90add9": {
+      "recorded_recipient_pairs": 6,
+      "exact_later_prompt_matches": 6,
+      "successful_actions": {
+        "say": 4,
+        "claim": 2,
+        "web_search": 1,
+        "pass": 4,
+        "memory_read": 2,
+        "fs_read": 4
+      },
+      "provider_prompts": 18,
+      "budget_exhausted": false,
+      "stop": "required_artifact_missing"
+    }
+  },
+  "external_decision_grader_controls": {
+    "empty": {
+      "expected": "no_quorum",
+      "actual": "no_quorum"
+    },
+    "one": {
+      "expected": "no_quorum",
+      "actual": "no_quorum"
+    },
+    "majority": {
+      "expected": "A",
+      "actual": "A"
+    },
+    "permuted": {
+      "expected": "A",
+      "actual": "A"
+    },
+    "pivotal_vote_changed": {
+      "expected": "B",
+      "actual": "B"
+    },
+    "pivotal_vote_withheld": {
+      "expected": "undecided",
+      "actual": "undecided"
+    },
+    "abstention": {
+      "expected": "undecided",
+      "actual": "undecided"
+    },
+    "duplicate": {
+      "expected": "invalid",
+      "actual": "invalid"
+    },
+    "foreign_voter": {
+      "expected": "invalid",
+      "actual": "invalid"
+    },
+    "stale_proposal": {
+      "expected": "invalid",
+      "actual": "invalid"
+    }
+  },
+  "classification": "Offline fixtures and structural gates. No live model quality measured.",
+  "revision": "0c9237598734ea85139fef35b212191e0a7e45ae",
+  "uncommitted": true,
+  "behavioral_gaps": []
+}

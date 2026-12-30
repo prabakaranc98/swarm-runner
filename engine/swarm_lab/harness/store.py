@@ -54,6 +54,11 @@ class RunStore:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
+        # One projection per run, shared across actor filters and pages. Append-only
+        # event and trace sequence numbers invalidate on progress from any worker.
+        from collections import OrderedDict
+        self._participation_cache = OrderedDict()
+        self._projection_lock = threading.Lock()
         self._conn = sqlite3.connect(self.path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._init_schema()
@@ -256,6 +261,26 @@ class RunStore:
                 (limit,),
             ).fetchall()
         return [self._row_to_run(row) for row in rows]
+
+    def active_progress(self) -> list[dict]:
+        """Small index across all active runs, including work outside the recent history page."""
+        with self._lock:
+            rows = self._conn.execute("""
+                SELECT id, status, json_extract(config_json, '$.experiment') AS study,
+                       json_extract(config_json, '$.rounds') AS planned,
+                       json_extract(config_json, '$.provider') AS provider,
+                       json_extract(config_json, '$.scheduling') AS scheduling,
+                       (SELECT max(round) FROM agent_snapshots WHERE run_id=r.id) AS step,
+                       (SELECT count(*) FROM messages WHERE run_id=r.id) AS messages,
+                       (SELECT ts FROM events WHERE run_id=r.id ORDER BY seq DESC LIMIT 1) AS updated,
+                       (SELECT kind FROM events WHERE run_id=r.id ORDER BY seq DESC LIMIT 1) AS event,
+                       (SELECT count(*) FROM traces WHERE run_id=r.id AND kind='tool_call') AS tools,
+                       (SELECT count(*) FROM traces WHERE run_id=r.id AND kind='file_write'
+                         AND json_extract(payload_json,'$.scope')='shared'
+                         AND json_extract(payload_json,'$.tool') IN ('fs_write','publish')) AS writes
+                FROM runs r WHERE status IN ('running','queued','stopping') ORDER BY created_at DESC
+            """).fetchall()
+        return [dict(row) for row in rows]
 
     def append_event(self, event: SwarmEvent) -> None:
         with self._lock, self._conn:
@@ -538,6 +563,86 @@ class RunStore:
                 ),
             )
             self._conn.commit()
+
+    def handoff_notices(self, run_id: str, agent: str) -> list[str]:
+        from swarm_lab.harness.communication_audit import handoff_notices
+        with self._lock:
+            return handoff_notices(self._conn, run_id, agent)
+
+    def roundup_receipts(self, run_id: str) -> list[TraceEntry]:
+        with self._lock:
+            rows = self._conn.execute("""
+                SELECT * FROM traces WHERE run_id=? AND (
+                (kind='file_write' AND json_extract(payload_json,'$.scope')='shared') OR
+                (kind='tool_call' AND json_extract(payload_json,'$.ok')=1 AND
+                json_extract(payload_json,'$.tool') IN ('source_reference','peer_check','web_search','firecrawl_search')))
+                ORDER BY seq""", (run_id,)).fetchall()
+        return [TraceEntry(seq=r["seq"], run_id=run_id, ts=r["ts"], kind=r["kind"],
+                           payload=json.loads(r["payload_json"])) for r in rows]
+
+    def review_receipts(self, run_id: str) -> list[TraceEntry]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM traces WHERE run_id=? AND kind='tool_call' "
+                "AND json_extract(payload_json,'$.tool') IN ('peer_check','web_search','firecrawl_search') ORDER BY seq", (run_id,)
+            ).fetchall()
+        return [TraceEntry(seq=r["seq"], run_id=run_id, ts=r["ts"], kind=r["kind"],
+                           payload=json.loads(r["payload_json"])) for r in rows]
+
+    def message_flags(self, run_id):
+        from swarm_lab.harness.communication_audit import message_flags
+        if not self.path.is_file():
+            with self._lock:
+                return message_flags(self._conn, run_id)
+        reader = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            return message_flags(reader, run_id)
+        finally:
+            reader.close()
+
+    def _participation_summary(self, reader, run_id, count):
+        from swarm_lab.harness.participation import _summary
+
+        cursor = tuple(reader.execute("""
+            SELECT (SELECT max(seq) FROM events WHERE run_id=?),
+                   (SELECT max(seq) FROM traces WHERE run_id=?)""", (run_id, run_id)).fetchone())
+        key = (run_id, count, cursor)
+        with self._projection_lock:
+            if key in self._participation_cache:
+                self._participation_cache.move_to_end(key)
+                return self._participation_cache[key]
+        summary = _summary(reader, run_id, count)
+        with self._projection_lock:
+            self._participation_cache[key] = summary
+            while len(self._participation_cache) > 12:
+                self._participation_cache.popitem(last=False)
+        return summary
+
+    def participation(self, run_id: str, count: int, actor: str | None, before: int | None) -> dict:
+        from swarm_lab.harness.participation import participation
+
+        if not self.path.is_file():
+            with self._lock:
+                return participation(self._conn, run_id, count, actor, before)
+        # Never hold the writer's Python lock while projecting prompt and trace history.
+        reader = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            reader.row_factory = sqlite3.Row
+            return participation(reader, run_id, count, actor, before, cached_summary=self._participation_summary)
+        finally:
+            reader.close()
+
+    def first_ballot(self, run_id: str, agent_id: str) -> str | None:
+        with self._lock:
+            row = self._conn.execute("""
+                SELECT json_extract(payload_json,'$.result.choice') FROM traces
+                WHERE run_id=? AND kind='tool_call' AND json_extract(payload_json,'$.tool')='cast_vote'
+                  AND json_extract(payload_json,'$.agent_id')=? AND json_extract(payload_json,'$.ok')=1
+                  AND json_type(payload_json,'$.result.revision')='integer'
+                  AND json_extract(payload_json,'$.result.revision')=1
+                  AND json_extract(payload_json,'$.result.choice') IN ('majority','consensus','abstain')
+                ORDER BY seq LIMIT 1""", (run_id, agent_id)).fetchone()
+        return row[0] if row else None
 
     def next_trace_seq(self, run_id: str) -> int:
         with self._lock:

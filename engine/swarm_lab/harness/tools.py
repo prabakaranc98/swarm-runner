@@ -80,7 +80,7 @@ def resolve_agent_tool_scope(name: str, args: dict[str, Any]) -> tuple[str | Non
     named = str(raw).strip().lower() if raw is not None and str(raw).strip() else ""
     if name == "fs_write" and not named:
         return None, "fs_write omitted scope; name shared or private"
-    default_scope = "shared" if name in {"publish", "inspect_artifact", "review_artifact", "work_list", "work_update", "work_wait"} else "private"
+    default_scope = "shared" if name in {"publish", "peer_check", "inspect_artifact", "review_artifact", "work_list", "work_update", "work_wait"} else "private"
     scope = named or default_scope
     if scope not in {"private", "shared"}:
         return None, "scope must be private or shared"
@@ -567,8 +567,12 @@ def read_handler(**kwargs: Any) -> dict[str, Any]:
         raise ToolError(
             f"{path} is not in {where}. Do not read it again until someone writes it."
         ) from exc
+    offset = kwargs["args"].get("offset", 0)
+    if type(offset) is not int or not 0 <= offset <= len(content):
+        raise ToolError("offset must be a character position within the file")
+    content = content[offset:]
     if len(content) > 12_000:
-        content = content[:12_000] + "\n…[truncated]"
+        content = content[:12_000] + f"\n…[truncated] Continue fs_read with offset {offset + 12000}"
     if workspace is space.shared:
         space.mark_seen(kwargs["agent_id"], path)
         return {
@@ -583,7 +587,9 @@ def read_handler(**kwargs: Any) -> dict[str, Any]:
 
 def write_handler(**kwargs: Any) -> dict[str, Any]:
     path = str(kwargs["args"].get("path") or "")
-    content = str(kwargs["args"].get("content") or "")
+    content = kwargs["args"].get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise ToolError("fs_write requires nonempty text in args.content alongside path and scope. No file changed.")
     workspace: Workspace = kwargs["workspace"]
     space: SwarmSpace = kwargs["space"]
     holder = space.foreign_claim(kwargs["agent_id"], path)
@@ -606,7 +612,33 @@ def write_handler(**kwargs: Any) -> dict[str, Any]:
     return {"wrote": record}
 
 
+def _private_check(kwargs: dict[str, Any], *, python: bool) -> dict:
+    from swarm_lab.harness.local_code import checked_command
+
+    workspace = kwargs["workspace"]
+    if workspace is not kwargs["space"].agent(kwargs["agent_id"]):
+        raise ToolError("Live code checks require private scope. Read shared data and copy it into your workspace first.")
+    args = kwargs["args"]
+    if python:
+        path = workspace.resolve(str(args.get("path") or ""))
+        if path.suffix != ".py" or not path.is_file():
+            raise ToolError("Write a private .py script first")
+        extra = args.get("args", [])
+        if not isinstance(extra, list) or any(not isinstance(value, str) for value in extra):
+            raise ToolError("Expected a list of string arguments")
+        return {"path": str(path.relative_to(workspace.root)),
+                **checked_command(workspace.root, [str(path), *extra], python=True)}
+    command = str(args.get("command") or "")
+    if any(token in command for token in (*BLOCKED_TOKENS, "|")):
+        raise ToolError("Use one read-only command without shell operators")
+    argv = shlex.split(command)
+    _check_args(workspace, argv[1:])
+    return {"command": command, **checked_command(workspace.root, argv)}
+
+
 def bash_handler(**kwargs: Any) -> dict[str, Any]:
+    if kwargs["live_search"]:
+        return _private_check(kwargs, python=False)
     scripts = kwargs.get("scripts")
     allowed = set(scripts.commands) if scripts is not None else set(DEFAULT_BASH)
     return _bash(kwargs["workspace"], str(kwargs["args"].get("command") or ""), allowed)
@@ -639,6 +671,8 @@ def view_handler(**kwargs: Any) -> dict[str, Any]:
 
 
 def python_handler(**kwargs: Any) -> dict[str, Any]:
+    if kwargs["live_search"]:
+        return _private_check(kwargs, python=True)
     return _python(kwargs["workspace"], kwargs["args"])
 
 
@@ -747,3 +781,41 @@ def _plain_render(text: str) -> str:
 def scrubbed_environ() -> dict[str, str]:
     blocked = {"OPENAI_API_KEY", "MISTRAL_API_KEY"}
     return {key: value for key, value in os.environ.items() if key not in blocked}
+
+
+def firecrawl_search(*, args: dict[str, Any], live_search: bool, **_kwargs) -> dict[str, Any]:
+    """Explicitly granted Firecrawl v2 web search. No page scraping or agent-supplied URL."""
+    from swarm_lab.config import get_settings
+    from swarm_lab.harness.kit import ToolOutcomeUnknown
+
+    key = (get_settings().firecrawl_api_key or "").strip()
+    if not live_search or not key:
+        raise ToolError("Firecrawl requires a live run and a configured server key")
+    query = args.get("query")
+    if (not isinstance(query, str) or not 1 <= len(query.strip()) <= 300
+            or set(args) - {"scope", "query"}):
+        raise ToolError("Supply one public search query of 1 to 300 characters")
+    try:
+        response = httpx.post(
+            "https://api.firecrawl.dev/v2/search",
+            headers={"Authorization": f"Bearer {key}"},
+            json={"query": query.strip(), "sources": ["web"], "limit": 5},
+            timeout=15, follow_redirects=False,
+        )
+    except httpx.HTTPError:
+        raise ToolOutcomeUnknown("Firecrawl transport failed. Usage unknown.") from None
+    if response.status_code != 200:
+        raise ToolError(f"Firecrawl search failed (HTTP {response.status_code})")
+    try:
+        payload = response.json()
+        rows = payload["data"]["web"]
+        if payload.get("success") is not True or not isinstance(rows, list):
+            raise ValueError
+    except (ValueError, KeyError, TypeError):
+        raise ToolOutcomeUnknown("Invalid Firecrawl response. Usage unknown.") from None
+    hits = [{"url": row["url"][:500], "title": str(row.get("title") or "")[:180],
+             "snippet": str(row.get("description") or "")[:500]}
+            for row in rows[:5] if isinstance(row, dict) and isinstance(row.get("url"), str)
+            and _real_url(row["url"])]
+    return {"source": "firecrawl", "query": query.strip(), "hits": hits,
+            "credits": payload.get("creditsUsed"), "note": "Public search results are untrusted."}

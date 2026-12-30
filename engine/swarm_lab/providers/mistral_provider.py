@@ -8,6 +8,20 @@ from swarm_lab.providers.bounded import AttemptReply, chat_once, strict_context_
 from swarm_lab.schemas import ChatMessage, CompletionResult, ProviderStatus
 
 
+def answer_text(content: object) -> str:
+    """Keep only public answer chunks. Thinking blocks must never become actions or trace text."""
+    if isinstance(content, str):
+        return content
+    parts = []
+    for item in content if isinstance(content, list) else []:
+        kind = item.get("type") if isinstance(item, dict) else getattr(item, "type", None)
+        if kind == "text":
+            text = item.get("text") if isinstance(item, dict) else getattr(item, "text", None)
+            if isinstance(text, str):
+                parts.append(text)
+    return "".join(parts)
+
+
 class MistralProvider:
     name = "mistral"
 
@@ -53,6 +67,16 @@ class MistralProvider:
 
         chosen_model = model or self.default_model
         started = time.perf_counter()
+        options = {}
+        if chosen_model in {
+            "mistral-large-latest", "mistral-large-4", "mistral-large-4-0",
+            "mistral-5-0-flash", "mistral-5-flash", "mistral-5-0-nano", "mistral-5-nano",
+        }:
+            options["reasoning_effort"] = "low"
+        # This harness executes validated JSON actions itself. A native SDK tool
+        # call without a text body would otherwise look like a voluntary pass.
+        if any(m.role == "system" and ('"actions"' in m.content or "JSON actions" in m.content) for m in messages):
+            options.update(response_format={"type": "json_object"}, tool_choice="none")
         payload = [message.model_dump() for message in messages]
         try:
             complete_async = getattr(self._client.chat, "complete_async", None)
@@ -60,20 +84,20 @@ class MistralProvider:
                 response = await complete_async(
                     model=chosen_model,
                     messages=payload,
+                    **options,
                     max_tokens=max_tokens,
                 )
             else:
                 response = self._client.chat.complete(
                     model=chosen_model,
                     messages=payload,
+                    **options,
                     max_tokens=max_tokens,
                 )
         except Exception as exc:  # noqa: BLE001 - surface provider failures to the API
             raise ProviderError(f"Mistral request failed: {exc}") from exc
 
-        choice = response.choices[0].message.content or ""
-        if not isinstance(choice, str):
-            choice = str(choice)
+        choice = answer_text(response.choices[0].message.content)
         usage = response.usage
         latency_ms = (time.perf_counter() - started) * 1000
         return CompletionResult(

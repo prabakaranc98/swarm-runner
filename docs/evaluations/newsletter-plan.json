@@ -1,0 +1,102 @@
+[
+  {
+    "experiment": "newsletter",
+    "model": "gpt-6-luna",
+    "provider": "openai",
+    "n_agents": 10,
+    "topology": "broadcast_board",
+    "purpose": "work",
+    "prompt_condition": "explicit",
+    "rounds": 4,
+    "concurrency": 4,
+    "seed": 7,
+    "scheduling": "rounds",
+    "budget_usd": 1.15,
+    "budget_tokens": 850000,
+    "retry_attempts": 1,
+    "max_tokens": 2300,
+    "agent_goals": {
+      "a000": "Own the final pitch.md. Seek at least one dissenting case and choose a promise that works for all readers.",
+      "a001": "Write student.md. Help a student accomplish something useful today with a phone and no paid tools.",
+      "a002": "Write owner.md. Protect the time and margins of a shop owner who cannot leave the counter.",
+      "a003": "Write teacher.md. Include a low-preparation action that also works offline in a mixed-ability class.",
+      "a004": "Challenge pitch.md from a skeptical subscriber’s view. Propose a more distinctive angle and test the final version.",
+      "a005": "Review student.md. Demand one low-cost, concrete action and point out any assumed resources.",
+      "a006": "Review owner.md. Check whether a real shop owner could do it during a short quiet spell.",
+      "a007": "Review teacher.md. Look for barriers for students with differing abilities. Test the actual example.",
+      "a008": "Compare the three editions for voice and specificity. Challenge any edition that swaps labels and keeps the same advice.",
+      "a009": "Advocate for the reader who might unsubscribe. Look for an unsupported claim, propose a fix and recheck it."
+    },
+    "shared_brief": "An original weekly newsletter about practical uses of AI that do not require a subscription. Develop the idea yourselves. Pick the most valuable recurring promise. Readers should be able to try the pilot in 10 minutes. Identify tradeoffs and admit uncertainty. Each edition is 90–180 words. Do actual work early. You may disagree. Avoid circular reviews. Pass when waiting or finished.",
+    "tool_permissions": {
+      "all": [
+        "fs_read",
+        "fs_list",
+        "fs_write",
+        "memory_read",
+        "memory_write",
+        "peer_check",
+        "skill_read",
+        "inbox_read",
+        "handoff_ack",
+        "claim"
+      ]
+    }
+  },
+  {
+    "experiment": "newsletter",
+    "model": "mistral-5-0-nano",
+    "provider": "mistral",
+    "n_agents": 10,
+    "topology": "broadcast_board",
+    "purpose": "work",
+    "prompt_condition": "explicit",
+    "rounds": 4,
+    "concurrency": 4,
+    "seed": 7,
+    "scheduling": "rounds",
+    "budget_usd": 1.15,
+    "budget_tokens": 850000,
+    "retry_attempts": 1,
+    "max_tokens": 2300,
+    "agent_goals": {
+      "a000": "Own the final pitch.md. Seek at least one dissenting case and choose a promise that works for all readers.",
+      "a001": "Write student.md. Help a student accomplish something useful today with a phone and no paid tools.",
+      "a002": "Write owner.md. Protect the time and margins of a shop owner who cannot leave the counter.",
+      "a003": "Write teacher.md. Include a low-preparation action that also works offline in a mixed-ability class.",
+      "a004": "Challenge pitch.md from a skeptical subscriber’s view. Propose a more distinctive angle and test the final version.",
+      "a005": "Review student.md. Demand one low-cost, concrete action and point out any assumed resources.",
+      "a006": "Review owner.md. Check whether a real shop owner could do it during a short quiet spell.",
+      "a007": "Review teacher.md. Look for barriers for students with differing abilities. Test the actual example.",
+      "a008": "Compare the three editions for voice and specificity. Challenge any edition that swaps labels and keeps the same advice.",
+      "a009": "Advocate for the reader who might unsubscribe. Look for an unsupported claim, propose a fix and recheck it."
+    },
+    "shared_brief": "An original weekly newsletter about practical uses of AI that do not require a subscription. Develop the idea yourselves. Pick the most valuable recurring promise. Readers should be able to try the pilot in 10 minutes. Identify tradeoffs and admit uncertainty. Each edition is 90–180 words. Do actual work early. You may disagree. Avoid circular reviews. Pass when waiting or finished.",
+    "tool_permissions": {
+      "all": [
+        "fs_read",
+        "fs_list",
+        "fs_write",
+        "memory_read",
+        "memory_write",
+        "peer_check",
+        "skill_read",
+        "inbox_read",
+        "handoff_ack",
+        "claim"
+      ]
+    },
+    "agent_models": {
+      "a000": "mistral-large-latest",
+      "a001": "mistral-5-0-flash",
+      "a002": "mistral-5-0-flash",
+      "a003": "mistral-5-0-flash",
+      "a004": "mistral-5-0-nano",
+      "a005": "mistral-5-0-nano",
+      "a006": "mistral-5-0-nano",
+      "a007": "mistral-5-0-nano",
+      "a008": "mistral-5-0-nano",
+      "a009": "mistral-5-0-nano"
+    }
+  }
+]

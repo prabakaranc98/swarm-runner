@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from swarm_lab.experiments.collective import BALLOT, SECTIONS, check_report, tally
 from swarm_lab.experiments.plugin import ObservationSpec, TurnProtocol
 from swarm_lab.harness.agents import agent_id
 from swarm_lab.harness.disposition import initial_disposition
@@ -74,7 +75,7 @@ class SwarmStudyPlugin:
         if config.prompt_condition == "explicit":
             condition = (
                 "Coordinate with the other agents and divide the work. "
-                "Nobody has been assigned a job."
+                + ("Follow the assigned goals and negotiate gaps." if config.agent_goals else "Nobody has been assigned a job.")
             )
         else:
             condition = (
@@ -139,7 +140,7 @@ class SwarmStudyPlugin:
         explicit = config.prompt_condition == "explicit"
         if round_index == 1:
             if idx == 0:
-                others = [f"a{i:03d}" for i in range(1, min(n, 4))]
+                others = (context or {}).get("neighbors", [f"a{i:03d}" for i in range(1, min(n, 4))])[:3]
                 return [
                     {
                         "action": "meet",
@@ -262,7 +263,46 @@ def _obs(subgoals: tuple[str, ...], artifact: str, coverage: tuple[str, ...]) ->
     )
 
 
-OPEN_COLLECTIVE = SwarmStudyPlugin(
+class CollectiveStudy(SwarmStudyPlugin):
+    def system_prompt(self, agent, config):
+        headings = ", ".join(f"## {title}" for title in SECTIONS[self.id])
+        return (super().system_prompt(agent, config)
+                + f"\nPublish {self.spec.artifact} with substantive sections under these headings: {headings}.")
+
+    def required_artifact_report(self, space):
+        return check_report(space, self.spec.artifact, SECTIONS[self.id])
+
+
+class RuleElection(CollectiveStudy):
+    turn_protocol = "actions"
+
+    def system_prompt(self, agent, config):
+        return (self.style_prompt(agent, config)
+                + '\nReturn only a JSON object with an "actions" list. '
+                "Claim mechanism.md before writing it with fs_write in shared scope. Read before revising. "
+                "Compare the rules under ## Majority and ## Consensus, each with its own paragraph. "
+                "Use cast_vote to vote independently for majority or consensus, or abstain. "
+                "A rule must receive more than half of all enrolled votes. The engine tallies the ballots.")
+
+    def extra_tools(self):
+        return (BALLOT,)
+
+    def mock_plan(self, agent_index, config, round_index, context=None):
+        steps = super().mock_plan(agent_index, config, round_index, context)
+        if round_index == 2:
+            steps.append({"action": "tool", "tool": BALLOT.name, "args": {
+                "scope": "shared", "revision": 1, "choice": "consensus" if agent_index % 3 == 2 else "majority",
+            }})
+        return steps
+
+    def annotate_observation(self, space, observation):
+        observation["electorate"] = list(space.private)
+
+    def annotate_trace_observation(self, observation, traces):
+        observation["decision"] = tally(observation.pop("electorate"), traces)
+
+
+OPEN_COLLECTIVE = CollectiveStudy(
     StudySpec(
         id="open_collective",
         kind="open_ended",
@@ -276,7 +316,7 @@ OPEN_COLLECTIVE = SwarmStudyPlugin(
         voices=VOICES,
         observation=_obs(("explore", "propose", "write", "review"), "outcome.md", ("team", "shared")),
         mock_artifact=(
-            "# Open collective outcome\n\n"
+            "## Goal\nAgree on a shared account of the session.\n\n## Outcome\n"
             "The team treated the goal as open. Agents explored, proposed a shared note, "
             "and wrote outcome.md together.\n"
         ),
@@ -290,7 +330,7 @@ OPEN_COLLECTIVE = SwarmStudyPlugin(
     )
 )
 
-SOCIAL_MEETUP = SwarmStudyPlugin(
+SOCIAL_MEETUP = CollectiveStudy(
     StudySpec(
         id="social_meetup",
         kind="social",
@@ -304,7 +344,7 @@ SOCIAL_MEETUP = SwarmStudyPlugin(
         voices=VOICES,
         observation=_obs(("talk", "meet", "reflect", "summarize"), "circle.md", ("meet", "talk")),
         mock_artifact=(
-            "# Social meetup\n\n"
+            "## Discussion\nThe group discussed how to coordinate the meetup.\n\n## Reflection\n"
             "Agents talked in ordinary language, called a meeting, and wrote a shared "
             "account of who spoke and what the group noticed.\n"
         ),
@@ -318,7 +358,7 @@ SOCIAL_MEETUP = SwarmStudyPlugin(
     )
 )
 
-MARKET_EXCHANGE = SwarmStudyPlugin(
+MARKET_EXCHANGE = CollectiveStudy(
     StudySpec(
         id="market_exchange",
         kind="market",
@@ -332,10 +372,10 @@ MARKET_EXCHANGE = SwarmStudyPlugin(
         voices=VOICES,
         observation=_obs(("offer", "trade", "price", "record"), "ledger.md", ("offer", "trade")),
         mock_artifact=(
-            "# Market ledger\n\n"
+            "## Offers\n"
             "- a001 offered research notes\n"
             "- a002 offered a review\n"
-            "- The team recorded the trades in this shared ledger.\n"
+            "## Settlement\nNo accepted trades recorded.\n"
         ),
         search_hits=(
             {
@@ -347,23 +387,21 @@ MARKET_EXCHANGE = SwarmStudyPlugin(
     )
 )
 
-MECHANISM_VOTE = SwarmStudyPlugin(
+MECHANISM_VOTE = RuleElection(
     StudySpec(
         id="mechanism_vote",
         kind="mechanism_design",
         name="Mechanism design vote",
         common_goal=(
-            "Choose a decision rule for the group. Propose mechanisms, argue for them, "
-            "and leave a shared write-up of the rule you settled on."
+            "Compare majority and consensus in a shared report, then choose a rule by public ballot."
         ),
         artifact="mechanism.md",
         default_n_agents=8,
         voices=VOICES,
         observation=_obs(("propose", "argue", "vote", "write"), "mechanism.md", ("rule", "vote")),
         mock_artifact=(
-            "# Decision rule\n\n"
-            "The group compared majority and consensus. They wrote the chosen rule, "
-            "who argued for it, and how a vote would be counted.\n"
+            "## Majority\nMore than half the group can approve a proposal despite opposition.\n"
+            "## Consensus\nA remaining objection can delay a decision and prompt revision.\n"
         ),
         search_hits=(
             {

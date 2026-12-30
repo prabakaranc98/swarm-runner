@@ -1,0 +1,134 @@
+{
+  "before": [
+    {
+      "path": "health",
+      "concurrent": 1,
+      "samples": 3,
+      "median_ms": 0.5,
+      "max_ms": 17.2,
+      "bytes": 62
+    },
+    {
+      "path": "health",
+      "concurrent": 4,
+      "samples": 12,
+      "median_ms": 0.7,
+      "max_ms": 0.9,
+      "bytes": 62
+    },
+    {
+      "path": "activity",
+      "concurrent": 1,
+      "samples": 3,
+      "median_ms": 0.6,
+      "max_ms": 4.7,
+      "bytes": 500
+    },
+    {
+      "path": "activity",
+      "concurrent": 4,
+      "samples": 12,
+      "median_ms": 1.0,
+      "max_ms": 1.5,
+      "bytes": 500
+    },
+    {
+      "path": "runs/01eac189e3564297bbd60c2faf5cc75f/participation",
+      "concurrent": 1,
+      "samples": 3,
+      "median_ms": 170.4,
+      "max_ms": 659.0,
+      "bytes": 36337
+    },
+    {
+      "path": "runs/01eac189e3564297bbd60c2faf5cc75f/participation",
+      "concurrent": 4,
+      "samples": 12,
+      "median_ms": 298.7,
+      "max_ms": 406.5,
+      "bytes": 36337
+    },
+    {
+      "path": "runs/01eac189e3564297bbd60c2faf5cc75f/replay?view=dashboard",
+      "concurrent": 1,
+      "samples": 3,
+      "median_ms": 45.6,
+      "max_ms": 142.3,
+      "bytes": 249557
+    },
+    {
+      "path": "runs/01eac189e3564297bbd60c2faf5cc75f/replay?view=dashboard",
+      "concurrent": 4,
+      "samples": 12,
+      "median_ms": 121.8,
+      "max_ms": 185.7,
+      "bytes": 249557
+    }
+  ],
+  "after": [
+    {
+      "path": "health",
+      "concurrent": 1,
+      "samples": 3,
+      "median_ms": 4.3,
+      "max_ms": 36.0,
+      "bytes": 62
+    },
+    {
+      "path": "health",
+      "concurrent": 4,
+      "samples": 12,
+      "median_ms": 1.2,
+      "max_ms": 2.8,
+      "bytes": 62
+    },
+    {
+      "path": "activity",
+      "concurrent": 1,
+      "samples": 3,
+      "median_ms": 3.3,
+      "max_ms": 3.9,
+      "bytes": 507
+    },
+    {
+      "path": "activity",
+      "concurrent": 4,
+      "samples": 12,
+      "median_ms": 6.3,
+      "max_ms": 9.0,
+      "bytes": 507
+    },
+    {
+      "path": "runs/01eac189e3564297bbd60c2faf5cc75f/participation",
+      "concurrent": 1,
+      "samples": 3,
+      "median_ms": 34.3,
+      "max_ms": 308.0,
+      "bytes": 36337
+    },
+    {
+      "path": "runs/01eac189e3564297bbd60c2faf5cc75f/participation",
+      "concurrent": 4,
+      "samples": 12,
+      "median_ms": 62.1,
+      "max_ms": 98.5,
+      "bytes": 36337
+    },
+    {
+      "path": "runs/01eac189e3564297bbd60c2faf5cc75f/replay?view=dashboard",
+      "concurrent": 1,
+      "samples": 3,
+      "median_ms": 31.1,
+      "max_ms": 85.1,
+      "bytes": 249557
+    },
+    {
+      "path": "runs/01eac189e3564297bbd60c2faf5cc75f/replay?view=dashboard",
+      "concurrent": 4,
+      "samples": 12,
+      "median_ms": 302.1,
+      "max_ms": 597.9,
+      "bytes": 249557
+    }
+  ]
+}

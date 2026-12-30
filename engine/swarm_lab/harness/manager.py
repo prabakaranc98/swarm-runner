@@ -403,13 +403,17 @@ class RunManager:
         self, run_id: str, *, round_index: int | None, sender: str | None, recipient: str | None,
         limit: int, offset: int, newest_first: bool,
     ) -> dict:
-        if self.store.get_run(run_id) is None:
+        record = self.store.get_run(run_id)
+        if record is None:
             raise KeyError(run_id)
         rows = self.store.list_messages(
             run_id, round_index=round_index, sender=sender, recipient=recipient,
             limit=limit, offset=offset, delivery_order=True, newest_first=newest_first,
         )
-        return {"run_id": run_id, "messages": [row.model_dump() for row in rows]}
+        from swarm_lab.experiments.registry import is_teamwork_experiment
+        flags = self.store.message_flags(run_id) if rows and is_teamwork_experiment(record.config.experiment) else {}
+        return {"run_id": run_id, "messages": [
+            {**row.model_dump(), **({"flags": flags[row.id]} if row.id in flags else {})} for row in rows]}
 
     def message_routes(self, run_id: str, *, round_index: int | None, sender: str | None, limit: int) -> dict:
         if self.store.get_run(run_id) is None:
@@ -580,7 +584,13 @@ class RunManager:
 def _validate_recovery_capabilities(
     config: RunConfig, checkpoint: dict, documents: Sequence[ContextDocument] = (),
 ) -> None:
-    if checkpoint.get("config") != config.model_dump(mode="json"):
+    saved = checkpoint.get("config")
+    if isinstance(saved, dict):
+        # Older checkpoints predate these optional fields. Preserve every recorded value.
+        saved.setdefault("require_roundup_evidence", False)
+        for key in ("shared_brief", "starting_weights", "trial_skills"):
+            saved.setdefault(key, None)
+    if saved != config.model_dump(mode="json"):
         raise StudyRecoveryError("The checkpoint belongs to a different run configuration")
     if not (expected := checkpoint.get("capability_fingerprint")):
         return
@@ -627,7 +637,7 @@ def _dashboard_observation(observation: dict) -> dict:
                 for row in communication["rounds"]
             ]}
     display_fields = (
-        "runtime", "work_graph", "agent_work_time", "work_board", "communication_over_time",
+        "runtime", "work_graph", "agent_work_time", "work_board", "communication_over_time", "behavior",
         "tool_use", "design_note", "artifact_checks",
     )
     changed = {key: current[key] for key in display_fields if key in current and current[key] != result.get(key)}

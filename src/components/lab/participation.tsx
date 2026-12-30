@@ -1,0 +1,132 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { RunRecord } from "@/lib/lab-types";
+
+type Delivery = {
+  addressed: number; prompt_matches: number; no_later_prompt: number;
+  handoffs_in: number; acknowledged:number; handoffs_read: number; handoffs_cited:number;
+};
+type Person = Partial<Delivery> & {
+  id: string; models: Record<string,number>; tools: Record<string,number>;
+  calls: number; tokens: number; messages: number; shared: number; private: number;
+  failed: number; invalid: number; empty: number;
+};
+type Item = {
+  target?:string; verdict?:string; seq: number; ts: string; who: string; step: number; kind: string; tool?: string; ok: number | null;
+  code: number | null; path?: string; author?: string; scope?: string; source?: string; hits: number | null;
+  credits: number | null; excerpt: string; stdout?: string; recipients: number | null; refs: number | null;
+};
+type Gate = {accepted:boolean; revised_after_feedback:boolean; reviewers:string[]; structure?:string;
+  research?:{queries:number;retrieved_urls:number;memo_urls:number;matched:number;matched_hosts:string[]};
+  checks:{author?:string;path:string;criterion:string;version:number;state:string;reviews:{reviewer:string;verdict:string;evidence:string}[]}[]};
+type Roundup = {checks: {label:string;met:boolean;detail:string}[]; notes:{path:string;author:string;version:number;links:number;matched:number}[]};
+type Page = { roundup?:Roundup; communication:Delivery & { messages:number; single_recipient:number }; gate?:Gate; agents: Person[]; items: Item[]; more: boolean };
+const describe = (values: Record<string,number>) => Object.entries(values).map(([k,v]) => k + " × " + v).join(" · ");
+
+export function Participation({run, live}: {run: RunRecord; live:boolean}) {
+  const [actor, setActor] = useState("");
+  const [before, setBefore] = useState<number>();
+  const [data, setData] = useState<{key:string; page:Page}>();
+  const [error, setError] = useState(false);
+  const key = run.id + "/participation?actor=" + encodeURIComponent(actor) + (before ? "&before="+before : "");
+  const page = data?.key === key ? data.page : undefined;
+  const person = page?.agents.find(a => a.id === actor);
+  useEffect(() => {
+    const abort = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function refresh() {
+      try {
+        const res = await fetch("/engine/runs/"+key, {signal:abort.signal,cache:"no-store"});
+        if (!res.ok) throw Error();
+        const page: Page = await res.json();
+        if (!abort.signal.aborted) { setData({key,page}); setError(false); }
+      } catch { if (!abort.signal.aborted) setError(true); }
+      if (!abort.signal.aborted && live && !before) timer = setTimeout(refresh, 5000);
+    }
+    void refresh();
+    return () => {abort.abort(); clearTimeout(timer);};
+  }, [key,live,before]);
+  function select(id:string) {setActor(id); setBefore(undefined);}
+  return <section id="work" className="min-w-0 scroll-mt-20 rounded-xl border bg-card p-4">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="text-lg font-semibold">Who did what</h2>
+      <button type="button" className="rounded-md border px-3 py-1 text-sm aria-pressed:bg-teal-800 aria-pressed:text-white"
+        aria-pressed={!actor} onClick={()=>select("")}>Shared board</button>
+    </div>
+    <p className="my-2 text-xs text-muted-foreground">Select an agent for its tool history. Counts cover the run so far. Messages describe intentions. Successful writes record changes.</p>
+    {page?.communication && <details className="mb-3 rounded-lg border border-teal-800/20 bg-teal-50 p-3 text-xs text-teal-950">
+      <summary className="cursor-pointer font-medium">
+        {page.communication.messages} messages · {page.communication.single_recipient} to one recipient · {page.communication.prompt_matches}/{page.communication.addressed} deliveries matched in later prompts · {page.communication.handoffs_in} handoffs
+      </summary>
+      <p className="mt-2">One delivery per named recipient. We look for the sender and first 72 characters in a later user prompt. Repeated text and truncation can affect matches. This cannot establish understanding. {page.communication.no_later_prompt} deliveries had no later recipient prompt.</p>
+      <p className="mt-2">{page.communication.acknowledged} explicit responses · {page.communication.handoffs_read} transferred copies opened · {page.communication.handoffs_cited} handoffs cited in shared writes.</p>
+    </details>}
+    {page?.roundup && <div className="mb-3 rounded-lg border p-3 text-sm">
+      <h3 className="font-semibold">Source audit · current draft</h3>
+      {page.roundup.checks.map(c=><p key={c.label} className="mt-1 text-xs"><strong className={c.met?"text-teal-800":"text-amber-800"}>{c.met?"Found":"Needs review"} · {c.label}</strong> · {c.detail}</p>)}
+      {page.roundup.notes.length>0 && <details className="mt-2 text-xs">
+        <summary className="cursor-pointer">Research notes · links found in earlier tool results</summary>
+        {page.roundup.notes.map(n=><p key={n.path} className="mt-1">{n.author} · {n.path} v{n.version} · {n.links?n.matched+"/"+n.links+" matched":"No links"}</p>)}
+      </details>}
+    </div>}
+    {page?.gate && <div className="mb-4 rounded-lg bg-muted p-3 text-sm">
+      <div className="flex flex-wrap gap-2 font-medium"><span>{page.gate.accepted?"Peer accepted":"Current checklist · not accepted"}</span>
+        <span>· {page.gate.reviewers.length} of 2 required reviewers · {page.gate.revised_after_feedback?"Revised after feedback":"Revision still needed"}</span></div>
+      {page.gate.research && <p className="mt-2 text-xs">
+        {page.gate.research.queries} distinct searches · {page.gate.research.retrieved_urls} URLs returned · {page.gate.research.matched}/{page.gate.research.memo_urls} memo links matched · {page.gate.research.matched_hosts.length} of 2 required source hosts. A matching URL still needs a fact check.
+      </p>}
+      {page.gate.structure && <p className="mt-1 text-xs">{page.gate.structure}</p>}
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">{page.gate.checks.map(c=>
+        <details key={c.path} className="rounded-md border bg-background p-2 text-xs">
+          <summary className="cursor-pointer font-semibold">{c.path} · v{c.version} {c.author && "· "+c.author} · {c.state}</summary>
+          <p className="mt-2">{c.criterion}</p>{c.reviews.map(r=><p key={r.reviewer} className="mt-2">{r.reviewer} · {r.verdict} · {r.evidence}</p>)}
+        </details>)}</div></div>}
+    {error && <p role="status" className="text-sm">Work history unavailable. The trace is still available below.</p>}
+    <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)]">
+      <div className="max-h-96 overflow-auto">
+        <table className="w-full text-right text-xs tabular-nums">
+          <thead className="sticky top-0 bg-muted"><tr>{["Agent","Replies","Sent","Shared writes","Private writes","Tool errors"].map(s=><th key={s} className="p-2">{s}</th>)}</tr></thead>
+          <tbody>{page?.agents.map(a=><tr key={a.id} className={actor===a.id?"bg-teal-100 text-teal-950":"border-b"}>
+            <td><button type="button" className="p-2 font-mono font-semibold underline" onClick={()=>select(a.id)}>{a.id}</button></td>
+            {[a.calls,a.messages,a.shared,a.private,a.failed].map((v,i)=><td key={i} className="p-2">{v}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </div>
+      <div className="min-w-0 text-xs">
+        {person && <div className="mb-2 grid gap-1 rounded-md bg-muted p-2">
+          <strong>{person.id} · {describe(person.models) || "Awaiting replies"}</strong>
+          {run.config.agent_goals?.[actor] && <span>{run.config.agent_goals[actor]}</span>}
+          <span>{person.prompt_matches??0}/{person.addressed??0} incoming deliveries matched · {person.handoffs_in??0} handoffs received · {person.acknowledged??0} acknowledged</span>
+          <span>{person.tokens.toLocaleString()} tokens in replies · {person.invalid} invalid · {person.empty} empty</span>
+          <span>{describe(person.tools) || "No tool attempts recorded"}</span>
+        </div>}
+        <div className="flex items-center justify-between gap-2"><b>{actor || "Board updates, files and messages"}</b>
+          {before && <button className="underline" onClick={()=>setBefore(undefined)}>Latest</button>}
+          {page?.more && <button className="underline" onClick={()=>setBefore(page.items.at(-1)?.seq)}>Older ↓</button>}</div>
+        <div key={key} className="mt-2 max-h-80 overflow-y-auto">
+          {!page && !error && "Loading history…"}
+          {page?.items.length===0 && "No matching activity yet."}
+          {page?.items.map(t=>{
+            const failed=t.ok===0 || (t.code!=null && t.code!==0);
+            return <details key={t.seq} className="border-t py-2 pr-2">
+              <summary className="cursor-pointer break-words">
+                <span className="font-semibold">{t.who}{t.target && " → "+t.target} · {t.tool || t.kind} {t.path} {t.verdict} </span>
+                <span className={failed?"font-semibold text-red-700":"text-muted-foreground"}>
+                  {failed?"Failed":t.ok===1?"OK":""} {t.scope} · step {t.step} · #{t.seq}
+                  {t.recipients!=null && " · "+t.recipients+" recipients"}
+                  {t.code!=null && " · exit "+t.code}
+                  {t.hits!=null && " · "+t.hits+" hits"}
+                </span>
+                <p className="mt-1 line-clamp-2 leading-5">{t.excerpt || t.stdout || (t.author && "Read from "+t.author)}</p>
+              </summary>
+              <p className="mt-1 text-muted-foreground">{t.ts} {t.source} {t.credits!=null && t.credits+" credits"} {t.refs ? " · "+t.refs+" references":""}</p>
+              <pre className="mt-1 whitespace-pre-wrap break-all font-mono">{[t.excerpt,t.stdout].filter(Boolean).join("\n")}</pre>
+            </details>;
+          })}
+        </div>
+        <p className="mt-2 text-muted-foreground">Newest first · excerpts from recorded actions · expand for details</p>
+      </div>
+    </div>
+  </section>;
+}

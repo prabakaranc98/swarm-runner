@@ -134,7 +134,7 @@ def test_absent_draft_skips_downstream_model_calls() -> None:
     main_prompts = [event for event in events if event.kind == "prompt"]
     assert provider.calls == len(main_prompts)
     assert not (root / "ws" / "r" / "shared" / "slides.md").exists()
-    assert config.budget_tokens == 400_000
+    assert config.budget_tokens == 2_000_000
 
 
 def test_present_draft_still_runs_blog_and_mentor() -> None:

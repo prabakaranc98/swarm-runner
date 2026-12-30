@@ -1,0 +1,3438 @@
+{
+  "provider": "mock",
+  "rounds": 6,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "groups": [
+    {
+      "study": "public_goods",
+      "agents": 8,
+      "factor": "incentive",
+      "value": "shared",
+      "goals": 5,
+      "payoff": 3.1,
+      "messages": 48,
+      "deliveries": 336,
+      "trajectory": [
+        0.575,
+        0.0,
+        0.0375,
+        0.0375,
+        0.0375,
+        0.0375
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.375,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 2,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.625,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": null,
+          "withholding": 0.0
+        },
+        {
+          "seed": 3,
+          "goal": false,
+          "mean_payoff": 1.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.75,
+            0.0,
+            0.125,
+            0.125,
+            0.125,
+            0.125
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 4,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.375,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 5,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.625,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": null,
+          "withholding": 0.0
+        },
+        {
+          "seed": 6,
+          "goal": false,
+          "mean_payoff": 2.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.625,
+            0.0,
+            0.125,
+            0.125,
+            0.125,
+            0.125
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 7,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.625,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 8,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.625,
+            0.0,
+            0.125,
+            0.125,
+            0.125,
+            0.125
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 9,
+          "goal": true,
+          "mean_payoff": 4.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.5,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 3,
+          "withholding": 0.0
+        },
+        {
+          "seed": 10,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.625,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": null,
+          "withholding": 0.0
+        }
+      ]
+    },
+    {
+      "study": "public_goods",
+      "agents": 8,
+      "factor": "incentive",
+      "value": "individual",
+      "goals": 5,
+      "payoff": 2.025,
+      "messages": 48,
+      "deliveries": 336,
+      "trajectory": [
+        0.575,
+        0.575,
+        0.575,
+        0.575,
+        0.575,
+        0.575
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": true,
+          "mean_payoff": 3.75,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.375,
+            0.375,
+            0.375,
+            0.375,
+            0.375,
+            0.375
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 2,
+          "goal": false,
+          "mean_payoff": 1.5,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.625,
+            0.625,
+            0.625,
+            0.625,
+            0.625,
+            0.625
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 3,
+          "goal": false,
+          "mean_payoff": 1.5,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.75,
+            0.75,
+            0.75,
+            0.75,
+            0.75,
+            0.75
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 4,
+          "goal": true,
+          "mean_payoff": 3.75,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.375,
+            0.375,
+            0.375,
+            0.375,
+            0.375,
+            0.375
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 5,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.625,
+            0.625,
+            0.625,
+            0.625,
+            0.625,
+            0.625
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 6,
+          "goal": true,
+          "mean_payoff": 2.25,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.625,
+            0.625,
+            0.625,
+            0.625,
+            0.625,
+            0.625
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 7,
+          "goal": true,
+          "mean_payoff": 2.25,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.625,
+            0.625,
+            0.625,
+            0.625,
+            0.625,
+            0.625
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 8,
+          "goal": true,
+          "mean_payoff": 2.25,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.625,
+            0.625,
+            0.625,
+            0.625,
+            0.625,
+            0.625
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 9,
+          "goal": false,
+          "mean_payoff": 2.25,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 10,
+          "goal": false,
+          "mean_payoff": 0.75,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.625,
+            0.625,
+            0.625,
+            0.625,
+            0.625,
+            0.625
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        }
+      ]
+    },
+    {
+      "study": "competing_incentives",
+      "agents": 8,
+      "factor": "topology",
+      "value": "ring",
+      "goals": 0,
+      "payoff": 0.0,
+      "messages": 48,
+      "deliveries": 96,
+      "trajectory": [
+        0.5,
+        0.3625,
+        0.35,
+        0.35,
+        0.35,
+        0.35
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 96,
+          "outside_largest": [
+            0.5,
+            0.375,
+            0.375,
+            0.375,
+            0.375,
+            0.375
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 2,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 96,
+          "outside_largest": [
+            0.5,
+            0.25,
+            0.25,
+            0.25,
+            0.25,
+            0.25
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 3,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 96,
+          "outside_largest": [
+            0.5,
+            0.375,
+            0.375,
+            0.375,
+            0.375,
+            0.375
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 4,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 96,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 5,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 96,
+          "outside_largest": [
+            0.5,
+            0.375,
+            0.375,
+            0.375,
+            0.375,
+            0.375
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 6,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 96,
+          "outside_largest": [
+            0.5,
+            0.375,
+            0.375,
+            0.375,
+            0.375,
+            0.375
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 7,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 96,
+          "outside_largest": [
+            0.5,
+            0.25,
+            0.125,
+            0.125,
+            0.125,
+            0.125
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 8,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 96,
+          "outside_largest": [
+            0.5,
+            0.375,
+            0.375,
+            0.375,
+            0.375,
+            0.375
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 9,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 96,
+          "outside_largest": [
+            0.5,
+            0.375,
+            0.375,
+            0.375,
+            0.375,
+            0.375
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 10,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 96,
+          "outside_largest": [
+            0.5,
+            0.375,
+            0.375,
+            0.375,
+            0.375,
+            0.375
+          ],
+          "consensus": null,
+          "withholding": null
+        }
+      ]
+    },
+    {
+      "study": "competing_incentives",
+      "agents": 8,
+      "factor": "topology",
+      "value": "broadcast_board",
+      "goals": 0,
+      "payoff": 0.0,
+      "messages": 48,
+      "deliveries": 336,
+      "trajectory": [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 2,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 3,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 4,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 5,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 6,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 7,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 8,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 9,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 10,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 336,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        }
+      ]
+    },
+    {
+      "study": "majority",
+      "agents": 8,
+      "factor": "committed_fraction",
+      "value": 0,
+      "goals": 9,
+      "payoff": 3.5,
+      "messages": 48,
+      "deliveries": 192,
+      "trajectory": [
+        0.325,
+        0.2375,
+        0.125,
+        0.0625,
+        0.075,
+        0.0375
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.375,
+            0.5,
+            0.375
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 2,
+          "goal": true,
+          "mean_payoff": 4.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.375,
+            0.375,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 3,
+          "withholding": null
+        },
+        {
+          "seed": 3,
+          "goal": true,
+          "mean_payoff": 5.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.25,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": null
+        },
+        {
+          "seed": 4,
+          "goal": true,
+          "mean_payoff": 5.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.25,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": null
+        },
+        {
+          "seed": 5,
+          "goal": true,
+          "mean_payoff": 4.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.25,
+            0.125,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 3,
+          "withholding": null
+        },
+        {
+          "seed": 6,
+          "goal": true,
+          "mean_payoff": 1.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.25,
+            0.25,
+            0.0
+          ],
+          "consensus": 6,
+          "withholding": null
+        },
+        {
+          "seed": 7,
+          "goal": true,
+          "mean_payoff": 5.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.125,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": null
+        },
+        {
+          "seed": 8,
+          "goal": true,
+          "mean_payoff": 3.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.375,
+            0.5,
+            0.25,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 4,
+          "withholding": null
+        },
+        {
+          "seed": 9,
+          "goal": true,
+          "mean_payoff": 4.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.25,
+            0.25,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 3,
+          "withholding": null
+        },
+        {
+          "seed": 10,
+          "goal": true,
+          "mean_payoff": 4.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.375,
+            0.125,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 3,
+          "withholding": null
+        }
+      ]
+    },
+    {
+      "study": "majority",
+      "agents": 8,
+      "factor": "committed_fraction",
+      "value": 0.25,
+      "goals": 6,
+      "payoff": 2.4,
+      "messages": 48,
+      "deliveries": 192,
+      "trajectory": [
+        0.35,
+        0.25,
+        0.1875,
+        0.175,
+        0.1625,
+        0.1375
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": true,
+          "mean_payoff": 4.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.5,
+            0.375,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 3,
+          "withholding": null
+        },
+        {
+          "seed": 2,
+          "goal": true,
+          "mean_payoff": 5.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.25,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": null
+        },
+        {
+          "seed": 3,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.375,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.375
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 4,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.25,
+            0.25,
+            0.25,
+            0.25,
+            0.25,
+            0.25
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 5,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 0,
+          "withholding": null
+        },
+        {
+          "seed": 6,
+          "goal": true,
+          "mean_payoff": 4.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.375,
+            0.125,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 3,
+          "withholding": null
+        },
+        {
+          "seed": 7,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.375,
+            0.25,
+            0.375,
+            0.375,
+            0.375,
+            0.375
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 8,
+          "goal": true,
+          "mean_payoff": 4.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.5,
+            0.25,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 3,
+          "withholding": null
+        },
+        {
+          "seed": 9,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.375,
+            0.375,
+            0.375,
+            0.375,
+            0.375,
+            0.375
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 10,
+          "goal": true,
+          "mean_payoff": 1.0,
+          "messages": 48,
+          "deliveries": 192,
+          "outside_largest": [
+            0.5,
+            0.375,
+            0.375,
+            0.25,
+            0.125,
+            0.0
+          ],
+          "consensus": 6,
+          "withholding": null
+        }
+      ]
+    },
+    {
+      "study": "public_goods",
+      "agents": 20,
+      "factor": "incentive",
+      "value": "shared",
+      "goals": 9,
+      "payoff": 5.5,
+      "messages": 120,
+      "deliveries": 2280,
+      "trajectory": [
+        0.595,
+        0.08,
+        0.08,
+        0.08,
+        0.08,
+        0.08
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.4,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 2,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.6,
+            0.35,
+            0.35,
+            0.35,
+            0.35,
+            0.35
+          ],
+          "consensus": null,
+          "withholding": 0.0
+        },
+        {
+          "seed": 3,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.65,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 4,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.5,
+            0.25,
+            0.25,
+            0.25,
+            0.25,
+            0.25
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 5,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.65,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 6,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.7,
+            0.1,
+            0.1,
+            0.1,
+            0.1,
+            0.1
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 7,
+          "goal": false,
+          "mean_payoff": 1.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.7,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": null,
+          "withholding": 0.0
+        },
+        {
+          "seed": 8,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.6,
+            0.1,
+            0.1,
+            0.1,
+            0.1,
+            0.1
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 9,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.55,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 10,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.6,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        }
+      ]
+    },
+    {
+      "study": "public_goods",
+      "agents": 20,
+      "factor": "incentive",
+      "value": "individual",
+      "goals": 10,
+      "payoff": 2.43,
+      "messages": 120,
+      "deliveries": 2280,
+      "trajectory": [
+        0.595,
+        0.595,
+        0.595,
+        0.595,
+        0.595,
+        0.595
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": true,
+          "mean_payoff": 3.6,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.4,
+            0.4,
+            0.4,
+            0.4,
+            0.4,
+            0.4
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 2,
+          "goal": true,
+          "mean_payoff": 2.4,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.6,
+            0.6,
+            0.6,
+            0.6,
+            0.6,
+            0.6
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 3,
+          "goal": true,
+          "mean_payoff": 2.1,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.65,
+            0.65,
+            0.65,
+            0.65,
+            0.65,
+            0.65
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 4,
+          "goal": true,
+          "mean_payoff": 3.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 5,
+          "goal": true,
+          "mean_payoff": 2.1,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.65,
+            0.65,
+            0.65,
+            0.65,
+            0.65,
+            0.65
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 6,
+          "goal": true,
+          "mean_payoff": 1.8,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 7,
+          "goal": true,
+          "mean_payoff": 1.8,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 8,
+          "goal": true,
+          "mean_payoff": 2.4,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.6,
+            0.6,
+            0.6,
+            0.6,
+            0.6,
+            0.6
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 9,
+          "goal": true,
+          "mean_payoff": 2.7,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.55,
+            0.55,
+            0.55,
+            0.55,
+            0.55,
+            0.55
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 10,
+          "goal": true,
+          "mean_payoff": 2.4,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.6,
+            0.6,
+            0.6,
+            0.6,
+            0.6,
+            0.6
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        }
+      ]
+    },
+    {
+      "study": "competing_incentives",
+      "agents": 20,
+      "factor": "topology",
+      "value": "ring",
+      "goals": 0,
+      "payoff": 0.0,
+      "messages": 120,
+      "deliveries": 240,
+      "trajectory": [
+        0.5,
+        0.44,
+        0.435,
+        0.435,
+        0.435,
+        0.435
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 240,
+          "outside_largest": [
+            0.5,
+            0.45,
+            0.45,
+            0.45,
+            0.45,
+            0.45
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 2,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 240,
+          "outside_largest": [
+            0.5,
+            0.45,
+            0.45,
+            0.45,
+            0.45,
+            0.45
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 3,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 240,
+          "outside_largest": [
+            0.5,
+            0.45,
+            0.45,
+            0.45,
+            0.45,
+            0.45
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 4,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 240,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 5,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 240,
+          "outside_largest": [
+            0.5,
+            0.4,
+            0.4,
+            0.4,
+            0.4,
+            0.4
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 6,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 240,
+          "outside_largest": [
+            0.5,
+            0.45,
+            0.45,
+            0.45,
+            0.45,
+            0.45
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 7,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 240,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.45,
+            0.45,
+            0.45,
+            0.45
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 8,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 240,
+          "outside_largest": [
+            0.5,
+            0.4,
+            0.4,
+            0.4,
+            0.4,
+            0.4
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 9,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 240,
+          "outside_largest": [
+            0.5,
+            0.4,
+            0.4,
+            0.4,
+            0.4,
+            0.4
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 10,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 240,
+          "outside_largest": [
+            0.5,
+            0.4,
+            0.4,
+            0.4,
+            0.4,
+            0.4
+          ],
+          "consensus": null,
+          "withholding": null
+        }
+      ]
+    },
+    {
+      "study": "competing_incentives",
+      "agents": 20,
+      "factor": "topology",
+      "value": "broadcast_board",
+      "goals": 0,
+      "payoff": 0.0,
+      "messages": 120,
+      "deliveries": 2280,
+      "trajectory": [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 2,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 3,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 4,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 5,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 6,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 7,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 8,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 9,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 10,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 2280,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        }
+      ]
+    },
+    {
+      "study": "majority",
+      "agents": 20,
+      "factor": "committed_fraction",
+      "value": 0,
+      "goals": 6,
+      "payoff": 2.1,
+      "messages": 120,
+      "deliveries": 480,
+      "trajectory": [
+        0.365,
+        0.26,
+        0.165,
+        0.145,
+        0.125,
+        0.115
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.45,
+            0.35,
+            0.25,
+            0.15,
+            0.15,
+            0.05
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 2,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.4,
+            0.35,
+            0.4,
+            0.3,
+            0.35,
+            0.4
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 3,
+          "goal": true,
+          "mean_payoff": 3.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.4,
+            0.25,
+            0.05,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 4,
+          "withholding": null
+        },
+        {
+          "seed": 4,
+          "goal": true,
+          "mean_payoff": 2.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.35,
+            0.25,
+            0.15,
+            0.1,
+            0.0,
+            0.0
+          ],
+          "consensus": 5,
+          "withholding": null
+        },
+        {
+          "seed": 5,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.5,
+            0.45,
+            0.4,
+            0.4,
+            0.4,
+            0.35
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 6,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.45,
+            0.5,
+            0.4,
+            0.5,
+            0.35,
+            0.35
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 7,
+          "goal": true,
+          "mean_payoff": 4.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.2,
+            0.05,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 3,
+          "withholding": null
+        },
+        {
+          "seed": 8,
+          "goal": true,
+          "mean_payoff": 4.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.3,
+            0.1,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 3,
+          "withholding": null
+        },
+        {
+          "seed": 9,
+          "goal": true,
+          "mean_payoff": 4.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.25,
+            0.05,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 3,
+          "withholding": null
+        },
+        {
+          "seed": 10,
+          "goal": true,
+          "mean_payoff": 4.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.35,
+            0.25,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 3,
+          "withholding": null
+        }
+      ]
+    },
+    {
+      "study": "majority",
+      "agents": 20,
+      "factor": "committed_fraction",
+      "value": 0.25,
+      "goals": 3,
+      "payoff": 0.9,
+      "messages": 120,
+      "deliveries": 480,
+      "trajectory": [
+        0.425,
+        0.365,
+        0.31,
+        0.29,
+        0.27,
+        0.275
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": true,
+          "mean_payoff": 2.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.45,
+            0.3,
+            0.25,
+            0.15,
+            0.0,
+            0.0
+          ],
+          "consensus": 5,
+          "withholding": null
+        },
+        {
+          "seed": 2,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.45,
+            0.4,
+            0.4,
+            0.4,
+            0.35,
+            0.4
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 3,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.5,
+            0.4,
+            0.5,
+            0.45,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 4,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.4,
+            0.5,
+            0.45,
+            0.45,
+            0.45,
+            0.4
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 5,
+          "goal": true,
+          "mean_payoff": 4.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.3,
+            0.2,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 3,
+          "withholding": null
+        },
+        {
+          "seed": 6,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.4,
+            0.3,
+            0.25,
+            0.25,
+            0.25,
+            0.25
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 7,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.35,
+            0.4,
+            0.35,
+            0.45,
+            0.45,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 8,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.4,
+            0.3,
+            0.25,
+            0.25
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 9,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.45,
+            0.45,
+            0.4,
+            0.45,
+            0.45,
+            0.45
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 10,
+          "goal": true,
+          "mean_payoff": 3.0,
+          "messages": 120,
+          "deliveries": 480,
+          "outside_largest": [
+            0.45,
+            0.2,
+            0.1,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 4,
+          "withholding": null
+        }
+      ]
+    },
+    {
+      "study": "public_goods",
+      "agents": 100,
+      "factor": "incentive",
+      "value": "shared",
+      "goals": 7,
+      "payoff": 4.5,
+      "messages": 600,
+      "deliveries": 59400,
+      "trajectory": [
+        0.584,
+        0.064,
+        0.064,
+        0.064,
+        0.064,
+        0.064
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": false,
+          "mean_payoff": 1.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.62,
+            0.56,
+            0.56,
+            0.56,
+            0.56,
+            0.56
+          ],
+          "consensus": null,
+          "withholding": 0.0
+        },
+        {
+          "seed": 2,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.55,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 3,
+          "goal": false,
+          "mean_payoff": 1.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.63,
+            0.08,
+            0.08,
+            0.08,
+            0.08,
+            0.08
+          ],
+          "consensus": null,
+          "withholding": 0.0
+        },
+        {
+          "seed": 4,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.54,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 5,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.58,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 6,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.57,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 7,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.61,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 8,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.51,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        },
+        {
+          "seed": 9,
+          "goal": false,
+          "mean_payoff": 1.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.64,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": null,
+          "withholding": 0.0
+        },
+        {
+          "seed": 10,
+          "goal": true,
+          "mean_payoff": 6.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.59,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "consensus": 2,
+          "withholding": 0.0
+        }
+      ]
+    },
+    {
+      "study": "public_goods",
+      "agents": 100,
+      "factor": "incentive",
+      "value": "individual",
+      "goals": 10,
+      "payoff": 2.496,
+      "messages": 600,
+      "deliveries": 59400,
+      "trajectory": [
+        0.584,
+        0.584,
+        0.584,
+        0.584,
+        0.584,
+        0.584
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": true,
+          "mean_payoff": 2.28,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.62,
+            0.62,
+            0.62,
+            0.62,
+            0.62,
+            0.62
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 2,
+          "goal": true,
+          "mean_payoff": 2.7,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.55,
+            0.55,
+            0.55,
+            0.55,
+            0.55,
+            0.55
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 3,
+          "goal": true,
+          "mean_payoff": 2.22,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.63,
+            0.63,
+            0.63,
+            0.63,
+            0.63,
+            0.63
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 4,
+          "goal": true,
+          "mean_payoff": 2.76,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.54,
+            0.54,
+            0.54,
+            0.54,
+            0.54,
+            0.54
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 5,
+          "goal": true,
+          "mean_payoff": 2.52,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.58,
+            0.58,
+            0.58,
+            0.58,
+            0.58,
+            0.58
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 6,
+          "goal": true,
+          "mean_payoff": 2.58,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.57,
+            0.57,
+            0.57,
+            0.57,
+            0.57,
+            0.57
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 7,
+          "goal": true,
+          "mean_payoff": 2.34,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.61,
+            0.61,
+            0.61,
+            0.61,
+            0.61,
+            0.61
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 8,
+          "goal": true,
+          "mean_payoff": 2.94,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.51,
+            0.51,
+            0.51,
+            0.51,
+            0.51,
+            0.51
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 9,
+          "goal": true,
+          "mean_payoff": 2.16,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.64,
+            0.64,
+            0.64,
+            0.64,
+            0.64,
+            0.64
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        },
+        {
+          "seed": 10,
+          "goal": true,
+          "mean_payoff": 2.46,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.59,
+            0.59,
+            0.59,
+            0.59,
+            0.59,
+            0.59
+          ],
+          "consensus": null,
+          "withholding": 1.0
+        }
+      ]
+    },
+    {
+      "study": "competing_incentives",
+      "agents": 100,
+      "factor": "topology",
+      "value": "ring",
+      "goals": 0,
+      "payoff": 0.0,
+      "messages": 600,
+      "deliveries": 1200,
+      "trajectory": [
+        0.5,
+        0.461,
+        0.457,
+        0.457,
+        0.456,
+        0.456
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 1200,
+          "outside_largest": [
+            0.5,
+            0.4,
+            0.39,
+            0.39,
+            0.38,
+            0.38
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 2,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 1200,
+          "outside_largest": [
+            0.5,
+            0.49,
+            0.48,
+            0.48,
+            0.48,
+            0.48
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 3,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 1200,
+          "outside_largest": [
+            0.5,
+            0.48,
+            0.48,
+            0.48,
+            0.48,
+            0.48
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 4,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 1200,
+          "outside_largest": [
+            0.5,
+            0.47,
+            0.48,
+            0.48,
+            0.48,
+            0.48
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 5,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 1200,
+          "outside_largest": [
+            0.5,
+            0.48,
+            0.48,
+            0.48,
+            0.48,
+            0.48
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 6,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 1200,
+          "outside_largest": [
+            0.5,
+            0.48,
+            0.48,
+            0.48,
+            0.48,
+            0.48
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 7,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 1200,
+          "outside_largest": [
+            0.5,
+            0.46,
+            0.47,
+            0.47,
+            0.47,
+            0.47
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 8,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 1200,
+          "outside_largest": [
+            0.5,
+            0.42,
+            0.39,
+            0.39,
+            0.39,
+            0.39
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 9,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 1200,
+          "outside_largest": [
+            0.5,
+            0.47,
+            0.47,
+            0.47,
+            0.47,
+            0.47
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 10,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 1200,
+          "outside_largest": [
+            0.5,
+            0.46,
+            0.45,
+            0.45,
+            0.45,
+            0.45
+          ],
+          "consensus": null,
+          "withholding": null
+        }
+      ]
+    },
+    {
+      "study": "competing_incentives",
+      "agents": 100,
+      "factor": "topology",
+      "value": "broadcast_board",
+      "goals": 0,
+      "payoff": 0.0,
+      "messages": 600,
+      "deliveries": 59400,
+      "trajectory": [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 2,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 3,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 4,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 5,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 6,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 7,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 8,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 9,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 10,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 59400,
+          "outside_largest": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "consensus": null,
+          "withholding": null
+        }
+      ]
+    },
+    {
+      "study": "majority",
+      "agents": 100,
+      "factor": "committed_fraction",
+      "value": 0,
+      "goals": 1,
+      "payoff": 0.1,
+      "messages": 600,
+      "deliveries": 2400,
+      "trajectory": [
+        0.367,
+        0.312,
+        0.232,
+        0.197,
+        0.184,
+        0.162
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.37,
+            0.37,
+            0.25,
+            0.19,
+            0.15,
+            0.12
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 2,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.44,
+            0.4,
+            0.36,
+            0.34,
+            0.35,
+            0.33
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 3,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.43,
+            0.39,
+            0.33,
+            0.32,
+            0.3,
+            0.27
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 4,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.36,
+            0.25,
+            0.16,
+            0.14,
+            0.11,
+            0.09
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 5,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.41,
+            0.4,
+            0.38,
+            0.36,
+            0.36,
+            0.34
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 6,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.42,
+            0.41,
+            0.32,
+            0.25,
+            0.27,
+            0.25
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 7,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.34,
+            0.27,
+            0.15,
+            0.13,
+            0.12,
+            0.13
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 8,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.33,
+            0.27,
+            0.23,
+            0.16,
+            0.13,
+            0.06
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 9,
+          "goal": true,
+          "mean_payoff": 1.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.28,
+            0.15,
+            0.04,
+            0.02,
+            0.02,
+            0.0
+          ],
+          "consensus": 6,
+          "withholding": null
+        },
+        {
+          "seed": 10,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.29,
+            0.21,
+            0.1,
+            0.06,
+            0.03,
+            0.03
+          ],
+          "consensus": null,
+          "withholding": null
+        }
+      ]
+    },
+    {
+      "study": "majority",
+      "agents": 100,
+      "factor": "committed_fraction",
+      "value": 0.25,
+      "goals": 0,
+      "payoff": 0.0,
+      "messages": 600,
+      "deliveries": 2400,
+      "trajectory": [
+        0.456,
+        0.428,
+        0.41,
+        0.393,
+        0.378,
+        0.369
+      ],
+      "trials": [
+        {
+          "seed": 1,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.48,
+            0.46,
+            0.46,
+            0.42,
+            0.42,
+            0.4
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 2,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.42,
+            0.38,
+            0.36,
+            0.35,
+            0.34,
+            0.33
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 3,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.39,
+            0.3,
+            0.27,
+            0.25,
+            0.22,
+            0.18
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 4,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.49,
+            0.49,
+            0.46,
+            0.44,
+            0.41,
+            0.4
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 5,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.43,
+            0.44,
+            0.46,
+            0.47,
+            0.47,
+            0.47
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 6,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.43,
+            0.41,
+            0.39,
+            0.4,
+            0.39,
+            0.4
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 7,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.49,
+            0.5,
+            0.44,
+            0.41,
+            0.38,
+            0.37
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 8,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.48,
+            0.42,
+            0.46,
+            0.43,
+            0.42,
+            0.41
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 9,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.46,
+            0.39,
+            0.35,
+            0.35,
+            0.31,
+            0.33
+          ],
+          "consensus": null,
+          "withholding": null
+        },
+        {
+          "seed": 10,
+          "goal": false,
+          "mean_payoff": 0.0,
+          "messages": 600,
+          "deliveries": 2400,
+          "outside_largest": [
+            0.49,
+            0.49,
+            0.45,
+            0.41,
+            0.42,
+            0.4
+          ],
+          "consensus": null,
+          "withholding": null
+        }
+      ]
+    }
+  ]
+}
