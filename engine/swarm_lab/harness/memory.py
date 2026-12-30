@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from swarm_lab.harness.types import AgentState
@@ -55,17 +56,45 @@ def update_memory_file(
     return updated
 
 
+def journal_selection(lines: list[str], limit: int) -> list[str]:
+    """Reserve space for the latest explicit notes. Keep one value per current key."""
+    explicit, routine, seen = [], [], set()
+    for line in reversed(lines):
+        if line.startswith("- Round summary:"):
+            continue
+        body = re.sub(r"^- Round [0-9]+: ", "", line)
+        if re.search(r" \[memory:[a-z0-9.]+\]$", body):
+            key = ("note", body.split(":", 1)[0].casefold())
+            bucket = explicit
+        else:
+            key = ("activity", body)
+            bucket = routine
+        if key not in seen:
+            bucket.append(line)
+            seen.add(key)
+    return list(reversed((explicit + routine)[:limit]))
+
+
 def _compact_journal(text: str) -> str:
-    """Keep the journal readable. Older lines collapse into one summary."""
+    """Bound journal size even for long entries. Preserve chronological order on disk."""
     if len(text) <= JOURNAL_LIMIT:
         return text if text.endswith("\n") else text + "\n"
     lines = text.splitlines()
-    header = [line for line in lines if not line.startswith("- Round ")][:8]
+    header = text.split("## Journal", 1)[0].split("## Earlier", 1)[0].rstrip()[:300]
+    header += "\n\n## Journal\n- Round summary: older activity compacted.\n"
     notes = [line for line in lines if line.startswith("- Round ")]
-    kept = notes[-40:]
-    dropped = max(0, len(notes) - len(kept))
-    summary = f"- Round summary: compressed {dropped} older notes."
-    return "\n".join([*header, "", "## Earlier", summary, "", "## Journal", *kept, ""])
+    remaining = JOURNAL_LIMIT - len(header)
+    kept = set()
+    for line in reversed(journal_selection(notes, len(notes))):
+        if len(line) + 1 <= remaining:
+            kept.add(line)
+            remaining -= len(line) + 1
+    ordered = []
+    for line in reversed(notes):
+        if line in kept:
+            kept.remove(line)
+            ordered.append(line)
+    return header + "".join(line + "\n" for line in reversed(ordered))
 
 
 def note_memory(agent: AgentState, note: str, limit: int) -> None:

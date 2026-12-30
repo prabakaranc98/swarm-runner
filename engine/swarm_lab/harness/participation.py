@@ -34,16 +34,18 @@ def _summary(db: Connection, run: str, count: int):
                 person["failed"] += n
 
     from swarm_lab.harness.communication_audit import communication_audit
-    totals, exposure = communication_audit(db, run)
+    routes = {}
+    totals, exposure = communication_audit(db, run, routes=routes)
     for identity in people:
         people[identity].update(exposure.get(identity, {}))
 
-    return totals, list(people.values())
+    from swarm_lab.harness.diagnostics import diagnose
+    return totals, list(people.values()), routes, diagnose(db, run, totals, routes)
 
 
 def participation(db: Connection, run: str, count: int, actor: str | None = None, before: int | None = None,
                   *, cached_summary=None):
-    totals, people = (cached_summary or _summary)(db, run, count)
+    totals, people, _, diagnostics = (cached_summary or _summary)(db, run, count)
     # File content is an excerpt of the actual call at that revision, never the latest version.
     # Use trace order across simultaneous workers. Keep the projection and page bounded.
     args = [run, before if before is not None else 2**63 - 1]
@@ -77,4 +79,4 @@ def participation(db: Connection, run: str, count: int, actor: str | None = None
            (json_extract(p,'$.scope')='shared' AND json_extract(p,'$.tool') IN
             ('fs_write','publish','work_update','cast_vote','peer_check')))""") + " ORDER BY seq DESC LIMIT 51"
     page = [dict(row) for row in db.execute(query, args)]
-    return {"communication": totals, "agents": people, "items": page[:50], "more": len(page) > 50}
+    return {"diagnostics": diagnostics, "communication": totals, "agents": people, "items": page[:50], "more": len(page) > 50}

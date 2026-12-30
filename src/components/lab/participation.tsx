@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { Parallel } from "./parallel";
 import type { RunRecord } from "@/lib/lab-types";
 
-type Delivery = {
-  addressed: number; prompt_matches: number; no_later_prompt: number;
+type Delivery = import("@/lib/lab-types").MessageExposure & {
+  verified_handoffs: number; handoffs_accepted: number;
   handoffs_in: number; acknowledged:number; handoffs_read: number; handoffs_cited:number;
 };
 type Person = Partial<Delivery> & {
@@ -22,7 +22,9 @@ type Gate = {accepted:boolean; revised_after_feedback:boolean; reviewers:string[
   research?:{queries:number;retrieved_urls:number;memo_urls:number;matched:number;matched_hosts:string[]};
   checks:{author?:string;path:string;criterion:string;version:number;state:string;reviews:{reviewer:string;verdict:string;evidence:string}[]}[]};
 type Roundup = {checks: {label:string;met:boolean;detail:string}[]; notes:{path:string;author:string;version:number;links:number;matched:number}[]};
-type Page = { roundup?:Roundup; communication:Delivery & { messages:number; single_recipient:number }; gate?:Gate; agents: Person[]; items: Item[]; more: boolean };
+type Finding = {layer:string;code:string;count:number;level:string;
+  examples:{clock:string;seq:number;agent?:string;round?:number;model?:string;turn_id?:string}[]};
+type Page = { diagnostics?:{findings:Finding[]; metrics:Record<string, number|null>}; roundup?:Roundup; communication:Delivery & { messages:number; single_recipient:number }; gate?:Gate; agents: Person[]; items: Item[]; more: boolean };
 const describe = (values: Record<string,number>) => Object.entries(values).map(([k,v]) => k + " × " + v).join(" · ");
 
 export function Participation({run, live}: {run: RunRecord; live:boolean}) {
@@ -32,6 +34,7 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
   const [error, setError] = useState(false);
   const key = run.id + "/participation?actor=" + encodeURIComponent(actor) + (before ? "&before="+before : "");
   const page = data?.key === key ? data.page : undefined;
+  const usage = page?.diagnostics?.metrics;
   const person = page?.agents.find(a => a.id === actor);
   useEffect(() => {
     const abort = new AbortController();
@@ -57,12 +60,36 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
     </div>
     <p className="my-2 text-xs text-muted-foreground">Select an agent for its tool history. Counts cover the run so far. Messages describe intentions. Successful writes record changes.</p>
     <Parallel id={run.id} live={live} select={select}/>
+    {usage && !!usage.metered && <div className="mb-3 rounded-lg border p-3 text-xs">
+      <strong>Context and tokens</strong> · {usage.metered} metered calls · {usage.input_tokens?.toLocaleString()} input · {usage.output_tokens?.toLocaleString()} output
+      <p className="mt-1">{Math.round(usage.mean_input_tokens ?? 0).toLocaleString()} average input per call · {usage.peak_input_tokens?.toLocaleString()} peak</p>
+      {!!usage.paced_turns && <p className="mt-1">{usage.paced_turns} turns yielded to preserve remaining tokens.</p>}
+      {!!usage.measured_prompts && <p className="mt-1">{usage.raw_feedback_chars?.toLocaleString()} characters of raw feedback → {usage.projected_feedback_chars?.toLocaleString()} after filtering · {usage.stale_results_suppressed} stale results removed</p>}
+    </div>}
+    {!!page?.diagnostics?.findings.length && <details className="mb-3 rounded-lg border p-3 text-xs">
+      <summary className="cursor-pointer font-medium">Trace audit · {page.diagnostics.findings.length} findings · {page.diagnostics.findings[0].code.replaceAll("_"," ")}</summary>
+      <p className="my-2 text-muted-foreground">Counts can overlap. Message counts are per recipient. Warnings flag evidence to inspect. Event and trace numbers use separate sequences. Select an agent to see its work.</p>
+      {page.diagnostics.findings.map(f => <div key={f.layer + f.code} className="flex flex-wrap items-center gap-2 border-t py-2">
+        <strong className={f.level==="error" ? "text-red-700" : "text-amber-800"}>{f.level} · {f.layer}</strong>
+        <span>{f.code.replaceAll("_"," ")} × {f.count}</span>
+        {f.examples.map(e => <button type="button" key={e.clock + e.seq} className="rounded border px-2 py-1 enabled:underline"
+          onClick={() => {if(e.agent)select(e.agent);}} disabled={!e.agent} title={[e.model,e.turn_id].filter(Boolean).join(" · ")}>
+          {e.agent} {e.round ? "R"+e.round+" · " : ""}{e.clock} #{e.seq}
+        </button>)}
+      </div>)}
+    </details>}
     {page?.communication && <details className="mb-3 rounded-lg border border-teal-800/20 bg-teal-50 p-3 text-xs text-teal-950">
       <summary className="cursor-pointer font-medium">
         {page.communication.messages} messages · {page.communication.single_recipient} to one recipient · {page.communication.prompt_matches}/{page.communication.addressed} deliveries matched in later prompts · {page.communication.handoffs_in} handoffs
       </summary>
-      <p className="mt-2">One delivery per named recipient. We look for the sender and first 72 characters in a later user prompt. Repeated text and truncation can affect matches. This cannot establish understanding. {page.communication.no_later_prompt} deliveries had no later recipient prompt.</p>
-      <p className="mt-2">{page.communication.acknowledged} explicit responses · {page.communication.handoffs_read} transferred copies opened · {page.communication.handoffs_cited} handoffs cited in shared writes.</p>
+      {page.communication.tagged_deliveries > 0 && <>
+        <p className="mt-2">{page.communication.prompt_ids}/{page.communication.tagged_deliveries} tagged deliveries reached a recipient prompt. {page.communication.excerpt_only} appeared only as excerpts. {page.communication.inbox_shown} appeared in full through the inbox.</p>
+        <p className="mt-2">{page.communication.replied} were in prompts that received a model response. {page.communication.cited_deliveries} were explicitly cited in a shared write. Each message counts once per recipient. A response may concern another topic.</p>
+      </>}
+      {page.communication.addressed > (page.communication.tagged_deliveries ?? 0) &&
+        <p className="mt-2">For older messages we estimate visibility by matching the sender and first 72 characters in a later prompt. Repetition and truncation affect this estimate.</p>}
+      <p className="mt-2">{page.communication.no_later_prompt} deliveries had no later recipient prompt.</p>
+      <p className="mt-2">{page.communication.acknowledged} handoff responses · {page.communication.handoffs_read} copies opened · {page.communication.verified_handoffs} versions verified · {page.communication.handoffs_accepted} verified acceptances · {page.communication.handoffs_cited} transfers cited in shared writes.</p>
     </details>}
     {page?.roundup && <div className="mb-3 rounded-lg border p-3 text-sm">
       <h3 className="font-semibold">Source audit · current draft</h3>
@@ -99,7 +126,7 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
         {person && <div className="mb-2 grid gap-1 rounded-md bg-muted p-2">
           <strong>{person.id} · {describe(person.models) || "Awaiting replies"}</strong>
           {run.config.agent_goals?.[actor] && <span>{run.config.agent_goals[actor]}</span>}
-          <span>{person.prompt_matches??0}/{person.addressed??0} incoming deliveries matched · {person.handoffs_in??0} handoffs received · {person.acknowledged??0} acknowledged</span>
+          <span>{person.prompt_matches??0}/{person.addressed??0} incoming deliveries matched {person.tagged_deliveries ? `· ${person.excerpt_only} excerpt only · ${person.cited_deliveries} cited in shared writes` : ""} · {person.handoffs_in??0} handoffs received · {person.acknowledged??0} acknowledged</span>
           <span>{person.tokens.toLocaleString()} tokens in replies · {person.invalid} invalid · {person.empty} empty</span>
           <span>{describe(person.tools) || "No tool attempts recorded"}</span>
         </div>}

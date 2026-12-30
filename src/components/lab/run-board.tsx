@@ -533,7 +533,7 @@ export function RunBoard({
             <CardDescription>{selectedStep} · {roundMessageCount.toLocaleString()} messages · {messageCount.toLocaleString()} in the run</CardDescription>
           </CardHeader>
           <CardContent>
-            <MessageStream runId={runId} round={round} count={roundMessageCount} positionLabel={selectedStep} />
+            <MessageStream live={live && isTeamwork} runId={runId} round={round} count={roundMessageCount} positionLabel={selectedStep} />
           </CardContent>
         </Card>
       </div>

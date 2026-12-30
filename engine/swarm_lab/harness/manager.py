@@ -215,8 +215,16 @@ class RunManager:
             except ProviderError as exc:
                 provider_ready = False
                 reason = str(exc)
+        from collections import Counter
+        from swarm_lab.experiments.registry import is_teamwork_experiment
+        from swarm_lab.harness.models import assign_agent_models
+        assigned = {model: config.n_agents}
+        if live and is_teamwork_experiment(config.experiment):
+            assigned = dict(Counter(assign_agent_models(config, [f"a{i:03d}" for i in range(config.n_agents)]).values()))
         return {
             "config": config.model_dump(),
+            "model_counts": assigned,
+            "recent_usage": self.store.comparable_usage(config) if live else None,
             "estimate": estimate.model_dump(),
             "live": live,
             "provider_ready": provider_ready,
@@ -411,9 +419,12 @@ class RunManager:
             limit=limit, offset=offset, delivery_order=True, newest_first=newest_first,
         )
         from swarm_lab.experiments.registry import is_teamwork_experiment
-        flags = self.store.message_flags(run_id) if rows and is_teamwork_experiment(record.config.experiment) else {}
+        audit = rows and is_teamwork_experiment(record.config.experiment)
+        flags = self.store.message_flags(run_id) if audit else {}
+        exposure = self.store.message_exposure(run_id, record.config.n_agents, [r.id for r in rows]) if audit else {}
         return {"run_id": run_id, "messages": [
-            {**row.model_dump(), **({"flags": flags[row.id]} if row.id in flags else {})} for row in rows]}
+            {**row.model_dump(), **({"exposure": exposure[row.id]} if row.id in exposure else {}),
+             **({"flags": flags[row.id]} if row.id in flags else {})} for row in rows]}
 
     def message_routes(self, run_id: str, *, round_index: int | None, sender: str | None, limit: int) -> dict:
         if self.store.get_run(run_id) is None:
@@ -588,6 +599,10 @@ def _validate_recovery_capabilities(
     if isinstance(saved, dict):
         # Older checkpoints predate these optional fields. Preserve every recorded value.
         saved.setdefault("require_roundup_evidence", False)
+        saved.setdefault("output_constraints", [])
+        saved.setdefault("staged_review", False)
+        from swarm_lab.harness.context import ContextPolicy
+        saved.setdefault("context_policy", ContextPolicy().model_dump()).setdefault("pace_tokens", False)
         for key in ("shared_brief", "starting_weights", "trial_skills"):
             saved.setdefault(key, None)
     if saved != config.model_dump(mode="json"):

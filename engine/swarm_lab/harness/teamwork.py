@@ -385,6 +385,7 @@ class TeamworkEngine:
         channel = LocalMessageBoard(
             [agent.id for agent in agents], run_id=run_id, history_limit=config.history_limit,
             record=self.store.append_message,
+            tag_messages=config.provider != "mock" and plugin.turn_protocol == "actions",
         )
         if resume_checkpoint is not None:
             channel.restore(resume_checkpoint["inboxes"])
@@ -422,7 +423,8 @@ class TeamworkEngine:
         def review_state():
             from swarm_lab.harness.acceptance import evaluate
 
-            return evaluate(criteria, space, self.store.review_receipts(run_id), required_artifact_report(plugin, space))
+            return evaluate(criteria, space, self.store.review_receipts(run_id), required_artifact_report(plugin, space),
+                            constraints=config.output_constraints)
 
         async def dispatch(assignment: TurnAssignment) -> str | Wait:
             harness = swarm.harness(assignment.agent_id)
@@ -454,6 +456,10 @@ class TeamworkEngine:
                 "assignment_id": f"{item.phase}.{item.tick}.{item.agent_id}",
                 "scheduling": config.scheduling,
             }
+            if "token_allowance" in item.context:
+                payload["token_allowance"] = item.context["token_allowance"]
+            if item.context.get("review_stage"):
+                payload["review_stage"] = item.context["review_stage"]
             if event.detail:
                 payload["detail"] = event.detail
             trace.add("agent_turn", payload)
@@ -616,6 +622,12 @@ class TeamworkEngine:
 
                 space.expire_unused_claims(round_index)
                 speakers = _speakers(config, agents, round_index)
+                batches = [("", speakers)]
+                if criteria and config.staged_review and round_index == config.rounds:
+                    from swarm_lab.harness.acceptance import review_batches
+                    batches = review_batches(speakers, review_state(), {
+                        who: swarm.harness(who).permissions for who in speakers
+                    })
                 seq = self._event(
                     run_id,
                     seq,
@@ -623,15 +635,25 @@ class TeamworkEngine:
                     payload={
                         "round": round_index,
                         "speakers": speakers,
+                        "review_batches": dict(batches) if len(batches) > 1 else {},
                         "parallel": True,
                     },
                 )
                 seq_box = {"seq": seq}
 
-                await scheduler.run_round(
-                    [TurnAssignment(identity, round_index) for identity in speakers],
-                    should_stop=stop_scheduling,
-                )
+                remaining_speakers = len(speakers)
+                for stage, batch in batches:
+                    assignment_context = {"review_stage": stage} if stage else {}
+                    if config.context_policy.pace_tokens and remaining_speakers:
+                        from swarm_lab.harness.context import turn_allowance
+                        available = budget.budget_tokens - budget.tokens_used - budget.tokens_reserved - budget.tokens_unknown
+                        assignment_context["token_allowance"] = turn_allowance(
+                            available, config.rounds - round_index + 1, remaining_speakers)
+                    await scheduler.run_round(
+                        [TurnAssignment(who, round_index, context=dict(assignment_context)) for who in batch],
+                        should_stop=stop_scheduling,
+                    )
+                    remaining_speakers -= len(batch)
                 seq = seq_box["seq"]
                 seq = self._record_disagreements(run_id, seq, round_index, messages, trace)
                 if round_index % 3 == 0:
@@ -1378,6 +1400,8 @@ class TeamworkEngine:
         turn_persistence: TurnPersistence | None = None,
         work_wake: dict[str, Any] | None = None,
         has_next_turn: bool = True,
+        review_stage: str = "",
+        token_allowance: int | None = None,
     ) -> TurnResult | Wait | None:
         await asyncio.sleep(0)
         if should_stop() or budget.exhausted:
@@ -1525,7 +1549,8 @@ class TeamworkEngine:
                 trace=trace, budget=budget, provider=provider, seq_box=seq_box, locks=locks,
                 should_stop=should_stop, phase=phase, recap_text=recap_text, follow_round=follow_round,
                 follow_rounds=follow_rounds, critique_round=critique_round, turn_persistence=turn_persistence,
-                work_wake=work_wake, has_next_turn=has_next_turn,
+                work_wake=work_wake, has_next_turn=has_next_turn, review_stage=review_stage,
+                token_allowance=token_allowance,
             )
 
         tool_result = harness.last_tool
@@ -1931,6 +1956,8 @@ class TeamworkEngine:
         turn_persistence: TurnPersistence | None = None,
         work_wake: dict[str, Any] | None = None,
         has_next_turn: bool = True,
+        review_stage: str = "",
+        token_allowance: int | None = None,
     ) -> TurnResult:
         """Bind swarm policy, storage, and shared actions to a single agent turn."""
         from swarm_lab.harness.coordination import compact_listing, deliverable_notice
@@ -1958,8 +1985,12 @@ class TeamworkEngine:
                 if criteria := getattr(plugin, "criteria", None):
                     from swarm_lab.harness.acceptance import evaluate, shared_digest
                     gate = evaluate(criteria, space, self.store.review_receipts(run_id),
-                                    required_artifact_report(plugin, space))
+                                    required_artifact_report(plugin, space), constraints=config.output_constraints)
                     harness.review_notice = shared_digest(gate, space, budget)
+                    if config.staged_review:
+                        from swarm_lab.harness.acceptance import review_instructions
+                        instruction = review_instructions(review_stage, gate, agent.id)
+                        harness.review_notice = instruction + "\n" + harness.review_notice
                 if progress := getattr(plugin, "shared_progress", None):
                     # Study-specific public measurements only, never per-agent private results.
                     harness.review_notice += "\n" + progress(space, agent.id)
@@ -2022,7 +2053,7 @@ class TeamworkEngine:
                 candidate_refs = [claim.get("claim_ref") for claim in space.open_claims()]
                 candidate_refs.extend(item.get("handoff_id") for item in space.received[agent.id])
                 refs = tuple(ref for ref in candidate_refs if ref)
-            return ContextSnapshot(heard, listing, notice, refs)
+            return ContextSnapshot(heard, listing, notice, refs, {r["path"]: r.get("write_id") for r in ledger})
 
         revision = phase == "mentor_revision"
         revision_prompt = getattr(plugin, "mentor_revision_messages", None) if revision else None
@@ -2108,6 +2139,7 @@ class TeamworkEngine:
                 tokens=call.tokens, cost=call.cost_usd, latency_ms=call.latency_ms, phase=phase,
                 has_next_turn=has_next_turn,
                 link=call.trace_link(), record_review_candidate=False, before_projection=before_projection,
+                disabled_tools=restricted,
             )
 
         async def observe(kind: EventKind, payload: dict[str, Any]) -> None:
@@ -2120,6 +2152,11 @@ class TeamworkEngine:
             return "denied" if budget.exhausted else None
 
         omit_tools = () if _can_wait_for_work(config, phase, round_index, has_next_turn) else (WORK_WAIT,)
+        restricted = ()
+        if review_stage == "review":
+            from swarm_lab.harness.acceptance import review_restrictions
+            restricted = review_restrictions(harness.kit, harness.permissions)
+            omit_tools += restricted
         return await harness.run_turn(
             TurnRequest(
                 agent_id=agent.id, round_index=round_index, goal=goal,
@@ -2131,6 +2168,7 @@ class TeamworkEngine:
                     supplement_chars=CRITIQUE_CHARS if revision else RECAP_CHARS,
                     supplement_source=f"mentor_critique event {critique_round}" if revision else "run traces",
                     continue_after_work_message=config.purpose == "work",
+                    context_policy=config.context_policy, token_allowance=token_allowance,
                     review_context=bool(getattr(plugin, "criteria", None)) or config.require_roundup_evidence,
                     talk_follow_up=(
                         "Your message was sent. Tools are still available this turn. "
@@ -2195,7 +2233,7 @@ class TeamworkEngine:
             effect = spec.effect if spec else ("board" if operation == "meet" else "opaque")
             args = action.get("args") if isinstance(action.get("args"), dict) else {}
             path = args.get("path")
-            scope, _ = resolve_agent_tool_scope(operation, args)
+            scope, _ = resolve_agent_tool_scope(operation, args, kit=harness.kit)
             if isinstance(path, str) and scope and effect in {"local_read", "workspace"}:
                 resource = {"path": path[:280], "scope": scope}
             if operation in {"work_list", WORK_UPDATE, WORK_WAIT} and type(args.get("id")) is int:
@@ -2234,6 +2272,7 @@ class TeamworkEngine:
         link: dict[str, Any] | None = None,
         record_review_candidate: bool = True,
         before_projection: Callable[[], None] | None = None,
+        disabled_tools: tuple[str, ...] = (),
         has_next_turn: bool = True,
     ) -> dict[str, Any]:
         link = link or {}
@@ -2262,7 +2301,7 @@ class TeamworkEngine:
                 tool_args["_operation_id"] = f"{phase}:{action_id}" if action_id else None
             if tool == "memory_write":
                 tool_args["round"] = round_index
-            scope, scope_error = resolve_agent_tool_scope(tool, args)
+            scope, scope_error = resolve_agent_tool_scope(tool, args, kit=harness.kit)
             lock = (
                 locks["space"]
                 if scope == "shared" or tool in {"publish", "inspect_artifact", "claim"}
@@ -2270,7 +2309,9 @@ class TeamworkEngine:
             )
             started_tool = time.perf_counter()
             permission_denied = tool not in harness.permissions
-            if permission_denied:
+            if tool in disabled_tools:
+                outcome = {"ok": False, "tool": tool, "error_code": "review_read_only", "error": "Final review is read-only. Check a peer file or pass."}
+            elif permission_denied:
                 error = f"{tool} is not permitted for {agent.id}"
                 if tool == "publish" and "fs_write" in harness.permissions:
                     error += ". Use fs_write with scope shared, path and your full text in args.content."
@@ -2285,7 +2326,7 @@ class TeamworkEngine:
                   and args.get("path") in plugin.observation.artifact_names):
                 outcome = {"ok": False, "tool": tool, "error": "Deck closed. Only update the team blog or notes."}
             elif scope_error:
-                outcome = {"ok": False, "tool": tool, "error": scope_error}
+                outcome = {"ok": False, "tool": tool, "error": scope_error, "error_code": "invalid_scope"}
             elif tool == WORK_WAIT and not _can_wait_for_work(config, phase, round_index, has_next_turn):
                 outcome = {
                     "ok": False, "tool": tool,
@@ -2380,6 +2421,7 @@ class TeamworkEngine:
                         "args": _trim_args(args),
                         "ok": outcome.get("ok"),
                         "error": outcome.get("error"),
+                        **({"error_code": outcome["error_code"]} if outcome.get("error_code") else {}),
                         **({"permission_denied": True} if permission_denied else {}),
                         **({"outcome_unknown": True} if outcome.get("effect_unknown") else {}),
                         "result": _trim_result(outcome.get("result")),
@@ -2598,6 +2640,7 @@ class TeamworkEngine:
                             "ok": False,
                             "error": f"handoff file is missing: {path}" if isinstance(exc, FileNotFoundError) else str(exc),
                         }
+                path = moved["path"]
                 async with locks["seq"]:
                     trace.add(
                         "private_work",
@@ -2638,6 +2681,7 @@ class TeamworkEngine:
                         "handoff_id": handoff_id,
                         "message_id": message_id,
                         "source_scope": moved.get("source_scope"),
+                        "source_path": moved.get("source_path"),
                         "source_write_id": moved.get("source_write_id"),
                         "recipient_write_id": moved.get("write_id"),
                         "sha256": moved.get("sha256"),
@@ -2715,6 +2759,7 @@ class TeamworkEngine:
                 payload={
                     "round": round_index,
                     "message_id": message.id,
+                    "tagged": getattr(channel, "tag_messages", False),
                     "sender": agent.id,
                     "recipients": recipients,
                     "text": text,
@@ -2981,7 +3026,7 @@ class TeamworkEngine:
 
         stale = stale_shared_write(space, agent_id, path)
         if stale:
-            return {"ok": False, "tool": tool, "error": stale}
+            return {"ok": False, "tool": tool, "error": stale, "error_code": "unread_write_version"}
         return None
 
     async def _store_reasoning(

@@ -205,15 +205,16 @@ def participation(run_id: str, actor: str | None = None, before: int | None = Qu
     if record is None:
         raise HTTPException(status_code=404, detail="Run not found")
     result = manager.store.participation(run_id, record.config.n_agents, actor, before)
-    if record.config.experiment in ("startup_studio", "calendar_studio", "newsletter", "storyboard"):
-        from swarm_lab.experiments.registry import get_teamwork_plugin
+    from swarm_lab.experiments.registry import get_teamwork_plugin, is_teamwork_experiment
+    study = record.config.experiment
+    plugin = get_teamwork_plugin(study) if is_teamwork_experiment(study) else None
+    if getattr(plugin, "criteria", None):
         from swarm_lab.harness.acceptance import evaluate
         from swarm_lab.harness.workspace import SwarmSpace
 
-        plugin = get_teamwork_plugin(record.config.experiment)
         space = SwarmSpace(manager.workspace_root / run_id, [p["id"] for p in result["agents"]], initialize=False)
         result["gate"] = evaluate(plugin.criteria, space, manager.store.review_receipts(run_id),
-                                  plugin.required_artifact_report(space))
+                                  plugin.required_artifact_report(space), constraints=record.config.output_constraints)
     if record.config.experiment == "capstone_roundup":
         from swarm_lab.experiments.capstone.evidence import coverage, note_checks
         from swarm_lab.experiments.registry import get_teamwork_plugin

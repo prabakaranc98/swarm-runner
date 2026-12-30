@@ -1,0 +1,7 @@
+[
+  {"metric":"invalid_fraction","op":"<=","value":0.05},
+  {"metric":"tool_error_fraction","op":"<=","value":0.05},
+  {"metric":"full_delivery_fraction","op":">=","value":0.9},
+  {"metric":"shared_writes","op":">","value":0},
+  {"metric":"mean_input_tokens","op":"<=","value":2700}
+]

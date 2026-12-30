@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from pydantic import BaseModel, ConfigDict, Field
+
 LISTING_CHARS = 2200
 TOOL_RESULT_CHARS = 1000
 TURN_TOOL_CHARS = 6000
@@ -20,6 +22,62 @@ MENTOR_ARTIFACT_CHARS = 3500
 MENTOR_BLOG_CHARS = 1800
 PROMPT_CHARS = 12000
 CUSTOM_NOTE_CHARS = 480
+
+
+class ContextPolicy(BaseModel):
+    """Working set limits in characters. Monetary and token admission remain separate."""
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    pace_tokens: bool = False
+    message_chars: int = Field(default=HEARD_LINES * HEARD_LINE_CHARS, ge=256, le=6000)
+    evidence_chars: int = Field(default=2200, ge=0, le=8000)
+    excerpt_chars: int = Field(default=350, ge=0, le=1500)
+    replay_updates: int = Field(default=1, ge=0, le=4)
+    memory_entries: int = Field(default=3, ge=1, le=8)
+
+
+def turn_allowance(available: int, rounds_left: int, speakers: int) -> int:
+    """Soft per-speaker target. Reallocate unused capacity at the next barrier."""
+    if rounds_left < 1 or speakers < 1:
+        raise ValueError("A budget allocation needs remaining rounds and active speakers")
+    return max(0, available) // (rounds_left * speakers)
+
+
+def should_yield_tokens(allowance: int | None, used: int, calls: int) -> bool:
+    """A first call still goes through the global admission check. Estimate later calls from this turn."""
+    return allowance is not None and calls > 0 and (allowance - used) * calls < used
+
+
+def stale_result(result: dict, current: dict[str, str] | None) -> bool:
+    path = result.get("path")
+    return bool(current is not None and result.get("scope") == "shared" and result.get("write_id")
+                and isinstance(path, str) and current.get(path) != result["write_id"])
+
+
+def project_result(raw: str, current: dict[str, str] | None) -> tuple[str, bool]:
+    """Keep error, tool and return data. The full action remains on the trace."""
+    try:
+        row = json.loads(raw)
+    except ValueError:
+        return raw, False
+    if not isinstance(row, dict) or "ok" not in row:
+        return raw, False
+    tried = row.pop("tried", None)
+    if isinstance(tried, dict):
+        row["tool"] = tried.get("tool") or tried.get("action")
+        if tried.get("path"):
+            row["path"] = tried["path"]
+        args = tried.get("args") or {}
+        if isinstance(args, dict) and not row.get("ok"):
+            row["target"] = {k: args[k] for k in ("path", "scope", "offset") if k in args}
+    row.pop("_effect_receipt", None)
+    result = row.get("result")
+    if isinstance(result, dict) and stale_result(result, current):
+        return json.dumps({"tool": row.get("tool"), "ok": True, "path": result["path"],
+                           "note": "Newer shared version available. Read it before using this file."}), True
+    if row.get("ok") and row.get("public_message"):
+        row["public_message"] = "Sent"
+    return json.dumps({k: v for k, v in row.items() if v is not None}, ensure_ascii=True), False
+
 
 KEEP_PREFIXES = (
     "Goal:",
@@ -56,10 +114,24 @@ def bound_text(text: str | None, limit: int, *, durable: str, keep: list[str] | 
     return bounded
 
 
-def bound_heard(heard: list[str], *, durable: str = "run messages") -> list[str]:
+def bound_heard(heard: list[str], *, durable: str = "run messages", budget: int = HEARD_LINES * HEARD_LINE_CHARS) -> list[str]:
     kept = heard[-HEARD_LINES:]
-    bounded = [bound_text(line, HEARD_LINE_CHARS, durable=durable) if len(line) > HEARD_LINE_CHARS else line for line in kept]
-    if len(heard) > HEARD_LINES:
+    if any(line.startswith("[ref:msg-") for line in kept):
+        # Pack whole messages into the existing budget. The turn cursor retries
+        # those left out. Avoid spending 220 characters on eight cut-off claims.
+        remaining = budget
+        bounded = []
+        for line in reversed(kept):
+            if len(line) <= remaining:
+                bounded.append(line)
+                remaining -= len(line)
+            elif not bounded:
+                bounded.append(line[:remaining - 32] + "\n[truncated] See run messages.")
+                break
+        bounded.reverse()
+    else:
+        bounded = [bound_text(line, HEARD_LINE_CHARS, durable=durable) if len(line) > HEARD_LINE_CHARS else line for line in kept]
+    if len(heard) > len(bounded):
         bounded.insert(0, f"Earlier teammate updates omitted. Full content: {durable}")
     return bounded
 
@@ -132,16 +204,19 @@ def bound_turn_results(results: list[str], *, durable: str) -> str:
 
 def change_notice(rows: list[dict[str, Any]], *, limit: int = 4) -> str:
     latest: dict[str, dict[str, Any]] = {}
+    revisions: dict[str, int] = {}
     for row in rows:
         path = str(row.get("path") or "")
         if path:
+            revisions[path] = revisions.get(path, 0) + 1
+            latest.pop(path, None)
             latest[path] = row
     if not latest:
         return "Changed: none"
     bits = []
     for path, row in list(latest.items())[-limit:]:
         writer = row.get("agent_id") or "unknown"
-        version = row.get("version") or row.get("round") or "?"
+        version = row.get("version") or revisions[path]
         bits.append(f"{path} v{version} by {writer}")
     return "Changed: " + "; ".join(bits)
 

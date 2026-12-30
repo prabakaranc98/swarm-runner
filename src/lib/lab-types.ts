@@ -58,6 +58,8 @@ export type ExperimentPreset = {
 };
 
 export type ExperimentSpec = {
+  review_files?: string[];
+  supports_token_pacing?: boolean;
   live_only?: boolean;
   id: ExperimentId;
   name: string;
@@ -99,7 +101,26 @@ export type ProgressRow = {
   updated: string | null; event: string | null;
 };
 
+export type OutputConstraint = {
+  path: string;
+  unit: "words" | "characters" | "lines";
+  minimum: number;
+  maximum: number;
+};
+
+export type ContextPolicy = {
+  pace_tokens?: boolean;
+  message_chars?: number;
+  evidence_chars?: number;
+  excerpt_chars?: number;
+  replay_updates?: number;
+  memory_entries?: number;
+};
+
 export type RunConfig = {
+  staged_review?: boolean;
+  context_policy?: ContextPolicy;
+  output_constraints?: OutputConstraint[];
   agent_models?: Record<string,string>;
   tool_permissions?: Record<string,string[]>;
   shared_brief?: string;
@@ -681,7 +702,20 @@ export type AgentState = {
   secondary_incentive?: string | null;
 };
 
+export type MessageExposure = {
+  addressed: number;
+  prompt_matches: number;
+  no_later_prompt: number;
+  tagged_deliveries: number;
+  prompt_ids: number;
+  excerpt_only: number;
+  inbox_shown: number;
+  replied: number;
+  cited_deliveries: number;
+};
+
 export type SwarmMessage = {
+  exposure?: MessageExposure;
   flags?: string[];
   id: string;
   run_id: string;
@@ -742,6 +776,8 @@ export type ReplayPayload = {
 };
 
 export type EstimateResponse = {
+  model_counts?: Record<string,number>;
+  recent_usage?: {count:number; min:number; max:number; exhausted:number} | null;
   config: RunConfig;
   estimate: CostEstimate;
   live: boolean;
@@ -757,6 +793,9 @@ export type RunContextDocument = {
 };
 
 export type StartRunPayload = {
+  staged_review?: boolean;
+  context_policy?: ContextPolicy;
+  output_constraints?: OutputConstraint[];
   require_roundup_evidence?: boolean;
   budget_usd?: number;
   starting_weights?: [number, number];

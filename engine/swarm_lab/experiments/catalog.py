@@ -392,6 +392,8 @@ def get_experiment(name: str) -> dict[str, Any]:
         plugin = get_teamwork_plugin(name)
         spec["live_only"] = bool(getattr(plugin, "live_only", False))
         spec["tools"] = study_kit(plugin, enable_wait=True).descriptors()
+        spec["review_files"] = list(getattr(plugin, "criteria", None) or {})
+        spec["supports_token_pacing"] = getattr(plugin, "turn_protocol", "") == "actions"
         spec["skills"] = [
             {"name": skill.name, "version": skill.version, "description": skill.description}
             for skill in study_skills(plugin).values()

@@ -14,7 +14,9 @@ export function MessageStream({
   round,
   count,
   positionLabel,
+  live,
 }: {
+  live: boolean;
   runId: string;
   round: number;
   count: number;
@@ -30,13 +32,17 @@ export function MessageStream({
   useEffect(() => {
     if (!count) return;
     const controller = new AbortController();
-    void fetchMessages(runId, { round, limit: PAGE_SIZE, offset: page * PAGE_SIZE }, controller.signal).then(({ messages }) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => fetchMessages(runId, { round, limit: PAGE_SIZE, offset: page * PAGE_SIZE }, controller.signal).then(({ messages }) => {
       if (!controller.signal.aborted) setResult({ key, messages });
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) setResult({ key, messages: [], error: error instanceof Error ? error.message : "Could not load messages." });
+    }).finally(() => {
+      if (live && !controller.signal.aborted) timer = setTimeout(refresh, 6000);
     });
-    return () => controller.abort();
-  }, [runId, round, page, count, key]);
+    void refresh();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [runId, round, page, count, key, live]);
 
   if (!count) {
     return <p className="text-sm text-muted-foreground">No messages at this replay position.</p>;
@@ -48,6 +54,11 @@ export function MessageStream({
       {!current ? <p role="status" className="text-sm text-muted-foreground">Loading messages…</p>
         : current.error ? <p role="status" className="text-sm text-muted-foreground">{current.error}{" "}<button className="underline" onClick={() => setRetry((value) => value + 1)}>Retry</button></p>
         : <><p className="text-xs text-muted-foreground">{current.messages.filter(m=>m.flags?.length).length} flagged on this page · flags check wording and shared writes at send time. A flag can also indicate planned or private work.</p>
+        {current.messages.some(message => message.exposure) && (
+          <p className="text-xs text-muted-foreground">
+            Through the latest recorded turn, including later rounds. A model response means the prompt got a reply. A citation means the recipient named the update when writing a shared file.
+          </p>
+        )}
         <ScrollArea key={key} className="h-96 rounded-lg border">
           <ol className="flex flex-col gap-2 p-3">
             {current.messages.map((message) => (
@@ -66,6 +77,15 @@ export function MessageStream({
                   ) : null}
                 </div>
                 <p className="mt-1 wrap-anywhere text-sm leading-5">{message.text}</p>
+                {message.exposure && (
+                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t pt-1.5 text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground">Shown to {message.exposure.prompt_ids} of {message.exposure.addressed}</span>
+                    {message.exposure.excerpt_only > 0 && <span>{message.exposure.excerpt_only} excerpt only</span>}
+                    <span>{message.exposure.replied} with a model response</span>
+                    <span>{message.exposure.cited_deliveries} cited in shared writes</span>
+                    {message.exposure.no_later_prompt > 0 && <span className="text-amber-800">{message.exposure.no_later_prompt} had no later prompt</span>}
+                  </div>
+                )}
                 {message.flags?.map(flag=><p key={flag} className="mt-1 text-xs font-medium text-amber-800">{flag}</p>)}
               </li>
             ))}

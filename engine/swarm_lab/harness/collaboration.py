@@ -32,12 +32,14 @@ class LocalMessageBoard:
         run_id: str,
         history_limit: int,
         record: Callable[[SwarmMessage], None],
+        tag_messages: bool = False,
     ) -> None:
         if history_limit < 1 or len(set(agent_ids)) != len(agent_ids):
             raise ValueError("board needs unique identities and positive history_limit")
         self._mailboxes = {agent_id: deque[str](maxlen=history_limit) for agent_id in agent_ids}
         self.run_id = run_id
         self._record = record
+        self.tag_messages = tag_messages
 
     async def publish(self, message: SwarmMessage) -> list[str]:
         if message.run_id != self.run_id:
@@ -49,8 +51,9 @@ class LocalMessageBoard:
             raise ValueError("recipients must be registered peers")
         stored = message.model_copy(deep=True, update={"recipients": recipients})
         self._record(stored)
+        tag = f"[ref:msg-{stored.id}] " if self.tag_messages else ""
         for recipient in recipients:
-            self._mailboxes[recipient].append(f"{message.sender}: {message.text}")
+            self._mailboxes[recipient].append(f"{tag}{stored.sender}: {stored.text}")
         return recipients
 
     async def inbox(self, agent_id: str) -> list[str]:

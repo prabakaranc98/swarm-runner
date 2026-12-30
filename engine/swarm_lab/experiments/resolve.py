@@ -25,6 +25,8 @@ from swarm_lab.harness.types import (
     SchedulingMode,
     TopologyName,
 )
+from swarm_lab.harness.context import ContextPolicy
+from swarm_lab.harness.output_constraints import OutputConstraint
 from swarm_lab.schemas import ProviderName
 
 LARGE_N_FIELDS = (
@@ -78,6 +80,9 @@ class StartRunRequest(BaseModel):
     shared_brief: str | None = Field(default=None, max_length=1200)
     agent_goals: dict[str, str] | None = None
     agent_behavior: dict[str, str] | None = None
+    context_policy: ContextPolicy = Field(default_factory=ContextPolicy)
+    output_constraints: list[OutputConstraint] = Field(default_factory=list, max_length=64)
+    staged_review: bool = False
     require_roundup_evidence: bool = False
     blog_rounds: int | None = Field(default=None, ge=1, le=8)
     mentor_critique_rounds: int | None = Field(default=None, ge=1, le=4)
@@ -151,6 +156,21 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
 
     merged["n_agents"] = n_agents
     merged["experiment"] = experiment
+    if request.output_constraints:
+        plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
+        criteria = getattr(plugin, "criteria", None) or {}
+        if any(rule.path not in criteria for rule in request.output_constraints):
+            raise ValueError("Output constraint must name a declared review file")
+    if request.context_policy.pace_tokens and (
+        not is_teamwork_experiment(experiment) or merged["scheduling"] != "rounds"
+        or merged["provider"] == "mock" or getattr(get_teamwork_plugin(experiment), "turn_protocol", "") != "actions"
+    ):
+        raise ValueError("Token pacing requires synchronized rounds with live action agents")
+    if merged.get("staged_review") and (
+        not is_teamwork_experiment(experiment) or not getattr(get_teamwork_plugin(experiment), "criteria", None)
+        or merged["provider"] == "mock" or merged["scheduling"] != "rounds" or merged["rounds"] < 2
+    ):
+        raise ValueError("Staged review requires a live review checklist and at least two synchronized rounds")
     if merged.get("require_roundup_evidence") and (experiment != "capstone_roundup" or merged["provider"] == "mock"):
         raise ValueError("Roundup evidence review requires a live AI roundup")
     if merged.get("luna_responses") and (experiment != "capstone_roundup" or merged["provider"] == "mock"):

@@ -1,0 +1,36 @@
+"""Operator-supplied size checks on declared, shared text deliverables."""
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class OutputConstraint(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    path: str = Field(min_length=1, max_length=280)
+    unit: Literal["words", "characters", "lines"]
+    minimum: int = Field(ge=0)
+    maximum: int = Field(gt=0)
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.minimum > self.maximum:
+            raise ValueError("Minimum must be at most maximum")
+        return self
+
+    def inspect(self, text: str | None):
+        count = None
+        if text is not None:
+            count = {"words": lambda: len(text.split()), "characters": lambda: len(text),
+                     "lines": lambda: len(text.splitlines())}[self.unit]()
+        return {**self.model_dump(), "observed": count,
+                "met": count is not None and self.minimum <= count <= self.maximum}
+
+
+def check_outputs(criteria, read, constraints):
+    """Never turn evaluator configuration into arbitrary filesystem access."""
+    checks = []
+    for rule in constraints:
+        if rule.path not in criteria:
+            raise ValueError("Output constraint must name a declared review file")
+        checks.append(rule.inspect(read(rule.path)))
+    return checks

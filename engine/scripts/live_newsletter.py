@@ -19,6 +19,9 @@ async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="Incur provider charges")
     parser.add_argument("--provider", choices=("mixed", "openai", "mistral", "both"), default="mixed")
+    parser.add_argument("--concurrency", type=int, choices=range(1,11), help="Override per-team slots")
+    parser.add_argument("--staged-review", action="store_true", help="Let authors finish before final peer checks")
+    parser.add_argument("--pace-tokens", action="store_true", help="Share remaining tokens across speakers and rounds")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--common-goal-only", action="store_true", help="Remove individual goals")
     args = parser.parse_args()
@@ -34,6 +37,10 @@ async def main():
         grants = config["tool_permissions"]["all"]
         config["tool_permissions"] = {f"a{i:03d}": grants for i in range(config["n_agents"])}
         config["seed"] = args.seed
+        config["staged_review"] = args.staged_review
+        config["context_policy"] = {"pace_tokens": args.pace_tokens}
+        if args.concurrency:
+            config["concurrency"] = args.concurrency
         if args.common_goal_only:
             del config["agent_goals"]
         resolve_run_config(config)

@@ -262,6 +262,24 @@ class RunStore:
             ).fetchall()
         return [self._row_to_run(row) for row in rows]
 
+    def comparable_usage(self, config):
+        """Observed totals including early stops, matched only on study, population and round limit."""
+        with self._lock:
+            rows = self._conn.execute("""
+                SELECT id, json_extract(budget_json,'$.tokens_used'), status FROM runs
+                WHERE finished_at IS NOT NULL AND json_extract(config_json,'$.provider')!='mock'
+                  AND json_extract(config_json,'$.experiment')=?
+                  AND json_extract(config_json,'$.n_agents')=?
+                  AND json_extract(config_json,'$.rounds')=?
+                  AND json_extract(budget_json,'$.tokens_used')>0
+                ORDER BY created_at DESC LIMIT 10
+            """, (config.experiment, config.n_agents, config.rounds)).fetchall()
+        if not rows:
+            return None
+        tokens = [row[1] for row in rows]
+        return {"count": len(tokens), "min": min(tokens), "max": max(tokens),
+                "exhausted": sum(row[2] == "budget_exhausted" for row in rows)}
+
     def active_progress(self) -> list[dict]:
         """Small index across all active runs, including work outside the recent history page."""
         with self._lock:
@@ -618,6 +636,25 @@ class RunStore:
                 self._participation_cache.popitem(last=False)
         return summary
 
+    def message_exposure(self, run_id: str, count: int, ids: list[str]) -> dict:
+        def project(reader):
+            tagged = reader.execute("""SELECT 1 FROM events WHERE run_id=? AND kind='message'
+                AND json_extract(payload_json,'$.tagged')=1 LIMIT 1""", (run_id,)).fetchone()
+            if not tagged:
+                return {}
+            routes = self._participation_summary(reader, run_id, count)[2]
+            return {key: routes[key] for key in ids if key in routes}
+
+        if not self.path.is_file():
+            with self._lock:
+                return project(self._conn)
+        reader = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            reader.execute("BEGIN")
+            return project(reader)
+        finally:
+            reader.close()
+
     def participation(self, run_id: str, count: int, actor: str | None, before: int | None) -> dict:
         from swarm_lab.harness.participation import participation
 
@@ -628,6 +665,7 @@ class RunStore:
         reader = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
         try:
             reader.row_factory = sqlite3.Row
+            reader.execute("BEGIN")
             return participation(reader, run_id, count, actor, before, cached_summary=self._participation_summary)
         finally:
             reader.close()

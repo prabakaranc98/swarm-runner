@@ -28,6 +28,11 @@
       "a009": "Advocate for the reader who might unsubscribe. Look for an unsupported claim, propose a fix and recheck it."
     },
     "shared_brief": "An original weekly newsletter about practical uses of AI that do not require a subscription. Develop the idea yourselves. Pick the most valuable recurring promise. Readers should be able to try the pilot in 10 minutes. Identify tradeoffs and admit uncertainty. Each edition is 90–180 words. Do actual work early. You may disagree. Avoid circular reviews. Pass when waiting or finished.",
+    "output_constraints": [
+      {"path": "student.md", "unit": "words", "minimum": 90, "maximum": 180},
+      {"path": "owner.md", "unit": "words", "minimum": 90, "maximum": 180},
+      {"path": "teacher.md", "unit": "words", "minimum": 90, "maximum": 180}
+    ],
     "tool_permissions": {
       "all": [
         "fs_read",
@@ -72,6 +77,11 @@
       "a009": "Advocate for the reader who might unsubscribe. Look for an unsupported claim, propose a fix and recheck it."
     },
     "shared_brief": "An original weekly newsletter about practical uses of AI that do not require a subscription. Develop the idea yourselves. Pick the most valuable recurring promise. Readers should be able to try the pilot in 10 minutes. Identify tradeoffs and admit uncertainty. Each edition is 90–180 words. Do actual work early. You may disagree. Avoid circular reviews. Pass when waiting or finished.",
+    "output_constraints": [
+      {"path": "student.md", "unit": "words", "minimum": 90, "maximum": 180},
+      {"path": "owner.md", "unit": "words", "minimum": 90, "maximum": 180},
+      {"path": "teacher.md", "unit": "words", "minimum": 90, "maximum": 180}
+    ],
     "tool_permissions": {
       "all": [
         "fs_read",

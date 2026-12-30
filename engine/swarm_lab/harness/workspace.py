@@ -9,9 +9,10 @@ from hashlib import sha256
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from swarm_lab.harness.failures import ToolPrecondition
+
 if TYPE_CHECKING:
     from swarm_lab.harness.work_board import WorkBoard
-
 
 HIDDEN_NAMES = {".ledger.jsonl", ".memory", "agent.sqlite"}
 STAGED_WRITE_PREFIX = ".swarm-write-"
@@ -122,7 +123,8 @@ class Workspace:
         return text
 
     def write(
-        self, relative: str, content: str, *, agent_id: str, round_index: int, handoff_id: str | None = None
+        self, relative: str, content: str, *, agent_id: str, round_index: int, handoff_id: str | None = None,
+        exclusive: bool = False,
     ) -> dict:
         path = self.resolve(relative)
         if path == self.root or path.name.startswith("."):
@@ -142,7 +144,11 @@ class Workspace:
                     os.fsync(handle.fileno())
                 if previous is not None:
                     staged.chmod(stat.S_IMODE(previous.st_mode))
-                os.replace(staged, path)
+                if exclusive:
+                    # A sender must never replace an existing private file, even in a race.
+                    os.link(staged, path)
+                else:
+                    os.replace(staged, path)
             finally:
                 if created:
                     staged.unlink(missing_ok=True)
@@ -357,7 +363,7 @@ class SwarmSpace:
         seen = self.seen_version(agent_id, path)
         writer = self.shared.last_author(path) or "unknown"
         if seen != version:
-            raise ValueError(
+            raise ToolPrecondition("unread_write_version",
                 f"{path} is version {version} by {writer}. Read that version before writing over it."
             )
 
@@ -400,20 +406,32 @@ class SwarmSpace:
         self, from_agent: str, to_agent: str, path: str, *, round_index: int, handoff_id: str | None = None
     ) -> dict:
         source = self.agent(from_agent)
+        recipient = self.agent(to_agent)
+        path = path.strip()
+        parts = Path(path).parts
+        if (not parts or any(part.startswith(".") for part in parts)
+                or parts[0].casefold() == "memory" or any(part.casefold().startswith("agent.sqlite") for part in parts)):
+            raise ValueError("Hand off an ordinary project file outside private runtime storage")
         source_scope = "private"
         try:
             content, source_record = source.read_version(path)
         except FileNotFoundError:
             source_scope = "shared"
             content, source_record = self.shared.read_version(path)
-        record = self.agent(to_agent).write(
-            path, content, agent_id=from_agent, round_index=round_index, handoff_id=handoff_id
-        )
+        def deliver(destination: str) -> dict:
+            return recipient.write(destination, content, agent_id=from_agent, round_index=round_index,
+                                   handoff_id=handoff_id, exclusive=True)
+        try:
+            record = deliver(path)
+        except (FileExistsError, NotADirectoryError):
+            record = deliver(f"incoming/{uuid.uuid4().hex}/{parts[-1]}")
+        record["source_path"] = path
         record["scope"] = "private"
         record["to_agent"] = to_agent
         record["source_scope"] = source_scope
         record["source_write_id"] = source_record.get("write_id")
-        self.note_handoff(to_agent, from_agent=from_agent, path=path, excerpt=content, handoff_id=handoff_id)
+        self.note_handoff(to_agent, from_agent=from_agent, path=record["path"], excerpt=content, handoff_id=handoff_id)
+        self.received[to_agent][-1].update(write_id=record["write_id"], sha256=record["sha256"])
         return record
 
     def combined_listing(self, agent_id: str) -> str:

@@ -2,6 +2,7 @@
 import re
 from urllib.parse import urlsplit
 
+from swarm_lab.harness.failures import ToolPrecondition
 from swarm_lab.harness.kit import ToolSpec
 
 
@@ -46,15 +47,15 @@ def peer_tool(criteria: dict[str, str]):
         _, identity = space.shared.read_version(path)
         author = space.shared.last_author(path)
         if not identity.get("write_id") or author not in space.private or author == agent_id:
-            raise ValueError("Only another agent can review an authored version")
+            raise ToolPrecondition("review_requires_peer", "Only another agent can review an authored version")
         version = space.shared.version(path)
         if space.seen_version(agent_id, path) != version:
-            raise ValueError(f"First fs_read shared {path} at version {version}")
+            raise ToolPrecondition("unread_review_version", f"First fs_read shared {path} at version {version}")
         basis = None
         if "decision.md" in criteria and path not in {"plan.md", "decision.md"}:
             basis = space.shared.last_write("decision.md").get("write_id")
             if not basis or space.seen_version(agent_id, "decision.md") != space.shared.version("decision.md"):
-                raise ValueError("Read the current shared decision.md before reviewing a dependent file")
+                raise ToolPrecondition("unread_dependency", "Read the current shared decision.md before reviewing a dependent file")
         cast = None
         if "cast.px" in criteria and path.startswith("shot-"):
             cast = space.shared.last_write("cast.px").get("write_id")
@@ -68,7 +69,7 @@ def peer_tool(criteria: dict[str, str]):
                     effect="board")
 
 
-def evaluate(criteria, space, traces, structure):
+def evaluate(criteria, space, traces, structure, *, constraints=()):
     """Recompute from authenticated receipts. Latest vote per reviewer per current file wins."""
     versions = {path: space.shared.last_write(path) for path in criteria}
     positions = {row.get("write_id"): i for i, row in enumerate(space.shared.ledger())}
@@ -97,6 +98,8 @@ def evaluate(criteria, space, traces, structure):
             continue
         votes[path][actor] = {"reviewer": actor, "verdict": row["verdict"], "evidence": row["evidence"]}
 
+    from swarm_lab.harness.output_constraints import check_outputs
+    sizes = check_outputs(criteria, lambda path: space.shared.artifact((path,)), constraints)
     approved = set()
     checks = []
     for path, reviews in votes.items():
@@ -109,7 +112,15 @@ def evaluate(criteria, space, traces, structure):
         if (basis and path not in {"plan.md", "decision.md"} and state == "needs review"
                 and positions.get(versions[path].get("write_id"), -1) < positions.get(basis, -1)):
             state = "recheck against newer decision"
-        checks.append({"author": versions[path].get("agent_id"), "path": path, "criterion": criteria[path], "state": state,
+        criterion = criteria[path]
+        for item in sizes:
+            if item["path"] != path:
+                continue
+            value = item["observed"] if item["observed"] is not None else "missing"
+            criterion += f' {item["unit"]} {value}, required {item["minimum"]}–{item["maximum"]}.'
+            if not item["met"] and state != "missing":
+                state = "changes"
+        checks.append({"author": versions[path].get("agent_id"), "path": path, "criterion": criterion, "state": state,
                        "version": space.shared.version(path), "reviews": list(reviews.values())})
     accepted = bool(structure.get("ok") and revision and len(approved) >= 2
                     and all(c["state"] == "approved" for c in checks))
@@ -117,7 +128,7 @@ def evaluate(criteria, space, traces, structure):
     if "strategy.md" in criteria:
         research = research_receipts(traces, space.shared.artifact(("strategy.md",)) or "")
         accepted = accepted and research["queries"] >= 2 and len(research["matched_hosts"]) >= 2
-    return {"accepted": accepted, "research": research, "checks": checks, "revised_after_feedback": revision,
+    return {"accepted": accepted, "output_constraints": sizes, "research": research, "checks": checks, "revised_after_feedback": revision,
             "reviewers": sorted(approved), "structure": structure.get("detail") if not structure.get("ok") else None}
 
 
@@ -167,3 +178,35 @@ def shared_digest(gate, space, budget):
         if len(seen) == 4:
             break
     return "\n".join(lines)
+
+def review_batches(speakers, gate, permissions):
+    """Reorder existing turns only when editors and distinct reviewers are available."""
+    authors = {item["author"] for item in gate["checks"] if item["author"]}
+    reviewers = [actor for actor in speakers if actor not in authors
+                 and {"fs_read", "peer_check"} <= permissions[actor]]
+    review_set = set(reviewers)
+    editors = [actor for actor in speakers if actor not in review_set]
+    if not reviewers or not authors.intersection(editors):
+        return [("", speakers)]
+    return [("repair", editors), ("review", reviewers)]
+
+
+def review_restrictions(kit, permissions):
+    """Fail closed for unclassified capabilities during final review."""
+    return tuple(sorted(name for name in permissions
+                        if not (spec := kit.get(name)) or spec.effect not in ("local_read", "board")))
+
+
+def review_instructions(stage, gate, actor):
+    owned = [c for c in gate["checks"] if c["author"] == actor]
+    pending = [c["path"] for c in owned if c["state"] == "changes"]
+    if stage == "review":
+        return ("Final independent review. File editing is closed. Read a current peer file that still needs "
+                "review. Test it against the brief, record peer_check with concrete evidence, then pass. "
+                "Report real defects even if time has run out. Skip duplicate verdicts.")
+    if stage == "repair":
+        return ("Last editing window before independent review. Read your current file and any objections. "
+                "Address material problems in one revision. Preserve approved work. Pass when finished.")
+    if pending:
+        return "Review requested on your work. Resolve or explain the objection before new tasks. " + ", ".join(pending)
+    return "Leave time for review. Avoid rewriting a peer's work while they are editing it."

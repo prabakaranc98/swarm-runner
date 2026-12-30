@@ -37,12 +37,13 @@ async function LiveResults() {
           return <li key={r.id} className="grid gap-3 py-4 text-sm lg:grid-cols-[1.3fr_1fr_1fr_auto]">
             <div className="min-w-0"><Link className="font-medium text-teal-800 underline" href={"/runs/"+r.id+"#work"}>{r.id.slice(0,8)} · {cfg.n_agents} agents</Link>
               <div className="mt-1 break-words text-xs">{models.length ? models.join(" · ") : cfg.model}</div>
-              <p className="mt-1 text-xs text-muted-foreground">{cfg.topology.replaceAll("_"," ")} · {cfg.scheduling} · {cfg.agent_goals?"assigned goals":"shared goal"}{tools.includes("firecrawl_search")?" · Firecrawl granted":""}</p></div>
+              <p className="mt-1 text-xs text-muted-foreground">{cfg.topology.replaceAll("_"," ")} · {cfg.scheduling} · {cfg.agent_goals?"assigned goals":"shared goal"}{cfg.staged_review?" · staged review":""}{cfg.context_policy?.pace_tokens?" · paced turns":""}{tools.includes("firecrawl_search")?" · Firecrawl granted":""}</p></div>
             <div><strong className="capitalize">{result}</strong><p className="text-xs text-muted-foreground">{r.stop_reason?.replaceAll("_"," ")}</p></div>
             <div>{r.metrics?.message_volume??"—"} messages · {r.budget?.tokens_used.toLocaleString()??"—"} tokens
               <p className="text-xs text-muted-foreground">{r.budget ? "$"+r.budget.cost_usd.toFixed(4)+" estimated" : "Awaiting settlement"}</p></div>
             <div className="flex flex-wrap gap-3 text-xs lg:flex-col">
               <Link className="underline" href={"/runs/"+r.id}>Inspect run</Link>
+              <Link className="underline" href={"/runs/"+r.id+"#messages"}>Messages</Link>
               {prior && <Link className="underline" href={"/compare?left="+prior.id+"&right="+r.id}>Compare with previous</Link>}
             </div>
           </li>;

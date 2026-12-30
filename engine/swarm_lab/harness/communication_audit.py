@@ -3,31 +3,55 @@ from collections import defaultdict
 import json
 
 
-def communication_audit(db, run_id):
-    by_agent = defaultdict(lambda: {"addressed": 0, "prompt_matches": 0, "no_later_prompt": 0,
-                                    "handoffs_in": 0, "acknowledged": 0, "handoffs_read": 0, "handoffs_cited": 0})
-    # A prefix match is only a proxy for historical runs. Consume at most one copy per occurrence.
+DELIVERY = ("addressed", "prompt_matches", "no_later_prompt", "tagged_deliveries", "prompt_ids",
+            "excerpt_only", "inbox_shown", "replied", "cited_deliveries")
+HANDOFF = ("handoffs_in", "acknowledged", "handoffs_read", "verified_handoffs",
+           "handoffs_accepted", "handoffs_cited")
+
+
+def communication_audit(db, run_id, *, routes=None):
+    by_agent = defaultdict(lambda: dict.fromkeys(DELIVERY + HANDOFF, 0))
     pending = defaultdict(lambda: defaultdict(list))
-    last_prompt = {}
+    last_prompt, sent, turns = {}, {}, {}
+    channels = defaultdict(set)
+    responded, cited = set(), set()
     messages = single = 0
     for seq, actor, kind, payload in db.execute(
-        "SELECT seq,agent_id,kind,payload_json FROM events WHERE run_id=? AND kind IN ('message','prompt') ORDER BY seq",
-        (run_id,),
+        """SELECT seq,agent_id,kind,payload_json FROM events WHERE run_id=?
+        AND kind IN ('message','prompt','reply') ORDER BY seq""", (run_id,),
     ):
+        if kind == "reply" and not turns:
+            continue
         if kind == "prompt":
             last_prompt[actor] = seq
-            if not pending.get(actor):
+            if not pending.get(actor) and not sent:
                 continue
         data = json.loads(payload)
+        turn = (actor, data.get("turn_id"))
         if kind == "message":
-            recipients = data.get("recipients", [])
+            recipients = frozenset(data.get("recipients", []))
             messages += 1
             single += len(recipients) == 1
+            key = data.get("message_id")
+            if key and data.get("tagged"):
+                sent[key] = (seq, recipients)
+                continue
             prefix = f"{data.get('sender',actor)}: " + str(data.get("text", ""))[:72]
             for person in recipients:
                 by_agent[person]["addressed"] += 1
                 pending[person][prefix].append(seq)
+        elif kind == "reply":
+            for key in turns.get(turn, ()):
+                responded.add((key, actor))
         elif actor:
+            for key, channel in data.get("message_inputs", {}).items():
+                if key in sent and actor in sent[key][1] and channel in ("excerpt", "board", "inbox"):
+                    channels[key, actor].add(channel)
+                    if turn[1]:
+                        turns.setdefault(turn, set()).add(key)
+            if not pending.get(actor):
+                continue
+            # Only for legacy messages. Credit at most one identical copy per prompt.
             content = "\n".join(m.get("content", "") for m in data.get("messages", []) if m.get("role") == "user")
             for prefix in list(pending[actor]):
                 if prefix in content:
@@ -38,8 +62,7 @@ def communication_audit(db, run_id):
     for person, groups in pending.items():
         by_agent[person]["no_later_prompt"] = sum(
             seq > last_prompt.get(person, 0) for seqs in groups.values() for seq in seqs)
-    transfers = {}
-    reads = {}
+    transfers, reads = {}, {}
     for kind, payload in db.execute(
         """SELECT kind,payload_json FROM traces WHERE run_id=? AND
         (kind IN ('handoff','file_write') OR (kind='tool_call' AND json_extract(payload_json,'$.tool') IN ('fs_read','handoff_ack')))
@@ -52,30 +75,62 @@ def communication_audit(db, run_id):
             by_agent[who]["handoffs_in"] += 1
             key = p.get("handoff_id")
             if key:
-                transfers[who, key] = {"read": False, "cited": False, "acknowledged": False}
+                transfers[who, key] = (p.get("recipient_write_id"), p.get("sha256"), set())
         if kind == "tool_call" and p.get("ok"):
             result = p.get("result") or {}
             key = result.get("handoff_id")
             if (who, key) in transfers:
+                version, digest, facts = transfers[who, key]
                 if p.get("tool") == "handoff_ack":
-                    transfers[who, key]["acknowledged"] = True
+                    facts.add("acknowledged")
+                    if (result.get("status") == "accepted" and "verified_handoffs" in facts
+                            and result.get("recipient_write_id") == version and result.get("sha256") == digest):
+                        facts.add("handoffs_accepted")
                     continue
-                transfers[who, key]["read"] = True
+                if ((version and result.get("write_id") != version)
+                        or (digest and result.get("sha256") != digest)):
+                    continue
+                facts.add("handoffs_read")
+                if version and digest:
+                    facts.add("verified_handoffs")
                 if result.get("read_ref"):
                     reads[who, result["read_ref"]] = key
         if kind == "file_write" and p.get("scope") == "shared":
             for ref in p.get("uses") or []:
                 if not isinstance(ref, str):
                     continue
+                if ref.startswith("msg-") and ref[4:] in turns.get((who, p.get("turn_id")), ()):
+                    cited.add((ref[4:], who))
                 key = reads.get((who, ref), ref)
-                if (who, key) in transfers:
-                    transfers[who, key]["cited"] = True
-    for (actor, _), facts in transfers.items():
-        by_agent[actor]["acknowledged"] += int(facts["acknowledged"])
-        by_agent[actor]["handoffs_read"] += int(facts["read"])
-        by_agent[actor]["handoffs_cited"] += int(facts["cited"])
-    totals = {key: sum(row[key] for row in by_agent.values()) for key in
-              ("addressed", "prompt_matches", "no_later_prompt", "handoffs_in", "acknowledged", "handoffs_read", "handoffs_cited")}
+                if (who, key) in transfers and "handoffs_read" in transfers[who, key][2]:
+                    transfers[who, key][2].add("handoffs_cited")
+    for (actor, _), (_, _, facts) in transfers.items():
+        for field in facts:
+            by_agent[actor][field] += 1
+    for key, (seq, recipients) in sent.items():
+        route = dict.fromkeys(DELIVERY, 0)
+        for actor in recipients:
+            pair = (key, actor)
+            shown = channels.get(pair)
+            fields = ["addressed", "tagged_deliveries"]
+            if last_prompt.get(actor, 0) < seq:
+                fields.append("no_later_prompt")
+            if shown:
+                fields.extend(("prompt_matches", "prompt_ids"))
+                if shown == {"excerpt"}:
+                    fields.append("excerpt_only")
+                if "inbox" in shown:
+                    fields.append("inbox_shown")
+                if pair in responded:
+                    fields.append("replied")
+                if pair in cited:
+                    fields.append("cited_deliveries")
+            for field in fields:
+                by_agent[actor][field] += 1
+                route[field] += 1
+        if routes is not None:
+            routes[key] = route
+    totals = {key: sum(row[key] for row in by_agent.values()) for key in DELIVERY + HANDOFF}
     return {"messages": messages, "single_recipient": single, **totals}, dict(by_agent)
 
 
@@ -89,7 +144,7 @@ def inbox_read(*, space, agent_id, args, **_):
     if not space.inbox_page or agent_id not in space.private:
         raise ValueError("Run inbox unavailable")
     records = space.inbox_page(agent_id, offset)
-    return {"messages": [{"id": m.id, "from": m.sender, "step": m.round, "text": m.text}
+    return {"messages": [{"id": m.id, "from": m.sender, "step": m.round, "text": m.text, "ref": "msg-"+m.id}
                          for m in records[:3] if agent_id in m.recipients],
             "older_offset": offset + 3 if len(records) > 3 else None}
 
@@ -105,7 +160,14 @@ def handoff_ack(*, space, agent_id, args, **_):
     item = next((r for r in space.received.get(agent_id, []) if r.get("handoff_id") == key), None)
     if not item:
         raise ValueError("No such file handoff for this recipient")
+    if status == "accepted":
+        if not item.get("write_id") or item.get("read_write_id") != item["write_id"]:
+            raise ValueError("Read the transferred file in private scope before accepting it")
+        _, provenance = space.agent(agent_id).read_version(item["path"])
+        if provenance.get("write_id") != item["write_id"] or provenance.get("sha256") != item.get("sha256"):
+            raise ValueError("Transferred file changed. Request a fresh handoff or report blocked.")
     return {"handoff_id": key, "to_agent": item["from_agent"], "path": item["path"],
+            "recipient_write_id": item.get("write_id"), "sha256": item.get("sha256"),
             "status": status, "note": note.strip()}
 
 

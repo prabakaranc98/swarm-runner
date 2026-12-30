@@ -41,6 +41,7 @@ import type {
   LabPurpose,
   PromptCondition,
   StartRunPayload,
+  OutputConstraint,
   SchedulingMode,
   SpeakPolicy,
   TopologyName,
@@ -60,6 +61,9 @@ type FormState = {
   seed: number;
   rounds: number;
   scheduling: SchedulingMode;
+  stagedReview: boolean;
+  constraints: OutputConstraint[];
+  paceTokens: boolean;
   speakPolicy: SpeakPolicy;
   concurrency: number;
   committedFraction: number;
@@ -123,6 +127,9 @@ function defaultsFor(
     seed: 7,
     rounds: experiment==="fuel_economy" ? 2 : experiment==="storyboard" ? 4 : experiment==="newsletter" ? 5 : spec?.live_only ? 9 : presetRow?.rounds ?? (spec?.defaults.prompt_condition ? 8 : 6),
     scheduling: "rounds",
+    stagedReview: false,
+    constraints: [],
+    paceTokens: false,
     speakPolicy: "all",
     concurrency: 8,
     committedFraction: presetRow?.committed_fraction ?? 0,
@@ -190,6 +197,9 @@ export function ConfigForm({
       : null);
   const knownAgent = agentInTeam(capabilityAgent, form.nAgents);
   const strictCapstone = form.experiment === "capstone_roundup" && form.provider !== "mock";
+  const liveRounds = form.provider !== "mock" && form.scheduling === "rounds";
+  const canStage = liveRounds && form.rounds >= 2 && !!spec?.review_files?.length;
+  const canPace = liveRounds && !!spec?.supports_token_pacing;
   const payload: StartRunPayload = useMemo(
     () => ({
       experiment: form.experiment,
@@ -199,6 +209,9 @@ export function ConfigForm({
       incentive: form.incentive,
       provider: form.provider,
       model: form.model || null,
+      staged_review: (canStage && form.stagedReview) || undefined,
+      output_constraints: form.constraints.length ? form.constraints : undefined,
+      context_policy: canPace && form.paceTokens ? {pace_tokens:true} : undefined,
       require_roundup_evidence: strictCapstone || undefined,
       luna_responses: strictCapstone && form.provider === "openai" && form.model === "gpt-6-luna" ? true : undefined,
       seed: form.seed,
@@ -229,7 +242,7 @@ export function ConfigForm({
         id, title: title.trim(), content, agents: recipients.trim() ? documentAudience(recipients) : undefined,
       })) : undefined,
     }),
-    [form, teamwork, strictCapstone, hasDocuments],
+    [form, teamwork, strictCapstone, hasDocuments, canStage, canPace],
   );
 
   useEffect(() => {
@@ -307,12 +320,26 @@ export function ConfigForm({
     }
   }
 
+  const modelSummary = estimate?.model_counts
+    ? Object.entries(estimate.model_counts).map(([model,n])=>n+" × "+model).join(" · ")
+    : estimate?.estimate.model;
+  const recent = estimate?.recent_usage;
+
   function handleStart() {
     if (form.provider !== "mock") {
       setConfirmOpen(true);
       return;
     }
     void launch();
+  }
+
+  function updateConstraint(path: string, change?: Partial<OutputConstraint>) {
+    setForm(current => {
+      const others = current.constraints.filter(rule => rule.path !== path);
+      const rule = current.constraints.find(rule => rule.path === path)
+        ?? {path, unit:"words" as const, minimum:0, maximum:500};
+      return {...current, constraints:change ? [...others, {...rule, ...change}] : others};
+    });
   }
 
   function updateDocument(id: string, change: Partial<ContextDraft>) {
@@ -674,6 +701,31 @@ export function ConfigForm({
                 <p className="text-xs text-muted-foreground">Use Open collective goal for custom projects. The selected study still defines the output checks. Scripted runs use fixed examples.</p>
               </Field>
               {form.experiment==="fuel_economy" ? <p className="text-sm">Use the 1970–78 cars to predict fuel economy and calibrate 90% intervals on 1979–80. Choose an editor for report.md. The validation winner faces 60 unseen cars from 1981–82.</p> : form.experiment==="storyboard" ? <p className="text-sm text-muted-foreground">Give the team a story in the brief. It draws a shared cast and six pixel panels, then reviews them for continuity.</p> : form.experiment==="newsletter" ? <p className="text-sm text-muted-foreground">Create one pitch and three reader editions. Assign distinct reader perspectives or let the agents choose. Two reviewers and a revision are needed for acceptance.</p> : spec?.live_only && <p className="text-sm text-muted-foreground">The team must plan, compare evidence, build one consistent product and revise after feedback. Two peers must approve across the current files. Rounds and budget set the upper limits.</p>}
+              {!!spec?.review_files?.length && <details className="rounded-lg border p-3 text-sm">
+                <summary className="cursor-pointer font-medium">Output size checks · {form.constraints.length} enabled</summary>
+                <p className="my-2 text-xs text-muted-foreground">These limits apply to the complete file, including headings. Words are separated by whitespace. A failed check blocks acceptance.</p>
+                {spec.review_files.map(path => {
+                  const rule = form.constraints.find(r => r.path === path);
+                  return <div key={path} className="border-t py-2">
+                    <label className="flex items-center gap-2 font-mono text-xs">
+                      <input type="checkbox" checked={!!rule}
+                        onChange={e => updateConstraint(path, e.target.checked ? {} : undefined)}/>{path}
+                    </label>
+                    {rule && <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+                      <label>Count<select className="mt-1 block h-9 w-full rounded-md border px-1" aria-label={path+" unit"} value={rule.unit}
+                        onChange={e=>updateConstraint(path,{unit:e.target.value as OutputConstraint["unit"]})}>
+                        <option value="words">Words</option><option value="characters">Characters</option><option value="lines">Lines</option>
+                      </select></label>
+                      {(["minimum","maximum"] as const).map(key=><label key={key} className="capitalize">{key}
+                        <Input aria-label={path+" "+key} type="number" min={key==="minimum"?0:1} value={rule[key]}
+                          onChange={e=>updateConstraint(path,{[key]:Number(e.target.value)})}/>
+                      </label>)}
+                      {(rule.maximum<1 || rule.minimum<0 || rule.minimum>rule.maximum) &&
+                        <span className="col-span-full text-red-700">Choose a valid range with a positive maximum.</span>}
+                    </div>}
+                  </div>;
+                })}
+              </details>}
               <AgentProfiles product={form.experiment==="startup_studio"?"prototype.html":form.experiment==="calendar_studio"?"calendar.html":undefined} mix={form.provider!=="mock" && !strictCapstone} count={form.nAgents} profiles={form.profiles}
                 onChange={profiles => setForm(current => ({...current, profiles}))} />
             </>
@@ -702,6 +754,16 @@ export function ConfigForm({
                   Independent agents advance at their own pace during the main phase. Timing changes are an experiment condition.
                 </p>
               </Field>
+              {canStage && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={form.stagedReview}
+                  onChange={e => setForm(current => ({...current, stagedReview: e.target.checked}))}/>
+                <span>Stage the final review<br/><span className="text-xs text-muted-foreground">Let authors finish first when separate reviewers are available. Reviewers then check the latest files with editing disabled. No extra turns.</span></span>
+              </label>}
+              {canPace && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={form.paceTokens}
+                  onChange={e => setForm(current => ({...current, paceTokens: e.target.checked}))}/>
+                <span>Pace token use<br/><span className="text-xs text-muted-foreground">Share the remaining tokens across rounds and speakers. An agent yields if another typical call would exceed its share. The run budget still applies.</span></span>
+              </label>}
               <Field label="Active agents at once">
                 <Input
                   type="number" min={1} max={Math.min(32, form.nAgents)} value={Math.min(form.concurrency, form.nAgents)}
@@ -885,7 +947,15 @@ export function ConfigForm({
                 label="USD"
                 value={formatUsd(estimate.estimate.estimated_usd)}
               />
-              <Metric label="Model" value={estimate.estimate.model} />
+              <div className="rounded-md border p-3 text-xs">
+                <p className="font-medium">Assigned models</p>
+                <p className="mt-1 break-words">{modelSummary}</p>
+              </div>
+              {recent && <div className="rounded-md bg-muted p-3 text-xs">
+                <p className="font-medium">Measured in {recent.count} recent live {recent.count===1?"run":"runs"}</p>
+                <p className="mt-1">{recent.min.toLocaleString()}–{recent.max.toLocaleString()} tokens · {recent.exhausted} exhausted a budget.</p>
+                <p className="mt-1 text-muted-foreground">Same study, team size and round limit. Includes early stops. Tools, prompts and models may differ.</p>
+              </div>}
               <p className="text-xs text-muted-foreground">
                 {estimate.live
                   ? "This is a live provider run. Confirm the estimate before it starts."
@@ -905,12 +975,12 @@ export function ConfigForm({
             <DialogTitle>Start a live run?</DialogTitle>
             <DialogDescription>
               {estimate
-                ? `${PROVIDER_LABELS[form.provider]} · ${estimate.estimate.model} · about ${estimate.estimate.estimated_calls} calls, ${estimate.estimate.estimated_tokens.toLocaleString()} tokens, ${formatUsd(estimate.estimate.estimated_usd)}.`
+                ? `${modelSummary} · about ${estimate.estimate.estimated_calls} calls, ${estimate.estimate.estimated_tokens.toLocaleString()} tokens, ${formatUsd(estimate.estimate.estimated_usd)}.`
                 : "Confirm the live provider and estimated cost before the swarm starts."}
             </DialogDescription>
               {payload.agent_models && <p className="break-words text-sm">Agent overrides · {Object.entries(payload.agent_models).map(([who,m])=>who+" "+m).join(" · ")}</p>}
             {hasDocuments ? (
-              <p className="text-sm text-muted-foreground">Document excerpts that agents read may be sent to this provider and recorded in the run trace.</p>
+              <p className="text-sm text-muted-foreground">Document excerpts that agents read may be sent to their assigned providers and recorded in the run trace.</p>
             ) : null}
           </DialogHeader>
           <DialogFooter>

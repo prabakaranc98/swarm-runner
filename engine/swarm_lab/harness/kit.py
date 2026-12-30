@@ -4,6 +4,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from swarm_lab.harness.failures import tool_failure
 from swarm_lab.harness.workspace import SwarmSpace, Workspace
 
 ToolHandler = Callable[..., dict[str, Any]]
@@ -43,11 +44,13 @@ class ToolSpec:
     reference_field: str | None = None
     default_enabled: bool = True
     version: str = "1"
+    requires_scope: bool = False
 
     def describe(self) -> dict[str, Any]:
         return {
             "name": self.name, "description": self.description, "scope": self.scope,
             "effect": self.effect, "default_enabled": self.default_enabled, "version": self.version,
+            **({"requires_scope": True} if self.requires_scope else {}),
             "reference_field": self.reference_field, "asynchronous": self.asynchronous,
         }
 
@@ -101,7 +104,7 @@ class ToolKit:
         except ToolOutcomeUnknown as exc:
             return {"ok": False, "tool": name, "error": str(exc), "effect_unknown": True}
         except Exception as exc:
-            return {"ok": False, "tool": name, "error": str(exc)}
+            return tool_failure(name, exc)
         return {"ok": True, "tool": name, "result": result}
 
     def run(
@@ -139,7 +142,7 @@ class ToolKit:
         except ToolOutcomeUnknown as exc:
             return {"ok": False, "tool": name, "error": str(exc), "effect_unknown": True}
         except Exception as exc:  # noqa: BLE001 - tool errors stay on the trace
-            return {"ok": False, "tool": name, "error": str(exc)}
+            return tool_failure(name, exc)
 
 
 def default_kit() -> ToolKit:
@@ -157,7 +160,7 @@ def default_kit() -> ToolKit:
     add("web_search", tool_impl.search_handler, "network_read", "private")
     add("fs_list", tool_impl.list_handler, "local_read")
     add("fs_read", tool_impl.read_handler, "local_read")
-    add("fs_write", tool_impl.write_handler, "workspace")
+    kit.register(ToolSpec("fs_write", tool_impl.write_handler, effect="workspace", requires_scope=True))
     kit.register(ToolSpec("bash", tool_impl.bash_handler, description=
         'Private command, e.g. {"command":"ls"}. One command only, no && or pipes. Read-only. Use ls, cat, wc, head, tail, grep, pwd or echo.'))
     add("memory_read", tool_impl.memory_read_handler, "local_read", "private")

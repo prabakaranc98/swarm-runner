@@ -284,6 +284,13 @@ def test_acceptance_requires_read_revision_and_distinct_peers(tmp_path):
         space.mark_seen(reviewer, path)
         review(reviewer, "approve")
     assert state()["accepted"]
+    from swarm_lab.harness.output_constraints import OutputConstraint
+    sizes = [OutputConstraint(path=path, unit="words", minimum=2, maximum=3)]
+    checked = evaluate(criteria, space, rows, {"ok": True}, constraints=sizes)
+    assert not checked["accepted"] and checked["checks"][0]["state"] == "changes"
+    assert checked["output_constraints"][0]["observed"] == 1
+    assert sizes[0].inspect("two words")["met"]
+    assert not sizes[0].inspect("over the maximum length")["met"]
     review("b", "changes")
     assert not state()["accepted"]
     space.shared.write(path, "third", agent_id="a", round_index=3)

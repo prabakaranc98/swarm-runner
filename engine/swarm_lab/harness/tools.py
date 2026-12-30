@@ -74,16 +74,19 @@ def run_tool(
     )
 
 
-def resolve_agent_tool_scope(name: str, args: dict[str, Any]) -> tuple[str | None, str | None]:
-    """Resolve a tool scope. An fs_write must name shared or private."""
+def resolve_agent_tool_scope(name: str, args: dict[str, Any], *, kit=None) -> tuple[str | None, str | None]:
+    """Resolve consistently before locking, executing and recording an action."""
+    from swarm_lab.harness.kit import default_kit
+    spec = (kit or default_kit()).get(name)
     raw = args.get("scope")
-    named = str(raw).strip().lower() if raw is not None and str(raw).strip() else ""
-    if name == "fs_write" and not named:
-        return None, "fs_write omitted scope; name shared or private"
-    default_scope = "shared" if name in {"publish", "peer_check", "inspect_artifact", "review_artifact", "work_list", "work_update", "work_wait"} else "private"
-    scope = named or default_scope
+    named = str(raw).strip().lower() if raw is not None else ""
+    if spec and spec.requires_scope and not named:
+        return None, f"{name} omitted scope; name shared or private"
+    scope = named or (spec.scope if spec and spec.scope != "either" else "private")
     if scope not in {"private", "shared"}:
         return None, "scope must be private or shared"
+    if spec and spec.scope not in {"either", scope}:
+        return None, f"{name} cannot use {scope} scope"
     return scope, None
 
 
@@ -102,14 +105,11 @@ def run_agent_tool(
     from swarm_lab.harness.kit import default_kit
 
     name = (tool or "").strip()
-    scope, scope_error = resolve_agent_tool_scope(name, args)
-    if scope_error:
-        return {"ok": False, "tool": name, "error": scope_error}
-    workspace = space.shared if scope == "shared" else space.agent(agent_id)
     active = kit or default_kit()
-    spec = active.get(name)
-    if spec is not None and spec.scope not in {"either", scope} and name != "publish":
-        return {"ok": False, "tool": name, "error": f"{name} cannot use {scope} scope"}
+    scope, scope_error = resolve_agent_tool_scope(name, args, kit=active)
+    if scope_error:
+        return {"ok": False, "tool": name, "error": scope_error, "error_code": "invalid_scope"}
+    workspace = space.shared if scope == "shared" else space.agent(agent_id)
     outcome = active.run(
         name,
         space=space,
@@ -520,6 +520,9 @@ def _memory_write(workspace: Workspace, agent_id: str, args: dict[str, Any]) -> 
     memory_ref = args.get("_action_ref")
     if memory_ref:
         note += f" [memory:{memory_ref}]"
+    from swarm_lab.harness.memory import JOURNAL_LIMIT
+    if len(note) > JOURNAL_LIMIT - 512:
+        raise ToolError("Journal entry too long. Save full content in a private file and record a short note.")
     updated = update_memory_file(workspace, agent_id, note, round_index=int(args.get("round") or 0))
     return {
         "key": key or "note",
@@ -564,9 +567,14 @@ def read_handler(**kwargs: Any) -> dict[str, Any]:
         content, provenance = workspace.read_version(path)
     except FileNotFoundError as exc:
         where = "shared context" if workspace is space.shared else "this workspace"
-        raise ToolError(
-            f"{path} is not in {where}. Do not read it again until someone writes it."
-        ) from exc
+        from swarm_lab.harness.failures import ToolPrecondition
+        other_scope = "private" if workspace is space.shared else "shared"
+        other = space.agent(kwargs["agent_id"]) if workspace is space.shared else space.shared
+        if path in other.list_files():
+            raise ToolPrecondition("wrong_workspace", f"{path} is in {other_scope}. "
+                                   f"Request it with scope {other_scope}.") from exc
+        raise ToolPrecondition("file_missing", f"{path} is not in {where}. "
+                               "Do not read it again until someone writes it.") from exc
     offset = kwargs["args"].get("offset", 0)
     if type(offset) is not int or not 0 <= offset <= len(content):
         raise ToolError("offset must be a character position within the file")
@@ -582,6 +590,12 @@ def read_handler(**kwargs: Any) -> dict[str, Any]:
             "version": workspace.version(path),
             **provenance,
         }
+    if offset == 0 and provenance.get("handoff_id") and provenance.get("write_id"):
+        for item in space.received.get(kwargs["agent_id"], ()):
+            if (item.get("handoff_id") == provenance["handoff_id"]
+                    and item.get("write_id") == provenance["write_id"]
+                    and item.get("sha256") == provenance["sha256"]):
+                item["read_write_id"] = provenance["write_id"]
     return {"path": path, "content": content, **provenance}
 
 

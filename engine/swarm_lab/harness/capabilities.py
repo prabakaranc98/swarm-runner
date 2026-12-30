@@ -30,7 +30,7 @@ def study_kit(
                           'Reopen delivered messages including earlier ones. Use {"offset":0}, then older_offset.',
                           effect="local_read", reference_field="messages"))
     kit.register(ToolSpec("handoff_ack", handoff_ack, "private",
-                          "Respond to a received file with handoff_id, status accepted/blocked/declined and note.",
+                          "Read the private copy first to accept. Respond with handoff_id, status accepted/blocked/declined and note.",
                           effect="board"))
     if (get_settings().firecrawl_api_key or "").strip():
         from threading import Lock
