@@ -602,6 +602,8 @@ def _validate_recovery_capabilities(
         saved.setdefault("output_constraints", [])
         saved.setdefault("staged_review", False)
         saved.setdefault("repair_rounds", 0)
+        saved.setdefault("dispute_panel_size", 0)
+        saved.setdefault("panel_source", None)
         from swarm_lab.harness.context import ContextPolicy
         saved.setdefault("context_policy", ContextPolicy().model_dump()).setdefault("pace_tokens", False)
         for key in ("shared_brief", "starting_weights", "trial_skills"):

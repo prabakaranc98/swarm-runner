@@ -601,7 +601,7 @@ class RunStore:
     def review_receipts(self, run_id: str) -> list[TraceEntry]:
         with self._lock:
             rows = self._conn.execute(
-                "SELECT * FROM traces WHERE run_id=? AND kind='tool_call' "
+                "SELECT * FROM traces WHERE run_id=? AND kind IN ('tool_call','review_import') "
                 "AND json_extract(payload_json,'$.tool') IN ('peer_check','web_search','firecrawl_search') ORDER BY seq", (run_id,)
             ).fetchall()
         return [TraceEntry(seq=r["seq"], run_id=run_id, ts=r["ts"], kind=r["kind"],

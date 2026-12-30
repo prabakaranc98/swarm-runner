@@ -132,4 +132,5 @@ def plan_rechecks(before, after, permissions, editors):
 
 
 def summary(gate):
-    return [Target.from_check(c).summary() for c in gate["checks"]]
+    return [{**Target.from_check(c).summary(),
+             **({"panel_state": c["panel"]["state"]} if c.get("panel") else {})} for c in gate["checks"]]

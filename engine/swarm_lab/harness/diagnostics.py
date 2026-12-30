@@ -141,7 +141,7 @@ def diagnose(db, run_id, communication=None, routes=None):
                     counts["repeated_reads"] += 1
                     record("context", "same_page_same_round", "trace", seq, actor, p, "warning")
                 read_pages.add(page)
-            elif p.get("tool") == "peer_check" and result.get("verdict") in ("changes", "approve") and result.get("write_id") and result.get("path"):
+            elif p.get("tool") == "peer_check" and not result.get("panel") and result.get("verdict") in ("changes", "approve") and result.get("write_id") and result.get("path"):
                 vote = (result["path"], result["write_id"], actor)
                 if vote in votes and votes[vote][0] == result["verdict"]:
                     record("review", "repeated_verdict", "trace", seq, actor, p, "warning")
@@ -149,8 +149,11 @@ def diagnose(db, run_id, communication=None, routes=None):
     if closed:
         for seq, actor, p in pending.values():
             record("provider", "dispatch_without_settlement", "trace", seq, actor, p, "warning")
+    cycles, repair_metrics = repairs.report(closed)
+    dismissed = {(row["path"], vote["write_id"]) for cycle in cycles for row in cycle["files"]
+                 if row.get("panel_state") == "dismissed" for vote in row["panel_votes"]}
     for (path, version, actor), (verdict, seq, p) in votes.items():
-        if verdict == "changes" and current.get(path) == version:
+        if verdict == "changes" and current.get(path) == version and (path, version) not in dismissed:
             record("review", "current_version_objected", "trace", seq, actor, p, "warning")
     metrics = {k: counts[k] for k in ("replies", "invalid_replies", "finished_turns", "dispatches", "settled",
                                       "shared_writes", "tool_calls", "tool_errors", "versioned_reads", "repeated_reads")}
@@ -170,7 +173,6 @@ def diagnose(db, run_id, communication=None, routes=None):
     metrics.update(communication)
     metrics["full_delivery_fraction"] = ((communication["prompt_ids"] - communication["excerpt_only"])
                                          / communication["tagged_deliveries"] if communication["tagged_deliveries"] else None)
-    cycles, repair_metrics = repairs.report(closed)
     metrics.update(repair_metrics)
     metrics["recheck_fraction"] = (metrics["rechecked_revisions"] / metrics["repair_writes"]
                                     if metrics["repair_writes"] else None)

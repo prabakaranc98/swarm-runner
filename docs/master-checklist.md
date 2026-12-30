@@ -2,7 +2,7 @@
 
 **Release status · local research preview, December 30, 2026.** One main branch. A study defines a goal, permissions and judging rules. Live models choose their actions. One agent and ten agents should work through the same private harness. Increasing population is useful only when the measured outcome improves at an acceptable cost.
 
-[Repair trials and costs](evaluations/repair.md) · [Trace audit and context trials](evaluations/context.md) · [Parallel execution](evaluations/parallel.md) · [Agent-drawn storyboards](evaluations/storyboards.md) · [System design](architecture.md) · [Audit, use cases and evaluation procedure](release.md) · [Live campaign](evaluations/live-release.json) · [Local run explorer](http://127.0.0.1:4317/evaluations) · [Configure a study](http://127.0.0.1:4317/configure)
+[Live dispute reviews and final corrections](evaluations/panels.md) · [Repair trials and costs](evaluations/repair.md) · [Trace audit and context trials](evaluations/context.md) · [Parallel execution](evaluations/parallel.md) · [Agent-drawn storyboards](evaluations/storyboards.md) · [System design](architecture.md) · [Audit, use cases and evaluation procedure](release.md) · [Live campaign](evaluations/live-release.json) · [Local run explorer](http://127.0.0.1:4317/evaluations) · [Configure a study](http://127.0.0.1:4317/configure)
 
 Checked means the particular capability or measurement exists. It does not certify general reliability. Open items identify a specific missing test or behavior. **P0** blocks trusting the output. **P1** blocks scaling or reuse across operators. **P2** expands the research program.
 
@@ -80,6 +80,8 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 - [x] First valid ballot counts once. A group can end undecided. Record dissent and distinguish abstention.
 - [x] Review current files by another author. Changed versions lose approval. Studio acceptance requires revision and multiple reviewers.
 - [x] Route current objections to eligible authors. Let available dissenters recheck revisions. Show the independent verdicts in the run view.
+- [x] Offer optional independent review of contested current versions. Verify exact quotations, preserve dissent and replay historical cases separately. [Inspect decisions](evaluations/panels.md).
+- [ ] **P0** Validate panels on held-out disputes with independent labels, including unavailable peers and correlated mistakes. Observe a split handled in the same run that created the work.
 - [ ] **P0** Record the disposition of each objection, including a reasoned rejection, escalation, supersession and unresolved dissent across versions.
 - [x] Trace message IDs from addressed recipients through fitted prompts and model responses to explicitly attributed shared writes. Legacy runs retain estimated prefix matching.
 - [x] Keep private files intact on handoff collisions. Require an open of the transferred version before acceptance.
@@ -98,7 +100,7 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 | Startup | Page, prototype and strategy produced in some runs | Consistent positioning, real alternatives, working end-to-end path, demand test |
 | Calendar | Launch drafts, multiple critiques | Usability across locales, valid dates, accessibility, evidence of demand |
 | 3D concepts | Agent-authored geometry in a host viewer | Fit, collisions, tolerances, dimensions and real user evaluation |
-| [Newsletter](evaluations/context.md) | Five context trials and [three mixed-provider correction trials](evaluations/repair.md) | All current files accepted and independent readers able to use each example |
+| [Newsletter](evaluations/context.md) | Five context trials, [three correction trials](evaluations/repair.md), [one further full run and three live re-reviews](evaluations/panels.md) | All current files accepted and independent readers able to use each example |
 | Pixel stories | Six rendered shots in each of two drafts, shared cast and text previews | Resolve ambiguous poses, approve latest cast and frames |
 | Social reasoning | Real ring and broadcast comparison, rule election and incentive trial | Replicated seeds, withheld information and calibrated influence measures |
 | [Fuel economy](evaluations/forecast.md) | Four mixed trials, ten concurrent calls, model submissions, held-out scoring and a corrected report | Fresh test period, rolling calibration, solo control and independent review of numerical claims |

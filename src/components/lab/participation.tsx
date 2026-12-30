@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Parallel } from "./parallel";
 import type { RunRecord } from "@/lib/lab-types";
@@ -18,9 +19,12 @@ type Item = {
   code: number | null; path?: string; author?: string; scope?: string; source?: string; hits: number | null;
   credits: number | null; excerpt: string; stdout?: string; recipients: number | null; refs: number | null;
 };
+type Panel = {state:"dismissed"|"upheld"|"incomplete"; members:string[]; votes:{
+  reviewer:string; verdict:string; seq:number; quote:string; evidence:string; read_ref:string;
+}[]};
 type Gate = {accepted:boolean; revised_after_feedback:boolean; reviewers:string[]; structure?:string;
   research?:{queries:number;retrieved_urls:number;memo_urls:number;matched:number;matched_hosts:string[]};
-  checks:{author?:string;path:string;criterion:string;version:number;state:string;reviews:{reviewer:string;verdict:string;evidence:string}[]}[]};
+  checks:{panel?:Panel|null;author?:string;path:string;criterion:string;version:number;state:string;reviews:{reviewer:string;verdict:string;evidence:string}[]}[]};
 type Roundup = {checks: {label:string;met:boolean;detail:string}[]; notes:{path:string;author:string;version:number;links:number;matched:number}[]};
 type Finding = {layer:string;code:string;count:number;level:string;
   examples:{clock:string;seq:number;agent?:string;round?:number;model?:string;turn_id?:string}[]};
@@ -127,9 +131,38 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
         {page.roundup.notes.map(n=><p key={n.path} className="mt-1">{n.author} · {n.path} v{n.version} · {n.links?n.matched+"/"+n.links+" matched":"No links"}</p>)}
       </details>}
     </div>}
+    {run.config.panel_source && <p className="mb-3 rounded-md border p-3 text-sm">
+      <strong>Independent panel replay</strong> · Files and earlier reviews came from{" "}
+      <Link className="underline" href={"/runs/"+run.config.panel_source+"#work"}>run {run.config.panel_source.slice(0,8)}</Link>.
+      The source result is unchanged. Costs and activity here cover only this panel.
+    </p>}
+    {page?.gate?.checks.map(file => {
+      const panel = file.panel;
+      if (!panel) return null;
+      const missing = panel.members.filter(who=>!panel.votes.some(v=>v.reviewer===who));
+      return <section key={file.path} className="mb-3 space-y-2 rounded-lg border p-3 text-sm [overflow-wrap:anywhere]">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="font-semibold">Panel decision · {file.path} v{file.version}</h3>
+          <strong className={panel.state==="dismissed" ? "text-teal-800 dark:text-teal-300" : "text-amber-700 dark:text-amber-300"}>
+            {panel.state==="dismissed" ? "Objections dismissed" : panel.state==="upheld" ? "Changes still required" : "Awaiting evidence"}
+          </strong>
+        </div>
+        {file.reviews.filter(r=>r.verdict==="changes").map(r=>
+          <p key={r.reviewer} className="text-xs"><strong>{r.reviewer} objected</strong> · {r.evidence}</p>)}
+        <div className="grid gap-2 sm:grid-cols-2">
+          {panel.votes.map(v=><details className="min-w-0 rounded-md bg-muted p-3 text-xs" key={v.reviewer}>
+            <summary className="cursor-pointer font-semibold">{v.reviewer} · {v.verdict==="approve" ? "Approved" : "Requested changes"} · #{v.seq}</summary>
+            <blockquote className="my-2 whitespace-pre-wrap border-l-2 border-teal-600 pl-2">{v.quote}</blockquote>
+            <p>{v.evidence}</p>
+            <button type="button" className="mt-2 underline" onClick={()=>select(v.reviewer)}>Inspect read {v.read_ref}</button>
+          </details>)}
+        </div>
+        {missing.length>0 && <p className="text-xs">No recorded vote from {missing.join(", ")}</p>}
+      </section>;
+    })}
     {page?.diagnostics?.repair_cycles?.map(cycle =>
       <section key={cycle.round} className="mb-4 rounded-lg border p-3 text-sm">
-        <h3 className="font-medium">Repair round {cycle.round} · {cycle.status}</h3>
+        <h3 className="font-medium">{run.config.panel_source ? "Panel round" : "Repair round"} {cycle.round} · {cycle.status}</h3>
         <p className="mb-2 text-xs text-muted-foreground">Select an agent to inspect their work. Trace numbers identify saved edits and peer checks.</p>
         {cycle.files.map(file => <div key={file.path} className="space-y-1 border-t py-2 text-xs">
           <div className="flex flex-wrap items-baseline gap-2">
@@ -151,7 +184,7 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
         </div>)}
       </section>)}
     {page?.gate && <div className="mb-4 rounded-lg bg-muted p-3 text-sm">
-      <div className="flex flex-wrap gap-2 font-medium"><span>{page.gate.accepted?"Peer accepted":"Current checklist · not accepted"}</span>
+      <div className="flex flex-wrap gap-2 font-medium"><span>{page.gate.accepted?(run.config.panel_source?"Checklist passed on replay":"Peer accepted"):"Current checklist · not accepted"}</span>
         <span>· {page.gate.reviewers.length} of 2 required reviewers · {page.gate.revised_after_feedback?"Revised after feedback":"Revision still needed"}</span></div>
       {page.gate.research && <p className="mt-2 text-xs">
         {page.gate.research.queries} distinct searches · {page.gate.research.retrieved_urls} URLs returned · {page.gate.research.matched}/{page.gate.research.memo_urls} memo links matched · {page.gate.research.matched_hosts.length} of 2 required source hosts. A matching URL still needs a fact check.

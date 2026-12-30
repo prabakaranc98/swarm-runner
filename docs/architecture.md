@@ -16,6 +16,17 @@ execution capacity; it does not decompose the goal, assign jobs, choose tools,
 or appoint a leader. Agents collaborate through shared files, claims, addressed
 messages, public messages, meetings, and handoffs.
 
+## Optional review stages
+
+For synchronized studies with a checklist, the teamwork engine can reserve rounds for
+corrections and fresh checks. It selects writers from recorded authors and grants,
+then routes the current versions to eligible reviewers. Temporary assignments
+replace standing goals only for those activations. A final split can go to
+a separate group of idle peers when `dispute_panel_size` is enabled. Unanimous,
+read-backed votes can dismiss a specific set of objections. Other acceptance
+requirements still apply. [Decision rules, trace evidence and limits](evaluations/panels.md)
+cover full runs and isolated re-reviews.
+
 ## Components and ownership
 
 ```mermaid

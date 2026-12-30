@@ -65,6 +65,7 @@ def summarize(db, row):
         from swarm_lab.experiments.capstone.evidence import coverage
         roundup = coverage(team.get("artifact_markdown") or "", team.get("artifact_identity") or {}, evidence)
     return {
+        "panel_source": config.get("panel_source"), "panel_size": config.get("dispute_panel_size", 0),
         "steps": config.get("rounds"), "concurrency": config.get("concurrency"), "seed": config.get("seed"),
         "seconds": round((datetime.fromisoformat(end)-datetime.fromisoformat(start)).total_seconds(), 2) if start and end else None,
         "decision": team.get("decision"), "policy_trial": trial,

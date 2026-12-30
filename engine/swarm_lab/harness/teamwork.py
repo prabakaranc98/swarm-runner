@@ -20,6 +20,7 @@ from swarm_lab.harness.agent_harness import AgentHarness
 from swarm_lab.harness.collaboration import CollaborationPort, LocalMessageBoard
 from swarm_lab.harness.scheduler import ScheduleEvent, TurnAssignment
 from swarm_lab.harness import repair
+from swarm_lab.harness.disputes import PanelJob, label_passages, plan_panels
 from swarm_lab.harness.agent_turn import (
     MAX_INVALID_REPLIES,
     ActionCall,
@@ -425,7 +426,7 @@ class TeamworkEngine:
             from swarm_lab.harness.acceptance import evaluate
 
             return evaluate(criteria, space, self.store.review_receipts(run_id), required_artifact_report(plugin, space),
-                            constraints=config.output_constraints)
+                            constraints=config.output_constraints, panel_size=config.dispute_panel_size)
 
         async def dispatch(assignment: TurnAssignment) -> str | Wait:
             harness = swarm.harness(assignment.agent_id)
@@ -628,7 +629,16 @@ class TeamworkEngine:
                 batches = [("", speakers)]
                 review_round = config.rounds - config.repair_rounds
                 cycle = None
-                if criteria and config.staged_review and round_index >= review_round:
+                if config.panel_source:
+                    from swarm_lab.harness.panel_replay import import_case
+                    import_case(self.store, self.workspace_root, config, criteria, space.shared, trace)
+                    before = review_state()
+                    permissions = {who: swarm.harness(who).permissions for who in speakers}
+                    occupied, corrections, blocked = set(), {}, {}
+                    cycle = {"index": 1, "before": repair.summary(before), "blocked": blocked,
+                             "panel_size": config.dispute_panel_size, "source": config.panel_source}
+                    batches = [("panel", [])]
+                elif criteria and config.staged_review and round_index >= review_round:
                     permissions = {who: swarm.harness(who).permissions for who in speakers}
                     if round_index == review_round:
                         from swarm_lab.harness.acceptance import review_batches
@@ -639,6 +649,10 @@ class TeamworkEngine:
                         cycle = {"index": round_index - review_round, "before": repair.summary(before),
                                  "blocked": blocked}
                         batches = [("correct", list(corrections)), ("recheck", [])]
+                        if config.dispute_panel_size and round_index == config.rounds:
+                            batches.append(("panel", []))
+                            cycle["panel_size"] = config.dispute_panel_size
+                            occupied = set(corrections)
                 seq = self._event(
                     run_id,
                     seq,
@@ -662,6 +676,17 @@ class TeamworkEngine:
                             if stop_scheduling():
                                 break
                             jobs, unavailable = repair.plan_rechecks(before, review_state(), permissions, corrections)
+                            blocked.update(unavailable)
+                            batch = list(jobs)
+                            remaining_speakers = len(batch)
+                            if cycle.get("panel_size"):
+                                occupied.update(batch)
+                                remaining_speakers += min(len(speakers) - len(occupied), cycle["panel_size"])
+                        if stage == "panel":
+                            if stop_scheduling():
+                                break
+                            jobs, unavailable = plan_panels(review_state(), permissions, occupied,
+                                cycle["panel_size"], {a.id: a.provider for a in agents})
                             blocked.update(unavailable)
                             batch = list(jobs)
                             remaining_speakers = len(batch)
@@ -1106,10 +1131,12 @@ class TeamworkEngine:
             gate = observation["acceptance"] = review_state()
             if status == "completed":
                 if gate["accepted"]:
-                    stop_reason = "peer_accepted"
+                    stop_reason = "panel_resolved" if config.panel_source else "peer_accepted"
                 else:
-                    status, stop_reason = "failed", "review_limit"
-                    self.store.update_run(run_id, error="Draft delivered. Round limit reached before peer acceptance.")
+                    status = "failed"
+                    stop_reason = "panel_unresolved" if config.panel_source else "review_limit"
+                    self.store.update_run(run_id, error="Review remains unresolved." if config.panel_source else
+                                          "Draft delivered. Round limit reached before peer acceptance.")
         decision = observation.get("decision")
         if status == "completed" and decision and not decision["accepted"]:
             stop_reason = decision["state"]
@@ -2016,15 +2043,18 @@ class TeamworkEngine:
                 if criteria := getattr(plugin, "criteria", None):
                     from swarm_lab.harness.acceptance import evaluate, shared_digest
                     gate = evaluate(criteria, space, self.store.review_receipts(run_id),
-                                    required_artifact_report(plugin, space), constraints=config.output_constraints)
+                                    required_artifact_report(plugin, space), constraints=config.output_constraints, panel_size=config.dispute_panel_size)
                     if repair_job:
                         from swarm_lab.harness.acceptance import notice as gate_notice
                         harness.review_notice = gate_notice(gate, budget, focus={t.path for t in repair_job.targets})
                     else:
                         harness.review_notice = shared_digest(gate, space, budget)
-                    if config.staged_review:
+                    if config.staged_review or repair_job:
                         from swarm_lab.harness.acceptance import review_instructions
-                        instruction = repair_job.instruction() if repair_job else review_instructions(review_stage, gate, agent.id)
+                        if isinstance(repair_job, PanelJob):
+                            instruction = repair_job.instruction(ready=bool(panel_reads))
+                        else:
+                            instruction = repair_job.instruction() if repair_job else review_instructions(review_stage, gate, agent.id)
                         harness.review_notice = instruction + "\n" + harness.review_notice
                 if progress := getattr(plugin, "shared_progress", None):
                     # Study-specific public measurements only, never per-agent private results.
@@ -2164,6 +2194,7 @@ class TeamworkEngine:
             )
 
         submissions: set[str] = set()
+        panel_reads = []
 
         async def execute(call: ActionCall) -> dict[str, Any]:
             before_projection = None
@@ -2176,8 +2207,16 @@ class TeamworkEngine:
                 tokens=call.tokens, cost=call.cost_usd, latency_ms=call.latency_ms, phase=phase,
                 has_next_turn=has_next_turn,
                 link=call.trace_link(), record_review_candidate=False, before_projection=before_projection,
-                disabled_tools=restricted, repair_job=repair_job, submissions=submissions,
+                disabled_tools=restricted, repair_job=repair_job, submissions=submissions, panel_reads=panel_reads,
             )
+            if isinstance(repair_job, PanelJob) and outcome.get("ok") and call.action.get("tool") == "fs_read":
+                read = outcome.get("result") or {}
+                if (read.get("scope") == "shared" and read.get("write_id") == repair_job.write_id
+                        and read.get("path") == repair_job.targets[0].path):
+                    # Only bytes from this read are eligible, never the paging footer.
+                    page = read["content"][:12000]
+                    panel_reads.append((call.turn_id, call.action_id, page))
+                    read["content"] = label_passages(page, call.action_id) + read["content"][len(page):]
             if repair_job and outcome.get("ok") and call.action.get("tool") in {"peer_check", "fs_write"}:
                 result = outcome.get("result") or {}
                 submitted = result.get("wrote") or result
@@ -2329,12 +2368,15 @@ class TeamworkEngine:
         disabled_tools: tuple[str, ...] = (),
         repair_job: repair.Assignment | None = None,
         submissions: set[str] | None = None,
+        panel_reads: list | None = None,
         has_next_turn: bool = True,
     ) -> dict[str, Any]:
         link = link or {}
         kind = str(action.get("action") or "say")
         if kind == "pass":
             return {"tried": {"action": "pass"}, "ok": True, "public_message": ""}
+        if isinstance(repair_job, PanelJob) and (kind != "tool" or action.get("tool") in ("meet", "handoff")):
+            return {"ok": False, "error": "Panel review is independent. Read, check or pass."}
         if kind == "tool" and str(action.get("tool") or "") in {"meet", "handoff"}:
             tool = str(action.get("tool") or "").strip()
             args = action.get("args") if isinstance(action.get("args"), dict) else {}
@@ -2402,6 +2444,12 @@ class TeamworkEngine:
             else:
                 async with lock:
                     blocked = self._shared_write_guard(space, harness, agent.id, tool, args, scope)
+                    panel_receipt = None
+                    if blocked is None and isinstance(repair_job, PanelJob) and tool == "peer_check":
+                        panel_receipt = repair_job.receipt(args, panel_reads or [], link.get("turn_id"))
+                        if not panel_receipt or space.shared.last_write(args["path"]).get("write_id") != repair_job.write_id:
+                            blocked = {"ok": False, "tool": tool, "error_code": "panel_evidence",
+                                       "error": "Use one displayed ID in args.passage or a single exact 12–360 character span in args.quote. Do not join passages. Read the assigned version first if needed."}
                     if blocked is None and repair_job and tool == "fs_write" and config.output_constraints:
                         from swarm_lab.harness.output_constraints import submission_error
                         if error := submission_error(args.get("path"), args.get("content"), config.output_constraints):
@@ -2416,6 +2464,8 @@ class TeamworkEngine:
                             live_search=config.provider != "mock",
                             search_fn=plugin.search,
                         )
+                        if panel_receipt and outcome.get("ok"):
+                            outcome["result"]["panel"] = panel_receipt
             tool_latency_ms = round((time.perf_counter() - started_tool) * 1000, 2)
             wrote_path = ""
             result = outcome.get("result") if isinstance(outcome.get("result"), dict) else {}

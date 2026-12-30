@@ -62,6 +62,7 @@ EventKind = Literal[
     "revision",
 ]
 TraceKind = Literal[
+    "review_import",
     "agent_turn",
     "communication",
     "model_attempt",
@@ -134,6 +135,8 @@ class RunConfig(BaseModel):
     context_policy: ContextPolicy = Field(default_factory=ContextPolicy)
     output_constraints: list[OutputConstraint] = Field(default_factory=list, max_length=64)
     staged_review: bool = False
+    panel_source: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
+    dispute_panel_size: int = Field(default=0, ge=0, le=1000, strict=True)
     repair_rounds: int = Field(default=0, ge=0, le=198)
     require_roundup_evidence: bool = False
     blog_rounds: int | None = Field(default=None, ge=1, le=8)

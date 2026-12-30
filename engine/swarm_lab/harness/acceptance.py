@@ -12,7 +12,7 @@ def research_receipts(traces, memo):
     sources = {}
     for entry in traces:
         p = entry.payload
-        if entry.kind != "tool_call" or p.get("tool") not in {"web_search", "firecrawl_search"} or not p.get("ok"):
+        if entry.kind not in ("tool_call", "review_import") or p.get("tool") not in {"web_search", "firecrawl_search"} or not p.get("ok"):
             continue
         result = p.get("result") or {}
         if result.get("source") not in {"web", "firecrawl"}:
@@ -69,17 +69,18 @@ def peer_tool(criteria: dict[str, str]):
                     effect="board")
 
 
-def evaluate(criteria, space, traces, structure, *, constraints=()):
+def evaluate(criteria, space, traces, structure, *, constraints=(), panel_size=0):
     """Recompute from authenticated receipts. Latest vote per reviewer per current file wins."""
     versions = {path: space.shared.last_write(path) for path in criteria}
     positions = {row.get("write_id"): i for i, row in enumerate(space.shared.ledger())}
     basis = versions.get("decision.md", {}).get("write_id")
     cast = versions.get("cast.px", {}).get("write_id")
+    panels = {path: [] for path in criteria}
     votes = {path: {} for path in criteria}
     revision = False
     for t in traces:
         p = t.payload
-        if t.kind != "tool_call" or p.get("tool") != "peer_check" or not p.get("ok"):
+        if t.kind not in ("tool_call", "review_import") or p.get("tool") != "peer_check" or not p.get("ok"):
             continue
         row = p.get("result") or {}
         path, actor = row.get("path"), p.get("agent_id")
@@ -96,7 +97,10 @@ def evaluate(criteria, space, traces, structure, *, constraints=()):
             continue
         if cast and path.startswith("shot-") and row.get("cast_write_id") != cast:
             continue
-        votes[path][actor] = {"reviewer": actor, "verdict": row["verdict"], "evidence": row["evidence"]}
+        if "panel" in row:
+            panels[path].append((t.seq, actor, row))
+            continue
+        votes[path][actor] = {"reviewer": actor, "seq": getattr(t, "seq", None), "verdict": row["verdict"], "evidence": row["evidence"]}
 
     from swarm_lab.harness.output_constraints import check_outputs
     sizes = check_outputs(criteria, lambda path: space.shared.artifact((path,)), constraints)
@@ -105,6 +109,10 @@ def evaluate(criteria, space, traces, structure, *, constraints=()):
     for path, reviews in votes.items():
         requests = [vote for vote in reviews.values() if vote["verdict"] == "changes"]
         approvals = [vote for vote in reviews.values() if vote["verdict"] == "approve"]
+        from swarm_lab.harness.disputes import decide
+        panel = decide(panels[path], reviews, versions[path], panel_size, space.private)
+        if panel and panel["state"] == "dismissed":
+            requests = []
         if approvals and not requests:
             approved.update(vote["reviewer"] for vote in approvals)
         state = ("missing" if not versions[path].get("write_id") else "changes" if requests else
@@ -120,7 +128,8 @@ def evaluate(criteria, space, traces, structure, *, constraints=()):
             criterion += f' {item["unit"]} {value}, required {item["minimum"]}–{item["maximum"]}.'
             if not item["met"] and state != "missing":
                 state = "changes"
-        checks.append({"author": versions[path].get("agent_id"), "path": path, "criterion": criterion, "state": state,
+        checks.append({"write_id": versions[path].get("write_id"), "panel": panel,
+                       "author": versions[path].get("agent_id"), "path": path, "criterion": criterion, "state": state,
                        "version": space.shared.version(path), "reviews": list(reviews.values())})
     accepted = bool(structure.get("ok") and revision and len(approved) >= 2
                     and all(c["state"] == "approved" for c in checks))
@@ -146,7 +155,7 @@ def notice(gate, budget, *, focus=None):
     for c in gate["checks"]:
         if focus is not None and c["path"] not in focus:
             continue
-        issues = [] if focus is not None else [r["evidence"][:160] for r in c["reviews"] if r["verdict"] == "changes"]
+        issues = [] if focus is not None or c["state"] == "approved" else [r["evidence"][:160] for r in c["reviews"] if r["verdict"] == "changes"]
         lines.append(f'{c["path"]} v{c["version"]} by {c["author"] or "unassigned"} {c["state"]}: {c["criterion"]} ' + " ".join(issues[:2]))
     if not gate["revised_after_feedback"]:
         lines.append("Awaiting a substantive file change after peer feedback. Never invent a defect.")

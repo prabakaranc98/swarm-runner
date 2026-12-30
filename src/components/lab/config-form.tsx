@@ -63,6 +63,7 @@ type FormState = {
   scheduling: SchedulingMode;
   stagedReview: boolean;
   repairRounds: number;
+  panelSize: number;
   constraints: OutputConstraint[];
   paceTokens: boolean;
   speakPolicy: SpeakPolicy;
@@ -130,6 +131,7 @@ function defaultsFor(
     scheduling: "rounds",
     stagedReview: false,
     repairRounds: 0,
+    panelSize: 0,
     constraints: [],
     paceTokens: false,
     speakPolicy: "all",
@@ -201,6 +203,7 @@ export function ConfigForm({
   const strictCapstone = form.experiment === "capstone_roundup" && form.provider !== "mock";
   const liveRounds = form.provider !== "mock" && form.scheduling === "rounds";
   const canStage = liveRounds && form.rounds >= 2 && !!spec?.review_files?.length;
+  const canPanel = canStage && form.stagedReview && form.rounds >= 3 && form.repairRounds > 0 && form.nAgents >= 5;
   const canPace = liveRounds && !!spec?.supports_token_pacing;
   const payload: StartRunPayload = useMemo(
     () => ({
@@ -214,6 +217,7 @@ export function ConfigForm({
       staged_review: (canStage && form.stagedReview) || undefined,
       repair_rounds: canStage && form.stagedReview && form.repairRounds
         ? Math.min(form.repairRounds, form.rounds - 2) : undefined,
+      dispute_panel_size: canPanel && form.panelSize ? Math.min(form.panelSize, form.nAgents - 3) : undefined,
       output_constraints: form.constraints.length ? form.constraints : undefined,
       context_policy: canPace && form.paceTokens ? {pace_tokens:true} : undefined,
       require_roundup_evidence: strictCapstone || undefined,
@@ -246,7 +250,7 @@ export function ConfigForm({
         id, title: title.trim(), content, agents: recipients.trim() ? documentAudience(recipients) : undefined,
       })) : undefined,
     }),
-    [form, teamwork, strictCapstone, hasDocuments, canStage, canPace],
+    [form, teamwork, strictCapstone, hasDocuments, canStage, canPace, canPanel],
   );
 
   useEffect(() => {
@@ -773,6 +777,19 @@ export function ConfigForm({
                 <p className="text-xs text-muted-foreground">
                   Included in the {form.rounds} rounds. After review, authors can resolve objections and peers
                   recheck the affected files. Zero ends the run after review.
+                </p>
+              </Field>}
+              {canPanel && <Field label="Split decisions">
+                <select aria-label="Split decisions" className="w-full rounded-md border bg-background p-2 text-sm"
+                  value={Math.min(form.panelSize, form.nAgents - 3)}
+                  onChange={e => setForm(current => ({...current, panelSize: Number(e.target.value)}))}>
+                  <option value={0}>Keep every objection open</option>
+                  {Array.from({length:form.nAgents - 4}, (_,i) =>
+                    <option key={i} value={i+2}>Require {i+2} independent reviewers</option>)}
+                </select>
+                <p className="text-xs text-muted-foreground">
+                  After final rechecks, unused peers can resolve a split vote. Every panelist must cite the file
+                  and approve to dismiss objections. Missing votes keep them open. The same run budget applies.
                 </p>
               </Field>}
               {canPace && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">

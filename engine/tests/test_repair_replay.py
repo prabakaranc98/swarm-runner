@@ -53,3 +53,62 @@ def test_live_repair_traces(run):
         assert editors.isdisjoint(reviewers)
         if writes and checks:
             assert max(writes) < min(checks)
+
+
+@pytest.mark.parametrize("run", os.getenv("SWARM_PANEL_IDS", "").split())
+def test_live_panel_replay_keeps_the_source_and_verifies_the_quote(run):
+    import json
+    from swarm_lab.harness.workspace import Workspace
+    path = Path(os.getenv("SWARM_REPLAY_DB", Path(__file__).resolve().parents[1] / "data/runs.sqlite"))
+    db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+    try:
+        db.execute("BEGIN")
+        cfg, stop, budget = db.execute("SELECT config_json,stop_reason,budget_json FROM runs WHERE id=?", (run,)).fetchone()
+        cfg, budget = json.loads(cfg), json.loads(budget)
+        origin = cfg["panel_source"]
+        assert db.execute("SELECT stop_reason FROM runs WHERE id=?", (origin,)).fetchone()[0] == "review_limit"
+        assert stop in ("panel_unresolved","panel_resolved") and cfg["provider"] != "mock"
+        root = Path(os.getenv("SWARM_REPLAY_WORKSPACES", path.parent / "workspaces"))
+        source = Workspace(root / origin / "shared", initialize=False)
+        replay = Workspace(root / run / "shared", initialize=False)
+        report = diagnose(db,run)
+        assert sum(row["input"] + row["output"] for row in report["usage_by_stage"]) == budget["tokens_used"]
+        assert budget["tokens_used"] <= cfg["budget_tokens"]
+        assert report["metrics"]["panels"] and not report["metrics"]["shared_writes"]
+        receipts, reads, count = {}, {}, 0
+        for seq,kind,raw in db.execute("SELECT seq,kind,payload_json FROM traces WHERE run_id=? ORDER BY seq", (run,)):
+            t = json.loads(raw)
+            actor = t.get("agent_id")
+            result = t.get("result") or {}
+            if kind == "review_import":
+                assert t["source_run"] == origin
+                original = json.loads(db.execute("SELECT payload_json FROM traces WHERE run_id=? AND seq=?",
+                                                (origin,t["source_seq"])).fetchone()[0])
+                assert original["agent_id"] == actor and original["ok"]
+                if t["tool"] == "peer_check":
+                    assert result == original["result"]
+                    receipts[seq] = actor, result
+            if kind != "tool_call" or not t.get("ok"):
+                continue
+            assert t["tool"] in ("fs_list","fs_read","peer_check")
+            if t["tool"] == "fs_read":
+                reads[actor,t["action_id"]] = result["write_id"], t["turn_id"]
+            if t["tool"] == "peer_check":
+                panel = result["panel"]
+                version, read_turn = reads[actor,panel["read_ref"]]
+                assert version == result["write_id"] and read_turn != t["turn_id"]
+                text, identity = replay.read_version(result["path"])
+                assert (text, identity) == source.read_version(result["path"])
+                assert panel["quote"] in text and version == identity["write_id"]
+                participants = set(panel["members"])
+                assert len(participants) == cfg["dispute_panel_size"] and actor in participants
+                assert result["author"] not in participants
+                basis = [receipts[number] for number in panel["review_seqs"]]
+                assert {r["verdict"] for _,r in basis} == {"changes","approve"}
+                assert all(who not in participants and r["write_id"] == version for who,r in basis)
+                count += 1
+        assert count == report["metrics"]["panel_votes"]
+        if stop == "panel_resolved":
+            assert report["metrics"]["panels_dismissed"] == report["metrics"]["panels"]
+    finally:
+        db.close()

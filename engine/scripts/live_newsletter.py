@@ -21,6 +21,7 @@ async def main():
     parser.add_argument("--provider", choices=("mixed", "openai", "mistral", "both"), default="mixed")
     parser.add_argument("--concurrency", type=int, choices=range(1,11), help="Override per-team slots")
     parser.add_argument("--staged-review", action="store_true", help="Let authors finish before final peer checks")
+    parser.add_argument("--dispute-panel-size", type=int, default=0, help="Independent peers to resolve split final votes")
     parser.add_argument("--repair-rounds", type=int, default=0, help="Reserve existing rounds for objections and rechecks")
     parser.add_argument("--pace-tokens", action="store_true", help="Share remaining tokens across speakers and rounds")
     parser.add_argument("--seed", type=int, default=7)
@@ -40,6 +41,7 @@ async def main():
         config["seed"] = args.seed
         config["staged_review"] = args.staged_review or args.repair_rounds > 0
         config["repair_rounds"] = args.repair_rounds
+        config["dispute_panel_size"] = args.dispute_panel_size
         config["context_policy"] = {"pace_tokens": args.pace_tokens}
         if args.concurrency:
             config["concurrency"] = args.concurrency

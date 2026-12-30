@@ -214,7 +214,8 @@ def participation(run_id: str, actor: str | None = None, before: int | None = Qu
 
         space = SwarmSpace(manager.workspace_root / run_id, [p["id"] for p in result["agents"]], initialize=False)
         result["gate"] = evaluate(plugin.criteria, space, manager.store.review_receipts(run_id),
-                                  plugin.required_artifact_report(space), constraints=record.config.output_constraints)
+                                  plugin.required_artifact_report(space), constraints=record.config.output_constraints,
+                                  panel_size=record.config.dispute_panel_size)
     if record.config.experiment == "capstone_roundup":
         from swarm_lab.experiments.capstone.evidence import coverage, note_checks
         from swarm_lab.experiments.registry import get_teamwork_plugin

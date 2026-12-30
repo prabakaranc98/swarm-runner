@@ -12,11 +12,12 @@ class RepairAudit:
             files = {t["path"]: dict(path=t["path"], before=t, after=None,
                                      turns={}, writes=[], checks=[], blocked=start["blocked"].get(t["path"]))
                      for t in start["before"]}
-            self.cycles[tick] = dict(round=tick, index=start["index"], files=files, status="in progress")
+            self.cycles[tick] = dict(round=tick, index=start["index"], files=files, status="in progress",
+                                     panel_size=start.get("panel_size", 0), source=start.get("source"))
         if not (cycle := self.cycles.get(tick)):
             return
         files = cycle["files"]
-        if kind == "agent_turn" and data.get("review_stage") in ("correct", "recheck"):
+        if kind == "agent_turn" and data.get("review_stage") in ("correct", "recheck", "panel"):
             for target in data.get("targets", []):
                 if item := files.get(target["path"]):
                     item["turns"][actor] = dict(agent=actor, role=data["review_stage"],
@@ -38,6 +39,12 @@ class RepairAudit:
         elif kind == "tool_call" and data.get("tool") == "peer_check" and data.get("ok"):
             result = data.get("result")
             if isinstance(result, dict) and (item := cycle["files"].get(result.get("path"))):
+                if panel := result.get("panel"):
+                    item.setdefault("panel_votes", []).append(dict(
+                        seq=seq, agent=actor, write_id=result.get("write_id"), version=result.get("version"),
+                        verdict=result.get("verdict"), quote_chars=len(panel["quote"]), read_ref=panel["read_ref"],
+                        review_seqs=panel["review_seqs"], members=panel["members"]))
+                    return
                 item["checks"].append(dict(seq=seq, agent=actor, write_id=result.get("write_id"),
                                            verdict=result.get("verdict"), version=result.get("version")))
 
@@ -64,9 +71,28 @@ class RepairAudit:
                         and check["seq"] > write["seq"] and check["agent"] and write["agent"]
                         and check["agent"] != write["agent"] and check["verdict"] in ("changes", "approve")
                         for check in item["checks"])
+                if any(turn["role"] == "panel" for turn in item["turns"].values()):
+                    votes = item.get("panel_votes", [])
+                    outcome = (after or {}).get("panel_state")
+                    if after and not outcome and votes:
+                        # Older events lack panel_state. Never infer a dismissal from turnout alone.
+                        roster = {t["agent"] for t in item["turns"].values() if t["role"] == "panel"}
+                        if any(v["verdict"] == "changes" for v in votes):
+                            outcome = "upheld"
+                        elif (after["state"] == "approved" and len(votes) == len(roster) == cycle["panel_size"]
+                              and {v["agent"] for v in votes} == roster
+                              and all(v["verdict"] == "approve" and set(v["members"]) == roster
+                                      and v["version"] == after["version"] for v in votes)):
+                            outcome = "dismissed"
+                    item["panel_state"] = outcome if after and outcome else "incomplete"
+                    counts["panels"] += 1
+                    counts["panels_" + item["panel_state"]] += 1
+                    counts["panel_votes"] += len(votes)
                 rows.append({**item, "turns": list(item["turns"].values())})
             cycles.append({**cycle, "status": status, "files": rows})
         metrics = {key: counts[key] for key in ("repair_targets", "blocked_targets", "resolved_targets",
-                                                 "approved_regressions", "repair_writes", "rechecked_revisions")}
+                                                 "approved_regressions", "repair_writes", "rechecked_revisions",
+                                                 "panels", "panels_dismissed", "panels_upheld",
+                                                 "panels_incomplete", "panel_votes")}
         metrics["repair_cycles"] = len(cycles)
         return cycles, metrics

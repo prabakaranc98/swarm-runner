@@ -83,6 +83,8 @@ class StartRunRequest(BaseModel):
     context_policy: ContextPolicy = Field(default_factory=ContextPolicy)
     output_constraints: list[OutputConstraint] = Field(default_factory=list, max_length=64)
     staged_review: bool = False
+    panel_source: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
+    dispute_panel_size: int = Field(default=0, ge=0, le=1000, strict=True)
     repair_rounds: int = Field(default=0, ge=0, le=198)
     require_roundup_evidence: bool = False
     blog_rounds: int | None = Field(default=None, ge=1, le=8)
@@ -167,6 +169,17 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         or merged["provider"] == "mock" or getattr(get_teamwork_plugin(experiment), "turn_protocol", "") != "actions"
     ):
         raise ValueError("Token pacing requires synchronized rounds with live action agents")
+    if merged["panel_source"]:
+        plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
+        if (not getattr(plugin, "criteria", None) or getattr(plugin, "turn_protocol", "") != "actions"
+                or getattr(plugin, "follow_up", None) or getattr(plugin, "mentor", None)
+                or merged["scheduling"] != "rounds" or merged["provider"] == "mock"
+                or merged["staged_review"] or merged["repair_rounds"] or merged["rounds"] != 1
+                or not merged["dispute_panel_size"] or request.context_documents):
+            raise ValueError("A panel replay requires one live panel-only round on a checklist study")
+    if size := merged["dispute_panel_size"]:
+        if not (merged["repair_rounds"] or merged["panel_source"]) or not 2 <= size <= n_agents - 3:
+            raise ValueError("A dispute panel requires correction rounds and at least two peers beyond the author and two voters")
     if merged["repair_rounds"] and (
         not merged["staged_review"] or merged["rounds"] - merged["repair_rounds"] < 2
     ):
