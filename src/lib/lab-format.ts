@@ -88,9 +88,22 @@ export function shortRunId(id: string): string {
   return id.slice(0, 8);
 }
 
+export function runProviderLabel(run: RunRecord): string {
+  const { config, budget } = run;
+  if (config.provider === "mock") return PROVIDER_LABELS.mock;
+  const reported = Object.keys(budget?.cost_by_model ?? {});
+  const assigned = Object.values(config.agent_models ?? {});
+  if (assigned.length < config.n_agents && config.model) assigned.push(config.model);
+  const models = reported.length ? reported : assigned;
+  const providers = new Set(models.map(model => model.startsWith("mistral") ? "mistral" : "openai"));
+  if (!reported.length && assigned.length < config.n_agents) providers.add(config.provider);
+  return (["openai", "mistral"] as const).filter(key => providers.has(key))
+    .map(key => PROVIDER_LABELS[key]).join(" + ") || PROVIDER_LABELS[config.provider];
+}
+
 export function runSummary(run: RunRecord): string {
   const experiment = experimentLabel(run.config.experiment);
-  return `${experiment} · N=${run.config.n_agents} · ${PROVIDER_LABELS[run.config.provider]}`;
+  return `${experiment} · N=${run.config.n_agents} · ${runProviderLabel(run)}`;
 }
 
 const STANCE_COLORS = [

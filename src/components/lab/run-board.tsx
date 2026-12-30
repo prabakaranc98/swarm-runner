@@ -30,7 +30,7 @@ import {
   formatUsd,
   INCENTIVE_LABELS,
   isLiveStatus,
-  PROVIDER_LABELS,
+  runProviderLabel,
   shortRunId,
   statusLabel,
   TOPOLOGY_LABELS,
@@ -320,7 +320,7 @@ export function RunBoard({
             </span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            {run.config.n_agents} agents · {independent ? "Independent scheduling" : "Synchronized rounds"} · {run.config.provider !== "mock" ? `${PROVIDER_LABELS[run.config.provider]} · ` : ""}
+            {run.config.n_agents} agents · {independent ? "Independent scheduling" : "Synchronized rounds"} · {run.config.provider !== "mock" ? `${runProviderLabel(run)} · ` : ""}
             {TOPOLOGY_LABELS[run.config.topology]} ·{" "}
             {INCENTIVE_LABELS[run.config.incentive]} · seed {run.config.seed} ·{" "}
             {mainProgress} {independent ? "main local steps" : isTeamwork ? "main rounds" : "rounds"}

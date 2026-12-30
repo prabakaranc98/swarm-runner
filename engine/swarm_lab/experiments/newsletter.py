@@ -67,10 +67,6 @@ Think independently about who would ignore the idea and why. Share a concrete al
 Negotiate the pitch and ownership. When ready, create missing files early enough for others to critique.
 Base each edition on the current pitch. Test an actual passage, disagree with reasons and offer a replacement.
 Read before revising. Cite exact read_ref values in uses. Review a peer after fs_read. Recheck changed versions.
-Return JSON with an actions array. Examples of syntax:
-{"action":"tool","tool":"fs_write","args":{"scope":"shared","path":"pitch.md","content":"actual text here"}}
-{"action":"tool","tool":"fs_read","args":{"scope":"shared","path":"teacher.md"}}
-{"action":"tool","tool":"peer_check","args":{"scope":"shared","path":"owner.md","verdict":"changes","evidence":"specific observation and proposed correction"}}
 Use verdict approve when earned. Use say for team decisions or pass if no useful action remains."""
 
     def inspect(self, space):

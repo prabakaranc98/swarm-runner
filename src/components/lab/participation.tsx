@@ -24,7 +24,15 @@ type Gate = {accepted:boolean; revised_after_feedback:boolean; reviewers:string[
 type Roundup = {checks: {label:string;met:boolean;detail:string}[]; notes:{path:string;author:string;version:number;links:number;matched:number}[]};
 type Finding = {layer:string;code:string;count:number;level:string;
   examples:{clock:string;seq:number;agent?:string;round?:number;model?:string;turn_id?:string}[]};
-type Page = { diagnostics?:{findings:Finding[]; metrics:Record<string, number|null>}; roundup?:Roundup; communication:Delivery & { messages:number; single_recipient:number }; gate?:Gate; agents: Person[]; items: Item[]; more: boolean };
+type Revision = {version:number; state:string; objectors:string[]};
+type RepairCycle = {round:number; status:string; files:{
+  path:string; before:Revision; after:Revision|null; blocked:string|null;
+  turns:{agent:string;role:string;stage:string;outcome:string|null}[];
+  writes:{agent:string;seq:number}[];
+  checks:{agent:string;seq:number;version:number;verdict:string}[];
+}[]};
+type PhaseUsage = {round:number|null;stage:string;calls:number;input:number;output:number;rejected:number};
+type Page = { diagnostics?:{usage_by_stage?:PhaseUsage[]; repair_cycles?:RepairCycle[]; findings:Finding[]; metrics:Record<string, number|null>}; roundup?:Roundup; communication:Delivery & { messages:number; single_recipient:number }; gate?:Gate; agents: Person[]; items: Item[]; more: boolean };
 const describe = (values: Record<string,number>) => Object.entries(values).map(([k,v]) => k + " × " + v).join(" · ");
 
 export function Participation({run, live}: {run: RunRecord; live:boolean}) {
@@ -63,6 +71,26 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
     {usage && !!usage.metered && <div className="mb-3 rounded-lg border p-3 text-xs">
       <strong>Context and tokens</strong> · {usage.metered} metered calls · {usage.input_tokens?.toLocaleString()} input · {usage.output_tokens?.toLocaleString()} output
       <p className="mt-1">{Math.round(usage.mean_input_tokens ?? 0).toLocaleString()} average input per call · {usage.peak_input_tokens?.toLocaleString()} peak</p>
+      {!!usage.invalid_replies && <p className="mt-1">
+        {usage.invalid_replies} rejected replies{usage.invalid_reply_tokens != null && " · " + usage.invalid_reply_tokens.toLocaleString() + " tokens including their inputs"}
+      </p>}
+      {!!usage.versioned_reads && <p className="mt-1">{usage.repeated_reads} of {usage.versioned_reads} versioned reads reopened the same page in the same round.</p>}
+      {!!usage.shorthand_actions && <p className="mt-1">{usage.shorthand_actions} shorthand tool requests normalized before validation.</p>}
+      {!!page?.diagnostics?.usage_by_stage?.length && <details className="mt-2">
+        <summary className="cursor-pointer font-medium">Token use by round and stage</summary>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full whitespace-nowrap text-right tabular-nums">
+            <thead><tr><th className="text-left">Stage</th><th>Calls</th><th>Input</th><th>Output</th><th>Avg input</th><th>Rejected</th></tr></thead>
+            <tbody>{page.diagnostics.usage_by_stage.map(row =>
+              <tr key={row.round + "/" + row.stage} className="border-t [&>td]:px-1 [&>td]:py-1">
+                <td className="text-left">{row.round != null && "R" + row.round + " · "}{row.stage.replaceAll("_"," ")}</td>
+                <td>{row.calls}</td><td>{row.input.toLocaleString()}</td><td>{row.output.toLocaleString()}</td>
+                <td>{Math.round(row.input / row.calls).toLocaleString()}</td><td>{row.rejected}</td>
+              </tr>)}</tbody>
+          </table>
+        </div>
+        <p className="mt-1 text-muted-foreground">Metered calls only. Rejected replies must match a recorded attempt ID.</p>
+      </details>}
       {!!usage.paced_turns && <p className="mt-1">{usage.paced_turns} turns yielded to preserve remaining tokens.</p>}
       {!!usage.measured_prompts && <p className="mt-1">{usage.raw_feedback_chars?.toLocaleString()} characters of raw feedback → {usage.projected_feedback_chars?.toLocaleString()} after filtering · {usage.stale_results_suppressed} stale results removed</p>}
     </div>}
@@ -99,6 +127,29 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
         {page.roundup.notes.map(n=><p key={n.path} className="mt-1">{n.author} · {n.path} v{n.version} · {n.links?n.matched+"/"+n.links+" matched":"No links"}</p>)}
       </details>}
     </div>}
+    {page?.diagnostics?.repair_cycles?.map(cycle =>
+      <section key={cycle.round} className="mb-4 rounded-lg border p-3 text-sm">
+        <h3 className="font-medium">Repair round {cycle.round} · {cycle.status}</h3>
+        <p className="mb-2 text-xs text-muted-foreground">Select an agent to inspect their work. Trace numbers identify saved edits and peer checks.</p>
+        {cycle.files.map(file => <div key={file.path} className="space-y-1 border-t py-2 text-xs">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <strong className="font-mono [overflow-wrap:anywhere]">{file.path}</strong>
+            <span>v{file.before.version} {file.before.state}</span>
+            {file.after && <span className={file.after.state === "approved" ? "font-medium" : "text-amber-700 dark:text-amber-300"}>
+              → v{file.after.version} {file.after.state}
+            </span>}
+          </div>
+          {file.before.objectors.length > 0 && <p>Changes requested by {file.before.objectors.join(", ")}</p>}
+          <div className="flex flex-wrap gap-x-3 gap-y-1">
+            {file.turns.map(t => <button type="button" className="underline" key={t.agent} onClick={()=>select(t.agent)}>
+              {t.agent} · {t.role} · {(t.outcome || t.stage).replaceAll("_"," ")}
+            </button>)}
+          </div>
+          {file.writes.map(w => <p key={w.seq}>#{w.seq} · {w.agent} saved a revision</p>)}
+          {file.checks.map(c => <p key={c.seq}>#{c.seq} · {c.agent} checked v{c.version} · {c.verdict === "approve" ? "approved" : "changes requested"}</p>)}
+          {file.blocked && <p className="font-medium">{file.blocked}</p>}
+        </div>)}
+      </section>)}
     {page?.gate && <div className="mb-4 rounded-lg bg-muted p-3 text-sm">
       <div className="flex flex-wrap gap-2 font-medium"><span>{page.gate.accepted?"Peer accepted":"Current checklist · not accepted"}</span>
         <span>· {page.gate.reviewers.length} of 2 required reviewers · {page.gate.revised_after_feedback?"Revised after feedback":"Revision still needed"}</span></div>

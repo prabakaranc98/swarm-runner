@@ -62,6 +62,7 @@ type FormState = {
   rounds: number;
   scheduling: SchedulingMode;
   stagedReview: boolean;
+  repairRounds: number;
   constraints: OutputConstraint[];
   paceTokens: boolean;
   speakPolicy: SpeakPolicy;
@@ -128,6 +129,7 @@ function defaultsFor(
     rounds: experiment==="fuel_economy" ? 2 : experiment==="storyboard" ? 4 : experiment==="newsletter" ? 5 : spec?.live_only ? 9 : presetRow?.rounds ?? (spec?.defaults.prompt_condition ? 8 : 6),
     scheduling: "rounds",
     stagedReview: false,
+    repairRounds: 0,
     constraints: [],
     paceTokens: false,
     speakPolicy: "all",
@@ -210,6 +212,8 @@ export function ConfigForm({
       provider: form.provider,
       model: form.model || null,
       staged_review: (canStage && form.stagedReview) || undefined,
+      repair_rounds: canStage && form.stagedReview && form.repairRounds
+        ? Math.min(form.repairRounds, form.rounds - 2) : undefined,
       output_constraints: form.constraints.length ? form.constraints : undefined,
       context_policy: canPace && form.paceTokens ? {pace_tokens:true} : undefined,
       require_roundup_evidence: strictCapstone || undefined,
@@ -759,6 +763,18 @@ export function ConfigForm({
                   onChange={e => setForm(current => ({...current, stagedReview: e.target.checked}))}/>
                 <span>Stage the final review<br/><span className="text-xs text-muted-foreground">Let authors finish first when separate reviewers are available. Reviewers then check the latest files with editing disabled. No extra turns.</span></span>
               </label>}
+              {canStage && form.stagedReview && form.rounds >= 3 && <Field label="Rounds reserved for corrections">
+                <Input type="number" min={0} max={form.rounds - 2} aria-label="Rounds reserved for corrections"
+                  value={Math.min(form.repairRounds, form.rounds - 2)}
+                  onChange={e => {
+                    const value = Math.floor(Number(e.target.value) || 0);
+                    setForm(current => ({...current, repairRounds: Math.max(0, Math.min(value, current.rounds - 2))}));
+                  }}/>
+                <p className="text-xs text-muted-foreground">
+                  Included in the {form.rounds} rounds. After review, authors can resolve objections and peers
+                  recheck the affected files. Zero ends the run after review.
+                </p>
+              </Field>}
               {canPace && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
                 <input type="checkbox" className="mt-1" checked={form.paceTokens}
                   onChange={e => setForm(current => ({...current, paceTokens: e.target.checked}))}/>

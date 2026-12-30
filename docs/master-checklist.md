@@ -2,7 +2,7 @@
 
 **Release status · local research preview, December 30, 2026.** One main branch. A study defines a goal, permissions and judging rules. Live models choose their actions. One agent and ten agents should work through the same private harness. Increasing population is useful only when the measured outcome improves at an acceptable cost.
 
-[Trace audit and context trials](evaluations/context.md) · [Parallel execution](evaluations/parallel.md) · [Agent-drawn storyboards](evaluations/storyboards.md) · [System design](architecture.md) · [Audit, use cases and evaluation procedure](release.md) · [Live campaign](evaluations/live-release.json) · [Local run explorer](http://127.0.0.1:4317/evaluations) · [Configure a study](http://127.0.0.1:4317/configure)
+[Repair trials and costs](evaluations/repair.md) · [Trace audit and context trials](evaluations/context.md) · [Parallel execution](evaluations/parallel.md) · [Agent-drawn storyboards](evaluations/storyboards.md) · [System design](architecture.md) · [Audit, use cases and evaluation procedure](release.md) · [Live campaign](evaluations/live-release.json) · [Local run explorer](http://127.0.0.1:4317/evaluations) · [Configure a study](http://127.0.0.1:4317/configure)
 
 Checked means the particular capability or measurement exists. It does not certify general reliability. Open items identify a specific missing test or behavior. **P0** blocks trusting the output. **P1** blocks scaling or reuse across operators. **P2** expands the research program.
 
@@ -48,7 +48,9 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 - [x] Skill proposals and explicit trial overrides for a future run. No automatic code replacement.
 - [x] Suppress outdated shared reads, remove action echoes, batch full messages, bound retained evidence and count input and output tokens separately.
 - [x] Optional final repair then review batches for checklist studies. Optional per-turn token targets are recalculated at each round or batch.
-- [ ] **P0** Reserve capacity for synthesis and repairs after final review. Test missing files, a malformed long response, token pressure and conflicting briefs.
+- [x] Reserve synchronized rounds for unresolved files within the run limit. Check candidate size before accepting an assigned correction. Attribute edits, rechecks and remaining disagreement to recorded agents.
+- [x] Measure rejected reply tokens and repeated file pages. Preserve the initial goal or clue and exclude older summaries from consolidation.
+- [ ] **P0** Guarantee sufficient synthesis and review capacity under token pressure. Test conflicting briefs, partial output and an unavailable original reviewer in a live run.
 - [ ] **P0** Persist current objective, contested claims, next action and evidence across activations. Test delayed recall and stale reference invalidation.
 - [ ] **P1** Measure whether an agent can explain its goal, remaining work, constraints and most recent correction from its actual input.
 - [ ] **P1** Compare shared-goal-only and distinct perspectives at fixed tools, model mix and spend. Test private-goal leakage.
@@ -65,7 +67,7 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 - [x] Verify ten mixed-provider agents had ten simultaneous calls for 3.76 seconds. Same held-out score with four slots.
 - [x] Test four concurrent dashboard readers. Cache recent participation totals and invalidate on new event or trace sequence.
 - [ ] **P0** Set a provider-wide limit across simultaneous studies. Honor request and token rate limits, deadlines and retries. Test one slow provider alongside fast agents.
-- [ ] **P1** Reserve a small end-of-run review window and measure unused slots at barriers, starvation and wait time by model.
+- [ ] **P1** Compare the reserved review window to asynchronous rechecks. Measure unused slots, starvation and wait time by model.
 - [ ] **P1** Replace repeated history scans with incremental projections. Repeat cold and warm replay load tests at fixed background load.
 - [ ] **P1** Test crash, resume and exactly-once effects across separate hosts before distributed claims. Current execution is local.
 - [ ] **P2** Run budget and population sweeps across matched seeds. A configurable ceiling of 1,000 is not live evidence at that scale.
@@ -77,7 +79,8 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 - [x] Flag empty messages, similar recent wording and possible completion claims without an earlier shared write. Retain original history.
 - [x] First valid ballot counts once. A group can end undecided. Record dissent and distinguish abstention.
 - [x] Review current files by another author. Changed versions lose approval. Studio acceptance requires revision and multiple reviewers.
-- [ ] **P0** Assign unresolved feedback to an owner. Record accept, reject with rationale or supersede. Wake the author once and recheck the final revision.
+- [x] Route current objections to eligible authors. Let available dissenters recheck revisions. Show the independent verdicts in the run view.
+- [ ] **P0** Record the disposition of each objection, including a reasoned rejection, escalation, supersession and unresolved dissent across versions.
 - [x] Trace message IDs from addressed recipients through fitted prompts and model responses to explicitly attributed shared writes. Legacy runs retain estimated prefix matching.
 - [x] Keep private files intact on handoff collisions. Require an open of the transferred version before acceptance.
 - [x] Enforce operator-defined size requirements for declared text files at review. Evaluate prior work against these requirements separately.
@@ -95,7 +98,7 @@ The scheduler allocates time. A study can assign responsibilities or leave speci
 | Startup | Page, prototype and strategy produced in some runs | Consistent positioning, real alternatives, working end-to-end path, demand test |
 | Calendar | Launch drafts, multiple critiques | Usability across locales, valid dates, accessibility, evidence of demand |
 | 3D concepts | Agent-authored geometry in a host viewer | Fit, collisions, tolerances, dimensions and real user evaluation |
-| [Newsletter](evaluations/context.md) | Five additional live trials on visibility, staged review and pacing | All current files accepted and independent readers able to use each example |
+| [Newsletter](evaluations/context.md) | Five context trials and [three mixed-provider correction trials](evaluations/repair.md) | All current files accepted and independent readers able to use each example |
 | Pixel stories | Six rendered shots in each of two drafts, shared cast and text previews | Resolve ambiguous poses, approve latest cast and frames |
 | Social reasoning | Real ring and broadcast comparison, rule election and incentive trial | Replicated seeds, withheld information and calibrated influence measures |
 | [Fuel economy](evaluations/forecast.md) | Four mixed trials, ten concurrent calls, model submissions, held-out scoring and a corrected report | Fresh test period, rolling calibration, solo control and independent review of numerical claims |

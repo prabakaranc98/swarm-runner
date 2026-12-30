@@ -134,6 +134,7 @@ class RunConfig(BaseModel):
     context_policy: ContextPolicy = Field(default_factory=ContextPolicy)
     output_constraints: list[OutputConstraint] = Field(default_factory=list, max_length=64)
     staged_review: bool = False
+    repair_rounds: int = Field(default=0, ge=0, le=198)
     require_roundup_evidence: bool = False
     blog_rounds: int | None = Field(default=None, ge=1, le=8)
     mentor_critique_rounds: int | None = Field(default=None, ge=1, le=4)

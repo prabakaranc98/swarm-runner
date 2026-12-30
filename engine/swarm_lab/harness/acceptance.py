@@ -132,7 +132,7 @@ def evaluate(criteria, space, traces, structure, *, constraints=()):
             "reviewers": sorted(approved), "structure": structure.get("detail") if not structure.get("ok") else None}
 
 
-def notice(gate, budget):
+def notice(gate, budget, *, focus=None):
     room = [1 - (budget.tokens_used + budget.tokens_reserved + budget.tokens_unknown) / budget.budget_tokens]
     if budget.budget_usd:
         room.append(1 - (budget.cost_usd + budget.cost_reserved + budget.cost_unknown) / budget.budget_usd)
@@ -144,7 +144,9 @@ def notice(gate, budget):
     if gate["structure"]:
         lines.append(gate["structure"])
     for c in gate["checks"]:
-        issues = [r["evidence"][:160] for r in c["reviews"] if r["verdict"] == "changes"]
+        if focus is not None and c["path"] not in focus:
+            continue
+        issues = [] if focus is not None else [r["evidence"][:160] for r in c["reviews"] if r["verdict"] == "changes"]
         lines.append(f'{c["path"]} v{c["version"]} by {c["author"] or "unassigned"} {c["state"]}: {c["criterion"]} ' + " ".join(issues[:2]))
     if not gate["revised_after_feedback"]:
         lines.append("Awaiting a substantive file change after peer feedback. Never invent a defect.")
@@ -201,11 +203,11 @@ def review_instructions(stage, gate, actor):
     owned = [c for c in gate["checks"] if c["author"] == actor]
     pending = [c["path"] for c in owned if c["state"] == "changes"]
     if stage == "review":
-        return ("Final independent review. File editing is closed. Read a current peer file that still needs "
+        return ("Independent review. File editing is closed. Read a current peer file that still needs "
                 "review. Test it against the brief, record peer_check with concrete evidence, then pass. "
                 "Report real defects even if time has run out. Skip duplicate verdicts.")
     if stage == "repair":
-        return ("Last editing window before independent review. Read your current file and any objections. "
+        return ("Finish your draft before independent review. Read your current file and any objections. "
                 "Address material problems in one revision. Preserve approved work. Pass when finished.")
     if pending:
         return "Review requested on your work. Resolve or explain the objection before new tasks. " + ", ".join(pending)

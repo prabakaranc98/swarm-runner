@@ -34,3 +34,16 @@ def check_outputs(criteria, read, constraints):
             raise ValueError("Output constraint must name a declared review file")
         checks.append(rule.inspect(read(rule.path)))
     return checks
+
+
+def submission_error(path, content, constraints):
+    """Check a candidate before it replaces the last reviewable version."""
+    if not isinstance(content, str) or not content.strip():
+        return None  # The tool handles malformed content.
+    errors = []
+    for rule in constraints:
+        if rule.path == path and not (test := rule.inspect(content))["met"]:
+            errors.append(f'{test["observed"]} {rule.unit}, required {rule.minimum}–{rule.maximum}')
+    if errors:
+        return f'{path} was not saved. ' + ". ".join(errors) + ". Revise and resubmit the full file."
+    return None

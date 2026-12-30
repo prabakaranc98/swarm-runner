@@ -119,6 +119,7 @@ export type ContextPolicy = {
 
 export type RunConfig = {
   staged_review?: boolean;
+  repair_rounds?: number;
   context_policy?: ContextPolicy;
   output_constraints?: OutputConstraint[];
   agent_models?: Record<string,string>;
@@ -794,6 +795,7 @@ export type RunContextDocument = {
 
 export type StartRunPayload = {
   staged_review?: boolean;
+  repair_rounds?: number;
   context_policy?: ContextPolicy;
   output_constraints?: OutputConstraint[];
   require_roundup_evidence?: boolean;

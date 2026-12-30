@@ -71,9 +71,16 @@ def project_result(raw: str, current: dict[str, str] | None) -> tuple[str, bool]
             row["target"] = {k: args[k] for k in ("path", "scope", "offset") if k in args}
     row.pop("_effect_receipt", None)
     result = row.get("result")
+    if isinstance(result, dict) and row.get("tool") == "fs_write" and isinstance(result.get("wrote"), dict):
+        result = result["wrote"]
     if isinstance(result, dict) and stale_result(result, current):
         return json.dumps({"tool": row.get("tool"), "ok": True, "path": result["path"],
                            "note": "Newer shared version available. Read it before using this file."}), True
+    if row.get("ok") and isinstance(result, dict) and row.get("tool") in ("peer_check", "fs_write"):
+        # The actor knows its own submission. Keep the receipt, not the repeated
+        # evidence, hashes and old byte counts. The full result stays in the trace.
+        row["result"] = {key: result[key] for key in ("path", "scope", "author", "version", "write_id",
+                                                     "bytes", "verdict") if key in result}
     if row.get("ok") and row.get("public_message"):
         row["public_message"] = "Sent"
     return json.dumps({k: v for k, v in row.items() if v is not None}, ensure_ascii=True), False

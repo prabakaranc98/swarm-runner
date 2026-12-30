@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   experimentLabel,
   formatWhen,
-  PROVIDER_LABELS,
+  runProviderLabel,
   shortRunId,
   statusLabel,
 } from "@/lib/lab-format";
@@ -54,7 +54,7 @@ export function RunList({
                 </span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                N={run.config.n_agents} · {PROVIDER_LABELS[run.config.provider]} ·{" "}
+                N={run.config.n_agents} · {runProviderLabel(run)} ·{" "}
                 {run.config.agent_models ? "Mixed models" : run.config.model} · {run.config.agent_goals ? "Assigned goals" : "Shared brief"} ·{" "}
                 {run.config.topology.replaceAll("_", " ")} · {run.config.incentive} · {run.config.scheduling ?? "rounds"} · seed {run.config.seed} ·{" "}
                 {formatWhen(run.created_at)}

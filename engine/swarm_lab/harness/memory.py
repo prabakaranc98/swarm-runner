@@ -112,25 +112,33 @@ def note_memory(agent: AgentState, note: str, limit: int) -> None:
 
 def compress_memory(agent: AgentState, limit: int) -> dict[str, Any]:
     """Keep the goal and important observations. Drop or compress the rest."""
-    head = [item for item in agent.memory[:1] if item]
+    # Each study seeds its first slot with a goal, original opinion or private clue.
+    # Consolidation must not depend on which words the study uses for that seed.
+    head = [item for item in agent.memory[:1] if item and not item.startswith("summary:")]
     important: list[str] = []
     routine: list[str] = []
-    for item in agent.memory[1:]:
+    for item in agent.memory[len(head):]:
+        # Summaries describe observations. They are not new observations.
+        if item.startswith("summary:"):
+            continue
         lower = item.lower()
         if any(marker in lower for marker in ROUTINE):
             routine.append(item)
             continue
         if any(
             marker in lower
-            for marker in ("wrote", "search", "handoff", "disagree", "review", "failed", "meeting", "summary:")
+            for marker in ("wrote", "search", "handoff", "disagree", "review", "failed", "meeting")
         ):
             important.append(item)
         else:
             routine.append(item)
-    kept = important[-(max(1, limit - 2)) :]
-    dropped = routine + important[: max(0, len(important) - len(kept))]
+    remaining = max(0, limit - len(head))
+    count = remaining - int(remaining > 1)
+    kept = important[-count:] if count else []
+    dropped = routine + important[:len(important) - len(kept)]
     summary = _summarize(kept, dropped)
-    agent.memory = (head + [f"summary: {summary}"] + kept)[-limit:]
+    digest = [f"summary: {summary}"] if remaining > len(kept) else []
+    agent.memory = head + digest + kept
     return {
         "summary": summary,
         "kept": list(agent.memory),
@@ -147,10 +155,10 @@ def consolidate_memory(agent: AgentState, limit: int, *, round_index: int, phase
         f"{result['summary']}"
     )
     # The summary replaces the compressed line so the quiet pass is visible.
-    if agent.memory and agent.memory[0].startswith("shared goal"):
-        agent.memory = [agent.memory[0], f"summary: {summary}", *agent.memory[2:]][:limit]
-    else:
-        agent.memory = [f"summary: {summary}", *agent.memory[1:]][:limit]
+    for index, note in enumerate(agent.memory):
+        if note.startswith("summary:"):
+            agent.memory[index] = f"summary: {summary}"
+            break
     return {
         "round": round_index,
         "phase": phase,
@@ -165,7 +173,7 @@ def consolidate_memory(agent: AgentState, limit: int, *, round_index: int, phase
 def _summarize(kept: list[str], dropped: list[str]) -> str:
     if not kept and not dropped:
         return "Nothing important happened yet."
-    highlights = "; ".join(kept[-3:]) if kept else "no durable observation"
+    highlights = " · ".join(note[:180] for note in kept[-3:]) if kept else "no durable observation"
     if dropped:
         return f"{highlights}. Compressed {len(dropped)} routine notes."
     return highlights

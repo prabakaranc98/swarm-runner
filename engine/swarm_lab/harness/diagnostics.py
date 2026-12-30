@@ -1,8 +1,10 @@
 """Read-only diagnostics. Join by recorded identity, never filenames or error wording."""
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 import operator
 from math import isfinite
+
+from swarm_lab.harness.repair_audit import RepairAudit
 
 
 def diagnose(db, run_id, communication=None, routes=None):
@@ -10,7 +12,11 @@ def diagnose(db, run_id, communication=None, routes=None):
         from swarm_lab.harness.communication_audit import communication_audit
         routes = {}
         communication, _ = communication_audit(db, run_id, routes=routes)
+    repairs = RepairAudit()
     issues = {}
+    rejected_attempts = set()
+    usage = defaultdict(Counter)
+    active_stages = {}
     counts = Counter()
     terminal = db.execute("SELECT status FROM runs WHERE id=?", (run_id,)).fetchone()
     closed = terminal and terminal[0] in ("completed", "stopped", "failed", "budget_exhausted")
@@ -29,8 +35,9 @@ def diagnose(db, run_id, communication=None, routes=None):
             item["examples"].append(ref)
 
     for seq, actor, kind, raw in db.execute("""SELECT seq,agent_id,kind,payload_json FROM events
-        WHERE run_id=? AND kind IN ('prompt','reply','agent_turn','message','run_finished') ORDER BY seq""", (run_id,)):
+        WHERE run_id=? AND kind IN ('round_started','round_ended','prompt','reply','agent_turn','message','run_finished') ORDER BY seq""", (run_id,)):
         p = json.loads(raw)
+        repairs.event(kind, actor, p)
         if kind == "prompt":
             counts["prompts"] += 1
             sizes = [len(m.get("content") or "") for m in p.get("messages", []) if isinstance(m, dict)]
@@ -44,8 +51,14 @@ def diagnose(db, run_id, communication=None, routes=None):
                     record("context", "prompt_clipped", "event", seq, actor, p, "warning")
         elif kind == "reply":
             counts["replies"] += 1
+            counts["shorthand_actions"] += len(p.get("shorthand") or [])
             if p.get("parse") == "invalid":
+                if p.get("attempt_id"):
+                    rejected_attempts.add(p["attempt_id"])
                 counts["invalid_replies"] += 1
+                if type(p.get("tokens")) is int:
+                    counts["metered_invalid"] += 1
+                    counts["invalid_reply_tokens"] += p["tokens"]
                 record("response", p.get("reason") or "invalid", "event", seq, actor, p)
         elif kind == "agent_turn":
             if p.get("stage") == "finished":
@@ -65,10 +78,19 @@ def diagnose(db, run_id, communication=None, routes=None):
             record("outcome", p.get("stop_reason") or p["status"], "event", seq, actor, p)
 
     pending, votes, current = {}, {}, {}
+    read_pages = set()
     for seq, kind, raw in db.execute("""SELECT seq,kind,payload_json FROM traces
-        WHERE run_id=? AND kind IN ('model_attempt','tool_call','file_write') ORDER BY seq""", (run_id,)):
+        WHERE run_id=? AND kind IN ('agent_turn','model_attempt','tool_call','file_write') ORDER BY seq""", (run_id,)):
         p = json.loads(raw)
+        repairs.trace(seq, kind, p)
         actor = p.get("agent_id")
+        assignment = (p.get("round"), actor)
+        if kind == "agent_turn":
+            if p.get("stage") == "started":
+                active_stages[assignment] = p.get("review_stage") or p.get("phase")
+            elif p.get("stage") in ("finished", "failed", "cancelled"):
+                active_stages.pop(assignment, None)
+            continue
         if kind == "model_attempt":
             key = p.get("attempt_id")
             state = p.get("state")
@@ -79,6 +101,12 @@ def diagnose(db, run_id, communication=None, routes=None):
                 pending.pop(key, None)
                 counts["settled"] += 1
                 if isinstance(p.get("input_tokens"), int) and isinstance(p.get("output_tokens"), int):
+                    stage = active_stages.get(assignment) or p.get("phase") or "unclassified"
+                    row = usage[(p.get("round"), stage)]
+                    row["calls"] += 1
+                    row["input"] += p["input_tokens"]
+                    row["output"] += p["output_tokens"]
+                    row["rejected"] += key in rejected_attempts
                     counts["metered"] += 1
                     counts["input_tokens"] += p["input_tokens"]
                     counts["output_tokens"] += p["output_tokens"]
@@ -105,7 +133,15 @@ def diagnose(db, run_id, communication=None, routes=None):
             if p.get("ok") is False or code:
                 counts["tool_errors"] += 1
                 record("tool", f'{p.get("tool") or "unknown"} · {code or "rejected"}', "trace", seq, actor, p)
-            elif result.get("verdict") in ("changes", "approve") and result.get("write_id") and result.get("path"):
+            elif (p.get("tool") == "fs_read" and p.get("ok") and actor and p.get("round") is not None
+                  and result.get("write_id") and isinstance(p.get("args"), dict)):
+                counts["versioned_reads"] += 1
+                page = (actor, p["round"], result["write_id"], str(p["args"].get("offset", 0)))
+                if page in read_pages:
+                    counts["repeated_reads"] += 1
+                    record("context", "same_page_same_round", "trace", seq, actor, p, "warning")
+                read_pages.add(page)
+            elif p.get("tool") == "peer_check" and result.get("verdict") in ("changes", "approve") and result.get("write_id") and result.get("path"):
                 vote = (result["path"], result["write_id"], actor)
                 if vote in votes and votes[vote][0] == result["verdict"]:
                     record("review", "repeated_verdict", "trace", seq, actor, p, "warning")
@@ -117,7 +153,10 @@ def diagnose(db, run_id, communication=None, routes=None):
         if verdict == "changes" and current.get(path) == version:
             record("review", "current_version_objected", "trace", seq, actor, p, "warning")
     metrics = {k: counts[k] for k in ("replies", "invalid_replies", "finished_turns", "dispatches", "settled",
-                                      "shared_writes", "tool_calls", "tool_errors")}
+                                      "shared_writes", "tool_calls", "tool_errors", "versioned_reads", "repeated_reads")}
+    metrics["shorthand_actions"] = counts["shorthand_actions"]
+    metrics["invalid_reply_tokens"] = (counts["invalid_reply_tokens"] if counts["replies"] and
+                                       counts["metered_invalid"] == counts["invalid_replies"] else None)
     for name, numerator, denominator in (("invalid_fraction", "invalid_replies", "replies"),
                                          ("tool_error_fraction", "tool_errors", "tool_calls")):
         metrics[name] = counts[numerator] / counts[denominator] if counts[denominator] else None
@@ -131,7 +170,13 @@ def diagnose(db, run_id, communication=None, routes=None):
     metrics.update(communication)
     metrics["full_delivery_fraction"] = ((communication["prompt_ids"] - communication["excerpt_only"])
                                          / communication["tagged_deliveries"] if communication["tagged_deliveries"] else None)
-    return {"metrics": metrics, "findings": sorted(issues.values(), key=lambda x: (x["level"], -x["count"]))}
+    cycles, repair_metrics = repairs.report(closed)
+    metrics.update(repair_metrics)
+    metrics["recheck_fraction"] = (metrics["rechecked_revisions"] / metrics["repair_writes"]
+                                    if metrics["repair_writes"] else None)
+    by_stage = [dict(round=tick, stage=stage, **row) for (tick, stage), row in usage.items()]
+    return {"metrics": metrics, "repair_cycles": cycles, "usage_by_stage": by_stage,
+            "findings": sorted(issues.values(), key=lambda x: (x["level"], -x["count"]))}
 
 
 COMPARISONS = {"<=": operator.le, ">=": operator.ge, "==": operator.eq, "<": operator.lt, ">": operator.gt}

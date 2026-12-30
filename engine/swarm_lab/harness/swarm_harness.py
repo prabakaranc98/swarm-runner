@@ -55,7 +55,8 @@ class SwarmHarness:
             if self.config.shared_brief:
                 notes.append(f"Shared work brief for this run: {self.config.shared_brief}")
             if goal := (self.config.agent_goals or {}).get(agent_id):
-                notes.append(f"Your own goal: {goal}")
+                self.harnesses[agent_id].goal_note = f"Your own goal: {goal}"
+                notes.append(self.harnesses[agent_id].goal_note)
             if behavior := (self.config.agent_behavior or {}).get(agent_id):
                 notes.append(f"Working preference: {behavior}")
             incentive = (self.config.secondary_incentives or {}).get(agent_id)
