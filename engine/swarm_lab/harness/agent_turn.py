@@ -1320,10 +1320,19 @@ def _expected_closer(text: str, index: int, stop: int) -> str | None:
 def json_feedback(text: str, start: int) -> str:
     """Locate malformed syntax without quoting generated content or repairing a command."""
     detail = ""
+    tail = start
+    while tail < len(text) and text[tail].isspace():
+        tail += 1
+    if start and tail < len(text) and text[tail] in "]}":
+        exc = json.JSONDecodeError("Extra closing delimiter", text, tail)
+        return (f"Invalid JSON. Nothing executed. Line {exc.lineno}, column {exc.colno}. "
+                "Extra closing delimiter after a complete action. Retry one action alone.")
     index = text.find("{", start)
     if index >= 0:
         try:
             json.JSONDecoder().raw_decode(text, index)
+        except RecursionError:
+            detail = " Nesting limit exceeded."
         except json.JSONDecodeError as exc:
             detail = f" Line {exc.lineno}, column {exc.colno}. {exc.msg}."
             symbol = text[exc.pos:exc.pos+1]
@@ -1371,16 +1380,32 @@ def extract_action_objects(text: str) -> tuple[list[dict[str, Any]], list[tuple[
         start = text.find("{", index)
         if start < 0:
             break
+        # Decode an enclosing array in full, including its closing bracket.
+        # A complete object followed by a stray closer is not a valid command.
+        before = start - 1
+        while before >= index and text[before].isspace():
+            before -= 1
+        if before >= index and text[before] == "[":
+            start = before
         try:
             loaded, end = decoder.raw_decode(text, start)
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, RecursionError):
             rest = text[start:]
             if '"action"' in rest or '"actions"' in rest:
                 broken = True
             break
-        if isinstance(loaded, dict) and (loaded.get("action") or isinstance(loaded.get("actions"), list)):
-            objects.append(loaded)
+        parts = loaded if isinstance(loaded, list) else [loaded]
+        candidates = [item for item in parts if isinstance(item, dict)
+                      and (item.get("action") or isinstance(item.get("actions"), list))]
+        if candidates:
+            objects.extend(candidates)
             spans.append((start, end))
+            next_token = end
+            while next_token < len(text) and text[next_token].isspace():
+                next_token += 1
+            if len(candidates) != len(parts) or (next_token < len(text) and text[next_token] in "]}"):
+                broken = True
+                break
         index = end
     if not objects and not broken and ('"action"' in text or '"actions"' in text) and "{" in text:
         broken = True

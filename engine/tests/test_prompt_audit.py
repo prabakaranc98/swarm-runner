@@ -178,6 +178,25 @@ def test_replay_original_citation_and_rejected_syntax(run):
                 rejected += 1
                 assert not parsed["actions"] and "column" in parsed["error"]
                 assert "args.content" not in parsed["error"]
+            # Older builds admitted complete objects with stray closing delimiters.
+            # Verify the recorded write, recover dropped citations for analysis only and require
+            # the current parser to refuse the malformed wire reply as a whole.
+            if data.get("parse") == "actions" and parsed.get("reason") == "invalid_json":
+                assert not parsed["actions"] and data["normalized"]
+                obj, end = json.JSONDecoder().raw_decode(original.strip())
+                suffix = original.strip()[end:].strip()
+                assert suffix and set(suffix) <= set("]}")
+                recorded = json.loads(data["text"])["actions"]
+                def writes(actions):
+                    return [a for a in actions if a.get("tool") == "fs_write"]
+
+                for wire, logged in zip(writes(obj["actions"]), writes(recorded), strict=True):
+                    args = dict(wire["args"])
+                    refs = supplied_refs(wire.get("uses", args.pop("uses", [])), prompts[turn])
+                    stored = dict(logged["args"])
+                    stored.pop("uses", None)
+                    assert args == stored and set(logged.get("uses", [])) <= set(refs)
+                    references.update((turn, ref) for ref in refs)
             for action in parsed["actions"]:
                 if action.get("tool")=="fs_write":
                     for ref in supplied_refs(action.get("uses"), prompts[turn]):

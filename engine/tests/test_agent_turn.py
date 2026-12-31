@@ -451,3 +451,21 @@ def test_oversize_feedback_fits_even_with_an_oversize_error():
     shown = bound_tool_result(raw, durable="trace tool_call")
     assert len(shown) <= TOOL_RESULT_CHARS
     assert "Unavailable" in shown and "missing" in shown and "[truncated]" in shown and "trace tool_call" in shown
+
+
+@pytest.mark.parametrize("suffix", ["}", " ]", "\n}]", '} {"action":"pass"}'])
+def test_extra_closer_invalidates_the_whole_batch(suffix):
+    from swarm_lab.harness.teamwork import parse_turn
+    body = json.dumps({"action": "tool", "tool": "fs_write",
+                       "args": {"path": "item.json", "content": {"item": "private"}}})
+    for text in (body + suffix, '{"actions":[' + body + ']}' + suffix):
+        result = parse_actions(text)
+        assert not result["actions"] and result["reason"] == "invalid_json"
+        assert "column" in result["error"] and "private" not in result["error"]
+        assert not parse_turn(text)["actions"]
+
+
+def test_quoted_braces_and_complete_arrays_are_not_extra_closers():
+    item = {"action": "say", "text": "literal }] in a message"}
+    for text in (json.dumps(item), json.dumps([item]), json.dumps({"actions": [item]})):
+        assert parse_actions(text)["actions"] == [item]

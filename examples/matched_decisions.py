@@ -56,10 +56,11 @@ TASKS = [
 ]
 
 
-def messages(task, who, stage, board, error=None):
+def messages(task, who, stage, board, error=None, *, direct=False):
+    action = '{"action":"tool","tool":"NAME","args":{}}'
+    envelope = action if direct else '{"actions":[' + action + ']}'
     system = ("You are " + who + " on a five-person team. " + task.goal +
-              ' Return exactly one JSON tool action, no surrounding prose. '
-              'Format {"actions":[{"action":"tool","tool":"NAME","args":{}}]}.')
+              " Return exactly one JSON tool action, no surrounding prose. Format " + envelope + ".")
     if stage == 1:
         content = (f"Independently propose one candidate. Call {task.rule.evidence_tool} with "
                    f"{task.arguments}. All measured results will be shared before submission.")
@@ -77,7 +78,8 @@ def messages(task, who, stage, board, error=None):
 
 class Meter:
     """Each reservation is persisted before dispatch. Exceptions keep it charged and halt new calls."""
-    def __init__(self, root, provider, limit=LIMIT, cap=CAP):
+    def __init__(self, root, provider, limit=LIMIT, cap=CAP, direct=False):
+        self.direct = direct
         self.limit, self.cap = limit, cap
         self.root = root
         self.provider = provider
@@ -130,7 +132,7 @@ class State(TypedDict, total=False):
     outcome: dict
 
 
-def reference_graph(complete, execute, tools):
+def reference_graph(complete, execute, tools, tries):
     async def decide(state):
         attempt = state["attempt"] + 1
         reply = await complete(attempt, state.get("error"))
@@ -141,7 +143,7 @@ def reference_graph(complete, execute, tools):
 
     def route(state):
         if state.get("error"):
-            return "decide" if state["attempt"] < 2 else END
+            return "decide" if state["attempt"] < tries else END
         return "execute" if state["action"]["action"] == "tool" else END
 
     async def dispatch(state):
@@ -162,17 +164,32 @@ async def turn(task, arm, actor, space, stage, board, meter):
     agent = AgentHarness(actor, space, kit=kit_for(task.plugin, include_review=False), permissions=tools)
     key = f"{task.plugin.id}/{arm}/{stage}/{actor}"
     replies = []
+    tries = 1 if meter.direct else 2
+    whole = False
 
     async def invoke(attempt, error=None, actual=None):
-        prompt = messages(task, actor, stage, board, error)
+        nonlocal whole
+        prompt = messages(task, actor, stage, board, error, direct=meter.direct)
         if actual is not None and attempt == 1 and actual != prompt:
             raise ValueError("Unmatched prompt")
         reply = await meter.call(f"{key}/{attempt}", actual if actual is not None else prompt)
         parsed = parse_actions(reply.completion.text, tools=tools)
-        replies.append(parsed.get("reason", "actions"))
+        try:
+            decoded = json.loads(reply.completion.text)
+            whole = isinstance(decoded, dict) and decoded.get("action") == "tool" and "actions" not in decoded
+        except ValueError:
+            whole = False
+        reason = parsed.get("reason", "actions")
+        if not reply.completion.text.strip() and reply.completion.finish_reason == "max_tokens":
+            reason = "truncated"
+        if meter.direct and not whole:
+            reason = "invalid_envelope"
+        replies.append(reason)
         return reply
 
     async def execute(action):
+        if meter.direct and not whole:
+            return {"ok": False, "error": "Expected one complete JSON action"}
         args = action.get("args")
         if (action.get("tool") != name or not isinstance(args, dict) or
                 (stage == 2 and (args.get("path") != task.rule.pattern.format(agent=actor)
@@ -182,7 +199,7 @@ async def turn(task, arm, actor, space, stage, board, meter):
 
     try:
         if arm == "langgraph":
-            state = await reference_graph(invoke, execute, tools).ainvoke({"attempt": 0})
+            state = await reference_graph(invoke, execute, tools, tries).ainvoke({"attempt": 0})
             outcome = state.get("outcome", {})
         else:
             async def context():
@@ -195,10 +212,10 @@ async def turn(task, arm, actor, space, stage, board, meter):
                 pass
 
             def build(inputs):
-                return messages(task, actor, stage, board, inputs.last_tool_result)
+                return messages(task, actor, stage, board, inputs.last_tool_result, direct=meter.direct)
 
             async def complete(call):
-                if len(replies) >= 2:
+                if len(replies) >= tries:
                     return None
                 return await invoke(len(replies) + 1, actual=call.messages)
 
@@ -302,12 +319,24 @@ async def main():
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--directory", type=Path, default=Path(".swarm-lab/matched-decisions"))
     parser.add_argument("--redeliver", type=Path, help="Freeze a completed first trial and repeat submission only")
+    parser.add_argument("--direct", type=Path, help="Prior delivery run. Test one unwrapped action with no retries.")
     args = parser.parse_args()
+    if args.direct and not args.redeliver:
+        parser.error("--direct also requires --redeliver for the original boards")
     order = [(task, arm) for i, task in enumerate(TASKS)
              for arm in (("runner", "langgraph") if i == 0 else ("langgraph", "runner"))]
     boards, cap = frozen_boards(args.redeliver, order) if args.redeliver else ({}, CAP)
+    if args.direct:
+        with (args.direct / "calls.jsonl").open() as stream:
+            previous = [json.loads(line) for line in stream]
+        settled = [r for r in previous if "cost" in r]
+        if (len([r for r in previous if "summary" in r]) != len(order)
+                or sorted(r["key"] for r in settled) != sorted(r["key"] for r in previous if "reserved" in r)):
+            parser.error("Incomplete paired delivery")
+        cap = min(.12, round(cap - sum(r["cost"] for r in settled), 8))
+        order = order[2:] + order[:2]
     limit = 576 if boards else LIMIT
-    plan = dict(model=SONNET, agents=len(ACTORS), limit=limit, cap=cap, frozen=bool(boards),
+    plan = dict(model=SONNET, agents=len(ACTORS), limit=limit, cap=cap, frozen=bool(boards), direct=bool(args.direct),
                 order=[[task.plugin.id, arm] for task, arm in order])
     print(json.dumps(plan), flush=True)
     if not args.live:
@@ -316,7 +345,7 @@ async def main():
     if not provider.available():
         parser.error("Anthropic is unavailable")
     args.directory.mkdir(parents=True, exist_ok=False, mode=0o700)
-    meter = Meter(args.directory, provider, limit, cap)
+    meter = Meter(args.directory, provider, limit, cap, direct=bool(args.direct))
     meter.record(plan=plan)
     try:
         for task, arm in order:
