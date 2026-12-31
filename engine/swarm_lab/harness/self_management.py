@@ -58,6 +58,6 @@ def focus(*, space, workspace, agent_id, args, **_):
 
 
 FOCUS = ToolSpec("context_focus", focus, "private",
-    'Replace automatic memory excerpts with your summary and recent notes. Use {"summary":"...","recent":0} '
-    '(180 chars, 0–5 notes) or {"reset":true}. Use sources for up to four shared paths already read. Changed notes or sources restore journal excerpts.',
+    'Focus memory with {"summary":"...","recent":0} (1–180 chars, 0–5 notes). Optionally set sources to 1–4 shared paths you read. '
+    'Note or source changes reset focus, as does {"reset":true}.',
     effect="private_memory", default_enabled=False, prior_reads=True)

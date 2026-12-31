@@ -208,10 +208,10 @@ class AgentHarness:
                             if "publish" in allowed else "The assembled draft stays private."))
         if "plan_update" in allowed and not independent_panel:
             notes.append(
-                "For unresolved work across turns, keep one private plan with plan_update. "
+                "You can save a private plan across turns with plan_update. "
                 'Use args {"revision":0,"objective":"goal","question":"uncertainty","next":"action"}. '
                 "Use 0 initially, then the displayed revision. Max 160 characters per field. "
-                "Retire finished plans with revision and retire=true. Prioritize the work itself."
+                "To clear it, send revision and retire=true."
             )
             if "fs_read" in allowed:
                 notes.append("For a decision based on shared files, include args.sources as a list of up to four "

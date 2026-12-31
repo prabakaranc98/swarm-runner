@@ -1,5 +1,14 @@
 # General-purpose swarm runner · master checklist
 
+## Priorities for a simpler harness
+
+- [x] [Audit tool exposure and use](evaluations/memory.md#what-agents-chose). Make planning optional in the prompt and fit the focus reset instructions into previously observed space.
+- [ ] P0 Protect the ability to finish. Reproduce publication failures and verify recovery, budget accounting, permission checks and stale-write handling before adding coordination steps.
+- [ ] P0 [Compare memory policies](meta-harness.md#what-the-runner-should-decide) on short tasks and long tasks with changes. Include a minimal baseline. Measure final quality and total cost.
+- [ ] P1 Test requests, commitments and review as separable options. Keep a richer default only if it improves held-out outcomes across task families. Keep specialized policies available to study authors.
+
+The remaining sections track capabilities and experiments. They do not prescribe a sequence of actions for every agent.
+
 [Meta-harness and roster lifecycle](meta-harness.md) · [Production campaign and failure audit](evaluations/production-campaign.md)
 
 - [x] Replay agent turns, task revisions, shared writes, truncated replies and final checks in one campaign view.

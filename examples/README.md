@@ -130,6 +130,8 @@ Run scaling.py, field_trials.py, board_trial.py, editorial_retry.py or delegatio
 
 Run index_campaigns.py once from the project root after collecting runs. Review the selected paths and show_board flags in .swarm-lab/campaign-index.json before serving the dashboard locally. Use one run per indexed folder. The campaigns view exposes the listed shared files and eligible broadcasts to local viewers. Keep the manifest and databases private. Run campaign_audit.py for aggregate JSON with no message bodies. The trace viewer limits its action list to the first 500 actions.
 
+Each run's `tool_use` counts distinct agents with explicit configuration (`configured`), a matching system tool line (`listed`) or a traced invocation including failures (`called`). Defaults can supply tools absent from explicit configuration. The `listings` and `clipped` counts include repetitions and use the current system prompt format and trailing ellipsis as indicators. A listing cannot establish that a model understood or needed the tool.
+
 For continuity across studies the SDK can grant a previously verified output to a specific reader. Pass the returned document in context_documents, grant the reader context_read, and tell it where to look. The next run can have a different team. Use the actual prior ID and directory.
 
 ```python

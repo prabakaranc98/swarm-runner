@@ -12,6 +12,26 @@ The [private plan trials](personal-plans.md) add an optional, replaceable plan w
 4. Agents with grants can deliberately save a short decision through `memory_write` and retrieve it through `memory_read`. Reusing a key makes the newer value current. The updated exact-key lookup checks explicit records first, then falls back to text search for legacy notes. The audit distinguishes a successful save, a superseding save, a fitted journal excerpt and a tool read. Seeing text cannot establish whether a model relied on it.
 5. On the run page, open **Who did what → Prompts and memory**. The per-agent table separates explicit actions from automatic summaries. The model table measures system share by characters in fitted prompt/reply pairs. Use the token table for metered input and output. A conflict link identifies a call dispatch, a peer write to the same path and a rejected operation in trace order. Concurrent edits can occur even when an agent obeys the original prompt.
 
+## What agents chose
+
+The [campaign replay](../../examples/campaign_audit.py) covered 21 recorded Sonnet 5.6 runs with 119 agent assignments. It includes failures and exhausted budgets and excludes three interrupted attempts. Count each agent once per run per tool, even if it made many calls.
+
+| Tool | Configured | Listed in a system prompt | Called at least once |
+| --- | ---: | ---: | ---: |
+| inbox_read | 119 | 119 | 65 |
+| work_list | 47 | 47 | 2 |
+| work_update | 47 | 47 | 5 |
+| memory_write | 42 | 42 | 5 |
+| memory_read | 42 | 42 | 2 |
+| plan_update | 32 | 32 | 0 |
+| context_focus | 32 | 32 | 0 |
+
+The automatic journal, injected updates and private files also carry information. A zero cannot establish that an agent failed to plan or remember. Earlier [plan trials](personal-plans.md) recorded explicit plans under different conditions. These runs cannot isolate the effects of the model, task length, prompt or tools.
+
+All 459 recorded context_focus listings ended in an ellipsis. The invocation and reset syntax survived, but the explanation of automatic reset was incomplete. The new 185-character description fits the shortest observed description space of 202 characters. The plan prompt now describes a choice. No live improvement is claimed. See the [proposed comparison](../meta-harness.md#what-the-runner-should-decide).
+
+To reproduce, run `PYTHONPATH=engine engine/.venv/bin/python examples/campaign_audit.py` from the repository root with the original private campaign index. Exclude interrupted rows and sum each tool's fields across runs.
+
 ## How information travels
 
 **Board.** An addressed message stays addressed. The topology limits who can receive it. A recent mailbox is bounded per recipient. The action loop packs up to eight messages with a default budget of 1,760 characters. An omitted update can be retried while it remains in the mailbox. A just-shown update can bridge another call. The durable inbox serves three messages per page. Full inclusion, excerpts, later responses and write citations are different observations. Recipient counts do not classify a message as a request.

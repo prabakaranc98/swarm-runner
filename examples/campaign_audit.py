@@ -1,12 +1,45 @@
 """Read-only replay. Print aggregate telemetry and numerical grades without message bodies."""
 import argparse
+from collections import Counter
 from contextlib import closing
 import json
 from pathlib import Path
+import re
 import sqlite3
 
 from scaling import score_file
 from swarm_lab.harness.campaign import campaigns
+
+
+def tool_use(path, run):
+    """Count distinct actors and repeated tool listings. Exposure alone cannot prove use."""
+    granted, listed, used = set(), set(), set()
+    listings, clipped = Counter(), Counter()
+    with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True)) as db:
+        config, = db.execute("SELECT config_json FROM runs WHERE id=?", (run,)).fetchone()
+        for actor, names in json.loads(config).get("tool_permissions", {}).items():
+            granted.update((name, actor) for name in names)
+        for actor, raw in db.execute(
+            "SELECT agent_id,payload_json FROM events WHERE run_id=? AND kind='prompt'", (run,)
+        ):
+            for message in json.loads(raw).get("messages", []):
+                if message["role"] != "system":
+                    continue
+                for name, detail in re.findall(r"^- Tool ([^:\s]+):(.*)$", message["content"], re.MULTILINE):
+                    listed.add((name, actor))
+                    listings[name] += 1
+                    if detail.endswith("…"):
+                        clipped[name] += 1
+        for raw, in db.execute(
+            "SELECT payload_json FROM traces WHERE run_id=? AND kind='tool_call'", (run,)
+        ):
+            call = json.loads(raw)
+            used.add((call["tool"], call["agent_id"]))
+    counts = {label: Counter(tool for tool, _ in pairs)
+              for label, pairs in (("configured", granted), ("listed", listed), ("called", used))}
+    counts.update(listings=listings, clipped=clipped)
+    return {name: {label: count[name] for label, count in counts.items()}
+            for name in sorted(set().union(*counts.values()))}
 
 
 def exposure(path, run, actor="a000"):
@@ -40,6 +73,7 @@ def audit(root):
                 yield base
                 continue
             delivery = row["coordination"]
+            base["tool_use"] = tool_use(root / spec["directory"] / key / "runs.sqlite", row["id"])
             base.update({k:row[k] for k in ("cost","reserved","pending","peak","overlap","goal","calls",
                          "messages","measured","repeated","objective")})
             base.update({k:delivery[k] for k in ("addressed","shown","cited","late","handoffs")})

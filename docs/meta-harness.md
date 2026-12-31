@@ -6,6 +6,21 @@ A team member should be able to answer six questions from a bounded, permission-
 
 **Meta-harness** is our name for the policies and shared records that answer those questions. It can operate with peers alone. A persistent coordinator is one possible participant. Authoritative checks live outside any participant's model context.
 
+## What the runner should decide
+
+Rich Sutton's [The Bitter Lesson](https://bitterlesson.org/) argues that general search and learning can exploit increasing compute better than hand-engineered solutions. Our hypothesis is that agents can choose useful ways to remember and coordinate when they have reliable tools and feedback. Extra calls alone provide no evidence of learning.
+
+**Enforce a small contract.** Bound spending and context size. Protect private work and permissions. Give agents a way to inspect the goal, current versions, changes, remaining budget and action results. Retain original evidence within its access and retention limits. Let an agent replace a summary without rewriting history. Make failures recoverable and visible.
+
+**Leave strategy open.** An agent can reread a file, take a note, use a private plan, ask a peer or simply finish. A study can expose a particular coordination protocol. Memory categories, reflection intervals, voting and role hierarchies are experimental choices. For example, when a shared draft changes, identify the new version and invalidate dependent summaries. Let the reader decide whether to reopen it, challenge the edit or move on.
+
+**Test by subtraction.** Proposed experiment, pending live validation.
+
+1. Start with the goal, current state, recent action results and retrievable files and messages. Keep the audit log in every condition. Compare this with automatic journal excerpts alone, optional self-management tools alone and both together. Hold tool guidance constant wherever the same tools are offered. Test any extra coaching separately.
+2. Match model, permissions unrelated to memory, team size, input, scheduler and spending cap. Repeat with short independent tasks, a changed input after a handoff and a long editorial revision. Vary budget separately to see whether extra computation buys better work.
+3. Score the delivered artifact against a held-out check or blind review. Count stale decisions, missed corrections, repeated work, tokens, latency and spend. [Tool use](evaluations/memory.md#what-agents-chose) helps diagnose outcomes. Rewarding note counts or messages would bias the experiment.
+4. Prefer the simplest policy with comparable results. Confirm improvements on unseen tasks and another model before promoting a default. A proposed skill or policy revision can compete with the incumbent on fresh cases, with rollback. Recording experience by itself does not improve the next run.
+
 ## How the parts fit
 
 ```mermaid

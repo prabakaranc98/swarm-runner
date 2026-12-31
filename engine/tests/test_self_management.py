@@ -8,6 +8,19 @@ from swarm_lab.harness.self_management import GUIDE
 from swarm_lab.harness.workspace import SwarmSpace
 
 
+def test_focus_reset_is_visible_alongside_other_tools(tmp_path):
+    space = SwarmSpace(tmp_path, ["one"])
+    tools = frozenset("fs_list fs_read fs_write memory_read memory_write context_focus plan_update "
+                      "inbox_read handoff_ack work_list work_update claim python bash".split())
+    agent = AgentHarness("one", space, kit=study_kit(Discovery(), enable_wait=False), permissions=tools)
+    try:
+        text = agent.with_environment([], actions=True)[0].content
+        line = next(s for s in text.splitlines() if s.startswith("- Tool context_focus:"))
+        assert '{"reset":true}' in line and "sources" in line and not line.endswith("…")
+    finally:
+        agent.close()
+
+
 async def test_private_focus_is_reversible_and_durable(tmp_path):
     space = SwarmSpace(tmp_path, ["one", "two"])
     kit = study_kit(Discovery(), enable_wait=False)
