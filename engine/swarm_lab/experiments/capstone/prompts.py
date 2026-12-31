@@ -159,7 +159,7 @@ def user_prompt(
     last_tool_result: str | None,
 ) -> str:
     history = "\n".join(f"- {line}" for line in heard) or "- (no new teammate updates)"
-    memory = "\n".join(f"- {note}" for note in memory_notes[-4:]) or "- (empty)"
+    memory = "\n".join(f"- {note}" for note in memory_notes) or "- (empty)"
     tool_block = last_tool_result or "(no tool result yet this turn)"
     return (
         f"Round {round_index} of {config.rounds}.\n"
@@ -196,7 +196,7 @@ def blog_user_prompt(
     blog_rounds: int,
 ) -> str:
     history = "\n".join(f"- {line}" for line in heard) or "- (no new teammate updates)"
-    memory = "\n".join(f"- {note}" for note in memory_notes[-4:]) or "- (empty)"
+    memory = "\n".join(f"- {note}" for note in memory_notes) or "- (empty)"
     tool_block = last_tool_result or "(no tool result yet this turn)"
     return (
         f"Blog round {blog_round} of {blog_rounds} (run round {round_index}).\n"
@@ -259,7 +259,7 @@ def revision_messages(
     revision_rounds: int,
 ) -> list[ChatMessage]:
     history = "\n".join(f"- {line}" for line in heard) or "- (no new teammate updates)"
-    memory = "\n".join(f"- {note}" for note in memory_notes[-4:]) or "- (empty)"
+    memory = "\n".join(f"- {note}" for note in memory_notes) or "- (empty)"
     tool_block = last_tool_result or "(no tool result yet this turn)"
     return [
         ChatMessage(role="system", content=system_prompt(agent, config)),

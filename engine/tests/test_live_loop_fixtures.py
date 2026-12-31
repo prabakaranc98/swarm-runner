@@ -84,3 +84,10 @@ def test_live_analysis_reports_parse_failure() -> None:
     except (ValueError, json.JSONDecodeError):
         return
     raise AssertionError("bad analysis JSON should fail to parse")
+
+
+def test_legacy_message_separates_private_metadata_before_routing():
+    from swarm_lab.harness.interactions import normalize_interaction
+    turn = parse_turn('{"action":"say","to":"a002","text":"観測完了","reasoning":"private"}')
+    assert normalize_interaction(turn["actions"][0]) == {"action":"say","to":"a002","text":"観測完了"}
+    assert turn["reasoning"] == "private"

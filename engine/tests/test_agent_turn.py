@@ -315,3 +315,61 @@ def test_bounded_provider_text_redacts_secrets_and_limits_length() -> None:
     clipped, clipped_flag = bounded_provider_text(long)
     assert clipped_flag is True
     assert clipped == "x" * PROVIDER_TEXT_CHARS
+
+
+@pytest.mark.parametrize("kind,args", [
+    ("say", {"text": "handoff is just a word", "to": "east"}),
+    ("meet", {"with": ["north", "south"], "text": "観測完了"}),
+    ("handoff", {"to": "west", "path": "observations.tsv", "text": "Notas"}),
+    ("pass", {}),
+])
+def test_interactions_have_one_contract_for_all_envelopes(kind, args):
+    direct = {"action": kind, **args}
+    for item in [direct, {"action": kind, "args": args}, {"action": "tool", "tool": kind, "args": args}]:
+        assert parse_actions(json.dumps(item))["actions"] == [direct]
+
+
+@pytest.mark.parametrize("item", [
+    {"action": "meet", "to": "east", "text": "private"},
+    {"action": "meet", "args": {"attendees": []}},
+    {"action": "meet", "with": ["a"], "args": {"attendees": ["b"]}},
+    {"action": "tool", "tool": "handoff", "to": "a", "args": {"to": "b"}},
+    {"action": "handoff", "to": "a", "path": "public", "args": {"path": "secret"}},
+    {"action": "say", "to": "a", "args": {"recipient": "b", "text": "private"}},
+])
+def test_invalid_audience_or_attachment_cancels_the_batch(item):
+    result = parse_actions(json.dumps({"actions": [{"action": "pass"}, item]}))
+    assert result["reason"] == "invalid_message" and not result["actions"]
+
+
+async def test_same_text_to_two_recipients_is_two_deliveries(tmp_path):
+    host = SoloHost(tmp_path)
+    recipients = iter(["east", "west"])
+
+    async def complete(call):
+        target = next(recipients)
+        return answer(json.dumps({"action": "say", "text": "観測完了", "to": target}), attempt_id=target)
+
+    async def deliver(call):
+        return {"ok": True, "tried": call.action, "delivered_to": [call.action["to"]]}
+
+    request = TurnRequest("a", 1, "notify stations", 256, TurnProfile(inventory_prompt, talk_follow_up="Continue."))
+    result = await run_turn(request, replace(host.ports(complete), interact=deliver))
+    assert [r.outcome["delivered_to"] for r in result.receipts] == [["east"], ["west"]]
+
+
+def test_pass_explanations_are_private_and_cannot_change_the_audience():
+    for item in [{"action": "pass", "note": "private"},
+                 {"action": "tool", "tool": "pass", "args": {"reason": "private"}}]:
+        assert parse_actions(json.dumps(item))["actions"] == [{"action": "pass"}]
+    assert parse_actions('{"action":"pass","to":"someone","text":"x"}')["broken"]
+
+
+def test_catalog_and_isolation_agree_with_parser():
+    from swarm_lab.harness.interactions import INTERACTIONS, interaction_guide
+    from swarm_lab.harness.kit import ToolKit, ToolSpec
+    for name in INTERACTIONS:
+        assert f'"action":"{name}"' in interaction_guide(isolated=False)
+        assert (f'"action":"{name}"' in interaction_guide(isolated=True)) == (name == "pass")
+        with pytest.raises(ValueError, match="reserved"):
+            ToolKit().register(ToolSpec(name, lambda **_: {}))

@@ -66,7 +66,7 @@ def build_run_recap(
     lines.append(f"Messages stored: {len(messages)}. Agents: {len(agents)}.")
     disagreements = [entry.payload for entry in traces if entry.kind == "interaction" and entry.payload.get("kind") == "disagreement"]
     if disagreements:
-        lines.append("Disagreements:")
+        lines.append("Legacy keyword matches, unverified:")
         for item in disagreements[:8]:
             lines.append(f"- round {item.get('round')}: {item.get('text')}")
     return "\n".join(lines)
@@ -152,11 +152,9 @@ def trace_recap_markdown(
     else:
         lines.append("No named subgoal was recorded from the traces.")
     if disagreements:
-        lines.append("Disagreement showed up:")
+        lines.append("Legacy keyword matches, unverified:")
         for item in disagreements[:6]:
             lines.append(f"- Round {item.get('round')}: {item.get('text')}")
-    else:
-        lines.append("No disagreement was recorded.")
     if observation.get("deck_produced"):
         lines.append("A presentation was produced from the shared slides.")
     else:

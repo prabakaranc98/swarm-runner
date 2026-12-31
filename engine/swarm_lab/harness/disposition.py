@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from swarm_lab.experiments.plugin import ObservationSpec
@@ -26,12 +25,6 @@ AGENCY_RULES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("responsive", "Uses the workspace and teammates when they are there.", ("workspace", "teammates", "leave behind")),
 )
 
-DEFAULT_LOW_AGENCY = (
-    "still here",
-    "watching",
-    "stayed light",
-    "if a gap",
-)
 SHIFT_DELTA = 0.4
 
 
@@ -92,7 +85,7 @@ def observe_dispositions(
     events_by_agent: dict[str, list[dict[str, Any]]] = {agent.id: [] for agent in agents}
     for entry in traces:
         agent_id = str(entry.payload.get("agent_id") or entry.payload.get("sender") or "")
-        if agent_id in events_by_agent:
+        if agent_id in events_by_agent and entry.kind in {"tool_call", "file_write"}:
             events_by_agent[agent_id].append(
                 {
                     "round": int(entry.payload.get("round") or 0),
@@ -100,26 +93,6 @@ def observe_dispositions(
                     "payload": entry.payload,
                 }
             )
-        if entry.kind == "interaction":
-            recipient = str(entry.payload.get("recipient") or "")
-            if recipient in events_by_agent:
-                events_by_agent[recipient].append(
-                    {
-                        "round": int(entry.payload.get("round") or 0),
-                        "kind": "heard",
-                        "payload": entry.payload,
-                    }
-                )
-    for message in messages:
-        if message.sender in events_by_agent:
-            events_by_agent[message.sender].append(
-                {
-                    "round": message.round,
-                    "kind": "message",
-                    "payload": {"text": message.text, "sender": message.sender},
-                }
-            )
-
     for agent in agents:
         prompt = prompts.get(agent.id) or ""
         origin = start.get(agent.id) or initial_disposition(
@@ -233,12 +206,8 @@ def _apply_event(
 ) -> dict[str, Any] | None:
     kind = str(event.get("kind") or "")
     payload = event.get("payload") or {}
-    text = str(payload.get("text") or payload.get("path") or payload.get("tool") or "")
-    lower = text.lower()
     taste_hints = _taste_hints(spec)
     judgment_hints = _judgment_hints(spec)
-    low_agency = spec.low_agency_phrases if spec and spec.low_agency_phrases else DEFAULT_LOW_AGENCY
-
     if kind == "tool_call":
         tool = str(payload.get("tool") or "")
         path = str(payload.get("path") or (payload.get("args") or {}).get("path") or "")
@@ -277,51 +246,6 @@ def _apply_event(
             "trigger": "work",
             "note": f"After writing {path or 'a file'}.",
         }
-
-    if kind in {"message", "communication"}:
-        if any(phrase in lower for phrase in low_agency):
-            _bump(current["agency"], -0.04, current["agency"]["label"], "Low-initiative talk kept agency close to the prompt.")
-            return {
-                "cause": "message",
-                "trigger": "interaction",
-                "note": "After low-initiative talk.",
-            }
-        changed = False
-        if re.search(r"\b(review|revise|vague|missing)\b", lower):
-            _bump(current["judgment"], 0.1, "reviewing", "A critical message raised observed judgment.")
-            changed = True
-        if re.search(r"\b(design|layout|heading|visual)\b", lower):
-            current["taste"] = {
-                "label": "visual",
-                "score": min(1.0, float(current["taste"]["score"]) + 0.06),
-                "notes": "Talk about layout pulled taste toward presentation.",
-            }
-            changed = True
-        if not changed:
-            return None
-        return {
-            "cause": "message",
-            "trigger": "interaction",
-            "note": "After speaking to the team.",
-        }
-
-    if kind == "heard":
-        sender = str(payload.get("sender") or "")
-        heard = str(payload.get("text") or "").lower()
-        if re.search(r"\b(review|revise|handoff)\b", heard):
-            _bump(
-                current["judgment"],
-                0.04,
-                current["judgment"]["label"],
-                "Hearing a review or handoff nudged judgment.",
-            )
-            return {
-                "cause": f"heard:{sender or 'teammate'}",
-                "trigger": "interaction",
-                "from_agent": sender or None,
-                "note": f"After hearing {sender or 'a teammate'}: {str(payload.get('text') or '')[:80]}",
-            }
-        return None
 
     return None
 

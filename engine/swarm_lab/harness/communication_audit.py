@@ -221,15 +221,13 @@ def transfer_notice(agent, sender, recipient, path, key, answer, *, opened=False
     if agent == sender:
         return f"Sent {label}. " + (f"Recipient reported {answer}" if answer else "Awaiting their response.")
     if answer:
-        advice = ("Decide how to use the evidence now. If used, cite the read_ref or transfer ID in uses."
-                  if answer.startswith("accepted ") else "Respond again only if the status changes.")
-        return f"Received {label}. You already responded. {advice} Recorded response: {answer}"
+        return f"Received {label}. You already responded. If used, cite the read_ref or transfer ID in uses. Recorded response: {answer}"
     if grants is not None and "handoff_ack" not in grants:
         return f"Received {label}. No acknowledgment tool available."
     if not opened and grants is not None and "fs_read" not in grants:
-        return f"Received {label}. Private reading unavailable. Report blocked with handoff_ack."
+        return f"Received {label}. Private reading unavailable. You can report blocked or declined with handoff_ack."
     step = "Copy opened." if opened else "Open the private copy with fs_read and wait for the result before accepting."
-    return f"Received {label}. {step} Send one handoff_ack with the transfer ID and your assessment."
+    return f"Received {label}. {step} You can use handoff_ack with the transfer ID and your assessment."
 
 
 def handoff_notices(db, run_id, agent, *, opened=(), grants=None):

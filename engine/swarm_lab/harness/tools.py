@@ -16,7 +16,7 @@ from html import unescape
 from urllib.parse import parse_qs, unquote, urlparse
 
 from swarm_lab.harness.marp import is_marp_markdown, render_html, split_slides
-from swarm_lab.harness.memory import MEMORY_FILE, current_note, read_memory_file, update_memory_file
+from swarm_lab.harness.memory import MEMORY_FILE, current_note, note_label, read_memory_file, update_memory_file
 from swarm_lab.harness.view import view_page
 from swarm_lab.harness.workspace import SwarmSpace, Workspace
 
@@ -517,7 +517,7 @@ def _memory_write(workspace: Workspace, agent_id: str, args: dict[str, Any]) -> 
     value = str(args.get("value") or args.get("note") or "").strip()
     if not key and not value:
         raise ToolError("key or value is required")
-    note = f"{key}: {value}" if key and value else (value or key)
+    note = f"{note_label(key)}: {value}" if key and value else (value or key)
     # Standalone tool invocations have no swarm action ID. They still need a
     # durable note identity for keyed replacement and stale summary detection.
     from uuid import uuid4

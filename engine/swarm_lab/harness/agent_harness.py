@@ -6,6 +6,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from swarm_lab.harness.agent_turn import MemoryPort, TurnPorts, TurnRequest, TurnResult, run_turn
+from swarm_lab.harness.interactions import interaction_guide
 from swarm_lab.harness.skills import Skill
 from swarm_lab.harness.single_use import SingleUse
 from swarm_lab.schemas import ChatMessage
@@ -57,20 +58,15 @@ def work_guidance(allowed, independent_panel=False):
     """Reason from the effective grants. Never infer a role from a name or private text."""
     lines = ["The checklist describes team progress. Your current assignment and available actions take priority."]
     if "fs_write" in allowed:
-        lines.append("Work on your own contribution first. A missing file is not an assignment to every agent. "
-                     "If reviewing, send a specific alternative to the author instead of racing to draft their file. "
-                     "For unowned work agree on who edits. Wait for confirmation before announcing success.")
+        lines.append("You can edit. The latest write receipt identifies the current version and author.")
         if "claim" in allowed:
             lines.append('To reserve an unowned file use claim with args {"key":"exact shared path"}. Wait for its result.')
     else:
         lines.append("Editing is closed. Skip drafting and publication instructions.")
     if "peer_check" in allowed:
-        lines.append("Test the current work against the team's chosen promises as well as the checklist. "
-                     "Try a counterexample. Name the exact mismatch and smallest fix, or give evidence it passes.")
+        lines.append("Use peer_check to record a review of a specific version.")
     if independent_panel:
         lines.append("Communication is closed. Decide independently.")
-    else:
-        lines.append("Direct a blocker to the person who can act. Skip repeated status messages. Pass when done.")
     return " ".join(lines)
 
 
@@ -223,9 +219,9 @@ class AgentHarness:
             if "inbox_read" in allowed:
                 notes.append("Full board updates retire from automatic context after a valid reply. Reopen via inbox_read.")
             if "memory_write" in allowed:
-                notes.append('Save a decision, unresolved dependency or next step you will need later with memory_write '
+                notes.append('You can save a private note with memory_write '
                              'args {"key":"short topic","value":"fact, evidence and next step"}. '
-                             'Keep it under 140 characters. Revise the same key when evidence changes. Skip activity logs.')
+                             'Reuse a key to replace its current value.')
             if "memory_read" in allowed:
                 notes.append("Recall a topic with memory_read args.key. Check it against current versions.")
         if self.review_notice:
@@ -239,11 +235,9 @@ class AgentHarness:
             allowed = sorted(self.permissions.difference(omit_tools))
             guidance += (
                 '\nReturn ONLY a JSON object with a nonempty "actions" array. No prose, markdown or native tool calls. '
-                'The runner executes JSON actions and returns results next step. Do the work now. '
-                + ('' if independent_panel else
-                   'Send findings via {"action":"say","text":"..."} for broadcast. Add "to" with an exact teammate ID for a direct message. ')
-                + 'End your turn with {"actions":[{"action":"pass"}]} when done. '
-                'Your allowed tools: ' + (", ".join(allowed) or "none") + "."
+                'The runner returns results next step. '
+                + interaction_guide(isolated=independent_panel)
+                + ' Your allowed tools: ' + (", ".join(allowed) or "none") + "."
             )
             if "fs_write" in allowed or "publish" in allowed:
                 guidance += (' For shared writes informed by teammate updates, cite the exact displayed IDs as '
@@ -281,14 +275,8 @@ class AgentHarness:
                                  'To acknowledge or explain a blocker, say directly to the requester with '
                                  '"decision":"accepted", "blocked" or "declined", a reason in text and '
                                  '"uses":["msg-ID"]. Acceptance still requires a revision.')
-            if not independent_panel and ("handoff_ack" in allowed or "inbox_read" in allowed):
-                guidance += (' A file handoff copies an existing project file outside memory/ and hidden folders. Use {"action":"handoff","to":"ID",'
-                             '"path":"file","text":"request"}. A message alone does not create a file.')
-                if "fs_write" in allowed:
-                    guidance += " For new work first fs_write in private scope to notes/<name>.md and wait for success."
-                if "handoff_ack" in allowed:
-                    guidance += (" Only the recipient uses handoff_ack. Respond once per status. "
-                                 "After accepting, use the findings or explain why they do not apply.")
+            if not independent_panel and "handoff_ack" in allowed:
+                guidance += " The recipient can use handoff_ack to report a change of status."
         if lines:
             guidance += "\n".join(["", "Capabilities available to this agent:", *lines])
         index = next((i for i, message in enumerate(messages) if message.role == "system"), None)
@@ -299,14 +287,18 @@ class AgentHarness:
         return updated
 
     def memory_notes(self, fallback: list[str]) -> list[str]:
-        """Resume from bounded journal entries, including explicit memory writes."""
-        notes = [item for item in fallback if item]
+        """Use live observations once, plus the latest deliberate notes from the journal."""
+        from swarm_lab.harness.context import MAX_MEMORY_ENTRIES
         from swarm_lab.harness.memory import journal_selection
+        # Old checkpoints may contain generated summaries repeating superseded results.
+        notes = [item for i, item in enumerate(fallback) if item and (not i or not item.startswith("summary:"))]
         text = self.memory_file()
-        journal = journal_selection([line for line in text.splitlines() if line.startswith("- ")], 4)
+        journal = journal_selection([line for line in text.splitlines() if line.startswith("- ")],
+                                    MAX_MEMORY_ENTRIES, explicit_only=bool(notes))
         # These are prompt summaries, not evidence that a journal ref was cited.
         excerpts = [f"Journal: {line[2:]}" for line in journal]
-        entries = [*notes[-2:], *(item if len(item) <= 220 else item[:204] + " [excerpt]" for item in excerpts)]
+        entries = [*notes, *(item if len(item) <= 220 else item[:204] + " [excerpt]" for item in excerpts)]
+        entries = entries[-MAX_MEMORY_ENTRIES:]
         if "context_focus" in self.permissions and (focus := self.store.focus()):
             from swarm_lab.harness.self_management import stale_focus
             if stale_focus(focus, text, self.space.shared):

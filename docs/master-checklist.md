@@ -2,6 +2,8 @@
 
 ## Priorities for a simpler harness
 
+- [x] [Replay the memory and interaction changes](evaluations/harness-reconciliation.md). Check repeated text addressed to separate peers, nested audiences, key replacement, bounded recall and stale summaries.
+- [ ] P0 Compare actual prompt size, cost and quality on a fresh live run. Include a transfer that changes after the recipient reads it.
 - [x] [Audit tool exposure and use](evaluations/memory.md#what-agents-chose). Make planning optional in the prompt and fit the focus reset instructions into previously observed space.
 - [ ] P0 Protect the ability to finish. Reproduce publication failures and verify recovery, budget accounting, permission checks and stale-write handling before adding coordination steps.
 - [ ] P0 [Compare memory policies](meta-harness.md#what-the-runner-should-decide) on short tasks and long tasks with changes. Include a minimal baseline. Measure final quality and total cost.

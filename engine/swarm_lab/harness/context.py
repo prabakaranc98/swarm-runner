@@ -22,6 +22,7 @@ MENTOR_ARTIFACT_CHARS = 3500
 MENTOR_BLOG_CHARS = 1800
 PROMPT_CHARS = 12000
 CUSTOM_NOTE_CHARS = 480
+MAX_MEMORY_ENTRIES = 8
 
 
 class ContextPolicy(BaseModel):
@@ -44,7 +45,7 @@ class ContextPolicy(BaseModel):
     evidence_chars: int = Field(default=2200, ge=0, le=8000)
     excerpt_chars: int = Field(default=350, ge=0, le=1500)
     replay_updates: int = Field(default=1, ge=0, le=4)
-    memory_entries: int = Field(default=3, ge=1, le=8)
+    memory_entries: int = Field(default=3, ge=1, le=MAX_MEMORY_ENTRIES)
 
 
 def turn_allowance(available: int, rounds_left: int, speakers: int) -> int:
@@ -170,8 +171,7 @@ def latest_teammate_updates(
 
 def summarize_memory(notes: list[str], *, limit: int = 4) -> list[str]:
     cleaned = [str(item).strip() for item in notes if str(item).strip()]
-    kept = [item for item in cleaned if item.startswith("Private summary: ") or "memory/journal.md" not in item]
-    return kept[-limit:]
+    return cleaned[-limit:] if limit > 0 else []
 
 
 def tool_error(text: str | None) -> str | None:

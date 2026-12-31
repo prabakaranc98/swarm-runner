@@ -108,7 +108,7 @@ class SwarmStudyPlugin:
         memory_notes = kwargs["memory_notes"]
         last_tool_result = kwargs["last_tool_result"]
         history = "\n".join(f"- {line}" for line in heard) or "- (no new teammate updates)"
-        memory = "\n".join(f"- {note}" for note in memory_notes[-4:]) or "- (empty)"
+        memory = "\n".join(f"- {note}" for note in memory_notes) or "- (empty)"
         tool_block = last_tool_result or "(no tool result yet this turn)"
         closing = ("Choose the next permitted action for your current task, or pass."
                    if config.context_policy.focus_work else

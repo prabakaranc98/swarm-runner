@@ -40,13 +40,9 @@ def build_agents(config: RunConfig) -> list[AgentState]:
 
 
 def remember(agent: AgentState, note: str, limit: int) -> None:
-    agent.memory.append(note)
-    overflow = len(agent.memory) - limit
-    if overflow > 0:
-        # Keep the private-goal line when possible.
-        head = agent.memory[:1]
-        tail = agent.memory[1:][-max(0, limit - 1) :]
-        agent.memory = (head + tail)[-limit:]
+    from swarm_lab.harness.memory import note_memory
+
+    note_memory(agent, note, limit)
 
 
 def snapshot_agents(agents: list[AgentState]) -> list[dict]:

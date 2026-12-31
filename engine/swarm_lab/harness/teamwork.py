@@ -44,6 +44,7 @@ from swarm_lab.harness.primitives import PARALLEL_EXECUTION
 from swarm_lab.harness.swarm_harness import SwarmHarness
 from swarm_lab.harness.layout import storage_layout
 from swarm_lab.harness.budget import Budget, strict_capstone, token_cost
+from swarm_lab.harness.interactions import ACTION_KINDS, normalize_interaction
 from swarm_lab.harness.memory import MEMORY_FILE, consolidate_memory, note_memory, record_tool_memory
 from swarm_lab.harness.effects import record_action_effect
 from swarm_lab.harness.models import (
@@ -641,8 +642,6 @@ class TeamworkEngine:
                     status, stop_reason = "stopped", "stopped_by_user"
                 elif budget.exhausted:
                     status, stop_reason = "budget_exhausted", budget.reason or "budget exhausted"
-                for tick in range(1, rounds_completed + 1):
-                    seq = self._record_disagreements(run_id, seq, tick, messages, trace)
 
             main_ticks = range(1, config.rounds + 1) if config.scheduling == "rounds" else ()
             draft_attempts: dict[str, set[str]] = {}
@@ -778,7 +777,6 @@ class TeamworkEngine:
                                 if target.state == "missing":
                                     draft_attempts.setdefault(target.path, set()).add(who)
                 seq = seq_box["seq"]
-                seq = self._record_disagreements(run_id, seq, round_index, messages, trace)
                 if round_index % 3 == 0:
                     seq = self._consolidate_round(
                         run_id=run_id,
@@ -1668,8 +1666,8 @@ class TeamworkEngine:
                         break
                     if action.get("action") == "tool" and action.get("tool") == "claim" and not outcome.get("ok"):
                         claim_lost = True
-                    if action.get("action") in {"say", "meet", "handoff"}:
-                        public = str(action.get("text") or public)
+                    if outcome.get("ok") and outcome.get("public_message"):
+                        public = outcome["public_message"]
                 await self._store_reasoning(
                     run_id=run_id,
                     seq_box=seq_box,
@@ -1707,7 +1705,6 @@ class TeamworkEngine:
         invalid_replies = 0
         turn_results: list[str] = []
         seen_updates: dict[str, str] = {}
-        last_public = ""
         talk_follow_up = False
         missing_reads: set[str] = set()
         for _step in range(MAX_TOOL_STEPS + 4):
@@ -1745,7 +1742,7 @@ class TeamworkEngine:
             )
             memory_notes = [
                 bound_text(note, 220, durable="memory/journal.md") if len(note) > 220 else note
-                for note in summarize_memory(list(agent.memory))
+                for note in summarize_memory(list(agent.memory), limit=config.context_policy.memory_entries)
             ]
             if turn_results:
                 tool_result = "\n".join(turn_results)
@@ -1937,13 +1934,6 @@ class TeamworkEngine:
                 continue
             invalid_replies = 0
             actions = list(turn.get("actions") or [])
-            if (
-                len(actions) == 1
-                and actions[0].get("action") == "say"
-                and str(actions[0].get("text") or "").strip() == last_public
-                and last_public
-            ):
-                actions = [{"action": "pass"}]
             outcomes = []
             public = ""
             work_tools = 0
@@ -1988,8 +1978,8 @@ class TeamworkEngine:
                 turn_results.append(json.dumps(outcome, ensure_ascii=True))
                 if wait := wait_from_outcome(outcome):
                     break
-                if action.get("action") in {"say", "meet", "handoff"}:
-                    public = str(action.get("text") or public)
+                if outcome.get("ok") and outcome.get("public_message"):
+                    public = outcome["public_message"]
                 if action.get("action") == "tool" and str(action.get("tool") or "") not in MEMORY_TOOLS:
                     work_tools += 1
                 if (
@@ -1998,8 +1988,6 @@ class TeamworkEngine:
                     and not outcome.get("ok")
                 ):
                     missing_reads.add(str((action.get("args") or {}).get("path") or ""))
-            if public:
-                last_public = public
             await self._store_reasoning(
                 run_id=run_id,
                 seq_box=seq_box,
@@ -2504,6 +2492,12 @@ class TeamworkEngine:
         harness: AgentHarness, round_index: int, phase: str = "main",
         link: dict[str, Any] | None = None, **kwargs: Any,
     ) -> dict[str, Any]:
+        # Legacy callers may supply a tool envelope directly. Resolve it before
+        # recording effects so routing, provenance and execution see the same action.
+        action = normalize_interaction(action)
+        if action.get("action") not in ACTION_KINDS:
+            return {"tried": action, "ok": False, "delivered_to": [], "error": "Invalid interaction fields."}
+
         async def invoke() -> dict[str, Any]:
             return await self._dispatch_action(
                 action=action, trace=trace, agent=agent, harness=harness,
@@ -2517,7 +2511,7 @@ class TeamworkEngine:
         if kind == "tool":
             operation = str(action.get("tool") or "")
             spec = harness.kit.get(operation)
-            effect = spec.effect if spec else ("board" if operation == "meet" else "opaque")
+            effect = spec.effect if spec else "opaque"
             args = action.get("args") if isinstance(action.get("args"), dict) else {}
             path = args.get("path")
             scope, _ = resolve_agent_tool_scope(operation, args, kit=harness.kit)
@@ -2569,19 +2563,8 @@ class TeamworkEngine:
         kind = str(action.get("action") or "say")
         if kind == "pass":
             return {"tried": {"action": "pass"}, "ok": True, "public_message": ""}
-        if isinstance(repair_job, PanelJob) and (kind != "tool" or action.get("tool") in ("meet", "handoff")):
-            return {"ok": False, "error": "Panel review is independent. Read, check or pass."}
-        if kind == "tool" and str(action.get("tool") or "") in {"meet", "handoff"}:
-            tool = str(action.get("tool") or "").strip()
-            args = action.get("args") if isinstance(action.get("args"), dict) else {}
-            rewritten = {"action": tool}
-            for key in ("text", "to", "path", "with", "attendees", "uses"):
-                if key in action:
-                    rewritten[key] = action[key]
-                elif key in args:
-                    rewritten[key] = args[key]
-            action = rewritten
-            kind = tool
+        if isinstance(repair_job, PanelJob) and kind != "tool":
+            return {"tried": {"action": kind}, "ok": False, "error": "Panel review is independent. Read, check or pass."}
         if kind == "tool":
             tool = str(action.get("tool") or "").strip()
             args = action.get("args") if isinstance(action.get("args"), dict) else {}
@@ -2892,7 +2875,7 @@ class TeamworkEngine:
                 "ok": True,
                 "_effect_receipt": {"message_id": message_id},
                 "delivered_to": attendees,
-                "public_message": text,
+                "public_message": "" if "with" in action else text,
             }
 
         message_text = str(action.get("text") or "").strip()
@@ -3025,7 +3008,7 @@ class TeamworkEngine:
                     path=path or None,
                     text=text,
                 )
-        public = "" if kind == "say" and target else text
+        public = "" if directed else text
         return {
             "tried": {"action": kind, "to": target or None, "path": path or None, "text": text},
             "handoff_id": handoff_id,
@@ -3452,32 +3435,6 @@ class TeamworkEngine:
             )
         return seq
 
-    def _record_disagreements(
-        self,
-        run_id: str,
-        seq: int,
-        round_index: int,
-        messages: list[SwarmMessage],
-        trace: TraceLog,
-    ) -> int:
-        round_messages = [item for item in messages if item.round == round_index]
-        objected = [
-            item
-            for item in round_messages
-            if any(word in item.text.lower() for word in ("disagree", "too thin", "not finished"))
-        ]
-        if not objected:
-            return seq
-        for item in objected:
-            payload = {
-                "round": round_index,
-                "kind": "disagreement",
-                "agent_id": item.sender,
-                "text": item.text,
-            }
-            # A derived signal belongs in the trace. It is not another delivery.
-            trace.add("interaction", {**payload, "message_id": item.id})
-        return seq
 
 def _initial_for(
     plugin: TeamworkPlugin,
@@ -3575,11 +3532,15 @@ def parse_turn(
             )
         if spoken_text and spoken_text.lower() not in {"ok", "pass", "silent"}:
             reasoning = spoken_text
+    actions = [{k: v for k, v in action.items() if k not in _PRIVATE_FIELDS} for action in actions]
     return {"reasoning": reasoning, "speech": spoken, "actions": actions}
 
 
+_PRIVATE_FIELDS = ("reasoning", "private_reasoning", "thought", "thinking", "rationale")
+
+
 def _reasoning_from_payload(payload: dict[str, Any]) -> str:
-    for key in ("reasoning", "private_reasoning", "thought", "thinking", "rationale"):
+    for key in _PRIVATE_FIELDS:
         value = payload.get(key)
         if isinstance(value, str) and value.strip():
             return value.strip()

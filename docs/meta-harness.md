@@ -56,6 +56,8 @@ The implementation is distributed across [scheduler](../engine/swarm_lab/harness
 
 ## Two records, one experience
 
+[Our interaction contracts and replay results](evaluations/harness-reconciliation.md) explain how an agent chooses a communication method, how the runtime checks its effects and which results remain unverified.
+
 Messages describe observations, ideas, challenges and requests. A task records a commitment, revision, owner and completion receipt. A message can outlive a closed task. A task can exist without a message. Use a common view with links between them. Preserve direct-message audiences and never infer an assignment from prose.
 
 Today, two concurrent posts that explicitly specify the same normalized target_path return one active item. Claim checks the observed revision. The owner can release it or complete it with a current shared file they published. The target is a coordination key, not an exclusive filesystem lock. Multiple independent alternatives should use different paths or untargeted tasks. Completion history survives later edits. New work can target a completed path again.

@@ -30,6 +30,7 @@ from swarm_lab.harness.context import (
     summarize_memory,
 )
 from swarm_lab.schemas import ChatMessage, CompletionResult, ProviderName
+from swarm_lab.harness.interactions import ACTION_FIELDS, ACTION_KINDS, INTERACTIONS, normalize_interaction
 from swarm_lab.harness.recall import recall_pages
 from swarm_lab.harness.research_audit import source_for
 
@@ -38,10 +39,6 @@ StopReason = Literal["stopped", "denied"]
 TurnStatus = Literal["paced", "acted", "pass", "failed", "stopped", "denied", "step_limit", "yielded"]
 EventKind = Literal["prompt", "reply", "action"]
 MEMORY_TOOLS = frozenset({"memory_read", "memory_write"})
-ACTION_FIELDS = frozenset({"action", "tool", "args", "text", "to", "path", "with", "attendees", "uses",
-                           "change_path", "decision"})
-ACTION_KINDS = ("say", "tool", "handoff", "meet", "pass")
-INTERACTION_TOOLS = frozenset({"meet", "handoff", "say", "pass"})
 KIT_TOOL_NAMES = frozenset({
     "web_search", "firecrawl_search", "fs_list", "fs_read", "fs_write", "bash", "memory_read", "memory_write",
     "marp_render", "view_render", "python", "publish", "claim", "inspect_artifact",
@@ -219,7 +216,6 @@ class TurnCursor(BaseModel):
     feedback: tuple[str, ...]
     missing_reads: tuple[str, ...]
     prior_missing: tuple[str, ...]
-    last_public: str
     talk_follow_up: bool
     work_used: int = Field(ge=0)
     plan_reads: dict[str, str] = Field(default_factory=dict)
@@ -582,7 +578,6 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
     receipts = list(resumed.receipts) if resumed is not None else []
     accepted = list(resumed.accepted) if resumed is not None else []
     missing_reads = set(resumed.missing_reads) if resumed is not None else set()
-    last_public = resumed.last_public if resumed is not None else ""
     talk_follow_up = resumed.talk_follow_up if resumed is not None else False
     work_used = resumed.work_used if resumed is not None else 0
     invalid_replies = 0
@@ -606,7 +601,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 step=step, calls=calls, next_action=next_action, receipts=tuple(receipts),
                 accepted=tuple(accepted), prior_heard=prior_heard, initial_tool_result=initial_tool_result,
                 feedback=tuple(feedback), missing_reads=tuple(sorted(missing_reads)),
-                prior_missing=tuple(sorted(prior_missing)), last_public=last_public,
+                prior_missing=tuple(sorted(prior_missing)),
                 talk_follow_up=talk_follow_up, work_used=work_used,
             ))
 
@@ -954,14 +949,6 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 continue
             invalid_replies = 0
 
-            if (
-                len(actions) == 1
-                and actions[0]["action"] == "say"
-                and not ("decision" in actions[0] or "change_path" in actions[0])
-                and last_public
-                and str(actions[0].get("text") or "").strip() == last_public
-            ):
-                actions = [{"action": "pass"}]
             calls = tuple(
                 ActionCall(action, turn_id, f"{turn_id}.{index}", result.provider, action.get("uses", []),
                            tokens, cost, result.latency_ms)
@@ -1005,8 +992,6 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 "ok": outcome.get("ok"), "error": outcome.get("error"), "error_code": outcome.get("error_code"),
             })
             feedback.append(json.dumps(outcome, ensure_ascii=True))
-            if kind in {"say", "meet", "handoff"} and action.get("text") and outcome.get("ok"):
-                last_public = str(action["text"])
             if kind == "tool":
                 tool = action.get("tool")
                 if str(tool or "") not in MEMORY_TOOLS:
@@ -1155,7 +1140,7 @@ def parse_actions(text: str, *, tools: frozenset[str] = KIT_TOOL_NAMES, shorthan
            any(not isinstance(item, dict) for item in payload["actions"]) for payload in objects):
         return _reject("invalid_action", "Each action must be an object. Nothing executed.")
     items = [
-        _normalize_action_item(item)
+        normalize_interaction(item)
         for payload in objects
         for item in (payload["actions"] if isinstance(payload.get("actions"), list) else [payload])
         if isinstance(item, dict)
@@ -1178,8 +1163,11 @@ def parse_actions(text: str, *, tools: frozenset[str] = KIT_TOOL_NAMES, shorthan
     ]
     if broken:
         return _reject("invalid_json", json_feedback(cleaned, _spans[-1][1] if _spans else 0))
-    if any(item.get("action") == "invalid_message" for item in items):
-        return _reject("invalid_message", "Use say with nonempty text and optionally one exact agent ID in to.")
+    for item in items:
+        if item.get("action") == "invalid_message":
+            spec = INTERACTIONS.get(str(item.get("kind")))
+            hint = spec.guidance if spec else "Choose a listed action."
+            return _reject("invalid_message", "Invalid or conflicting fields. Nothing executed. " + hint)
     if len(actions) != len(items) or (not actions and cleaned.lower() not in {"", "ok", "pass", "silent"}):
         if objects and any(isinstance(payload.get("actions"), list) and not payload["actions"] for payload in objects):
             return _reject("empty_actions", "The reply contained an empty actions list.")
@@ -1219,46 +1207,6 @@ def parse_actions(text: str, *, tools: frozenset[str] = KIT_TOOL_NAMES, shorthan
             except (ValueError, RecursionError):
                 return _reject("invalid_json", "Write a finite JSON object.")
     return {"actions": actions or [{"action": "pass"}], **({"shorthand": aliases} if aliases else {})}
-
-
-def _normalize_action_item(item: dict[str, Any]) -> dict[str, Any]:
-    """Normalize tool-shaped communication to the ordinary routed action. Preserve the recipient."""
-    tool = str(item.get("tool") or "")
-    if item.get("action") == "say" or (item.get("action") == "tool" and tool == "say"):
-        args = item.get("args", {})
-        # Never turn an ambiguous direct message into a broadcast.
-        fields = {"text", "message", "to", "uses", "change_path", "decision"}
-        if (not isinstance(args, dict) or set(args) - fields
-                or set(item) - fields - {"action", "args", "tool"}):
-            return {"action": "invalid_message"}
-        targets = [obj["to"] for obj in (item, args) if "to" in obj]
-        if any(not isinstance(t, str) or not t.strip() or t != targets[0] for t in targets):
-            return {"action": "invalid_message"}
-        texts = [obj[k] for obj in (item, args) for k in ("text", "message") if k in obj]
-        extra = {}
-        for field in ("change_path", "decision"):
-            values = [obj[field] for obj in (item, args) if field in obj]
-            if values:
-                if (extra or not targets or len(values) != 1 or not isinstance(values[0], str)
-                        or not values[0].strip() or len(values[0]) > 240):
-                    return {"action": "invalid_message"}
-                extra[field] = values[0]
-        if "decision" in extra and extra["decision"] not in ("accepted", "blocked", "declined"):
-            return {"action": "invalid_message"}
-        if not texts or any(not isinstance(t, str) or not t.strip() or t != texts[0] for t in texts):
-            return {"action": "invalid_message"}
-        return {"action": "say", "text": texts[0], **extra, **({"to": targets[0]} if targets else {}),
-                **({"uses": item.get("uses", args.get("uses"))} if "uses" in item or "uses" in args else {})}
-    if item.get("action") == "tool" and tool in INTERACTION_TOOLS:
-        args = item.get("args") if isinstance(item.get("args"), dict) else {}
-        converted: dict[str, Any] = {"action": tool}
-        for key in ("text", "to", "path", "with", "attendees", "uses"):
-            if key in item:
-                converted[key] = item[key]
-            elif key in args:
-                converted[key] = args[key]
-        return converted
-    return item
 
 
 def json_feedback(text: str, start: int) -> str:

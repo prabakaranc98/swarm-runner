@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
@@ -8,14 +9,6 @@ from swarm_lab.harness.workspace import Workspace
 
 MEMORY_FILE = "memory/journal.md"
 JOURNAL_LIMIT = 6000
-
-ROUTINE = (
-    "said still here",
-    "said watching",
-    "said i am reading",
-    "said i am checking",
-    "said the shared notes cover",
-)
 
 
 def ensure_memory_file(workspace: Workspace, agent_id: str) -> str:
@@ -56,16 +49,31 @@ def update_memory_file(
     return updated
 
 
+def note_label(key: str) -> str:
+    """Quote ambiguous labels while keeping existing simple keys readable."""
+    key = " ".join(key.split())
+    return "@key " + json.dumps(key, ensure_ascii=False) if ": " in key or key.startswith("@key ") else key
+
+
+def _note_key(body: str) -> str | None:
+    if body.startswith('@key "'):
+        try:
+            label, end = json.JSONDecoder().raw_decode(body, len("@key "))
+            if body[end:].startswith(": "):
+                return label.casefold()
+        except ValueError:
+            pass  # Legacy unquoted text
+    label, sep, _ = body.partition(": ")
+    return label.casefold() if sep else None
+
+
 def current_note(text: str, key: str) -> str | None:
     """Look up an explicit key before matching incidental text or activity."""
-    wanted = key.strip().casefold()
+    wanted = " ".join(key.split()).casefold()
     for line in reversed(text.splitlines()):
-        if not re.search(r" \[memory:[a-z0-9.]+\]$", line):
-            continue
-        body = re.sub(r"^- Round [0-9]+: ", "", line)
-        label, separator, _ = body.partition(": ")
-        if separator and label.casefold() == wanted:
-            return line
+        if re.search(r" \[memory:[a-z0-9.]+\]$", line):
+            if _note_key(re.sub(r"^- Round [0-9]+: ", "", line)) == wanted:
+                return line
     return None
 
 
@@ -81,10 +89,11 @@ def record_tool_memory(agent, tick, tool, scope, path, ok, limit):
                                         note.partition(": ")[2] in (key + " failed", key + " succeeded"))]
             note_memory(agent, f"round {tick}: {key} {'succeeded' if ok else 'failed'}", limit)
             return
-    note_memory(agent, f"round {tick}: tried {tool}; {'ok' if ok else 'failed'}", limit)
+    target = f" {scope} {path}" if path and len(path) <= 160 else ""
+    note_memory(agent, f"round {tick}: tried {tool}{target}; {'ok' if ok else 'failed'}", limit)
 
 
-def journal_selection(lines: list[str], limit: int) -> list[str]:
+def journal_selection(lines: list[str], limit: int, *, explicit_only: bool = False) -> list[str]:
     """Reserve space for the latest explicit notes. Keep one value per current key."""
     explicit, routine, seen = [], [], set()
     for line in reversed(lines):
@@ -94,8 +103,10 @@ def journal_selection(lines: list[str], limit: int) -> list[str]:
         if re.match(r"After \S+ round \d+, I kept \d+ notes\.", body) and "[memory:" not in body:
             continue
         if re.search(r" \[memory:[a-z0-9.]+\]$", body):
-            key = ("note", body.partition(": ")[0].casefold())
+            key = ("note", _note_key(body) or body.casefold())
             bucket = explicit
+        elif explicit_only:
+            continue
         else:
             key = ("activity", body)
             bucket = routine
@@ -128,7 +139,7 @@ def _compact_journal(text: str) -> str:
 
 
 def note_memory(agent: AgentState, note: str, limit: int) -> None:
-    """Keep a working memory. Compress older routine notes instead of only appending."""
+    """Keep the seed and the most recent observations within the entry budget."""
     cleaned = " ".join(note.split())
     if not cleaned:
         return
@@ -141,69 +152,31 @@ def note_memory(agent: AgentState, note: str, limit: int) -> None:
 
 
 def compress_memory(agent: AgentState, limit: int) -> dict[str, Any]:
-    """Keep the goal and important observations. Drop or compress the rest."""
-    # Each study seeds its first slot with a goal, original opinion or private clue.
-    # Consolidation must not depend on which words the study uses for that seed.
-    head = [item for item in agent.memory[:1] if item and not item.startswith("summary:")]
-    important: list[str] = []
-    routine: list[str] = []
-    for item in agent.memory[len(head):]:
-        # Summaries describe observations. They are not new observations.
-        if item.startswith("summary:"):
-            continue
-        lower = item.lower()
-        if any(marker in lower for marker in ROUTINE):
-            routine.append(item)
-            continue
-        if any(
-            marker in lower
-            for marker in ("succeeded", "wrote", "search", "handoff", "disagree", "review", "failed", "meeting")
-        ):
-            important.append(item)
-        else:
-            routine.append(item)
-    remaining = max(0, limit - len(head))
-    count = remaining - int(remaining > 1)
-    kept = important[-count:] if count else []
-    dropped = routine + important[:len(important) - len(kept)]
-    summary = _summarize(kept, dropped)
-    digest = [f"summary: {summary}"] if remaining > len(kept) else []
-    agent.memory = head + digest + kept
+    """Summarize for the audit log without putting a second copy into working memory."""
+    # The seed is opaque study data. Discard generated summaries from old checkpoints.
+    head = agent.memory[:1]
+    observations = [item for item in agent.memory[1:] if not item.startswith("summary:")]
+    cut = max(0, len(observations) - (limit - len(head)))
+    dropped, kept = observations[:cut], observations[cut:]
+    agent.memory = head + kept
+    highlights = " · ".join(note[:180] for note in kept[-3:])
     return {
-        "summary": summary,
+        "summary": f"Retained {len(kept)} observations, evicted {len(dropped)}. {highlights}".rstrip(),
         "kept": list(agent.memory),
         "dropped": dropped[-8:],
     }
 
 
 def consolidate_memory(agent: AgentState, limit: int, *, round_index: int, phase: str) -> dict[str, Any]:
-    """Quiet pass: review memory and write a shorter summary of what mattered."""
+    """Record a bounded snapshot for operators without ranking the agent's language."""
     before = list(agent.memory)
     result = compress_memory(agent, limit)
-    summary = (
-        f"After {phase} round {round_index}, I kept {len(result['kept'])} notes. "
-        f"{result['summary']}"
-    )
-    # The summary replaces the compressed line so the quiet pass is visible.
-    for index, note in enumerate(agent.memory):
-        if note.startswith("summary:"):
-            agent.memory[index] = f"summary: {summary}"
-            break
     return {
         "round": round_index,
         "phase": phase,
         "agent_id": agent.id,
-        "summary": summary,
+        "summary": f"After {phase} round {round_index}, I kept {len(result['kept'])} notes. {result['summary']}",
         "before": before[-6:],
-        "memory": list(agent.memory),
+        "memory": result["kept"],
         "dropped": result["dropped"],
     }
-
-
-def _summarize(kept: list[str], dropped: list[str]) -> str:
-    if not kept and not dropped:
-        return "Nothing important happened yet."
-    highlights = " · ".join(note[:180] for note in kept[-3:]) if kept else "no durable observation"
-    if dropped:
-        return f"{highlights}. Compressed {len(dropped)} routine notes."
-    return highlights

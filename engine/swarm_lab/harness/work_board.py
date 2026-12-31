@@ -88,10 +88,8 @@ class WorkBoard:
             ToolSpec(WORK_LIST, list_work, "shared",
                      'List shared work. Optional id, state (open/claimed/done), or after cursor.', effect="local_read"),
             ToolSpec(WORK_UPDATE, update_work, "shared",
-                     'post: title, optional details and suggested_peer. Include target_path for a shared output. '
-                     'An active task for that path returns existing. Check its owner. '
-                     'claim/release/complete: id and revision. '
-                     'Complete also takes path to your published result. Pass the verb as operation.', effect="board"),
+                     'Use operation=post with title, optional details, suggested_peer, target_path (reuses active task). '
+                     'For claim/release/complete send operation, id, revision. Complete needs published path.', effect="board"),
         )
         if not enable_wait:
             return tools

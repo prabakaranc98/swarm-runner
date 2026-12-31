@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from swarm_lab.harness.failures import tool_failure
+from swarm_lab.harness.interactions import INTERACTIONS
 from swarm_lab.harness.workspace import SwarmSpace, Workspace
 
 ToolHandler = Callable[..., dict[str, Any]]
@@ -28,7 +29,7 @@ PARALLEL_EXECUTION = {
     "interaction": ["shared context", "messages", "meetings", "handoffs"],
 }
 
-INTERACTION_PRIMITIVES = ("say", "meet", "handoff", "pass", "claim")
+INTERACTION_PRIMITIVES = (*INTERACTIONS, "claim")
 
 
 @dataclass(frozen=True)
@@ -82,6 +83,8 @@ class ToolKit:
 
     def register(self, spec: ToolSpec) -> None:
         from swarm_lab.harness.single_use import SingleUse
+        if spec.name in INTERACTIONS:
+            raise ValueError(f"{spec.name} is reserved for an interaction")
         if isinstance(spec.handler, SingleUse) and (
                 spec.name != spec.handler.name or spec.scope != "private" or spec.asynchronous):
             raise ValueError("Single-use handlers need the registered name and synchronous private scope")
