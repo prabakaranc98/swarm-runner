@@ -27,15 +27,18 @@ async def run_durable_turn(
     if activation.agent_id != request.agent_id:
         raise ValueError("Turn does not belong to its activation")
     outbox: list[MessageDraft] = []
-    lines = [
-        f"[ref:mail:{item.sequence}] {item.sender or 'host'} ({item.topic}): {item.text}"
-        for item in activation.inbox
-    ]
-    refs = tuple(f"mail:{item.sequence}" for item in activation.inbox)
+    mail = tuple((item.sequence, f"[ref:mail:{item.sequence}] {item.sender or 'host'} ({item.topic}): {item.text}")
+                 for item in activation.inbox)
+    sequences = tuple(seq for seq, _ in mail)
+    # Validate the entire claim before a model call, tool effect or cursor invalidation.
+    # Otherwise an oversized later page could strand work done on the first one.
+    for seq, line in mail:
+        if len(line) > request.profile.context_policy.message_chars:
+            raise ValueError(f"Mail {seq} exceeds message_chars. Increase the budget or send a file reference.")
 
     async def context() -> ContextSnapshot:
         snapshot = await ports.context()
-        return replace(snapshot, heard=[*snapshot.heard, *lines], displayed_refs=(*snapshot.displayed_refs, *refs))
+        return replace(snapshot, mail=mail)
 
     async def interact(call: ActionCall) -> dict:
         action = call.action
@@ -52,6 +55,9 @@ async def run_durable_turn(
 
     if ports.persistence is not None and ports.persistence.resume is not None:
         ports.persistence.resume.verify(request)
+        prior = ports.persistence.resume.presented_mail
+        if prior != sequences[:len(prior)]:
+            raise ValueError("Previously presented mail differs from the claimed inbox")
         for receipt in ports.persistence.resume.receipts:
             if receipt.outcome.get("disposition") == "staged":
                 if receipt.call.action["action"] != "say" or not (await interact(receipt.call))["ok"]:
@@ -59,4 +65,6 @@ async def run_durable_turn(
 
     result = await run_turn(request, replace(ports, context=context, interact=interact))
     commit = decide(result)
+    if commit.consumed_through not in (None, activation.cursor, *result.presented_mail):
+        raise ValueError("Only fully presented mail from answered prompts can be acknowledged")
     return replace(commit, messages=(*commit.messages, *outbox))

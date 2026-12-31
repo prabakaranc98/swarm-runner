@@ -12,6 +12,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from swarm_lab.harness.context import (
+    fit_mail,
     LISTING_CHARS,
     ContextPolicy,
     project_result,
@@ -82,6 +83,8 @@ class ContextSnapshot:
     direct_updates: tuple[tuple[str, str], ...] = ()
     project_notices: dict[str, str] | None = None
     retained_updates: tuple[tuple[str, str], ...] = ()
+    # Ordered queue deliveries use a cumulative cursor, unlike board messages.
+    mail: tuple[tuple[int, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -186,6 +189,8 @@ class TurnPorts:
     # the cursor before starting any projection that cannot safely run twice.
     replay_before_projection: Callable[[ActionCall], bool] = lambda _call: False
     review_hint: Callable[[list[dict]], tuple[list[dict], str]] | None = None
+    # Optional host accounting path. This port must only record a denial.
+    denied_tool: ActionPort | None = None
 
 
 @dataclass(frozen=True)
@@ -201,6 +206,7 @@ class TurnResult:
     # IDs of emitted replies when the completion port provides them. Replaced
     # length-limited attempts remain in the caller's admission ledger.
     accepted_attempt_ids: tuple[str, ...]
+    presented_mail: tuple[int, ...] = ()
 
 
 class TurnCursor(BaseModel):
@@ -219,6 +225,10 @@ class TurnCursor(BaseModel):
     talk_follow_up: bool
     work_used: int = Field(ge=0)
     plan_reads: dict[str, str] = Field(default_factory=dict)
+    used_tokens: int | None = Field(default=None, ge=0)
+    measured_calls: int = Field(default=0, ge=0)
+    replay: tuple[str, ...] = ()
+    presented_mail: tuple[int, ...] = ()
 
     def verify(self, request: TurnRequest) -> None:
         turn_id = f"{request.round_index}.{request.agent_id}.{self.step}"
@@ -572,6 +582,17 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
     resumed = persistence.resume if persistence is not None else None
     if resumed is not None:
         resumed.verify(request)
+    presented_mail = []
+    if resumed is not None:
+        measured_calls = resumed.measured_calls
+        used_tokens = resumed.used_tokens
+        if used_tokens is None:
+            # Legacy cursors have usage only for known replies. Count each batch once.
+            known = {r.call.turn_id: r.call.tokens for r in resumed.receipts}
+            known[resumed.calls[0].turn_id] = resumed.calls[0].tokens
+            used_tokens, measured_calls = sum(known.values()), len(known)
+        replay = list(resumed.replay)
+        presented_mail = list(resumed.presented_mail)
     initial_tool_result = resumed.initial_tool_result if resumed is not None else ports.memory.last_result()
     prior_heard = dict(resumed.prior_heard) if resumed is not None else {}
     feedback = list(resumed.feedback) if resumed is not None else []
@@ -584,16 +605,19 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
     checkpointable = persistence is not None
 
     def finish(status: TurnStatus) -> TurnResult:
-        return TurnResult(status, tuple(receipts), tuple(accepted))
-
-    if resumed is not None and receipts and receipts[-1].outcome.get("yield_turn"):
-        return finish("yielded")
+        return TurnResult(status, tuple(receipts), tuple(accepted), tuple(presented_mail))
 
     def finish_actions() -> TurnResult:
         work = [receipt for receipt in receipts if receipt.call.action["action"] != "pass"]
         if not work:
             return finish("pass")
         return finish("acted" if any(receipt.outcome.get("ok") for receipt in work) else "failed")
+
+    if resumed is not None and receipts:
+        if receipts[-1].outcome.get("assignment_complete"):
+            return finish_actions()
+        if receipts[-1].outcome.get("yield_turn"):
+            return finish("yielded")
 
     def save(step: int, calls: tuple[ActionCall, ...], next_action: int, prior_missing: set[str]) -> None:
         if persistence is not None and checkpointable:
@@ -602,7 +626,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 accepted=tuple(accepted), prior_heard=prior_heard, initial_tool_result=initial_tool_result,
                 feedback=tuple(feedback), missing_reads=tuple(sorted(missing_reads)),
                 prior_missing=tuple(sorted(prior_missing)),
-                talk_follow_up=talk_follow_up, work_used=work_used,
+                talk_follow_up=talk_follow_up, work_used=work_used, used_tokens=used_tokens,
+                replay=tuple(replay), presented_mail=tuple(presented_mail), measured_calls=measured_calls,
             ))
 
     first_step = resumed.step if resumed is not None else 1
@@ -611,7 +636,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                              and work_used >= request.max_work_steps and resumed is None)
         if reason := ports.stop():
             return finish(reason)
-        if should_yield_tokens(profile.token_allowance, used_tokens, measured_calls):
+        # Pace future calls, never the remaining actions in an already admitted reply.
+        if resumed is None and should_yield_tokens(profile.token_allowance, used_tokens, measured_calls):
             return finish("paced")
         if resumed is not None:
             calls = resumed.calls
@@ -716,6 +742,9 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             if not heard and replay:
                 bounded_heard = ["Previously shown. Use only if relevant."] + replay
             replay = []
+            page, bounded_heard = fit_mail(
+                snapshot.mail[len(presented_mail):], bounded_heard, policy.message_chars,
+            )
             repeats = repeated_reads(receipts, snapshot.shared_versions)
             if receipts:
                 latest = receipts[-1]
@@ -855,6 +884,12 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             final_chars = prompt_chars(messages)
             input_refs = visible_refs(snapshot.displayed_refs, user_text, raw_result, recalled=recalled)
             input_refs.extend(f"msg-{item}" for item in inputs)
+            visible_mail = []
+            for seq, line in page:
+                if line not in user_text:
+                    break
+                visible_mail.append(seq)
+                input_refs.append(f"mail:{seq}")
             # Do not consume a delivery just because it was queued. Try omitted
             # updates on the next step, without replaying the eight already shown.
             if heard:
@@ -867,6 +902,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             await ports.observe("prompt", {
                 "round": request.round_index, "turn_id": turn_id, "input_refs": input_refs, "message_inputs": inputs,
                 "memory_inputs": memory_inputs(memory_notes, user_text),
+                **({"mail_presented": visible_mail, "mail_pending": len(snapshot.mail) - len(presented_mail)
+                    - len(visible_mail)} if snapshot.mail else {}),
                 "shared_pages": pages,
                 **({"change_requests": reminders} if reminders else {}),
                 **({"deferred_requests": [k for k, _ in snapshot.change_requests if k not in reminders]}
@@ -965,6 +1002,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                     return finish("failed")
                 continue
             invalid_replies = 0
+            if result.text.strip():
+                presented_mail.extend(visible_mail)
 
             calls = tuple(
                 ActionCall(action, turn_id, f"{turn_id}.{index}", result.provider, action.get("uses", []),
@@ -994,7 +1033,18 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             if kind == "pass":
                 outcome = {"tried": {"action": "pass"}, "ok": True, "public_message": ""}
             elif kind == "tool":
-                outcome = await ports.tool(call)
+                name = action.get("tool")
+                if not isinstance(name, str) or not name.strip():
+                    outcome = {"tried": action, "ok": False, "error_code": "invalid_tool",
+                               "error": "Select a tool by its listed name."}
+                elif profile.available_tools is not None and name not in tools:
+                    if ports.denied_tool:
+                        outcome = await ports.denied_tool(call)
+                    else:
+                        outcome = {"tried": action, "tool": name, "ok": False, "error_code": "turn_restriction",
+                                   "error": "Tool unavailable this turn. Choose a listed tool or pass."}
+                else:
+                    outcome = await ports.tool(call)
                 if (action.get("tool") == "fs_read" and not profile.review_context
                         and (policy.track_changes or "context_focus" in tools or "plan_update" in tools)):
                     args = action.get("args")
@@ -1206,6 +1256,8 @@ def parse_actions(text: str, *, tools: frozenset[str] = KIT_TOOL_NAMES, shorthan
     # identical text. Never infer missing destinations or execute invalid JSON.
     for action in actions:
         args = action.get("args")
+        if action["action"] == "tool" and (not isinstance(action.get("tool"), str) or not action["tool"].strip()):
+            return _reject("invalid_tool", "Select a tool by its listed name. Nothing executed.")
         if (action["action"] == "tool" and action.get("tool") in ("fs_write", "publish")
                 and isinstance(args, dict) and "uses" in args):
             nested = args.pop("uses")

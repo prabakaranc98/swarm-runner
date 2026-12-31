@@ -159,6 +159,25 @@ def bound_heard(heard: list[str], *, durable: str = "run messages", budget: int 
     return bounded
 
 
+def fit_mail(pending: tuple[tuple[int, str], ...], board: list[str], budget: int):
+    """Reserve a contiguous prefix for durable mail. Keep remaining board updates in order."""
+    if not pending:
+        return (), board
+    page = []
+    for seq, line in pending:
+        if len(page) == HEARD_LINES or len(line) > budget:
+            break
+        page.append((seq, line))
+        budget -= len(line) + 1
+    remaining = []
+    for line in reversed(board):
+        if len(remaining) + len(page) >= HEARD_LINES or len(line) > budget:
+            break
+        remaining.append(line)
+        budget -= len(line) + 1
+    return tuple(page), [*(line for _, line in page), *reversed(remaining)]
+
+
 def latest_teammate_updates(
     heard: list[str], *, previous: dict[str, str] | None = None,
 ) -> tuple[list[str], dict[str, str]]:

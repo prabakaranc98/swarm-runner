@@ -2316,7 +2316,7 @@ class TeamworkEngine:
         submissions: set[str] = set()
         panel_reads = []
 
-        async def execute(call: ActionCall) -> dict[str, Any]:
+        async def execute(call: ActionCall, *, denied=False) -> dict[str, Any]:
             before_projection = None
             if turn_persistence is not None and replay_before_projection(call):
                 before_projection = turn_persistence.invalidate
@@ -2328,6 +2328,7 @@ class TeamworkEngine:
                 has_next_turn=has_next_turn,
                 link=call.trace_link(), record_review_candidate=False, before_projection=before_projection,
                 disabled_tools=restricted, repair_job=repair_job, submissions=submissions, panel_reads=panel_reads,
+                turn_denied=denied,
             )
             if outcome.get("ok") and call.action.get("action") in ("say", "meet", "handoff"):
                 harness.resolve_delivery(call.action)
@@ -2455,6 +2456,7 @@ class TeamworkEngine:
                                            isolated=isinstance(repair_job, PanelJob)),
                 persistence=turn_persistence,
                 replay_before_projection=replay_before_projection,
+                denied_tool=lambda call: execute(call, denied=True),
                 review_hint=review_hint if rechecking else None,
             ),
         )
@@ -2554,6 +2556,7 @@ class TeamworkEngine:
         record_review_candidate: bool = True,
         before_projection: Callable[[], None] | None = None,
         disabled_tools: tuple[str, ...] = (),
+        turn_denied: bool = False,
         repair_job: repair.Assignment | None = None,
         submissions: set[str] | None = None,
         panel_reads: list | None = None,
@@ -2596,6 +2599,10 @@ class TeamworkEngine:
                 if tool == "publish" and "fs_write" in harness.permissions:
                     error += ". Use fs_write with scope shared, path and your full text in args.content."
                 outcome = {"ok": False, "tool": tool, "error": error}
+            elif turn_denied:
+                error = ("Waiting requires independent scheduling and a later scheduled main turn for this agent"
+                         if tool == WORK_WAIT else "Tool unavailable this turn. Choose a listed tool or pass.")
+                outcome = {"ok": False, "tool": tool, "error_code": "turn_restriction", "error": error}
             elif (research_source and getattr(plugin, "plan_path", None)
                   and not space.shared.artifact((plugin.plan_path,))):
                 outcome = {"ok": False, "tool": tool, "error": f"Publish or coordinate the shared {plugin.plan_path} before search."}
