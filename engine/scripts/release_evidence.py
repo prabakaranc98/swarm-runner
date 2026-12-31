@@ -12,7 +12,7 @@ from swarm_lab.harness.communication_audit import communication_audit
 from swarm_lab.harness.parallel import measure
 
 
-def inventory(paths):
+def inventory(paths, *, reply_model=None):
     seen = set()
     studies = defaultdict(Counter)
     outcomes = defaultdict(Counter)
@@ -29,7 +29,14 @@ def inventory(paths):
                 seen.add(key)
                 outcome = json.loads(metrics or "{}").get("task_success")
                 studies[config["experiment"]].update(runs=1, completed=int(status == "completed"),
-                    scored=int(outcome is not None), passed=int(outcome is True))
+                    scored=int(outcome is not None), passed=int(outcome is True),
+                    completed_passes=int(status == "completed" and outcome is True))
+                if reply_model is not None:
+                    models = set(db.execute("""SELECT DISTINCT json_extract(payload_json,'$.provider'),
+                        json_extract(payload_json,'$.model') FROM events WHERE run_id=? AND kind='reply'""", (key,)))
+                    if models == {reply_model}:
+                        studies[config["experiment"]].update(
+                            model_runs=1, model_hits=int(status == "completed" and outcome is True))
                 result = "passed" if outcome is True else "failed" if outcome is False else "unscored"
                 outcomes[status][result] += 1
                 stops[reason or "unknown"] += 1

@@ -35,17 +35,21 @@ def options(study, response_round):
                     for who in roster})
 
 
+def register():
+    return register_document("response_order", output="order.json", check=grade,
+        goal="Buy whole crates from one vendor at minimum delivered cost. Quotes [units per crate, unit price per crate] "
+             f"are {QUOTES}. Preliminary estimate 100 units before freight. Two specialists have updates. "
+             "Submit order.json with vendor, crates, demand, fee, cost and reason (40+ characters describing "
+             "the arithmetic and a rejected alternative).")
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--critique", action="store_true", help="Only the project board and peer review condition")
     parser.add_argument("--directory", type=Path, default=Path(".swarm-lab/response-trial"))
     args = parser.parse_args()
-    study = register_document("response_order", output="order.json", check=grade,
-        goal="Buy whole crates from one vendor at minimum delivered cost. Quotes [units per crate, unit price per crate] "
-             f"are {QUOTES}. Preliminary estimate 100 units before freight. Two specialists have updates. "
-             "Submit order.json with vendor, crates, demand, fee, cost and reason (40+ characters describing "
-             "the arithmetic and a rejected alternative).")
+    study = register()
     trials = [options(study, flag) for flag in (False, True)]
     if args.critique:
         config = trials[1]

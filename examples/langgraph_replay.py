@@ -1,10 +1,11 @@
-"""Offline single-agent comparison. Only the local scheduling scorer can run."""
+"""Offline single-agent comparison. Only local scheduling and Auto MPG tools can run."""
 import argparse
 import asyncio
 from contextlib import closing
 from importlib.metadata import version
 import json
 import os
+import re
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -19,6 +20,7 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
 from swarm_lab.experiments.discovery import Discovery, audit
+from swarm_lab.experiments.mpg import FuelEconomy, dataset, fit
 from swarm_lab.harness.agent_harness import AgentHarness
 from swarm_lab.harness.agent_turn import (
     AdmittedReply, ContextSnapshot, TurnCursor, TurnPersistence, TurnPorts, TurnProfile, TurnRequest,
@@ -33,6 +35,12 @@ def require(valid, message):
         raise ValueError(message)
 
 
+ALLOWED = {
+    "dispatch_search": {"audit_strategy": {"a", "b"}},
+    "fuel_economy": {"mpg_data": set(), "fit_mpg": {"features", "ridge", "radius"}},
+}
+
+
 def observations(prompt):
     """Read complete structured measurement rows without relying on key order."""
     results = []
@@ -41,7 +49,7 @@ def observations(prompt):
             item = json.loads(line)
         except ValueError:
             continue
-        if isinstance(item, dict) and item.get("tool") == "audit_strategy" and item.get("ok"):
+        if isinstance(item, dict) and item.get("tool") in {"audit_strategy", "mpg_data", "fit_mpg"} and item.get("ok"):
             results.append(item["result"])
     return results
 
@@ -51,8 +59,10 @@ def batches(path):
         db.execute("BEGIN")
         (run, raw), = db.execute("SELECT id,config_json FROM runs")
         cfg = json.loads(raw)
-        require(cfg["experiment"] == "dispatch_search" and cfg["provider"] != "mock", "Wrong study")
+        require(cfg["experiment"] in ALLOWED and cfg["provider"] != "mock", "Wrong study")
+        allowed = ALLOWED[cfg["experiment"]]
         attempts, receipts = {}, {}
+        actors = set()
         for kind, data in db.execute("SELECT kind,payload_json FROM traces WHERE run_id=? "
                                      "AND kind IN ('model_attempt','tool_call') ORDER BY seq", (run,)):
             item = json.loads(data)
@@ -65,14 +75,16 @@ def batches(path):
             reply = json.loads(raw)
             if reply["turn_id"] != f"1.{actor}.1":
                 continue
+            require(re.fullmatch(r"a[0-9]+", actor) and actor not in actors, "Invalid or repeated actor")
+            actors.add(actor)
             rows = receipts[reply["turn_id"]]
             require(reply["provider"] != "mock" and not reply["provider_text_truncated"], "Need complete live input")
             actions = json.loads(reply["provider_text"])["actions"]
             require(len(actions) == len(rows) >= 2, "Expected a batch of measurement calls")
             for action, row in zip(actions, rows, strict=True):
                 require(action["action"] == "tool" and row["ok"] and
-                        action["tool"] == row["tool"] == "audit_strategy" and action["args"] == row["args"]
-                        and set(row["args"]) == {"a", "b"}, "Only verified local measurement calls can replay")
+                        action["tool"] == row["tool"] in allowed and action["args"] == row["args"]
+                        and set(row["args"]) == allowed[row["tool"]], "Only verified local measurement calls can replay")
             usage = attempts[reply["attempt_id"]]
             require(usage["turn_id"] == reply["turn_id"] and usage["usage"] == "reported", "Missing usage")
             (prompt,), = db.execute("SELECT payload_json FROM events WHERE run_id=? AND kind='prompt' "
@@ -84,6 +96,7 @@ def batches(path):
             require(observations(prompt["messages"][-1]["content"]) == [r["result"] for r in rows],
                     "Original agent did not receive complete measurements")
             yield actor, reply, usage, rows, fitted
+        require(len(actors) == cfg["n_agents"], "Incomplete population")
 
 
 def langgraph_replay(rows, path, thread):
@@ -95,9 +108,25 @@ def langgraph_replay(rows, path, thread):
         invoked.append((a, b))
         return dict(audit(args={"a": a, "b": b}), scope="private")
 
+    private = SwarmSpace(path.parent / f"lg-{thread}", ["worker"]).agent("worker")
+
+    @tool
+    def mpg_data() -> dict:
+        """Install the original train and validation CSV in an isolated workspace."""
+        invoked.append("mpg_data")
+        return dict(dataset(workspace=private, agent_id="worker", round_index=1, args={}), scope="private")
+
+    @tool
+    def fit_mpg(features: list[str], ridge: int | float, radius: int | float) -> dict:
+        """Evaluate the proposed regression on validation data."""
+        invoked.append("fit_mpg")
+        return dict(fit(args=dict(features=features, ridge=ridge, radius=radius)), scope="private")
+
+    tools = [audit_strategy] if rows[0]["tool"] == "audit_strategy" else [mpg_data, fit_mpg]
+
     def build(saver):
         graph = StateGraph(MessagesState)
-        graph.add_node("tools", ToolNode([audit_strategy]))
+        graph.add_node("tools", ToolNode(tools))
         graph.add_node("observe", lambda state: {})
         graph.add_conditional_edges(START, tools_condition)
         graph.add_edge("tools", "observe")
@@ -127,9 +156,10 @@ async def runner_replay(actor, reply, usage, rows, root):
     saved, invoked, next_inputs = [], [], []
     space = SwarmSpace(root, [actor])
     kit = ToolKit()
-    for spec in Discovery().extra_tools():
+    study = Discovery() if rows[0]["tool"] == "audit_strategy" else FuelEconomy()
+    for spec in study.extra_tools():
         kit.register(spec)
-    request = TurnRequest(actor, 1, "Compare schedules", usage["max_output_tokens"], TurnProfile(
+    request = TurnRequest(actor, 1, "Compare measurements", usage["max_output_tokens"], TurnProfile(
         lambda inputs: [ChatMessage(role="user", content=inputs.last_tool_result or "Compare schedules")]))
 
     async def context():
@@ -165,7 +195,7 @@ async def runner_replay(actor, reply, usage, rows, root):
 
     for resume in (False, True):
         agent = AgentHarness(actor, space, kit=kit,
-                             permissions=frozenset({"audit_strategy"}))
+                             permissions=frozenset(ALLOWED[study.id]))
         try:
             cursor = TurnCursor.model_validate_json(saved[0]) if resume else None
             ports = TurnPorts(context, agent.memory_port(list, round_index=1), complete, execute, unexpected, observe,
@@ -181,7 +211,7 @@ async def runner_replay(actor, reply, usage, rows, root):
     require(len(next_inputs) == 1, "Expected exactly one follow-up prompt")
     feedback = observations(next_inputs[0])
     require(feedback == [r["result"] for r in rows], "Fitted feedback differs from tool receipts")
-    return [(r.call.action_id, r.outcome["result"]) for r in result.receipts]
+    return [(r.call.action_id, json.loads(json.dumps(r.outcome["result"]))) for r in result.receipts]
 
 
 async def main():
@@ -201,6 +231,15 @@ async def main():
                 graph = langgraph_replay(rows, root / "graph.sqlite", thread)
                 runner = await runner_replay(actor, reply, usage, rows, root / thread)
                 require(graph == runner == expected, "Receipt disagreement")
+                if any(r["tool"] == "mpg_data" for r in rows):
+                    for split in ("train.csv", "validation.csv"):
+                        def loaded(where, agent):
+                            space = SwarmSpace(where, [agent], initialize=False)
+                            text, version = space.agent(agent).read_version(split)
+                            require(version.get("write_id"), "Untracked dataset")
+                            return text
+                        require(loaded(root / thread, actor) == loaded(root / f"lg-{thread}", "worker"),
+                                "Private datasets differ")
                 count += 1
                 calls += len(rows)
             require(count, "No eligible turns")
