@@ -369,6 +369,10 @@ class TeamworkEngine:
             if saved_phase := resume_checkpoint.get("phase_progress"):
                 phase_progress = PhaseProgress.model_validate(saved_phase)
         space = SwarmSpace(self.workspace_root / run_id, [agent.id for agent in agents])
+        policy = config.context_policy
+        if policy.project_board or policy.share_trials or policy.peer_critique:
+            from swarm_lab.harness.project import Project
+            space.project = Project(config, plugin, space.private)
         if config.context_policy.track_changes:
             from swarm_lab.harness.changes import ChangeRequests
             state = resume_checkpoint["workspace"]["changes"] if resume_checkpoint else None
@@ -658,6 +662,9 @@ class TeamworkEngine:
                 review_round = config.rounds - config.repair_rounds
                 cycle = None
                 response_batches = {}
+                if config.context_policy.peer_critique and round_index == config.rounds - 1:
+                    grants = {who: swarm.harness(who).permissions for who in speakers}
+                    space.project.assign(config, space.shared, speakers, grants)
                 if config.context_policy.response_round and round_index == config.rounds:
                     owners, others = space.changes.response_batches(speakers, space.shared)
                     response_batches = {"authors": owners, "remaining": others}
@@ -702,6 +709,8 @@ class TeamworkEngine:
                         "speakers": speakers,
                         "review_batches": dict(batches) if len(batches) > 1 and not cycle and not config.final_writer and not response_batches else {},
                         **({"response_batches": response_batches} if response_batches else {}),
+                        **({"critique_assignments": space.project.assignments}
+                           if config.context_policy.peer_critique and round_index == config.rounds - 1 else {}),
                         **({"final_batches": dict(batches)} if config.final_writer and round_index == config.rounds else {}),
                         **({"repair_cycle": cycle} if cycle else {}),
                         "parallel": True,
@@ -797,6 +806,7 @@ class TeamworkEngine:
                         "files": space.all_files(),
                         **submission_progress(),
                         "budget": budget.snapshot().model_dump(),
+                        **({"project": space.project.stats()} if space.project else {}),
                         **({"repair_result": {"after": repair.summary(review_state()), "blocked": blocked}}
                            if cycle else {}),
                     },
@@ -804,7 +814,7 @@ class TeamworkEngine:
                 seq = self._event(run_id, seq, "budget", payload=budget.snapshot().model_dump())
 
                 awaiting_response = (config.context_policy.response_round and round_index < config.rounds
-                                     and space.changes.has_pending(space.shared))
+                                     and (config.context_policy.peer_critique or space.changes.has_pending(space.shared)))
                 if not awaiting_response and ready_to_finish():
                     converged = True
                     break
@@ -2197,11 +2207,17 @@ class TeamworkEngine:
                     notice = f"{wake_notice}\n{notice}"
                 if deliverable:
                     listing = f"{deliverable}\n{listing}"
+                project_notices = {}
+                if space.project and phase == "main" and not repair_job and not review_stage:
+                    project_notices = space.project.notices(
+                        space, agent.id, harness.permissions.difference(omit_tools), ledger, round_index == config.rounds)
+                    if project_notices:
+                        harness.review_notice = "\n".join([*project_notices.values(), harness.review_notice])
                 candidate_refs = [claim.get("claim_ref") for claim in space.open_claims()]
                 candidate_refs.extend(item.get("handoff_id") for item in space.received[agent.id])
                 refs = tuple(ref for ref in candidate_refs if ref)
             versions = {r["path"]: r.get("write_id") for r in ledger}
-            return ContextSnapshot(heard, listing, notice, refs, versions,
+            return ContextSnapshot(heard, listing, notice, refs, versions, project_notices=project_notices,
                                    direct_updates=(space.changes.context(agent.id)
                                                    if space.changes and contribution and not repair_job else ()),
                                    change_requests=(space.changes.reminders(agent.id, space.shared)
@@ -2336,14 +2352,17 @@ class TeamworkEngine:
         async def observe(kind: EventKind, payload: dict[str, Any]) -> None:
             async with locks["seq"]:
                 seq_box["seq"] = self._event(run_id, seq_box["seq"], kind, agent_id=agent.id, payload=payload)
-                if space.changes and not repair_job and phase == "main":
+                if (space.changes or space.project) and not repair_job and phase == "main":
                     if kind == "prompt":
                         pending_pages[payload["turn_id"]] = payload.get("shared_pages", []), payload.get("change_requests", [])
                     elif kind == "reply":
                         pages, keys = pending_pages.pop(payload["turn_id"], ((), ()))
                         if not payload.get("provider_text_empty"):
-                            space.changes.observed(agent.id, pages)
-                            space.changes.rotate(agent.id, keys)
+                            if space.project:
+                                space.project.observed(agent.id, pages)
+                            if space.changes:
+                                space.changes.observed(agent.id, pages)
+                                space.changes.rotate(agent.id, keys)
                 if config.context_policy.fresh_board and "inbox_read" in harness.permissions.difference(omit_tools):
                     if kind == "prompt":
                         pending_updates[payload["turn_id"]] = payload.get("message_inputs", {})
@@ -2624,6 +2643,11 @@ class TeamworkEngine:
             tool_latency_ms = round((time.perf_counter() - started_tool) * 1000, 2)
             wrote_path = ""
             result = outcome.get("result") if isinstance(outcome.get("result"), dict) else {}
+            if space.project and space.project.trials and phase == "main" and not repair_job:
+                # Serial on the event loop, after successful tool execution, before the next prompt.
+                repeat = space.project.trials.observe(agent.id, tool, outcome)
+                if repeat:
+                    outcome["team_trial"] = repeat
             work_item = result.get("work_item") if outcome.get("ok") and tool == WORK_UPDATE else None
             waits = bool(outcome.get("ok") and tool == WORK_WAIT)
             notify = space.work_board.on_revision if space.work_board is not None else None
@@ -2644,7 +2668,7 @@ class TeamworkEngine:
                 result["read_ref"] = link["action_id"]
             if isinstance(result.get("wrote"), dict):
                 wrote_path = str(result["wrote"].get("path") or "")
-            memory_touch = tool in {"memory_read", "memory_write", "plan_update"} or str(args.get("path") or wrote_path) == MEMORY_FILE
+            memory_touch = tool in {"memory_read", "memory_write", "plan_update", "context_focus"} or str(args.get("path") or wrote_path) == MEMORY_FILE
             if not memory_touch:
                 harness.last_tool = json.dumps({"tool": tool, **outcome}, ensure_ascii=True)
             if outcome.get("ok") and not result.get("skipped"):
@@ -2691,6 +2715,7 @@ class TeamworkEngine:
                         "scope": scope,
                         "args": _trim_args(args),
                         **({"research_source": research_source} if research_source else {}),
+                        **({"team_trial": outcome["team_trial"]} if "team_trial" in outcome else {}),
                         "ok": outcome.get("ok"),
                         "error": outcome.get("error"),
                         **({"error_code": outcome["error_code"]} if outcome.get("error_code") else {}),
@@ -2780,6 +2805,7 @@ class TeamworkEngine:
                 "error": outcome.get("error"),
                 **({"error_code": outcome["error_code"]} if outcome.get("error_code") else {}),
                 "result": outcome.get("result"),
+                **({"team_trial": outcome["team_trial"]} if "team_trial" in outcome else {}),
                 **({"yield_turn": True} if waits else {}),
                 "_effect_receipt": {
                     "outcome_unknown": outcome.get("effect_unknown"),

@@ -7,12 +7,23 @@ from swarm_lab.harness.failures import ToolPrecondition
 from swarm_lab.harness.kit import ToolSpec
 
 
-def _current(shared, path):
+def current_write(shared, path):
     try:
         _, identity = shared.read_version(path)
     except (OSError, ValueError):
         return None
     return identity.get("write_id")
+
+
+def verified_sources(space, agent_id, prior, paths, *, code):
+    sources = {}
+    reads = space.shared_reads.get(agent_id, {})
+    for path in paths:
+        write = reads.get(path)
+        if not write or prior.get(path) != write or current_write(space.shared, path) != write:
+            raise ToolPrecondition(code, f"First fs_read shared {path} and wait for its result")
+        sources[path] = write
+    return sources
 
 
 def project_plan(saved, shared, *, current_round=None):
@@ -21,7 +32,7 @@ def project_plan(saved, shared, *, current_round=None):
     if not revision:
         return None
     sources = body.get("sources", {})
-    changed = [path for path, write in sources.items() if _current(shared, path) != write]
+    changed = [path for path, write in sources.items() if current_write(shared, path) != write]
     prior = bool(current_round and current_round > saved["round"] and not sources)
     state = "retired" if not body else "stale" if changed else "unverified" if prior else "current"
     header = f"Private plan revision {revision} ({state}, round {saved['round']})."
@@ -73,7 +84,7 @@ def update_plan(*, space, workspace, agent_id, args, round_index, **_):
         if type(expected) is not int or expected != saved["revision"]:
             raise ToolPrecondition("plan_conflict", f"Use current plan revision {saved['revision']}")
         old = saved["body"].get("sources", {})
-        changed = [path for path, write in old.items() if _current(space.shared, path) != write]
+        changed = [path for path, write in old.items() if current_write(space.shared, path) != write]
         if body:
             paths = args.get("sources", list(old))
             if (not isinstance(paths, list) or len(paths) > 4 or
@@ -81,14 +92,7 @@ def update_plan(*, space, workspace, agent_id, args, round_index, **_):
                 raise ValueError("sources must be a list of up to four short shared file paths")
             if old.keys() - set(paths):
                 raise ToolPrecondition("plan_sources", "Keep existing sources or retire this plan before changing focus")
-            sources = {}
-            reads = space.shared_reads.get(agent_id, {})
-            for path in paths:
-                write = reads.get(path)
-                if not write or prior.get(path) != write or _current(space.shared, path) != write:
-                    raise ToolPrecondition("plan_unread", f"First fs_read shared {path} and wait for its result")
-                sources[path] = write
-            body["sources"] = sources
+            body["sources"] = verified_sources(space, agent_id, prior, paths, code="plan_unread")
             if saved["body"] == body:
                 raise ToolPrecondition("plan_unchanged", "Plan already current. Continue working or pass.")
         elif not saved["body"]:

@@ -97,6 +97,18 @@ export function Participation({run, live}: {run: RunRecord; live:boolean}) {
       <p className="mb-1">Files with links visible to recipients · {usage.research_transfers_shown} from {usage.research_senders_shown} distinct {usage.research_senders_shown === 1 ? "sender" : "senders"}</p>
       <p className="text-muted-foreground">Counts track files with links returned to the sender. Overlap requires a displayed link to appear in the recipient’s latest shared write. The writer may also have found it independently. Credit also requires a reference to the transfer or its read. Direct board reads and messages are separate. Check each claim against its source.</p>
     </section>}
+    {usage && (usage.project_sections != null || usage.critique_assigned != null || usage.shared_trials != null) &&
+      <section className="mb-3 space-y-2 rounded-lg border p-3 text-xs">
+        <strong>Project coordination</strong>
+        {usage.project_sections != null && <p>{usage.project_sections_shown} of {usage.project_sections} project updates fit in full across all prompts.</p>}
+        {usage.shared_trials != null && <p>{usage.shared_trials} shared trials · {usage.shared_repeats} repeats · {usage.shared_peer_repeats} repeats where a different agent last tested the same parameters.</p>}
+        {usage.critique_assigned != null && <>
+          <p>{usage.critique_assigned} draft checks assigned · {usage.critique_shown} instructions shown · {usage.critique_opened} drafts opened by the assigned reviewer</p>
+          <p>{usage.critique_changed} assigned drafts changed · {usage.critique_reopened} latest revisions opened by the reviewer</p>
+          {!!usage.critique_changed && usage.critique_changed > (usage.critique_reopened ?? 0) && <p className="text-amber-800">Some final revisions still need independent review.</p>}
+          <p className="text-muted-foreground">Opened means a page of that exact version appeared in a reviewer prompt. Review quality and acceptance require separate checks.</p>
+        </>}
+      </section>}
     {usage && !!usage.metered && <div className="mb-3 rounded-lg border p-3 text-xs">
       <strong>Context and tokens</strong> · {usage.metered} metered calls · {usage.input_tokens?.toLocaleString()} input · {usage.output_tokens?.toLocaleString()} output
       <p className="mt-1">{Math.round(usage.mean_input_tokens ?? 0).toLocaleString()} average input per call · {usage.peak_input_tokens?.toLocaleString()} peak</p>

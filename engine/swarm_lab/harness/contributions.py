@@ -11,6 +11,8 @@ class ContributionRule:
     parse: Callable[[str], Any]
     version: str = "1"
     public_measurement: Callable[[Any], str] | None = None
+    # Trusted plugin projection of an individual successful measurement to public parameters and score.
+    trial_projection: Callable[[dict], tuple[dict, dict]] | None = None
 
     def target(self, actor):
         from swarm_lab.harness.agent_turn import Contribution

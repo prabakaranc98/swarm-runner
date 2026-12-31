@@ -178,6 +178,18 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
     plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
     criteria = active_criteria(plugin, staged=merged["staged_review"], panel=merged["panel_source"]) or {}
     policy = ContextPolicy.model_validate(merged["context_policy"])
+    if (policy.project_board or policy.share_trials or policy.peer_critique) and (
+        merged["scheduling"] != "rounds" or merged["provider"] == "mock"
+        or getattr(plugin, "turn_protocol", "") != "actions" or merged["panel_source"]
+    ):
+        raise ValueError("Project policies require synchronized live action rounds without panel replay")
+    if policy.share_trials and (
+        merged["topology"] not in {"fully_connected", "broadcast_board"}
+        or not getattr(getattr(plugin, "contribution_rule", None), "trial_projection", None)
+    ):
+        raise ValueError("Trial sharing requires an all-to-all topology and a public trial projection")
+    if policy.peer_critique and (not policy.response_round or merged["rounds"] < 3):
+        raise ValueError("Peer critique requires a response round and at least three rounds")
     if policy.response_round and (
         not policy.track_changes or merged["rounds"] < 2 or n_agents < 2
         or merged["scheduling"] != "rounds" or merged["speak_policy"] != "all"

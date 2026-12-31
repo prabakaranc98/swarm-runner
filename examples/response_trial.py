@@ -38,6 +38,7 @@ def options(study, response_round):
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--critique", action="store_true", help="Only the project board and peer review condition")
     parser.add_argument("--directory", type=Path, default=Path(".swarm-lab/response-trial"))
     args = parser.parse_args()
     study = register_document("response_order", output="order.json", check=grade,
@@ -46,6 +47,11 @@ async def main():
              "Submit order.json with vendor, crates, demand, fee, cost and reason (40+ characters describing "
              "the arithmetic and a rejected alternative).")
     trials = [options(study, flag) for flag in (False, True)]
+    if args.critique:
+        config = trials[1]
+        config["context_policy"].update(project_board=True, peer_critique=True)
+        config["budget_usd"] = .38
+        trials = [config]
     for config in trials:
         print(config["context_policy"], preview(**config)["estimate"], flush=True)
     if not args.live:

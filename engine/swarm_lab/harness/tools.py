@@ -518,9 +518,11 @@ def _memory_write(workspace: Workspace, agent_id: str, args: dict[str, Any]) -> 
     if not key and not value:
         raise ToolError("key or value is required")
     note = f"{key}: {value}" if key and value else (value or key)
-    memory_ref = args.get("_action_ref")
-    if memory_ref:
-        note += f" [memory:{memory_ref}]"
+    # Standalone tool invocations have no swarm action ID. They still need a
+    # durable note identity for keyed replacement and stale summary detection.
+    from uuid import uuid4
+    memory_ref = args.get("_action_ref") or f"local.{uuid4().hex}"
+    note += f" [memory:{memory_ref}]"
     from swarm_lab.harness.memory import JOURNAL_LIMIT
     if len(note) > JOURNAL_LIMIT - 512:
         raise ToolError("Journal entry too long. Save full content in a private file and record a short note.")

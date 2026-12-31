@@ -1,5 +1,12 @@
 # General-purpose swarm runner · master checklist
 
+[Project awareness, reviewer exposure and trial repetition](evaluations/project-review.md)
+
+- [x] Trace a five-agent Sonnet draft through two cited peer requests, a revised decision and a reviewer opening that revision.
+- [x] Retire stale private summaries, preserve full page receipts for long reads and replay measurements from 33 live configurations.
+- [ ] P0 Establish how often revisions escape review when authors work in parallel. Measure the effect of version-aware reminders on repeated reads.
+- [ ] P1 Compare opt-in trial disclosure against post-submission sharing at equal cost, including independent replication and held-out quality.
+
 [Response round and five-agent Sonnet comparison](evaluations/response-round.md)
 
 [Current twelve-area engineering audit and use-case results](review/release-audit.md)

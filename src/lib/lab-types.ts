@@ -61,6 +61,7 @@ export type ExperimentSpec = {
   review_files?: string[];
   review_when_staged?: boolean;
   contribution_pattern?: string;
+  supports_trial_sharing?: boolean;
   supports_evidence_board?: boolean;
   supports_token_pacing?: boolean;
   live_only?: boolean;
@@ -120,6 +121,9 @@ export type ContextPolicy = {
   runtime_guide?: boolean;
   track_changes?: boolean;
   response_round?: boolean;
+  peer_critique?: boolean;
+  project_board?: boolean;
+  share_trials?: boolean;
   recall_pages?: boolean;
   message_chars?: number;
   evidence_chars?: number;

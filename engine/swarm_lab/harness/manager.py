@@ -669,7 +669,8 @@ def _validate_recovery_capabilities(
         saved["context_policy"].setdefault("focus_work", False)
         saved["context_policy"].setdefault("fresh_board", False)
         saved["context_policy"].setdefault("track_changes", False)
-        saved["context_policy"].setdefault("response_round", False)
+        for option in ("response_round", "project_board", "share_trials", "peer_critique"):
+            saved["context_policy"].setdefault(option, False)
         saved["context_policy"].setdefault("recall_pages", False)
         for key in ("shared_brief", "starting_weights", "trial_skills"):
             saved.setdefault(key, None)

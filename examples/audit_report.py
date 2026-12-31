@@ -46,11 +46,34 @@ def render(db, folder, row):
     writer_started = False
     rounds_finished = 0
     events = db.execute("""SELECT seq,kind,agent_id,payload_json FROM events WHERE run_id=?
-                           AND kind IN ('message','agent_turn','round_started','round_ended') ORDER BY seq""", (key,))
+                           AND kind IN ('message','agent_turn','round_started','round_ended','prompt') ORDER BY seq""", (key,))
     history = []
+    checks, shown, opened = {}, set(), set()
+    prompts = {}
     for seq, kind, actor, raw in events:
         event = json.loads(raw)
-        if kind == "round_started" and event.get("response_batches"):
+        if kind == "prompt":
+            tick = event["round"]
+            prompts.setdefault(actor, [0] * cfg["rounds"])
+            if 1 <= tick <= cfg["rounds"]:
+                prompts[actor][tick - 1] += 1
+            if actor in checks:
+                if actor not in shown and event.get("project_inputs", {}).get("critique"):
+                    shown.add(actor)
+                    history.append(f"<li>#{seq} · {escape(actor)} received the check in a prompt</li>")
+                for page in event.get("shared_pages", []):
+                    job = checks[actor]
+                    version = page["write_id"]
+                    if page["path"] == job["path"] and (actor, version) not in opened:
+                        opened.add((actor, version))
+                        stage = "assigned draft" if version == job["write_id"] else "revision"
+                        history.append(f"<li>#{seq} · {escape(actor)} saw a page of the {stage}</li>")
+        elif kind == "round_started" and "critique_assignments" in event:
+            checks = event["critique_assignments"]
+            for reader, job in checks.items():
+                line = f"#{seq} · {reader} assigned to check {job['path']} by {job['author']}"
+                history.append(f"<li>{escape(line)}</li>")
+        elif kind == "round_started" and event.get("response_batches"):
             owners = event["response_batches"]["authors"]
             history.append(f"<li>Response round · priority authors · {escape(', '.join(owners)) or 'none pending'}</li>")
         elif kind == "round_ended":
@@ -79,6 +102,8 @@ def render(db, folder, row):
                 line += f" · cited by {w['author']} in {w['path']} v{w['version']} (trace #{w['trace']})"
             history.append(f"<li>{escape(line)}</li>")
     schedule = "Authors first in final round" if cfg["context_policy"].get("response_round") else "Parallel rounds"
+    if cfg["context_policy"].get("peer_critique"):
+        schedule = "Project board and independent draft checks"
     if writer:
         schedule = f"Final writer {writer} " + ("started" if writer_started else "never reached")
     conditions = [
@@ -86,6 +111,8 @@ def render(db, folder, row):
         "Tracked requests" if cfg["context_policy"].get("track_changes") else "Ordinary messages",
         schedule,
     ]
+    activity = "".join(f"<li>{escape(actor)} · {' / '.join(map(str, values))}</li>"
+                       for actor, values in sorted(prompts.items()))
     files = []
     for seq, raw in db.execute("""SELECT seq,payload_json FROM traces WHERE run_id=? AND kind='tool_call'
                   AND json_extract(payload_json,'$.tool')='fs_write' AND json_extract(payload_json,'$.ok')=1
@@ -106,7 +133,8 @@ def render(db, folder, row):
 <code>{budget.get('tokens_used', 0):,} tokens · ${budget.get('cost_usd', 0):.5f}</code></summary>
 <section><p>{escape(' / '.join(conditions))}</p><p>Settled calls · {escape(usage_line) or 'none recorded'}</p><code>{escape(key)}</code>
 <h2>Shared order history</h2>{''.join(files) or '<p>No saved order.</p>'}
-<h2>Messages and final round</h2><ol>{''.join(history)}</ol></section></details>"""
+<h2>Prompts per agent by round</h2><ul>{activity}</ul>
+<h2>Messages and review history</h2><ol>{''.join(history)}</ol></section></details>"""
 
 
 def main():
@@ -117,7 +145,7 @@ def main():
     with closing(sqlite3.connect((args.directory / "runs.sqlite").resolve().as_uri() + "?mode=ro", uri=True)) as db:
         rows = db.execute("""SELECT id,status,stop_reason,config_json,budget_json FROM runs
              WHERE json_extract(config_json,'$.experiment') IN ('market_order','response_order') AND finished_at IS NOT NULL
-             ORDER BY created_at""").fetchall()
+             ORDER BY created_at DESC""").fetchall()
         if not rows:
             raise SystemExit("No finished market_order runs in this directory")
         cards = "".join(render(db, args.directory, row) for row in rows)

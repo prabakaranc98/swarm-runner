@@ -25,6 +25,7 @@ from swarm_lab.harness.context import (
     bound_tool_result,
     bound_turn_results,
     fit_messages,
+    fit_read_page,
     latest_teammate_updates,
     summarize_memory,
 )
@@ -82,6 +83,7 @@ class ContextSnapshot:
     contribution: Contribution | None = None
     change_requests: tuple[tuple[str, str], ...] = ()
     direct_updates: tuple[tuple[str, str], ...] = ()
+    project_notices: dict[str, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -854,6 +856,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                     "recall_candidates": len(recalled)} if policy.recall_pages else {}),
                 **({"review_progress": review_inputs} if review_inputs else {}),
                 **({"plan_input": plan_input} if plan_input else {}),
+                **({"project_inputs": {name: text in user_text for name, text in snapshot.project_notices.items()}}
+                   if snapshot.project_notices else {}),
                 "context": {"assembled_chars": prompt_chars(assembled) + hint_chars + (len(snapshot.personal_plan[0]) + 1 if snapshot.personal_plan else 0),
                             "fitted_chars": prompt_chars(messages),
                             "repeated_reads": len(repeats), "raw_feedback_chars": sum(map(len, raw)), "projected_feedback_chars": sum(len(x) for x, _ in projected),
@@ -974,6 +978,10 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 outcome = {"tried": {"action": "pass"}, "ok": True, "public_message": ""}
             elif kind == "tool":
                 outcome = await ports.tool(call)
+                if (action.get("tool") == "fs_read" and not profile.review_context
+                        and (policy.track_changes or "context_focus" in tools or "plan_update" in tools)):
+                    args = action.get("args")
+                    outcome = fit_read_page(outcome, args.get("offset", 0) if isinstance(args, dict) else 0)
             else:
                 outcome = await ports.interact(call)
             receipts.append(ActionReceipt(call, outcome))

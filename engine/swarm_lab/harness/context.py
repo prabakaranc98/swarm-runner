@@ -32,6 +32,9 @@ class ContextPolicy(BaseModel):
     fresh_board: bool = False
     track_changes: bool = False
     response_round: bool = False
+    project_board: bool = False
+    share_trials: bool = False
+    peer_critique: bool = False
     evidence_board: bool = False
     runtime_guide: bool = False
     recall_pages: bool = False
@@ -78,6 +81,9 @@ def project_result(raw: str, current: dict[str, str] | None) -> tuple[str, bool]
             row["target"] = {k: args[k] for k in ("path", "scope", "offset") if k in args}
     row.pop("_effect_receipt", None)
     result = row.get("result")
+    if isinstance(result, dict) and row.get("tool") == "context_focus":
+        # Old checkpoints can contain a copy of the now-retired summary.
+        row["result"] = {k: result[k] for k in ("mode", "journal_preserved", "sources_count") if k in result}
     if isinstance(result, dict) and row.get("tool") == "fs_write" and isinstance(result.get("wrote"), dict):
         result = result["wrote"]
     if isinstance(result, dict) and stale_result(result, current):
@@ -184,6 +190,34 @@ def tool_error(text: str | None) -> str | None:
         if line.lower().startswith("error:"):
             return line.split(":", 1)[1].strip() or line
     return None
+
+
+def fit_read_page(outcome, offset):
+    """Return an intact, verifiable page for ordinary prompts, keeping original character offsets."""
+    result = outcome.get("result")
+    if not (outcome.get("ok") and isinstance(result, dict) and result.get("scope") == "shared"
+            and result.get("content") and result.get("read_ref") and result.get("write_id")):
+        return outcome
+
+    def fits(row):
+        return len(project_result(json.dumps(row), None)[0]) <= TOOL_RESULT_CHARS
+
+    if fits(outcome):
+        return outcome
+    text = result["content"]
+    if result.get("next_offset") is not None:
+        text = text[:result["next_offset"] - offset]
+    low, high, best = 1, min(len(text), TOOL_RESULT_CHARS), None
+    while low <= high:
+        size = (low + high) // 2
+        page = {**result, "content": text[:size], "next_offset": offset + size}
+        candidate = {**outcome, "result": page}
+        if fits(candidate):
+            best = candidate
+            low = size + 1
+        else:
+            high = size - 1
+    return best or outcome
 
 
 def bound_tool_result(text: str | None, *, durable: str) -> str:

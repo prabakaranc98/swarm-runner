@@ -111,3 +111,15 @@ venv/bin/python response_trial.py
 venv/bin/python response_trial.py --live
 venv/bin/python audit_report.py --directory .swarm-lab/response-trial --output trial.html
 ```
+
+## Project awareness and independent checks in 0.4.0a6
+
+`venv/bin/python response_trial.py --critique` previews one five-agent condition. Adding `--live` spends up to a locally estimated $0.38 on Sonnet 5.6. Inspect the saved results with audit_report.py. The trial uses the existing rounds and agent permissions. No reviewer automatically approves a result.
+
+Three optional context_policy fields apply to synchronized live action studies. They default to false.
+
+- `project_board=True` shows shared targets with recorded writes, authors, round numbers, open claim counts and whether the reader has already seen a page. It requires file listing or reading access. Private journals and message contents stay out of this summary.
+- `peer_critique=True` requires `track_changes=True`, `response_round=True` and at least three rounds. It postpones early completion through the final round. At the penultimate barrier, each current shared target with a verified write by an fs_write author can be paired with one reachable fs_read peer. Each reader gets at most one job. The author must be reachable now and able to reply next round. Unwritten targets and late drafts can miss this window. Authors choose how to respond. A final recheck depends on timing.
+- `share_trials=True` explicitly discloses selected private measurements before submission. Use a broadcast board or fully connected team. Only peers with the measurement tool see the notice. The study supplies a trusted `ContributionRule.trial_projection` mapping a successful tool result to two small JSON dictionaries of canonical parameters and public metrics. Whitelist fields and exclude private data and held-out scores. The run keeps the last 1,024 distinct choices and shows up to five recent choices within a character limit. Repeats remain allowed. Dispatch and fuel economy include projectors.
+
+Grant `context_focus` separately to agents that should maintain private summaries. A valid example after seeing a shared file is `{"summary":"Recheck the capacity estimate","recent":1,"sources":["route.csv"]}`. Up to four paths can be linked. Replacing an explicit note, adding a new one or changing a linked version retires the summary on its next use. Routine activity does not retire it. The agent can reset the projection with `{"reset":true}`. This mechanism cannot infer dependencies omitted by the agent.

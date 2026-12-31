@@ -261,6 +261,8 @@ class AgentHarness:
                              'in args.content. Then use python with args.path. Inline code arguments never run.')
             if "fs_read" in allowed:
                 guidance += ' Read only listed files. For peer files use args.scope="shared".'
+                if track_changes or {"context_focus", "plan_update"}.intersection(allowed):
+                    guidance += " If next_offset appears, continue fs_read with that offset for the next page."
             if "inbox_read" in allowed:
                 guidance += " Read inbox_read for missed updates. Never assume the recipient acted."
             if track_changes and not independent_panel:
@@ -300,11 +302,16 @@ class AgentHarness:
         """Resume from bounded journal entries, including explicit memory writes."""
         notes = [item for item in fallback if item]
         from swarm_lab.harness.memory import journal_selection
-        journal = journal_selection([line for line in self.memory_file().splitlines() if line.startswith("- ")], 4)
+        text = self.memory_file()
+        journal = journal_selection([line for line in text.splitlines() if line.startswith("- ")], 4)
         # These are prompt summaries, not evidence that a journal ref was cited.
         excerpts = [f"Journal: {line[2:]}" for line in journal]
         entries = [*notes[-2:], *(item if len(item) <= 220 else item[:204] + " [excerpt]" for item in excerpts)]
         if "context_focus" in self.permissions and (focus := self.store.focus()):
+            from swarm_lab.harness.self_management import stale_focus
+            if stale_focus(focus, text, self.space.shared):
+                self.store.set_focus(None)
+                return [*entries, "Summary retired. Notes or sources changed. Verify evidence before summarizing again."]
             keep = focus["recent"]
             return [*(entries[-keep:] if keep else []), "Private summary: " + focus["summary"]]
         return entries

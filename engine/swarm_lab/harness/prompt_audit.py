@@ -23,14 +23,30 @@ class PromptAudit:
         self.nested = {}
         self.recovered = []
         self.passages = {}
+        self.assignments = None
+        self.review_shown = set()
+        self.review_pages = defaultdict(set)
+        self.latest_review_versions = {}
 
     def event(self, actor, kind, data):
+        if kind == "round_started" and "critique_assignments" in data:
+            self.assignments = data["critique_assignments"]
+            self.latest_review_versions = {job["path"]: job["write_id"] for job in self.assignments.values()}
         if actor and kind == "memory_summary":
             self.memory[actor]["summaries"] += 1
         turn = data.get("turn_id")
         if not actor or not turn:
             return
         if kind == "prompt":
+            for name, shown in data.get("project_inputs", {}).items():
+                self.totals["project_sections"] += 1
+                self.totals["project_sections_shown"] += int(shown)
+            if self.assignments and (job := self.assignments.get(actor)):
+                if data.get("project_inputs", {}).get("critique"):
+                    self.review_shown.add(actor)
+                for page in data.get("shared_pages", ()):
+                    if page.get("path") == job["path"] and page.get("write_id"):
+                        self.review_pages[actor].add(page["write_id"])
             if "recalled_pages" in data:
                 marks = data["recalled_pages"]
                 self.totals["recall_prompts"] += 1
@@ -75,6 +91,12 @@ class PromptAudit:
 
     def trace(self, seq, kind, data):
         actor, turn = data.get("agent_id"), data.get("turn_id")
+        if kind == "file_write" and data.get("scope") == "shared" and data.get("path") in self.latest_review_versions:
+            self.latest_review_versions[data["path"]] = data.get("write_id")
+        if kind == "tool_call" and (trial := data.get("team_trial")):
+            self.totals["shared_trials"] += 1
+            self.totals["shared_repeats"] += int(trial["attempt"] > 1)
+            self.totals["shared_peer_repeats"] += int(trial["previous_actor"] not in (None, actor))
         if kind == "tool_call" and actor and data.get("tool") == "plan_update":
             counters = self.plans[actor]
             result = data.get("result") or {}
@@ -147,6 +169,20 @@ class PromptAudit:
         metrics = {k: self.totals[k] for k in ("version_conflicts", "linked_conflicts", "concurrent_conflicts")}
         metrics["writes_with_nested_refs"] = self.totals["writes_with_nested_refs"]
         metrics["nested_handoff_links"] = len(self.recovered)
+        if self.totals["project_sections"]:
+            for field in ("project_sections", "project_sections_shown"):
+                metrics[field] = self.totals[field]
+        if self.totals["shared_trials"]:
+            for field in ("shared_trials", "shared_repeats", "shared_peer_repeats"):
+                metrics[field] = self.totals[field]
+        if self.assignments is not None:
+            changed = {actor: self.latest_review_versions[job["path"]] for actor, job in self.assignments.items()
+                       if self.latest_review_versions[job["path"]] != job["write_id"]}
+            metrics.update(critique_assigned=len(self.assignments), critique_shown=len(self.review_shown),
+                           critique_opened=sum(job["write_id"] in self.review_pages[actor]
+                                               for actor, job in self.assignments.items()),
+                           critique_changed=len(changed),
+                           critique_reopened=sum(version in self.review_pages[actor] for actor, version in changed.items()))
         for field in ("recall_prompts", "recall_selected", "recall_shown", "recall_chars",
                       "checks_with_recall", "tools_citing_recall"):
             metrics[field] = self.totals[field] if self.totals["recall_prompts"] else None
