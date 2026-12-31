@@ -1,0 +1,7337 @@
+{
+  "model": "claude-sonnet-5-6",
+  "langgraph": "1.3.6",
+  "calls": 252,
+  "usd": 0.988408,
+  "held": 0.009384,
+  "visibility": [
+    {
+      "task": "fuel_economy",
+      "n": 7,
+      "arm": "runner",
+      "mode": "measure",
+      "usd": 0.013978,
+      "peak": 7,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [],
+          "seconds": 6.75,
+          "tokens_in": 292,
+          "tokens_out": 210,
+          "ok": true
+        },
+        {
+          "actor": "a001",
+          "sources": [],
+          "seconds": 6.183,
+          "tokens_in": 292,
+          "tokens_out": 146,
+          "ok": true
+        },
+        {
+          "actor": "a002",
+          "sources": [],
+          "seconds": 6.309,
+          "tokens_in": 292,
+          "tokens_out": 177,
+          "ok": true
+        },
+        {
+          "actor": "a003",
+          "sources": [],
+          "seconds": 5.892,
+          "tokens_in": 292,
+          "tokens_out": 110,
+          "ok": true
+        },
+        {
+          "actor": "a004",
+          "sources": [],
+          "seconds": 5.773,
+          "tokens_in": 292,
+          "tokens_out": 86,
+          "ok": true
+        },
+        {
+          "actor": "a005",
+          "sources": [],
+          "seconds": 6.221,
+          "tokens_in": 292,
+          "tokens_out": 107,
+          "ok": true
+        },
+        {
+          "actor": "a006",
+          "sources": [],
+          "seconds": 5.802,
+          "tokens_in": 292,
+          "tokens_out": 153,
+          "ok": true
+        }
+      ],
+      "board": {
+        "a000": {
+          "params": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "weight",
+              "year"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "validation_objective": 10.62304
+        },
+        "a001": {
+          "params": {
+            "features": [
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "validation_objective": 9.53905
+        },
+        "a002": {
+          "params": {
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "validation_objective": 9.64185
+        },
+        "a003": {
+          "params": {
+            "features": [
+              "acceleration",
+              "horsepower",
+              "inv_weight",
+              "weight",
+              "year"
+            ],
+            "ridge": 1.0,
+            "radius": 5.0
+          },
+          "validation_objective": 10.76402
+        },
+        "a004": {
+          "params": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "japan",
+              "us",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 1.0,
+            "radius": 5.0
+          },
+          "validation_objective": 10.43607
+        },
+        "a005": {
+          "params": {
+            "features": [
+              "inv_weight",
+              "us",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 1.0,
+            "radius": 6.0
+          },
+          "validation_objective": 9.95931
+        },
+        "a006": {
+          "params": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "weight",
+              "weight_sq",
+              "year"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "validation_objective": 10.53569
+        }
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 7,
+      "arm": "langgraph",
+      "mode": "team",
+      "usd": 0.035052,
+      "peak": 7,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 3.738,
+          "tokens_in": 813,
+          "tokens_out": 318,
+          "ok": true,
+          "final": {
+            "features": [
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.01,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 5.304,
+          "tokens_in": 813,
+          "tokens_out": 413,
+          "ok": true,
+          "final": {
+            "features": [
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 4.675,
+          "tokens_in": 813,
+          "tokens_out": 380,
+          "ok": true,
+          "final": {
+            "features": [
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.01,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.638,
+          "tokens_in": 813,
+          "tokens_out": 254,
+          "ok": true,
+          "final": {
+            "features": [
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.01,
+            "radius": 4.5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 3.653,
+          "tokens_in": 813,
+          "tokens_out": 371,
+          "ok": true,
+          "final": {
+            "features": [
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.01,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 3.64,
+          "tokens_in": 813,
+          "tokens_out": 307,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a006",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 4.606,
+          "tokens_in": 813,
+          "tokens_out": 324,
+          "ok": true,
+          "final": {
+            "features": [
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.01,
+            "radius": 5.0
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 7,
+      "trial_families": 7,
+      "submissions": 6,
+      "submitted_families": 1,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.10053,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "mae": 3.03548,
+        "coverage": 0.85,
+        "interval_width": 10,
+        "radius": 5,
+        "features": [
+          "weight",
+          "weight_sq",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.01
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 7,
+      "arm": "langgraph",
+      "mode": "neighbors",
+      "usd": 0.032654,
+      "peak": 7,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a006"
+          ],
+          "seconds": 4.508,
+          "tokens_in": 560,
+          "tokens_out": 304,
+          "ok": true,
+          "final": {
+            "features": [
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002"
+          ],
+          "seconds": 5.517,
+          "tokens_in": 554,
+          "tokens_out": 474,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a001",
+            "a002",
+            "a003"
+          ],
+          "seconds": 5.488,
+          "tokens_in": 559,
+          "tokens_out": 479,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 4.495,
+          "tokens_in": 569,
+          "tokens_out": 344,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 3.279,
+          "tokens_in": 571,
+          "tokens_out": 282,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 3.273,
+          "tokens_in": 572,
+          "tokens_out": 327,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "us",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 1.0,
+            "radius": 6.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a006",
+          "sources": [
+            "a000",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.914,
+          "tokens_in": 562,
+          "tokens_out": 266,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "us",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 7,
+      "trial_families": 7,
+      "submissions": 3,
+      "submitted_families": 3,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.07687,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "mae": 3.05482,
+        "coverage": 0.88333,
+        "interval_width": 12,
+        "radius": 6,
+        "features": [
+          "weight",
+          "weight_sq",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.1
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 7,
+      "arm": "langgraph",
+      "mode": "self",
+      "usd": 0.03393,
+      "peak": 7,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000"
+          ],
+          "seconds": 4.878,
+          "tokens_in": 436,
+          "tokens_out": 491,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a001"
+          ],
+          "seconds": 4.041,
+          "tokens_in": 436,
+          "tokens_out": 368,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a002"
+          ],
+          "seconds": 3.861,
+          "tokens_in": 436,
+          "tokens_out": 324,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a003"
+          ],
+          "seconds": 3.998,
+          "tokens_in": 441,
+          "tokens_out": 410,
+          "ok": true,
+          "final": {
+            "features": [
+              "acceleration",
+              "horsepower",
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a004"
+          ],
+          "seconds": 3.103,
+          "tokens_in": 446,
+          "tokens_out": 337,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "japan",
+              "us",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 1.0,
+            "radius": 4.5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a005"
+          ],
+          "seconds": 4.704,
+          "tokens_in": 438,
+          "tokens_out": 407,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "us",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 1.0,
+            "radius": 6.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a006",
+          "sources": [
+            "a006"
+          ],
+          "seconds": 4.629,
+          "tokens_in": 442,
+          "tokens_out": 441,
+          "ok": false,
+          "error": "extra closing brace"
+        }
+      ],
+      "measurements": 7,
+      "trial_families": 7,
+      "submissions": 3,
+      "submitted_families": 3,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.82455,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a005",
+      "winner": {
+        "mae": 3.57706,
+        "coverage": 0.86667,
+        "interval_width": 12.0,
+        "radius": 6.0,
+        "features": [
+          "inv_weight",
+          "us",
+          "weight",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 1.0
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 7,
+      "arm": "runner",
+      "mode": "self",
+      "usd": 0.0339,
+      "peak": 7,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000"
+          ],
+          "seconds": 6.079,
+          "tokens_in": 436,
+          "tokens_out": 616,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "weight",
+              "year"
+            ],
+            "ridge": 0.1,
+            "radius": 8.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a001"
+          ],
+          "seconds": 3.481,
+          "tokens_in": 436,
+          "tokens_out": 334,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a002"
+          ],
+          "seconds": 5.218,
+          "tokens_in": 436,
+          "tokens_out": 498,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 9.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a003"
+          ],
+          "seconds": 4.449,
+          "tokens_in": 441,
+          "tokens_out": 404,
+          "ok": true,
+          "final": {
+            "features": [
+              "acceleration",
+              "horsepower",
+              "inv_weight",
+              "weight",
+              "year"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a004"
+          ],
+          "seconds": 3.387,
+          "tokens_in": 446,
+          "tokens_out": 304,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "japan",
+              "us",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 1.0,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a005"
+          ],
+          "seconds": 3.402,
+          "tokens_in": 438,
+          "tokens_out": 383,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a006",
+          "sources": [
+            "a006"
+          ],
+          "seconds": 2.667,
+          "tokens_in": 442,
+          "tokens_out": 236,
+          "ok": false,
+          "error": "extra closing brace"
+        }
+      ],
+      "measurements": 7,
+      "trial_families": 7,
+      "submissions": 4,
+      "submitted_families": 4,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.70649,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a002",
+      "winner": {
+        "mae": 3.3255,
+        "coverage": 0.96667,
+        "interval_width": 18,
+        "radius": 9,
+        "features": [
+          "inv_weight",
+          "weight",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.1
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 7,
+      "arm": "runner",
+      "mode": "team",
+      "usd": 0.033822,
+      "peak": 7,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 6.551,
+          "tokens_in": 813,
+          "tokens_out": 338,
+          "ok": true,
+          "final": {
+            "features": [
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.01,
+            "radius": 5.5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 6.215,
+          "tokens_in": 813,
+          "tokens_out": 290,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 6.523,
+          "tokens_in": 813,
+          "tokens_out": 375,
+          "ok": true,
+          "final": {
+            "features": [
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.01,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 6.177,
+          "tokens_in": 813,
+          "tokens_out": 287,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 6.279,
+          "tokens_in": 813,
+          "tokens_out": 395,
+          "ok": true,
+          "final": {
+            "features": [
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.01,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 5.208,
+          "tokens_in": 813,
+          "tokens_out": 237,
+          "ok": true,
+          "final": {
+            "features": [
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.01,
+            "radius": 4.5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a006",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 5.989,
+          "tokens_in": 813,
+          "tokens_out": 322,
+          "ok": true,
+          "final": {
+            "features": [
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.01,
+            "radius": 5.5
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 7,
+      "trial_families": 7,
+      "submissions": 5,
+      "submitted_families": 1,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.07372,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "mae": 3.03548,
+        "coverage": 0.88333,
+        "interval_width": 11.0,
+        "radius": 5.5,
+        "features": [
+          "weight",
+          "weight_sq",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.01
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 7,
+      "arm": "runner",
+      "mode": "neighbors",
+      "usd": 0.036404,
+      "peak": 7,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a006"
+          ],
+          "seconds": 4.1,
+          "tokens_in": 560,
+          "tokens_out": 325,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002"
+          ],
+          "seconds": 3.244,
+          "tokens_in": 554,
+          "tokens_out": 334,
+          "ok": true,
+          "final": {
+            "features": [
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a001",
+            "a002",
+            "a003"
+          ],
+          "seconds": 4.102,
+          "tokens_in": 559,
+          "tokens_out": 367,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 4.286,
+          "tokens_in": 569,
+          "tokens_out": 431,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.01,
+            "radius": 6.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 3.217,
+          "tokens_in": 571,
+          "tokens_out": 332,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "us",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 4.807,
+          "tokens_in": 572,
+          "tokens_out": 523,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a006",
+          "sources": [
+            "a000",
+            "a005",
+            "a006"
+          ],
+          "seconds": 5.139,
+          "tokens_in": 562,
+          "tokens_out": 539,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "us",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 7,
+      "trial_families": 7,
+      "submissions": 5,
+      "submitted_families": 3,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.29065,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a003",
+      "winner": {
+        "mae": 3.16764,
+        "coverage": 0.88333,
+        "interval_width": 12,
+        "radius": 6,
+        "features": [
+          "inv_weight",
+          "weight",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.01
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 5,
+      "arm": "runner",
+      "mode": "measure",
+      "usd": 0.00887,
+      "peak": 5,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [],
+          "seconds": 1.776,
+          "tokens_in": 292,
+          "tokens_out": 110,
+          "ok": true
+        },
+        {
+          "actor": "a001",
+          "sources": [],
+          "seconds": 2.36,
+          "tokens_in": 292,
+          "tokens_out": 169,
+          "ok": true
+        },
+        {
+          "actor": "a002",
+          "sources": [],
+          "seconds": 1.9,
+          "tokens_in": 292,
+          "tokens_out": 114,
+          "ok": true
+        },
+        {
+          "actor": "a003",
+          "sources": [],
+          "seconds": 1.644,
+          "tokens_in": 292,
+          "tokens_out": 112,
+          "ok": true
+        },
+        {
+          "actor": "a004",
+          "sources": [],
+          "seconds": 1.673,
+          "tokens_in": 292,
+          "tokens_out": 90,
+          "ok": true
+        }
+      ],
+      "board": {
+        "a000": {
+          "params": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "us",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 1.0,
+            "radius": 6.0
+          },
+          "validation_objective": 10.06943
+        },
+        "a001": {
+          "params": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "weight",
+              "year"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "validation_objective": 10.22811
+        },
+        "a002": {
+          "params": {
+            "features": [
+              "horsepower",
+              "us",
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 1.0,
+            "radius": 5.0
+          },
+          "validation_objective": 9.81539
+        },
+        "a003": {
+          "params": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "us",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "validation_objective": 10.58805
+        },
+        "a004": {
+          "params": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "japan",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "validation_objective": 9.68298
+        }
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 5,
+      "arm": "langgraph",
+      "mode": "self",
+      "usd": 0.024982,
+      "peak": 5,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000"
+          ],
+          "seconds": 3.294,
+          "tokens_in": 443,
+          "tokens_out": 378,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a001"
+          ],
+          "seconds": 4.032,
+          "tokens_in": 436,
+          "tokens_out": 372,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a002"
+          ],
+          "seconds": 5.256,
+          "tokens_in": 443,
+          "tokens_out": 458,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "us",
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 7.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a003"
+          ],
+          "seconds": 5.242,
+          "tokens_in": 440,
+          "tokens_out": 469,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a004"
+          ],
+          "seconds": 4.875,
+          "tokens_in": 444,
+          "tokens_out": 380,
+          "ok": false,
+          "error": "extra closing brace"
+        }
+      ],
+      "measurements": 5,
+      "trial_families": 5,
+      "submissions": 2,
+      "submitted_families": 2,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.21574,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a002",
+      "winner": {
+        "mae": 3.12571,
+        "coverage": 0.93333,
+        "interval_width": 14.0,
+        "radius": 7.0,
+        "features": [
+          "horsepower",
+          "us",
+          "weight",
+          "weight_sq",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.1
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 5,
+      "arm": "langgraph",
+      "mode": "team",
+      "usd": 0.02359,
+      "peak": 5,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 3.424,
+          "tokens_in": 698,
+          "tokens_out": 294,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "japan",
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 1.0,
+            "radius": 5.5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 5.106,
+          "tokens_in": 698,
+          "tokens_out": 428,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "japan",
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 4.208,
+          "tokens_in": 698,
+          "tokens_out": 293,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "japan",
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 4.197,
+          "tokens_in": 698,
+          "tokens_out": 282,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 4.969,
+          "tokens_in": 698,
+          "tokens_out": 364,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "japan",
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 5,
+      "trial_families": 5,
+      "submissions": 4,
+      "submitted_families": 1,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.17997,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a001",
+      "winner": {
+        "mae": 3.11753,
+        "coverage": 0.88333,
+        "interval_width": 11.0,
+        "radius": 5.5,
+        "features": [
+          "horsepower",
+          "japan",
+          "weight",
+          "weight_sq",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.1
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 5,
+      "arm": "runner",
+      "mode": "team",
+      "usd": 0.02306,
+      "peak": 5,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 3.463,
+          "tokens_in": 698,
+          "tokens_out": 359,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "japan",
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 4.067,
+          "tokens_in": 698,
+          "tokens_out": 409,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 3.437,
+          "tokens_in": 698,
+          "tokens_out": 299,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "japan",
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 3.192,
+          "tokens_in": 698,
+          "tokens_out": 286,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 2.741,
+          "tokens_in": 698,
+          "tokens_out": 255,
+          "ok": false,
+          "error": "extra closing brace"
+        }
+      ],
+      "measurements": 5,
+      "trial_families": 5,
+      "submissions": 2,
+      "submitted_families": 1,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.17997,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "mae": 3.11753,
+        "coverage": 0.88333,
+        "interval_width": 11.0,
+        "radius": 5.5,
+        "features": [
+          "horsepower",
+          "japan",
+          "weight",
+          "weight_sq",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.1
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 5,
+      "arm": "runner",
+      "mode": "self",
+      "usd": 0.026542,
+      "peak": 5,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000"
+          ],
+          "seconds": 10.534,
+          "tokens_in": 443,
+          "tokens_out": 451,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "japan",
+              "us",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 1.0,
+            "radius": 6.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a001"
+          ],
+          "seconds": 10.637,
+          "tokens_in": 436,
+          "tokens_out": 550,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a002"
+          ],
+          "seconds": 4.889,
+          "tokens_in": 443,
+          "tokens_out": 263,
+          "ok": false,
+          "error": "rejected"
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a003"
+          ],
+          "seconds": 5.718,
+          "tokens_in": 440,
+          "tokens_out": 434,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "us",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a004"
+          ],
+          "seconds": 6.124,
+          "tokens_in": 444,
+          "tokens_out": 515,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "japan",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 8.0
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 5,
+      "trial_families": 5,
+      "submissions": 3,
+      "submitted_families": 3,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.67141,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a004",
+      "winner": {
+        "mae": 3.39293,
+        "coverage": 0.95,
+        "interval_width": 16,
+        "radius": 8,
+        "features": [
+          "horsepower",
+          "inv_weight",
+          "japan",
+          "weight",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.1
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 5,
+      "arm": "runner",
+      "mode": "neighbors",
+      "usd": 0.022836,
+      "peak": 5,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a004"
+          ],
+          "seconds": 3.236,
+          "tokens_in": 569,
+          "tokens_out": 342,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "japan",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002"
+          ],
+          "seconds": 3.725,
+          "tokens_in": 568,
+          "tokens_out": 339,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a001",
+            "a002",
+            "a003"
+          ],
+          "seconds": 3.684,
+          "tokens_in": 565,
+          "tokens_out": 299,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 3.715,
+          "tokens_in": 573,
+          "tokens_out": 363,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a003",
+            "a004"
+          ],
+          "seconds": 3.699,
+          "tokens_in": 573,
+          "tokens_out": 371,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "japan",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 5,
+      "trial_families": 5,
+      "submissions": 2,
+      "submitted_families": 1,
+      "matches_other_only": 1,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.5871,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "mae": 3.39293,
+        "coverage": 0.86667,
+        "interval_width": 12.0,
+        "radius": 6.0,
+        "features": [
+          "horsepower",
+          "inv_weight",
+          "japan",
+          "weight",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.1
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 5,
+      "arm": "langgraph",
+      "mode": "neighbors",
+      "usd": 0.024626,
+      "peak": 5,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a004"
+          ],
+          "seconds": 4.113,
+          "tokens_in": 569,
+          "tokens_out": 271,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002"
+          ],
+          "seconds": 5.583,
+          "tokens_in": 568,
+          "tokens_out": 314,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a001",
+            "a002",
+            "a003"
+          ],
+          "seconds": 5.574,
+          "tokens_in": 565,
+          "tokens_out": 332,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "us",
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 1.0,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 4.791,
+          "tokens_in": 573,
+          "tokens_out": 336,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "japan",
+              "weight",
+              "weight_sq",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a003",
+            "a004"
+          ],
+          "seconds": 6.814,
+          "tokens_in": 573,
+          "tokens_out": 640,
+          "ok": false,
+          "error": "limit"
+        }
+      ],
+      "measurements": 5,
+      "trial_families": 5,
+      "submissions": 2,
+      "submitted_families": 2,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.22743,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a003",
+      "winner": {
+        "mae": 3.11753,
+        "coverage": 0.83333,
+        "interval_width": 10.0,
+        "radius": 5.0,
+        "features": [
+          "horsepower",
+          "japan",
+          "weight",
+          "weight_sq",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.1
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 6,
+      "arm": "runner",
+      "mode": "measure",
+      "usd": 0.009258,
+      "peak": 6,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [],
+          "seconds": 6.881,
+          "tokens_in": 169,
+          "tokens_out": 145,
+          "ok": true
+        },
+        {
+          "actor": "a001",
+          "sources": [],
+          "seconds": 6.773,
+          "tokens_in": 169,
+          "tokens_out": 125,
+          "ok": true
+        },
+        {
+          "actor": "a002",
+          "sources": [],
+          "seconds": 6.65,
+          "tokens_in": 169,
+          "tokens_out": 116,
+          "ok": true
+        },
+        {
+          "actor": "a003",
+          "sources": [],
+          "seconds": 6.324,
+          "tokens_in": 169,
+          "tokens_out": 112,
+          "ok": true
+        },
+        {
+          "actor": "a004",
+          "sources": [],
+          "seconds": 6.136,
+          "tokens_in": 169,
+          "tokens_out": 95,
+          "ok": true
+        },
+        {
+          "actor": "a005",
+          "sources": [],
+          "seconds": 6.486,
+          "tokens_in": 169,
+          "tokens_out": 130,
+          "ok": true
+        }
+      ],
+      "board": {
+        "a000": {
+          "params": {
+            "a": 3,
+            "b": -5
+          },
+          "training_cost": 1516.25
+        },
+        "a001": {
+          "params": {
+            "a": 3,
+            "b": -5
+          },
+          "training_cost": 1516.25
+        },
+        "a002": {
+          "params": {
+            "a": 1,
+            "b": -2
+          },
+          "training_cost": 1523.083
+        },
+        "a003": {
+          "params": {
+            "a": 1,
+            "b": -2
+          },
+          "training_cost": 1523.083
+        },
+        "a004": {
+          "params": {
+            "a": 1,
+            "b": -2
+          },
+          "training_cost": 1523.083
+        },
+        "a005": {
+          "params": {
+            "a": 3,
+            "b": -5
+          },
+          "training_cost": 1516.25
+        }
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 6,
+      "arm": "langgraph",
+      "mode": "neighbors",
+      "usd": 0.01993,
+      "peak": 6,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a005"
+          ],
+          "seconds": 2.94,
+          "tokens_in": 345,
+          "tokens_out": 202,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002"
+          ],
+          "seconds": 3.37,
+          "tokens_in": 345,
+          "tokens_out": 354,
+          "ok": true,
+          "final": {
+            "a": 5,
+            "b": -8
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a001",
+            "a002",
+            "a003"
+          ],
+          "seconds": 2.816,
+          "tokens_in": 345,
+          "tokens_out": 262,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 2.577,
+          "tokens_in": 345,
+          "tokens_out": 267,
+          "ok": true,
+          "final": {
+            "a": 1,
+            "b": -2
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 2.687,
+          "tokens_in": 345,
+          "tokens_out": 263,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a000",
+            "a004",
+            "a005"
+          ],
+          "seconds": 2.359,
+          "tokens_in": 345,
+          "tokens_out": 231,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 6,
+      "trial_families": 2,
+      "submissions": 4,
+      "submitted_families": 3,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 6,
+      "arm": "runner",
+      "mode": "self",
+      "usd": 0.028786,
+      "peak": 6,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000"
+          ],
+          "seconds": 5.379,
+          "tokens_in": 283,
+          "tokens_out": 545,
+          "ok": true,
+          "final": {
+            "a": 4,
+            "b": -7
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a001"
+          ],
+          "seconds": 3.787,
+          "tokens_in": 283,
+          "tokens_out": 367,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a002"
+          ],
+          "seconds": 5.267,
+          "tokens_in": 283,
+          "tokens_out": 462,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a003"
+          ],
+          "seconds": 3.771,
+          "tokens_in": 283,
+          "tokens_out": 417,
+          "ok": true,
+          "final": {
+            "a": 2,
+            "b": -3
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a004"
+          ],
+          "seconds": 3.843,
+          "tokens_in": 283,
+          "tokens_out": 420,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a005"
+          ],
+          "seconds": 3.08,
+          "tokens_in": 283,
+          "tokens_out": 328,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 6,
+      "trial_families": 2,
+      "submissions": 6,
+      "submitted_families": 3,
+      "matches_other_only": 2,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a001",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 6,
+      "arm": "langgraph",
+      "mode": "team",
+      "usd": 0.018446,
+      "peak": 6,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 7.56,
+          "tokens_in": 438,
+          "tokens_out": 177,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 7.774,
+          "tokens_in": 438,
+          "tokens_out": 197,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 7.088,
+          "tokens_in": 438,
+          "tokens_out": 210,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 6.882,
+          "tokens_in": 438,
+          "tokens_out": 240,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 6.899,
+          "tokens_in": 438,
+          "tokens_out": 257,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 6.565,
+          "tokens_in": 438,
+          "tokens_out": 238,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 6,
+      "trial_families": 2,
+      "submissions": 4,
+      "submitted_families": 1,
+      "matches_other_only": 2,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 6,
+      "arm": "runner",
+      "mode": "team",
+      "usd": 0.018516,
+      "peak": 6,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 4.819,
+          "tokens_in": 438,
+          "tokens_out": 196,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 2.37,
+          "tokens_in": 438,
+          "tokens_out": 199,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 2.358,
+          "tokens_in": 438,
+          "tokens_out": 197,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 4.692,
+          "tokens_in": 438,
+          "tokens_out": 307,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 2.34,
+          "tokens_in": 438,
+          "tokens_out": 202,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 2.302,
+          "tokens_in": 438,
+          "tokens_out": 225,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 6,
+      "trial_families": 2,
+      "submissions": 6,
+      "submitted_families": 1,
+      "matches_other_only": 3,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 6,
+      "arm": "runner",
+      "mode": "neighbors",
+      "usd": 0.02344,
+      "peak": 6,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a005"
+          ],
+          "seconds": 3.33,
+          "tokens_in": 345,
+          "tokens_out": 206,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002"
+          ],
+          "seconds": 4.192,
+          "tokens_in": 345,
+          "tokens_out": 364,
+          "ok": true,
+          "final": {
+            "a": 5,
+            "b": -8
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a001",
+            "a002",
+            "a003"
+          ],
+          "seconds": 4.182,
+          "tokens_in": 345,
+          "tokens_out": 276,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 4.977,
+          "tokens_in": 345,
+          "tokens_out": 473,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 4.055,
+          "tokens_in": 345,
+          "tokens_out": 323,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a000",
+            "a004",
+            "a005"
+          ],
+          "seconds": 3.958,
+          "tokens_in": 345,
+          "tokens_out": 288,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 6,
+      "trial_families": 2,
+      "submissions": 6,
+      "submitted_families": 2,
+      "matches_other_only": 3,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 6,
+      "arm": "langgraph",
+      "mode": "self",
+      "usd": 0.024266,
+      "peak": 6,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000"
+          ],
+          "seconds": 4.604,
+          "tokens_in": 283,
+          "tokens_out": 357,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a001"
+          ],
+          "seconds": 6.567,
+          "tokens_in": 283,
+          "tokens_out": 399,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a002"
+          ],
+          "seconds": 6.924,
+          "tokens_in": 283,
+          "tokens_out": 291,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a003"
+          ],
+          "seconds": 3.02,
+          "tokens_in": 283,
+          "tokens_out": 308,
+          "ok": true,
+          "final": {
+            "a": 1,
+            "b": -2
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a004"
+          ],
+          "seconds": 6.483,
+          "tokens_in": 283,
+          "tokens_out": 368,
+          "ok": true,
+          "final": {
+            "a": 1,
+            "b": -2
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a005"
+          ],
+          "seconds": 4.297,
+          "tokens_in": 283,
+          "tokens_out": 364,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 6,
+      "trial_families": 2,
+      "submissions": 6,
+      "submitted_families": 2,
+      "matches_other_only": 1,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 5,
+      "arm": "runner",
+      "mode": "measure",
+      "usd": 0.00867,
+      "peak": 5,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [],
+          "seconds": 2.163,
+          "tokens_in": 169,
+          "tokens_out": 125,
+          "ok": true
+        },
+        {
+          "actor": "a001",
+          "sources": [],
+          "seconds": 1.956,
+          "tokens_in": 169,
+          "tokens_out": 118,
+          "ok": true
+        },
+        {
+          "actor": "a002",
+          "sources": [],
+          "seconds": 2.196,
+          "tokens_in": 169,
+          "tokens_out": 146,
+          "ok": true
+        },
+        {
+          "actor": "a003",
+          "sources": [],
+          "seconds": 2.53,
+          "tokens_in": 169,
+          "tokens_out": 165,
+          "ok": true
+        },
+        {
+          "actor": "a004",
+          "sources": [],
+          "seconds": 1.87,
+          "tokens_in": 169,
+          "tokens_out": 144,
+          "ok": true
+        }
+      ],
+      "board": {
+        "a000": {
+          "params": {
+            "a": 3,
+            "b": -5
+          },
+          "training_cost": 1516.25
+        },
+        "a001": {
+          "params": {
+            "a": 1,
+            "b": -2
+          },
+          "training_cost": 1523.083
+        },
+        "a002": {
+          "params": {
+            "a": 1,
+            "b": -2
+          },
+          "training_cost": 1523.083
+        },
+        "a003": {
+          "params": {
+            "a": 3,
+            "b": -5
+          },
+          "training_cost": 1516.25
+        },
+        "a004": {
+          "params": {
+            "a": 3,
+            "b": -5
+          },
+          "training_cost": 1516.25
+        }
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 5,
+      "arm": "langgraph",
+      "mode": "neighbors",
+      "usd": 0.01959,
+      "peak": 5,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a004"
+          ],
+          "seconds": 3.327,
+          "tokens_in": 345,
+          "tokens_out": 335,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002"
+          ],
+          "seconds": 2.896,
+          "tokens_in": 345,
+          "tokens_out": 305,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a001",
+            "a002",
+            "a003"
+          ],
+          "seconds": 3.629,
+          "tokens_in": 345,
+          "tokens_out": 363,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 2.942,
+          "tokens_in": 345,
+          "tokens_out": 313,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a003",
+            "a004"
+          ],
+          "seconds": 2.757,
+          "tokens_in": 345,
+          "tokens_out": 298,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 5,
+      "trial_families": 2,
+      "submissions": 5,
+      "submitted_families": 1,
+      "matches_other_only": 2,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 5,
+      "arm": "langgraph",
+      "mode": "self",
+      "usd": 0.02,
+      "peak": 5,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000"
+          ],
+          "seconds": 3.656,
+          "tokens_in": 283,
+          "tokens_out": 361,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a001"
+          ],
+          "seconds": 3.564,
+          "tokens_in": 283,
+          "tokens_out": 336,
+          "ok": true,
+          "final": {
+            "a": 2,
+            "b": -3
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a002"
+          ],
+          "seconds": 3.542,
+          "tokens_in": 283,
+          "tokens_out": 336,
+          "ok": true,
+          "final": {
+            "a": 1,
+            "b": -2
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a003"
+          ],
+          "seconds": 3.112,
+          "tokens_in": 283,
+          "tokens_out": 298,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a004"
+          ],
+          "seconds": 3.401,
+          "tokens_in": 283,
+          "tokens_out": 386,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 5,
+      "trial_families": 2,
+      "submissions": 5,
+      "submitted_families": 3,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 5,
+      "arm": "runner",
+      "mode": "neighbors",
+      "usd": 0.01927,
+      "peak": 5,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a004"
+          ],
+          "seconds": 3.369,
+          "tokens_in": 345,
+          "tokens_out": 317,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002"
+          ],
+          "seconds": 3.4,
+          "tokens_in": 345,
+          "tokens_out": 348,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a001",
+            "a002",
+            "a003"
+          ],
+          "seconds": 2.779,
+          "tokens_in": 345,
+          "tokens_out": 236,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 3.122,
+          "tokens_in": 345,
+          "tokens_out": 340,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a003",
+            "a004"
+          ],
+          "seconds": 3.302,
+          "tokens_in": 345,
+          "tokens_out": 341,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 5,
+      "trial_families": 2,
+      "submissions": 5,
+      "submitted_families": 1,
+      "matches_other_only": 2,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 5,
+      "arm": "langgraph",
+      "mode": "team",
+      "usd": 0.0149,
+      "peak": 5,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 2.741,
+          "tokens_in": 407,
+          "tokens_out": 230,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 2.383,
+          "tokens_in": 407,
+          "tokens_out": 218,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 2.93,
+          "tokens_in": 407,
+          "tokens_out": 253,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 1.981,
+          "tokens_in": 407,
+          "tokens_out": 167,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 2.196,
+          "tokens_in": 407,
+          "tokens_out": 215,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 5,
+      "trial_families": 2,
+      "submissions": 5,
+      "submitted_families": 1,
+      "matches_other_only": 2,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 5,
+      "arm": "runner",
+      "mode": "team",
+      "usd": 0.01819,
+      "peak": 5,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 3.058,
+          "tokens_in": 407,
+          "tokens_out": 290,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 2.992,
+          "tokens_in": 407,
+          "tokens_out": 310,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 4.438,
+          "tokens_in": 407,
+          "tokens_out": 376,
+          "ok": true,
+          "final": {
+            "a": 5,
+            "b": -8
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 2.314,
+          "tokens_in": 407,
+          "tokens_out": 224,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 2.163,
+          "tokens_in": 407,
+          "tokens_out": 212,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 5,
+      "trial_families": 2,
+      "submissions": 4,
+      "submitted_families": 2,
+      "matches_other_only": 1,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a001",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 5,
+      "arm": "runner",
+      "mode": "self",
+      "usd": 0.02144,
+      "peak": 5,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000"
+          ],
+          "seconds": 3.608,
+          "tokens_in": 283,
+          "tokens_out": 378,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a001"
+          ],
+          "seconds": 3.911,
+          "tokens_in": 283,
+          "tokens_out": 420,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a002"
+          ],
+          "seconds": 3.343,
+          "tokens_in": 283,
+          "tokens_out": 333,
+          "ok": true,
+          "final": {
+            "a": 1,
+            "b": -2
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a003"
+          ],
+          "seconds": 3.153,
+          "tokens_in": 283,
+          "tokens_out": 343,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a004"
+          ],
+          "seconds": 3.568,
+          "tokens_in": 283,
+          "tokens_out": 387,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 5,
+      "trial_families": 2,
+      "submissions": 5,
+      "submitted_families": 2,
+      "matches_other_only": 1,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 6,
+      "arm": "runner",
+      "mode": "measure",
+      "usd": 0.011734,
+      "peak": 6,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [],
+          "seconds": 2.127,
+          "tokens_in": 292,
+          "tokens_out": 135,
+          "ok": true
+        },
+        {
+          "actor": "a001",
+          "sources": [],
+          "seconds": 2.157,
+          "tokens_in": 292,
+          "tokens_out": 153,
+          "ok": true
+        },
+        {
+          "actor": "a002",
+          "sources": [],
+          "seconds": 3.143,
+          "tokens_in": 292,
+          "tokens_out": 133,
+          "ok": true
+        },
+        {
+          "actor": "a003",
+          "sources": [],
+          "seconds": 1.709,
+          "tokens_in": 292,
+          "tokens_out": 124,
+          "ok": true
+        },
+        {
+          "actor": "a004",
+          "sources": [],
+          "seconds": 2.114,
+          "tokens_in": 292,
+          "tokens_out": 160,
+          "ok": true
+        },
+        {
+          "actor": "a005",
+          "sources": [],
+          "seconds": 1.734,
+          "tokens_in": 292,
+          "tokens_out": 118,
+          "ok": true
+        }
+      ],
+      "board": {
+        "a000": {
+          "params": {
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "validation_objective": 9.64185
+        },
+        "a001": {
+          "params": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "validation_objective": 9.69877
+        },
+        "a002": {
+          "params": {
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "validation_objective": 10.00547
+        },
+        "a003": {
+          "params": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "validation_objective": 10.05445
+        },
+        "a004": {
+          "params": {
+            "features": [
+              "inv_weight",
+              "japan",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "validation_objective": 10.00159
+        },
+        "a005": {
+          "params": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "year"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "validation_objective": 10.59808
+        }
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 6,
+      "arm": "langgraph",
+      "mode": "neighbors",
+      "usd": 0.029638,
+      "peak": 6,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a005"
+          ],
+          "seconds": 3.589,
+          "tokens_in": 556,
+          "tokens_out": 388,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002"
+          ],
+          "seconds": 4.246,
+          "tokens_in": 559,
+          "tokens_out": 501,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a001",
+            "a002",
+            "a003"
+          ],
+          "seconds": 3.176,
+          "tokens_in": 564,
+          "tokens_out": 364,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 5.688,
+          "tokens_in": 562,
+          "tokens_out": 475,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "japan",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 4.8
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 2.809,
+          "tokens_in": 559,
+          "tokens_out": 267,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a000",
+            "a004",
+            "a005"
+          ],
+          "seconds": 2.742,
+          "tokens_in": 554,
+          "tokens_out": 298,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.01,
+            "radius": 6.0
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 6,
+      "trial_families": 4,
+      "submissions": 2,
+      "submitted_families": 2,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.29065,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a005",
+      "winner": {
+        "mae": 3.16764,
+        "coverage": 0.88333,
+        "interval_width": 12,
+        "radius": 6,
+        "features": [
+          "inv_weight",
+          "weight",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.01
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 6,
+      "arm": "runner",
+      "mode": "self",
+      "usd": 0.027142,
+      "peak": 6,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000"
+          ],
+          "seconds": 19.244,
+          "tokens_in": 436,
+          "tokens_out": 322,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a001"
+          ],
+          "seconds": 11.764,
+          "tokens_in": 441,
+          "tokens_out": 272,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a002"
+          ],
+          "seconds": 5.274,
+          "tokens_in": 436,
+          "tokens_out": 360,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a003"
+          ],
+          "seconds": 8.005,
+          "tokens_in": 441,
+          "tokens_out": 401,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a004"
+          ],
+          "seconds": 4.314,
+          "tokens_in": 439,
+          "tokens_out": 326,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "japan",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a005"
+          ],
+          "seconds": 4.809,
+          "tokens_in": 433,
+          "tokens_out": 508,
+          "ok": false,
+          "error": "extra closing brace"
+        }
+      ],
+      "measurements": 6,
+      "trial_families": 4,
+      "submissions": 4,
+      "submitted_families": 3,
+      "matches_other_only": 1,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.49761,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "mae": 3.3255,
+        "coverage": 0.88333,
+        "interval_width": 12,
+        "radius": 6,
+        "features": [
+          "inv_weight",
+          "weight",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.1
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 6,
+      "arm": "langgraph",
+      "mode": "team",
+      "usd": 0.029812,
+      "peak": 6,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 3.136,
+          "tokens_in": 741,
+          "tokens_out": 315,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 2.435,
+          "tokens_in": 741,
+          "tokens_out": 249,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 4.507,
+          "tokens_in": 741,
+          "tokens_out": 510,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 7.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 3.091,
+          "tokens_in": 741,
+          "tokens_out": 322,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 7.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 3.439,
+          "tokens_in": 741,
+          "tokens_out": 359,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "japan",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 7.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 3.167,
+          "tokens_in": 741,
+          "tokens_out": 337,
+          "ok": false,
+          "error": "extra closing brace"
+        }
+      ],
+      "measurements": 6,
+      "trial_families": 4,
+      "submissions": 3,
+      "submitted_families": 2,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.50586,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a004",
+      "winner": {
+        "mae": 3.32496,
+        "coverage": 0.93333,
+        "interval_width": 14,
+        "radius": 7,
+        "features": [
+          "inv_weight",
+          "japan",
+          "weight",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.1
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 6,
+      "arm": "langgraph",
+      "mode": "self",
+      "usd": 0.029042,
+      "peak": null,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000"
+          ],
+          "seconds": 3.958,
+          "tokens_in": 436,
+          "tokens_out": 423,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a001"
+          ],
+          "seconds": 4.508,
+          "tokens_in": 441,
+          "tokens_out": 496,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.01,
+            "radius": 6.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a002"
+          ],
+          "seconds": 3.478,
+          "tokens_in": 436,
+          "tokens_out": 353,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a003"
+          ],
+          "seconds": 3.823,
+          "tokens_in": 441,
+          "tokens_out": 432,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a004"
+          ],
+          "seconds": 3.501,
+          "tokens_in": 439,
+          "tokens_out": 369,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "japan",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a005"
+          ],
+          "seconds": 3.179,
+          "tokens_in": 433,
+          "tokens_out": 306,
+          "ok": false,
+          "error": "extra closing brace"
+        }
+      ],
+      "measurements": 6,
+      "trial_families": 4,
+      "submissions": 2,
+      "submitted_families": 2,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.3293,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a001",
+      "winner": {
+        "mae": 3.20793,
+        "coverage": 0.88333,
+        "interval_width": 12,
+        "radius": 6,
+        "features": [
+          "horsepower",
+          "inv_weight",
+          "weight",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.01
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 6,
+      "arm": "runner",
+      "mode": "team",
+      "usd": 0.033582,
+      "peak": 6,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 3.237,
+          "tokens_in": 741,
+          "tokens_out": 343,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 7.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 2.655,
+          "tokens_in": 741,
+          "tokens_out": 289,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 5.352,
+          "tokens_in": 741,
+          "tokens_out": 596,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 7.5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 4.338,
+          "tokens_in": 741,
+          "tokens_out": 459,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 7.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 3.545,
+          "tokens_in": 741,
+          "tokens_out": 372,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 3.554,
+          "tokens_in": 741,
+          "tokens_out": 410,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.5
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 6,
+      "trial_families": 4,
+      "submissions": 4,
+      "submitted_families": 1,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.53976,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a002",
+      "winner": {
+        "mae": 3.3255,
+        "coverage": 0.95,
+        "interval_width": 15.0,
+        "radius": 7.5,
+        "features": [
+          "inv_weight",
+          "weight",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.1
+      }
+    },
+    {
+      "task": "fuel_economy",
+      "n": 6,
+      "arm": "runner",
+      "mode": "neighbors",
+      "usd": 0.025848,
+      "peak": 6,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a005"
+          ],
+          "seconds": 2.89,
+          "tokens_in": 556,
+          "tokens_out": 281,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002"
+          ],
+          "seconds": 2.883,
+          "tokens_in": 559,
+          "tokens_out": 304,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a001",
+            "a002",
+            "a003"
+          ],
+          "seconds": 3.605,
+          "tokens_in": 564,
+          "tokens_out": 377,
+          "ok": true,
+          "final": {
+            "features": [
+              "horsepower",
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 6.5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 3.055,
+          "tokens_in": 562,
+          "tokens_out": 323,
+          "ok": false,
+          "error": "rejected"
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 4.353,
+          "tokens_in": 559,
+          "tokens_out": 413,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "japan",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a000",
+            "a004",
+            "a005"
+          ],
+          "seconds": 2.301,
+          "tokens_in": 554,
+          "tokens_out": 216,
+          "ok": true,
+          "final": {
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1,
+            "radius": 5.0
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 6,
+      "trial_families": 4,
+      "submissions": 3,
+      "submitted_families": 3,
+      "matches_other_only": 1,
+      "candidate_objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.57106,
+        "baseline": 6.12501,
+        "passed": true
+      },
+      "selected": "a002",
+      "winner": {
+        "mae": 3.39564,
+        "coverage": 0.9,
+        "interval_width": 13.0,
+        "radius": 6.5,
+        "features": [
+          "horsepower",
+          "inv_weight",
+          "weight",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.1
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 7,
+      "arm": "runner",
+      "mode": "measure",
+      "usd": 0.012036,
+      "peak": 7,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [],
+          "seconds": 1.848,
+          "tokens_in": 169,
+          "tokens_out": 128,
+          "ok": true
+        },
+        {
+          "actor": "a001",
+          "sources": [],
+          "seconds": 1.783,
+          "tokens_in": 169,
+          "tokens_out": 145,
+          "ok": true
+        },
+        {
+          "actor": "a002",
+          "sources": [],
+          "seconds": 1.794,
+          "tokens_in": 169,
+          "tokens_out": 145,
+          "ok": true
+        },
+        {
+          "actor": "a003",
+          "sources": [],
+          "seconds": 1.747,
+          "tokens_in": 169,
+          "tokens_out": 120,
+          "ok": true
+        },
+        {
+          "actor": "a004",
+          "sources": [],
+          "seconds": 1.664,
+          "tokens_in": 169,
+          "tokens_out": 133,
+          "ok": true
+        },
+        {
+          "actor": "a005",
+          "sources": [],
+          "seconds": 1.969,
+          "tokens_in": 169,
+          "tokens_out": 170,
+          "ok": true
+        },
+        {
+          "actor": "a006",
+          "sources": [],
+          "seconds": 1.591,
+          "tokens_in": 169,
+          "tokens_out": 126,
+          "ok": true
+        }
+      ],
+      "board": {
+        "a000": {
+          "params": {
+            "a": 3,
+            "b": -5
+          },
+          "training_cost": 1516.25
+        },
+        "a001": {
+          "params": {
+            "a": 3,
+            "b": -5
+          },
+          "training_cost": 1516.25
+        },
+        "a002": {
+          "params": {
+            "a": 1,
+            "b": -2
+          },
+          "training_cost": 1523.083
+        },
+        "a003": {
+          "params": {
+            "a": 3,
+            "b": -5
+          },
+          "training_cost": 1516.25
+        },
+        "a004": {
+          "params": {
+            "a": 1,
+            "b": -2
+          },
+          "training_cost": 1523.083
+        },
+        "a005": {
+          "params": {
+            "a": 1,
+            "b": -2
+          },
+          "training_cost": 1523.083
+        },
+        "a006": {
+          "params": {
+            "a": 1,
+            "b": -2
+          },
+          "training_cost": 1523.083
+        }
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 7,
+      "arm": "langgraph",
+      "mode": "self",
+      "usd": 0.028492,
+      "peak": 7,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000"
+          ],
+          "seconds": 3.455,
+          "tokens_in": 283,
+          "tokens_out": 425,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a001"
+          ],
+          "seconds": 3.16,
+          "tokens_in": 283,
+          "tokens_out": 350,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a002"
+          ],
+          "seconds": 3.921,
+          "tokens_in": 283,
+          "tokens_out": 427,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a003"
+          ],
+          "seconds": 2.76,
+          "tokens_in": 283,
+          "tokens_out": 295,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a004"
+          ],
+          "seconds": 3.057,
+          "tokens_in": 283,
+          "tokens_out": 297,
+          "ok": true,
+          "final": {
+            "a": 1,
+            "b": -2
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a005"
+          ],
+          "seconds": 3.106,
+          "tokens_in": 283,
+          "tokens_out": 345,
+          "ok": true,
+          "final": {
+            "a": 1,
+            "b": -2
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a006",
+          "sources": [
+            "a006"
+          ],
+          "seconds": 3.081,
+          "tokens_in": 283,
+          "tokens_out": 314,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 7,
+      "trial_families": 2,
+      "submissions": 7,
+      "submitted_families": 2,
+      "matches_other_only": 2,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 7,
+      "arm": "langgraph",
+      "mode": "neighbors",
+      "usd": 0.02905,
+      "peak": 7,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a006"
+          ],
+          "seconds": 2.52,
+          "tokens_in": 345,
+          "tokens_out": 259,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002"
+          ],
+          "seconds": 4.164,
+          "tokens_in": 345,
+          "tokens_out": 459,
+          "ok": true,
+          "final": {
+            "a": 5,
+            "b": -8
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a001",
+            "a002",
+            "a003"
+          ],
+          "seconds": 3.499,
+          "tokens_in": 345,
+          "tokens_out": 338,
+          "ok": false,
+          "error": "extra closing brace"
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 3.172,
+          "tokens_in": 345,
+          "tokens_out": 315,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 3.535,
+          "tokens_in": 345,
+          "tokens_out": 374,
+          "ok": true,
+          "final": {
+            "a": 5,
+            "b": -8
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 3.731,
+          "tokens_in": 345,
+          "tokens_out": 407,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a006",
+          "sources": [
+            "a000",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.775,
+          "tokens_in": 345,
+          "tokens_out": 270,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        }
+      ],
+      "measurements": 7,
+      "trial_families": 2,
+      "submissions": 6,
+      "submitted_families": 2,
+      "matches_other_only": 2,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 7,
+      "arm": "runner",
+      "mode": "team",
+      "usd": 0.020256,
+      "peak": 7,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 1.816,
+          "tokens_in": 469,
+          "tokens_out": 171,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.244,
+          "tokens_in": 469,
+          "tokens_out": 184,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.342,
+          "tokens_in": 469,
+          "tokens_out": 208,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.185,
+          "tokens_in": 469,
+          "tokens_out": 191,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.466,
+          "tokens_in": 469,
+          "tokens_out": 216,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.731,
+          "tokens_in": 469,
+          "tokens_out": 222,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a006",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.083,
+          "tokens_in": 469,
+          "tokens_out": 177,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        }
+      ],
+      "measurements": 7,
+      "trial_families": 2,
+      "submissions": 7,
+      "submitted_families": 1,
+      "matches_other_only": 4,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 7,
+      "arm": "runner",
+      "mode": "neighbors",
+      "usd": 0.02445,
+      "peak": 7,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a006"
+          ],
+          "seconds": 2.78,
+          "tokens_in": 345,
+          "tokens_out": 297,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002"
+          ],
+          "seconds": 3.178,
+          "tokens_in": 345,
+          "tokens_out": 300,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a001",
+            "a002",
+            "a003"
+          ],
+          "seconds": 3.323,
+          "tokens_in": 345,
+          "tokens_out": 280,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "seconds": 2.797,
+          "tokens_in": 345,
+          "tokens_out": 284,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a003",
+            "a004",
+            "a005"
+          ],
+          "seconds": 2.741,
+          "tokens_in": 345,
+          "tokens_out": 267,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 3.181,
+          "tokens_in": 345,
+          "tokens_out": 296,
+          "ok": true,
+          "final": {
+            "a": 1,
+            "b": -2
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a006",
+          "sources": [
+            "a000",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.475,
+          "tokens_in": 345,
+          "tokens_out": 238,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        }
+      ],
+      "measurements": 7,
+      "trial_families": 2,
+      "submissions": 7,
+      "submitted_families": 2,
+      "matches_other_only": 3,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 7,
+      "arm": "runner",
+      "mode": "self",
+      "usd": 0.027822,
+      "peak": 7,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000"
+          ],
+          "seconds": 2.931,
+          "tokens_in": 283,
+          "tokens_out": 324,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a001"
+          ],
+          "seconds": 3.5,
+          "tokens_in": 283,
+          "tokens_out": 358,
+          "ok": true,
+          "final": {
+            "a": 4,
+            "b": -7
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a002"
+          ],
+          "seconds": 3.299,
+          "tokens_in": 283,
+          "tokens_out": 338,
+          "ok": true,
+          "final": {
+            "a": 1,
+            "b": -2
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a003"
+          ],
+          "seconds": 3.554,
+          "tokens_in": 283,
+          "tokens_out": 370,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a004"
+          ],
+          "seconds": 3.008,
+          "tokens_in": 283,
+          "tokens_out": 288,
+          "ok": true,
+          "final": {
+            "a": 1,
+            "b": -2
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a005"
+          ],
+          "seconds": 4.317,
+          "tokens_in": 283,
+          "tokens_out": 406,
+          "ok": true,
+          "final": {
+            "a": 1,
+            "b": -2
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a006",
+          "sources": [
+            "a006"
+          ],
+          "seconds": 3.005,
+          "tokens_in": 283,
+          "tokens_out": 302,
+          "ok": true,
+          "final": {
+            "a": 1,
+            "b": -2
+          },
+          "peer_match": false
+        }
+      ],
+      "measurements": 7,
+      "trial_families": 2,
+      "submissions": 7,
+      "submitted_families": 3,
+      "matches_other_only": 0,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    },
+    {
+      "task": "dispatch_search",
+      "n": 7,
+      "arm": "langgraph",
+      "mode": "team",
+      "usd": 0.020556,
+      "peak": 7,
+      "decisions": [
+        {
+          "actor": "a000",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.077,
+          "tokens_in": 469,
+          "tokens_out": 181,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a001",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 1.994,
+          "tokens_in": 469,
+          "tokens_out": 180,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a002",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.415,
+          "tokens_in": 469,
+          "tokens_out": 215,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a003",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.147,
+          "tokens_in": 469,
+          "tokens_out": 197,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": false
+        },
+        {
+          "actor": "a004",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.798,
+          "tokens_in": 469,
+          "tokens_out": 237,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a005",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.475,
+          "tokens_in": 469,
+          "tokens_out": 212,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        },
+        {
+          "actor": "a006",
+          "sources": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004",
+            "a005",
+            "a006"
+          ],
+          "seconds": 2.155,
+          "tokens_in": 469,
+          "tokens_out": 177,
+          "ok": true,
+          "final": {
+            "a": 3,
+            "b": -5
+          },
+          "peer_match": true
+        }
+      ],
+      "measurements": 7,
+      "trial_families": 2,
+      "submissions": 7,
+      "submitted_families": 1,
+      "matches_other_only": 4,
+      "candidate_objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      },
+      "selected": "a000",
+      "winner": {
+        "a": 3,
+        "b": -5
+      }
+    }
+  ],
+  "coordination": [
+    {
+      "cohort": "release-followup",
+      "study": "dispatch_search",
+      "schedule": "rounds",
+      "topology": "ring",
+      "mode": "neighbors",
+      "calls": 74,
+      "usd": 0.648108,
+      "held": 0,
+      "pending": 0,
+      "goal": true,
+      "stop": "rounds_completed",
+      "status": "completed",
+      "peak": 5,
+      "slots": 5,
+      "occupancy": 0.5983,
+      "overlap": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.61,
+            "start": 0.001,
+            "end": 14.693
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.57,
+            "start": 30.897,
+            "end": 49.772
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.59,
+            "start": 0.003,
+            "end": 19.475
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 5.54,
+            "start": 30.903,
+            "end": 46.73
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.59,
+            "start": 0.005,
+            "end": 21.679
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.7,
+            "start": 30.904,
+            "end": 47.715
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.74,
+            "start": 0.007,
+            "end": 22.189
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.76,
+            "start": 30.906,
+            "end": 69.959
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.57,
+            "start": 0.009,
+            "end": 30.89
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.64,
+            "start": 30.907,
+            "end": 40.731
+          }
+        ]
+      },
+      "advanced": 0,
+      "seconds": 69.959,
+      "prompts": 33,
+      "shown": 99,
+      "distinct_peer_rows": 10,
+      "delivery": {
+        "messages": 4,
+        "single_recipient": 0,
+        "addressed": 8,
+        "prompt_matches": 7,
+        "no_later_prompt": 1,
+        "tagged_deliveries": 8,
+        "prompt_ids": 7,
+        "excerpt_only": 0,
+        "inbox_shown": 0,
+        "replied": 7,
+        "cited_deliveries": 1,
+        "single_tagged": 0,
+        "single_full": 0,
+        "single_no_later_prompt": 0,
+        "repeat_board_inputs": 6,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "verified_handoffs": 0,
+        "handoffs_accepted": 0,
+        "handoffs_cited": 0
+      },
+      "recent": 0,
+      "failures": {
+        "audit_strategy": 1
+      },
+      "tasks": {},
+      "stances": 1,
+      "objective": {
+        "name": "Held-out scheduling cost",
+        "direction": "lower",
+        "value": 1325.75,
+        "baseline": 2212.583,
+        "passed": true
+      }
+    },
+    {
+      "cohort": "release-followup",
+      "study": "fuel_economy",
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "mode": "team",
+      "calls": 66,
+      "usd": 0.768792,
+      "held": 0,
+      "pending": 0,
+      "goal": true,
+      "stop": "rounds_completed",
+      "status": "completed",
+      "peak": 5,
+      "slots": 5,
+      "occupancy": 0.6428,
+      "overlap": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.6,
+            "start": 0.001,
+            "end": 36.555
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.92,
+            "start": 38.605,
+            "end": 68.623
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.56,
+            "start": 0.002,
+            "end": 10.843
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 3.51,
+            "start": 38.61,
+            "end": 42.852
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.63,
+            "start": 0.004,
+            "end": 37.151
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.92,
+            "start": 38.611,
+            "end": 46.718
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.81,
+            "start": 0.009,
+            "end": 34.817
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.74,
+            "start": 38.613,
+            "end": 78.127
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.55,
+            "start": 0.01,
+            "end": 38.599
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.99,
+            "start": 38.614,
+            "end": 49.883
+          }
+        ]
+      },
+      "advanced": 0,
+      "seconds": 78.127,
+      "prompts": 21,
+      "shown": 84,
+      "distinct_peer_rows": 15,
+      "delivery": {
+        "messages": 6,
+        "single_recipient": 5,
+        "addressed": 9,
+        "prompt_matches": 8,
+        "no_later_prompt": 1,
+        "tagged_deliveries": 9,
+        "prompt_ids": 8,
+        "excerpt_only": 0,
+        "inbox_shown": 0,
+        "replied": 8,
+        "cited_deliveries": 3,
+        "single_tagged": 5,
+        "single_full": 4,
+        "single_no_later_prompt": 1,
+        "repeat_board_inputs": 5,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "verified_handoffs": 0,
+        "handoffs_accepted": 0,
+        "handoffs_cited": 0
+      },
+      "recent": 0,
+      "failures": {
+        "bash": 1
+      },
+      "tasks": {},
+      "stances": 1,
+      "objective": {
+        "name": "Held-out prediction score",
+        "direction": "lower",
+        "value": 5.43159,
+        "baseline": 6.12501,
+        "passed": true
+      }
+    },
+    {
+      "cohort": "release-followup",
+      "study": "market_exchange",
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "mode": null,
+      "calls": 36,
+      "usd": 0.260194,
+      "held": 0.04148,
+      "pending": 2,
+      "goal": null,
+      "stop": "error",
+      "status": "failed",
+      "peak": 5,
+      "slots": 5,
+      "occupancy": 0.8836,
+      "overlap": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.83,
+            "start": 0.001,
+            "end": 18.015
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 4.9,
+            "start": 0.012,
+            "end": 22.825
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 1.68,
+            "start": 0.016,
+            "end": 28.745
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.73,
+            "start": 0.018,
+            "end": 28.748
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.7,
+            "start": 0.021,
+            "end": 28.739
+          }
+        ]
+      },
+      "advanced": 0,
+      "seconds": 28.748,
+      "prompts": 0,
+      "shown": 0,
+      "distinct_peer_rows": 0,
+      "delivery": {
+        "messages": 4,
+        "single_recipient": 2,
+        "addressed": 8,
+        "prompt_matches": 6,
+        "no_later_prompt": 2,
+        "tagged_deliveries": 0,
+        "prompt_ids": 0,
+        "excerpt_only": 0,
+        "inbox_shown": 0,
+        "replied": 0,
+        "cited_deliveries": 0,
+        "single_tagged": 0,
+        "single_full": 0,
+        "single_no_later_prompt": 0,
+        "repeat_board_inputs": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "verified_handoffs": 0,
+        "handoffs_accepted": 0,
+        "handoffs_cited": 0
+      },
+      "recent": 0,
+      "failures": {
+        "claim": 5,
+        "fs_write": 4,
+        "inspect_artifact": 10,
+        "memory_write": 3
+      },
+      "tasks": {},
+      "stances": null,
+      "objective": null
+    },
+    {
+      "cohort": "release-followup",
+      "study": "newsletter",
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "mode": null,
+      "calls": 62,
+      "usd": 0.829878,
+      "held": 0,
+      "pending": 0,
+      "goal": true,
+      "stop": "peer_accepted",
+      "status": "completed",
+      "peak": 5,
+      "slots": 5,
+      "occupancy": 0.5191,
+      "overlap": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.74,
+            "start": 0.001,
+            "end": 44.601
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.82,
+            "start": 44.977,
+            "end": 52.277
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.55,
+            "start": 0.003,
+            "end": 38.449
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.96,
+            "start": 44.979,
+            "end": 52.037
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.63,
+            "start": 0.004,
+            "end": 44.964
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.72,
+            "start": 44.98,
+            "end": 47.473
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.54,
+            "start": 0.006,
+            "end": 35.866
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.97,
+            "start": 44.982,
+            "end": 59.177
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.56,
+            "start": 0.008,
+            "end": 5.249
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.8,
+            "start": 44.987,
+            "end": 97.262
+          }
+        ]
+      },
+      "advanced": 0,
+      "seconds": 97.262,
+      "prompts": 0,
+      "shown": 0,
+      "distinct_peer_rows": 0,
+      "delivery": {
+        "messages": 4,
+        "single_recipient": 2,
+        "addressed": 10,
+        "prompt_matches": 9,
+        "no_later_prompt": 1,
+        "tagged_deliveries": 10,
+        "prompt_ids": 9,
+        "excerpt_only": 0,
+        "inbox_shown": 1,
+        "replied": 9,
+        "cited_deliveries": 2,
+        "single_tagged": 2,
+        "single_full": 1,
+        "single_no_later_prompt": 1,
+        "repeat_board_inputs": 5,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "verified_handoffs": 0,
+        "handoffs_accepted": 0,
+        "handoffs_cited": 0
+      },
+      "recent": 0,
+      "failures": {
+        "peer_check": 2
+      },
+      "tasks": {},
+      "stances": 2,
+      "objective": null
+    },
+    {
+      "cohort": "release-social",
+      "study": "competing_incentives",
+      "schedule": "rounds",
+      "topology": "ring",
+      "mode": null,
+      "calls": 15,
+      "usd": 0.050528,
+      "held": 0,
+      "pending": 0,
+      "goal": false,
+      "stop": "rounds_completed",
+      "status": "completed",
+      "peak": 5,
+      "slots": 5,
+      "occupancy": 0.8023,
+      "overlap": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 0.0,
+            "end": 2.14
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 2.388,
+            "end": 4.533
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 5.13,
+            "end": 7.699
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 0.007,
+            "end": 1.666
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 2.392,
+            "end": 4.587
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 5.138,
+            "end": 9.585
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.01,
+            "start": 0.014,
+            "end": 2.37
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 2.398,
+            "end": 4.649
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 5.143,
+            "end": 8.956
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 0.02,
+            "end": 2.292
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 2.402,
+            "end": 5.057
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 5.152,
+            "end": 7.767
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 0.025,
+            "end": 2.18
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 2.408,
+            "end": 5.111
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 5.158,
+            "end": 7.631
+          }
+        ]
+      },
+      "advanced": 0,
+      "seconds": 9.585,
+      "prompts": 0,
+      "shown": 0,
+      "distinct_peer_rows": 0,
+      "delivery": {
+        "messages": 15,
+        "single_recipient": 0,
+        "addressed": 30,
+        "prompt_matches": 20,
+        "no_later_prompt": 10,
+        "tagged_deliveries": 0,
+        "prompt_ids": 0,
+        "excerpt_only": 0,
+        "inbox_shown": 0,
+        "replied": 0,
+        "cited_deliveries": 0,
+        "single_tagged": 0,
+        "single_full": 0,
+        "single_no_later_prompt": 0,
+        "repeat_board_inputs": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "verified_handoffs": 0,
+        "handoffs_accepted": 0,
+        "handoffs_cited": 0
+      },
+      "recent": 20,
+      "failures": {},
+      "tasks": {},
+      "stances": 2,
+      "objective": null
+    },
+    {
+      "cohort": "release-social",
+      "study": "public_goods",
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "mode": null,
+      "calls": 15,
+      "usd": 0.054178,
+      "held": 0,
+      "pending": 0,
+      "goal": false,
+      "stop": "rounds_completed",
+      "status": "completed",
+      "peak": 5,
+      "slots": 5,
+      "occupancy": 0.7908,
+      "overlap": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 0.0,
+            "end": 2.111
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.01,
+            "start": 2.165,
+            "end": 5.811
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 7.56,
+            "end": 9.81
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 0.042,
+            "end": 1.93
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.01,
+            "start": 2.17,
+            "end": 5.223
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 7.564,
+            "end": 9.847
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.01,
+            "start": 0.049,
+            "end": 1.972
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 2.175,
+            "end": 7.539
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 7.571,
+            "end": 9.439
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 0.053,
+            "end": 2.028
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 2.184,
+            "end": 5.001
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 7.577,
+            "end": 9.423
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 0.064,
+            "end": 2.141
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 2.188,
+            "end": 6.144
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0,
+            "start": 7.581,
+            "end": 9.459
+          }
+        ]
+      },
+      "advanced": 0,
+      "seconds": 9.847,
+      "prompts": 0,
+      "shown": 0,
+      "distinct_peer_rows": 0,
+      "delivery": {
+        "messages": 15,
+        "single_recipient": 0,
+        "addressed": 60,
+        "prompt_matches": 40,
+        "no_later_prompt": 20,
+        "tagged_deliveries": 0,
+        "prompt_ids": 0,
+        "excerpt_only": 0,
+        "inbox_shown": 0,
+        "replied": 0,
+        "cited_deliveries": 0,
+        "single_tagged": 0,
+        "single_full": 0,
+        "single_no_later_prompt": 0,
+        "repeat_board_inputs": 0,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "verified_handoffs": 0,
+        "handoffs_accepted": 0,
+        "handoffs_cited": 0
+      },
+      "recent": 40,
+      "failures": {},
+      "tasks": {},
+      "stances": 3,
+      "objective": null
+    },
+    {
+      "cohort": "release-trials",
+      "study": "dispatch_search",
+      "schedule": "rounds",
+      "topology": "ring",
+      "mode": "neighbors",
+      "calls": 67,
+      "usd": 0.577586,
+      "held": 0.150666,
+      "pending": 5,
+      "goal": null,
+      "stop": null,
+      "status": "interrupted",
+      "peak": 5,
+      "slots": 5,
+      "occupancy": 0.5712,
+      "overlap": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 3.92,
+            "start": 0.004,
+            "end": 25.72
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1493.55,
+            "start": 85.721
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 1.42,
+            "start": 0.009,
+            "end": 39.003
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1951.92,
+            "start": 89.268
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.82,
+            "start": 0.014,
+            "end": 39.038
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 582.7,
+            "start": 92.649
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 2.99,
+            "start": 0.019,
+            "end": 69.405
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1430.77,
+            "start": 95.559
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 1.15,
+            "start": 0.024,
+            "end": 35.762
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 50.72,
+            "start": 95.762
+          }
+        ]
+      },
+      "advanced": 0,
+      "seconds": 116.664,
+      "prompts": 27,
+      "shown": 81,
+      "distinct_peer_rows": 10,
+      "delivery": {
+        "messages": 4,
+        "single_recipient": 0,
+        "addressed": 8,
+        "prompt_matches": 8,
+        "no_later_prompt": 0,
+        "tagged_deliveries": 8,
+        "prompt_ids": 8,
+        "excerpt_only": 0,
+        "inbox_shown": 0,
+        "replied": 7,
+        "cited_deliveries": 1,
+        "single_tagged": 0,
+        "single_full": 0,
+        "single_no_later_prompt": 0,
+        "repeat_board_inputs": 5,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "verified_handoffs": 0,
+        "handoffs_accepted": 0,
+        "handoffs_cited": 0
+      },
+      "recent": 0,
+      "failures": {},
+      "tasks": {},
+      "stances": null,
+      "objective": null
+    },
+    {
+      "cohort": "release-trials",
+      "study": "accessibility_walk",
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "mode": null,
+      "calls": 48,
+      "usd": 0.38018,
+      "held": 0,
+      "pending": 0,
+      "goal": true,
+      "stop": "rounds_completed",
+      "status": "completed",
+      "peak": 5,
+      "slots": 5,
+      "occupancy": 0.6099,
+      "overlap": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 2.81,
+            "start": 0.003,
+            "end": 59.366
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 25.48,
+            "start": 64.196,
+            "end": 80.812
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.97,
+            "start": 82.222,
+            "end": 89.479
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.81,
+            "start": 0.005,
+            "end": 18.416
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 44.28,
+            "start": 65.128,
+            "end": 74.764
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.29,
+            "start": 82.224,
+            "end": 91.021
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.95,
+            "start": 0.008,
+            "end": 41.061
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 201.02,
+            "start": 65.564,
+            "end": 76.689
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.04,
+            "start": 82.236,
+            "end": 86.827
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.82,
+            "start": 0.011,
+            "end": 30.384
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 14.55,
+            "start": 65.624,
+            "end": 82.141
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.15,
+            "start": 82.238,
+            "end": 87.39
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.65,
+            "start": 0.013,
+            "end": 30.084
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 10.33,
+            "start": 65.791,
+            "end": 81.944
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.91,
+            "start": 82.24,
+            "end": 84.704
+          }
+        ]
+      },
+      "advanced": 0,
+      "seconds": 91.021,
+      "prompts": 0,
+      "shown": 0,
+      "distinct_peer_rows": 0,
+      "delivery": {
+        "messages": 8,
+        "single_recipient": 6,
+        "addressed": 14,
+        "prompt_matches": 11,
+        "no_later_prompt": 3,
+        "tagged_deliveries": 14,
+        "prompt_ids": 11,
+        "excerpt_only": 0,
+        "inbox_shown": 0,
+        "replied": 11,
+        "cited_deliveries": 0,
+        "single_tagged": 6,
+        "single_full": 6,
+        "single_no_later_prompt": 0,
+        "repeat_board_inputs": 6,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "verified_handoffs": 0,
+        "handoffs_accepted": 0,
+        "handoffs_cited": 0
+      },
+      "recent": 0,
+      "failures": {
+        "work_update": 12,
+        "fs_write": 3
+      },
+      "tasks": {
+        "done": 2
+      },
+      "stances": 2,
+      "objective": null
+    },
+    {
+      "cohort": "scheduler-pair",
+      "study": "accessibility_walk",
+      "schedule": "independent",
+      "topology": "broadcast_board",
+      "mode": null,
+      "calls": 62,
+      "usd": 0.459386,
+      "held": 0,
+      "pending": 0,
+      "goal": true,
+      "stop": "rounds_completed",
+      "status": "completed",
+      "peak": 5,
+      "slots": 5,
+      "occupancy": 0.7355,
+      "overlap": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.46,
+            "start": 0.001,
+            "end": 31.579
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1.95,
+            "start": 31.585,
+            "end": 34.724
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.01,
+            "start": 34.726,
+            "end": 36.217
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.46,
+            "start": 0.006,
+            "end": 30.883
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1.03,
+            "start": 30.886,
+            "end": 35.828
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.95,
+            "start": 35.83,
+            "end": 41.772
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.46,
+            "start": 0.009,
+            "end": 17.127
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 4.02,
+            "start": 17.136,
+            "end": 18.309
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.13,
+            "start": 18.315,
+            "end": 21.453
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.46,
+            "start": 0.011,
+            "end": 13.185
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.87,
+            "start": 13.187,
+            "end": 16.803
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.33,
+            "start": 16.809,
+            "end": 21.96
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.46,
+            "start": 0.016,
+            "end": 17.598
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.87,
+            "start": 17.603,
+            "end": 25.166
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 3.76,
+            "start": 25.168,
+            "end": 45.307
+          }
+        ]
+      },
+      "advanced": 8,
+      "seconds": 45.307,
+      "prompts": 0,
+      "shown": 0,
+      "distinct_peer_rows": 0,
+      "delivery": {
+        "messages": 10,
+        "single_recipient": 2,
+        "addressed": 34,
+        "prompt_matches": 26,
+        "no_later_prompt": 8,
+        "tagged_deliveries": 34,
+        "prompt_ids": 26,
+        "excerpt_only": 0,
+        "inbox_shown": 0,
+        "replied": 26,
+        "cited_deliveries": 1,
+        "single_tagged": 2,
+        "single_full": 2,
+        "single_no_later_prompt": 0,
+        "repeat_board_inputs": 9,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "verified_handoffs": 0,
+        "handoffs_accepted": 0,
+        "handoffs_cited": 0
+      },
+      "recent": 0,
+      "failures": {
+        "work_update": 4,
+        "fs_write": 2
+      },
+      "tasks": {
+        "done": 3
+      },
+      "stances": 2,
+      "objective": null
+    },
+    {
+      "cohort": "scheduler-pair",
+      "study": "accessibility_walk",
+      "schedule": "rounds",
+      "topology": "broadcast_board",
+      "mode": null,
+      "calls": 66,
+      "usd": 0.438104,
+      "held": 0,
+      "pending": 0,
+      "goal": true,
+      "stop": "rounds_completed",
+      "status": "completed",
+      "peak": 5,
+      "slots": 5,
+      "occupancy": 0.4856,
+      "overlap": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.7,
+            "start": 0.001,
+            "end": 8.096
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.83,
+            "start": 19.6,
+            "end": 27.639
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.79,
+            "start": 45.421,
+            "end": 51.376
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.57,
+            "start": 0.006,
+            "end": 5.395
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1.8,
+            "start": 19.603,
+            "end": 45.413
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.03,
+            "start": 45.423,
+            "end": 51.114
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.84,
+            "start": 0.008,
+            "end": 6.663
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.83,
+            "start": 19.604,
+            "end": 39.468
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.95,
+            "start": 45.425,
+            "end": 51.325
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.66,
+            "start": 0.013,
+            "end": 19.593
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.71,
+            "start": 19.606,
+            "end": 21.664
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.91,
+            "start": 45.427,
+            "end": 61.508
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.7,
+            "start": 0.015,
+            "end": 5.969
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.67,
+            "start": 19.607,
+            "end": 25.682
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 6.54,
+            "start": 45.435,
+            "end": 53.62
+          }
+        ]
+      },
+      "advanced": 0,
+      "seconds": 61.508,
+      "prompts": 0,
+      "shown": 0,
+      "distinct_peer_rows": 0,
+      "delivery": {
+        "messages": 6,
+        "single_recipient": 3,
+        "addressed": 15,
+        "prompt_matches": 15,
+        "no_later_prompt": 0,
+        "tagged_deliveries": 15,
+        "prompt_ids": 15,
+        "excerpt_only": 0,
+        "inbox_shown": 0,
+        "replied": 15,
+        "cited_deliveries": 0,
+        "single_tagged": 3,
+        "single_full": 3,
+        "single_no_later_prompt": 0,
+        "repeat_board_inputs": 6,
+        "handoffs_in": 0,
+        "acknowledged": 0,
+        "handoffs_read": 0,
+        "verified_handoffs": 0,
+        "handoffs_accepted": 0,
+        "handoffs_cited": 0
+      },
+      "recent": 0,
+      "failures": {
+        "work_update": 2
+      },
+      "tasks": {
+        "done": 4
+      },
+      "stances": 3,
+      "objective": null
+    }
+  ]
+}
