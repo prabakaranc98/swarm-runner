@@ -244,20 +244,16 @@ def fit_read_page(outcome, offset):
 def bound_tool_result(text: str | None, *, durable: str) -> str:
     """Keep a head and a tail so a long read is not reduced to its opening only."""
     raw = text or ""
-    error = tool_error(raw)
-    keep = [f"Error: {error}"] if error else None
     if len(raw) <= TOOL_RESULT_CHARS:
-        return bound_text(raw, TOOL_RESULT_CHARS, durable=durable, keep=keep)
-    half = max(200, TOOL_RESULT_CHARS // 2)
-    lines = []
-    if error:
-        lines.append(f"Error: {error}")
-    lines.append(raw[:half].rstrip())
-    lines.append("[truncated]")
-    lines.append(raw[-half:].lstrip())
-    if durable:
-        lines.append(f"Full content: {durable}")
-    return "\n".join(lines)
+        return raw
+    # Charge the diagnostic and pointer against the same bound as the excerpt.
+    error = tool_error(raw)
+    prefix = f"Error: {error[:TOOL_RESULT_CHARS // 4]}\n" if error else ""
+    pointer = f"\nFull content: {durable[:TOOL_RESULT_CHARS // 4]}" if durable else ""
+    marker = "\n[truncated]\n"
+    room = TOOL_RESULT_CHARS - len(prefix + marker + pointer)
+    head = room // 2
+    return prefix + raw[:head].rstrip() + marker + raw[-(room - head):].lstrip() + pointer
 
 
 def bound_turn_results(results: list[str], *, durable: str) -> str:

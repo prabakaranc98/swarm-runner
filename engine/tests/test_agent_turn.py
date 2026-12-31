@@ -420,3 +420,34 @@ def test_truncated_value_never_suggests_a_closing_delimiter():
     parsed = parse_actions('{"actions":[{"action":"say","text":"secret')
     assert parsed["reason"] == "invalid_json" and not parsed["actions"]
     assert "open container" not in parsed["error"] and "secret" not in parsed["error"]
+
+
+@pytest.mark.parametrize("steps,review,guidance", [(1, False, True), (1, True, True), (1, False, False)])
+async def test_initial_action_never_says_exploration_has_ended(tmp_path, steps, review, guidance):
+    host = SoloHost(tmp_path)
+    seen = []
+
+    async def stop(call):
+        seen.append(call.messages[-1].content)
+        return None
+
+    profile = TurnProfile(inventory_prompt, review_context=review, include_turn_guidance=guidance)
+    await run_turn(TurnRequest("solo", 1, "estimate stock", 100, profile, max_work_steps=steps), host.ports(stop))
+    prompt, = seen
+    assert "Submit your work" not in prompt and "You have used 0" not in prompt
+    assert ("Turn budget remaining" in prompt) == (guidance and not review)
+
+
+def test_short_feedback_does_not_duplicate_error_or_claim_truncation():
+    from swarm_lab.harness.context import bound_turn_results
+    error = json.dumps({"ok": False, "error": "Try one shorter action."})
+    result = json.dumps({"ok": True, "result": {"delta": 3}})
+    assert bound_turn_results([error, result], durable="trace tool_call") == error + "\n" + result
+
+
+def test_oversize_feedback_fits_even_with_an_oversize_error():
+    from swarm_lab.harness.context import TOOL_RESULT_CHARS, bound_tool_result
+    raw = json.dumps({"ok": False, "error": "Unavailable " + "x"*10000, "code": "missing"})
+    shown = bound_tool_result(raw, durable="trace tool_call")
+    assert len(shown) <= TOOL_RESULT_CHARS
+    assert "Unavailable" in shown and "missing" in shown and "[truncated]" in shown and "trace tool_call" in shown
