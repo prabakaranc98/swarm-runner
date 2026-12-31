@@ -17,6 +17,30 @@ def interactions(batch):
     return [{k: v for k, v in a.items() if k != "uses"} for a in batch if a["action"] in INTERACTIONS]
 
 
+def context_pressure(db, run):
+    counts = Counter()
+    for raw, in db.execute("SELECT payload_json FROM events WHERE run_id=? AND kind='prompt'", (run,)):
+        row = json.loads(raw)
+        ctx = row.get("context")
+        if not ctx:
+            counts["unmeasured"] += 1
+            continue
+        counts["measured"] += 1
+        counts["with_partial_message"] += "excerpt" in row.get("message_inputs", {}).values()
+        counts["with_repeat"] += bool(ctx.get("repeated_reads"))
+        if "prompt_clipped" in ctx:
+            counts["directly_measured"] += 1
+            for field in ("prompt_clipped", "feedback_shortened", "pressure_shown"):
+                counts[field] += int(ctx.get(field, 0))
+        elif ctx["assembled_chars"] > ctx["fitted_chars"]:
+            counts["legacy_gaps"] += 1
+            # Historical limits for this campaign. A request reserved at most
+            # 1,600 of at least 12,000 characters. An optional plan may be omitted.
+            if ctx["assembled_chars"] <= 12000 - 1600 and not row.get("plan_input"):
+                counts["legacy_gaps_inside_minimum_budget"] += 1
+    return counts
+
+
 def compare_memory(db, run, limit):
     counts = Counter()
     for raw, in db.execute("SELECT payload_json FROM traces WHERE run_id=? AND kind='memory'", (run,)):
@@ -72,7 +96,7 @@ def replay_archive(path):
 
 
 def replay(root):
-    memory, interactions = Counter(), Counter()
+    memory, actions, pressure = Counter(), Counter(), Counter()
     runs = 0
     for spec in json.loads((root / "campaign-index.json").read_text()):
         for key in spec["runs"]:
@@ -84,8 +108,9 @@ def replay(root):
                         continue
                     runs += 1
                     memory.update(compare_memory(db, run, config["memory_limit"]))
-                    interactions.update(compare_interactions(db, run, config.get("tool_permissions") or {}))
-    return dict(runs=runs, memory=memory, interactions=interactions)
+                    actions.update(compare_interactions(db, run, config.get("tool_permissions") or {}))
+                    pressure.update(context_pressure(db, run))
+    return dict(runs=runs, memory=memory, interactions=actions, context=pressure)
 
 
 if __name__ == "__main__":

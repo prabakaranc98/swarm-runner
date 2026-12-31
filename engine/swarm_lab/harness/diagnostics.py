@@ -61,8 +61,15 @@ def diagnose(db, run_id, communication=None, routes=None):
                 counts["measured_prompts"] += 1
                 for field in ("raw_feedback_chars", "projected_feedback_chars", "stale_results_suppressed"):
                     counts[field] += ctx.get(field, 0)
-                if ctx.get("assembled_chars", 0) > ctx.get("fitted_chars", 0):
-                    record("context", "prompt_clipped", "event", seq, actor, p, "warning")
+                if "prompt_clipped" in ctx:
+                    counts["pressure_measured"] += 1
+                    for field in ("prompt_clipped", "feedback_shortened", "partial_updates", "pressure_shown"):
+                        counts[field] += ctx.get(field, 0)
+                    if ctx["prompt_clipped"]:
+                        record("context", "prompt_clipped", "event", seq, actor, p, "warning")
+                elif ctx.get("assembled_chars", 0) > ctx.get("fitted_chars", 0):
+                    # Earlier builds could double-count cues appended after fitting.
+                    counts["legacy_size_gaps"] += 1
         elif kind == "reply":
             counts["replies"] += 1
             if actor and (p.get("finish_reason") or "").lower() in {"length", "max_tokens"}:
@@ -200,6 +207,10 @@ def diagnose(db, run_id, communication=None, routes=None):
     metrics = {k: counts[k] for k in ("replies", "invalid_replies", "finished_turns", "dispatches", "settled",
                                       "shared_writes", "tool_calls", "tool_errors", "versioned_reads", "repeated_reads")}
     metrics["interaction_errors"] = counts["interaction_errors"]
+    metrics["legacy_size_gaps"] = counts["legacy_size_gaps"]
+    metrics["pressure_measured"] = counts["pressure_measured"]
+    for key in ("prompt_clipped", "feedback_shortened", "partial_updates", "pressure_shown"):
+        metrics[key] = counts[key] if counts["pressure_measured"] else None
     metrics["drafting_focus_prompts"] = counts["drafting_focus_prompts"]
     metrics.update({name: counts[name] for name in ("size_rejections", "repeated_size_rejections",
                                                      "rejected_drafts_shown", "size_recoveries")})

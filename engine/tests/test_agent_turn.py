@@ -373,3 +373,31 @@ def test_catalog_and_isolation_agree_with_parser():
         assert (f'"action":"{name}"' in interaction_guide(isolated=True)) == (name == "pass")
         with pytest.raises(ValueError, match="reserved"):
             ToolKit().register(ToolSpec(name, lambda **_: {}))
+
+
+@pytest.mark.parametrize("guide,large,tool_size", [(False, False, 0), (True, True, 0), (True, False, 1001),
+                                                  (False, False, 1001)])
+async def test_context_pressure_distinguishes_budget_loss_from_appended_guidance(tmp_path, guide, large, tool_size):
+    from swarm_lab.harness.context import ContextPolicy, prompt_chars
+    host = SoloHost(tmp_path)
+    host.last = "z" * tool_size
+    def build(context):
+        rows = inventory_prompt(context)
+        if large:
+            rows[-1].content += "x" * PROMPT_CHARS
+        return rows
+    request = TurnRequest("a", 1, "audit", 128, TurnProfile(
+        build, final_writer="a", context_policy=ContextPolicy(runtime_guide=guide)))
+    async def denied(call):
+        assert prompt_chars(call.messages) <= PROMPT_CHARS
+        return None
+    await run_turn(request, host.ports(denied))
+    event = next(data for kind, data in host.events if kind == "prompt")
+    ctx = event["context"]
+    assert ctx["prompt_clipped"] is large
+    assert ctx["feedback_shortened"] is bool(tool_size)
+    assert ctx["fitted_chars"] == prompt_chars(event["messages"])
+    if not large:
+        assert ctx["assembled_chars"] == ctx["fitted_chars"]
+        assert "Final decision." in event["messages"][-1]["content"]
+        assert ctx["pressure_shown"] is bool(tool_size and guide)

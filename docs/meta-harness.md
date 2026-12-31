@@ -8,6 +8,8 @@ A team member should be able to answer six questions from a bounded, permission-
 
 ## What the runner should decide
 
+[Context scaling, reflection and sleep-time experiments](design/context-scaling.md) separates the current agent-controlled tools from proposed background work.
+
 Rich Sutton's [The Bitter Lesson](https://bitterlesson.org/) argues that general search and learning can exploit increasing compute better than hand-engineered solutions. Our hypothesis is that agents can choose useful ways to remember and coordinate when they have reliable tools and feedback. Extra calls alone provide no evidence of learning.
 
 **Enforce a small contract.** Bound spending and context size. Protect private work and permissions. Give agents a way to inspect the goal, current versions, changes, remaining budget and action results. Retain original evidence within its access and retention limits. Let an agent replace a summary without rewriting history. Make failures recoverable and visible.
