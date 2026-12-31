@@ -38,7 +38,7 @@
 <circle cx="88" cy="463" r="10" fill="#eae9ff"/>
 <circle cx="88" cy="463" r="5" fill="#504899"/>
 <text x="109" y="469" font-size="20" fill="#504899" font-weight="700" font-family="Arial, sans-serif" text-anchor="start" letter-spacing="0">Decide</text>
-<text x="109" y="492" font-size="18" fill="#405964" font-weight="400" font-family="Arial, sans-serif" text-anchor="start" letter-spacing="0">Plan, question or revise</text>
+<text x="109" y="492" font-size="18" fill="#405964" font-weight="400" font-family="Arial, sans-serif" text-anchor="start" letter-spacing="0">Model can plan, question or revise</text>
 <path d="M88 518v55" fill="none" stroke="#bebae6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="88" cy="518" r="10" fill="#eae9ff"/>
 <circle cx="88" cy="518" r="5" fill="#504899"/>

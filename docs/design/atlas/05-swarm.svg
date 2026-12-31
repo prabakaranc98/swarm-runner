@@ -30,13 +30,13 @@
 <path d="M905 237h36" fill="none" stroke="#ffffff" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#affffff)"/>
 <path d="M1178 294v30" fill="none" stroke="#006e65" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a006e65)"/>
 <rect x="52" y="327" width="1336" height="99" rx="15" fill="#d7f0e8" stroke="none" stroke-width="1.6"/>
-<text x="76" y="366" font-size="26" fill="#006e65" font-weight="700" font-family="Arial, sans-serif" text-anchor="start" letter-spacing="0">AgentScheduler</text>
-<text x="76" y="397" font-size="19" fill="#006e65" font-weight="400" font-family="Arial, sans-serif" text-anchor="start" letter-spacing="0">Local workers • fixed roster</text>
+<text x="76" y="366" font-size="26" fill="#006e65" font-weight="700" font-family="Arial, sans-serif" text-anchor="start" letter-spacing="0">Swarm scheduling</text>
+<text x="76" y="397" font-size="19" fill="#006e65" font-weight="400" font-family="Arial, sans-serif" text-anchor="start" letter-spacing="0">Limited concurrency • fixed roster</text>
 <text x="505" y="364" font-size="22" fill="#103939" font-weight="700" font-family="Arial, sans-serif" text-anchor="start" letter-spacing="0">Round barrier</text>
-<text x="505" y="397" font-size="20" fill="#172f38" font-weight="400" font-family="Arial, sans-serif" text-anchor="start" letter-spacing="0">Wait for all eligible turns</text>
+<text x="505" y="397" font-size="20" fill="#172f38" font-weight="400" font-family="Arial, sans-serif" text-anchor="start" letter-spacing="0">AgentScheduler waits for all turns</text>
 <text x="825" y="381" font-size="15" fill="#006e65" font-weight="700" font-family="Arial, sans-serif" text-anchor="start" letter-spacing="0">OR</text>
 <text x="921" y="364" font-size="22" fill="#103939" font-weight="700" font-family="Arial, sans-serif" text-anchor="start" letter-spacing="0">Independent activations</text>
-<text x="921" y="397" font-size="19" fill="#172f38" font-weight="400" font-family="Arial, sans-serif" text-anchor="start" letter-spacing="0">Eligible studies can wake agents separately</text>
+<text x="921" y="397" font-size="19" fill="#172f38" font-weight="400" font-family="Arial, sans-serif" text-anchor="start" letter-spacing="0">SQLite tracks each agent’s next turn</text>
 <path d="M264 426v40" fill="none" stroke="#504899" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a504899)"/>
 <rect x="52" y="469" width="424" height="137" rx="15" fill="#ffffff" stroke="#c6d5d2" stroke-width="1.6"/>
 <rect x="72" y="490" width="48" height="48" rx="24" fill="#eae9ff" stroke="none" stroke-width="1.6"/>
