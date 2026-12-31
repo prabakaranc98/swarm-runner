@@ -1,0 +1,181 @@
+{
+  "communication": {
+    "acknowledged": 31,
+    "addressed": 18750,
+    "cited_deliveries": 68,
+    "excerpt_only": 233,
+    "handoffs_accepted": 15,
+    "handoffs_cited": 5,
+    "handoffs_in": 102,
+    "handoffs_read": 30,
+    "inbox_shown": 719,
+    "messages": 2797,
+    "no_later_prompt": 2610,
+    "prompt_ids": 4193,
+    "prompt_matches": 12544,
+    "repeat_board_inputs": 2775,
+    "replied": 4185,
+    "single_full": 362,
+    "single_no_later_prompt": 24,
+    "single_recipient": 934,
+    "single_tagged": 396,
+    "tagged_deliveries": 4629,
+    "verified_handoffs": 30
+  },
+  "configured_provider": {
+    "anthropic": 4,
+    "mistral": 13,
+    "openai": 114
+  },
+  "peak_invocations": {
+    "1": 2,
+    "10": 41,
+    "2": 2,
+    "3": 26,
+    "4": 18,
+    "5": 15,
+    "6": 15,
+    "7": 2,
+    "no_overlap_data": 10
+  },
+  "review": {
+    "approved_but_short": 2,
+    "passed": 11,
+    "recorded": 50
+  },
+  "runs": 131,
+  "stops": {
+    "artifact_validated": 8,
+    "consensus": 1,
+    "error": 2,
+    "panel_resolved": 1,
+    "panel_unresolved": 2,
+    "peer_accepted": 10,
+    "provider_error": 2,
+    "required_artifact_invalid": 12,
+    "required_artifact_missing": 24,
+    "review_limit": 22,
+    "rounds_completed": 36,
+    "roundup_evidence_missing": 1,
+    "token budget exhausted": 5,
+    "undecided": 4,
+    "worker_interrupted": 1
+  },
+  "studies": {
+    "calendar_studio": {
+      "completed": 1,
+      "passed": 1,
+      "runs": 17,
+      "scored": 16
+    },
+    "capstone_roundup": {
+      "completed": 1,
+      "passed": 1,
+      "runs": 9,
+      "scored": 9
+    },
+    "curriculum_2027": {
+      "completed": 1,
+      "passed": 1,
+      "runs": 1,
+      "scored": 1
+    },
+    "dispatch_search": {
+      "completed": 22,
+      "passed": 21,
+      "runs": 23,
+      "scored": 22
+    },
+    "event_programme": {
+      "completed": 0,
+      "passed": 0,
+      "runs": 1,
+      "scored": 1
+    },
+    "fuel_economy": {
+      "completed": 4,
+      "passed": 3,
+      "runs": 10,
+      "scored": 10
+    },
+    "majority": {
+      "completed": 2,
+      "passed": 0,
+      "runs": 2,
+      "scored": 2
+    },
+    "market_order": {
+      "completed": 8,
+      "passed": 8,
+      "runs": 15,
+      "scored": 14
+    },
+    "mechanism_vote": {
+      "completed": 1,
+      "passed": 1,
+      "runs": 5,
+      "scored": 5
+    },
+    "naming_game": {
+      "completed": 4,
+      "passed": 1,
+      "runs": 4,
+      "scored": 4
+    },
+    "newsletter": {
+      "completed": 9,
+      "passed": 9,
+      "runs": 29,
+      "scored": 28
+    },
+    "product_3d": {
+      "completed": 1,
+      "passed": 1,
+      "runs": 4,
+      "scored": 4
+    },
+    "startup_studio": {
+      "completed": 2,
+      "passed": 2,
+      "runs": 8,
+      "scored": 7
+    },
+    "storyboard": {
+      "completed": 0,
+      "passed": 0,
+      "runs": 3,
+      "scored": 3
+    }
+  },
+  "successful_tool_calls": {
+    "audit_strategy": 1542,
+    "bash": 40,
+    "cast_vote": 84,
+    "check_lunchbox_concepts": 21,
+    "claim": 74,
+    "context_read": 234,
+    "firecrawl_search": 30,
+    "fit_mpg": 492,
+    "fs_list": 764,
+    "fs_read": 9001,
+    "fs_write": 1342,
+    "handoff_ack": 69,
+    "inbox_read": 1453,
+    "inspect_artifact": 111,
+    "memory_read": 223,
+    "memory_write": 32,
+    "mpg_data": 123,
+    "peer_check": 1022,
+    "pixel_preview": 69,
+    "plan_update": 54,
+    "publish": 8,
+    "python": 70,
+    "review_artifact": 235,
+    "score_sessions": 18,
+    "skill_read": 855,
+    "source_reference": 580,
+    "web_search": 285,
+    "work_list": 345,
+    "work_update": 20
+  }
+}

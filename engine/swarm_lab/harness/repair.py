@@ -216,6 +216,34 @@ def correction_batches(jobs, policy):
     return batches
 
 
+def _fill_quorum(gate, peers, planned):
+    """Add independent reviewers for the global minimum, never to overrule objections."""
+    needed = gate.get("required_reviewers", 0)
+    represented = set(gate.get("reviewers", ())) | set(planned)
+    if len(represented) >= needed:
+        return {}
+    current = {c["path"]: c for c in gate["checks"]}
+    eligible = [c for c in current.values() if c.get("write_id") and
+                c["state"] in ("approved", "needs review", "recheck dependencies") and
+                not missing_sources(c, current) and
+                not any(v["verdict"] == "changes" for v in c["reviews"])]
+    load = Counter(t.path for items in planned.values() for t in items)
+    extra = {}
+    for actor in peers:
+        if len(represented) >= needed:
+            break
+        if actor in represented:
+            continue
+        options = [c for c in eligible if c["author"] != actor
+                   and all(v["reviewer"] != actor for v in c["reviews"])]
+        if options:
+            target = min(options, key=lambda c: (load[c["path"]] + len(c["reviews"]), c["path"]))
+            extra[actor] = [Target.from_check(target)]
+            load[target["path"]] += 1
+            represented.add(actor)
+    return extra
+
+
 def plan_rechecks(before, after, permissions, editors):
     """Recompute after edits. Any newly invalidated dependent files also need a review."""
     old = {c["path"]: Target.from_check(c) for c in before["checks"]}
@@ -252,6 +280,7 @@ def plan_rechecks(before, after, permissions, editors):
             continue
         actor = min(eligible, key=lambda who: len(grouped.get(who, ())))
         grouped[actor].append(target)
+    grouped.update(_fill_quorum(after, peers, grouped))
     # Begin with the least-covered files. Keep every original dissenting peer.
     coverage = Counter(t.path for targets in grouped.values() for t in targets)
     first = Counter()
@@ -289,7 +318,9 @@ def plan_uncovered(gate, permissions, occupied, jobs):
 
     for case in sorted(cases, key=lambda pair: len(pair[1])):
         assign(case, set())
-    return {actor: ReserveAssignment("recheck", (case[0],)) for actor, case in matched.items()}
+    planned = {actor: [case[0]] for actor, case in matched.items()}
+    planned.update(_fill_quorum(gate, available, planned))
+    return {actor: ReserveAssignment("recheck", tuple(items)) for actor, items in planned.items()}
 
 
 def summary(gate):

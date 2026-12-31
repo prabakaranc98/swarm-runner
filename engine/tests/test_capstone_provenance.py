@@ -51,7 +51,7 @@ class FixtureProvider:
     async def complete(self, messages, *, model=None, max_tokens=256):
         prompt = messages[-1].content
         agent = re.search(r"You are (a\d+)", messages[0].content)[1]
-        stage = prompt.splitlines()[0]
+        stage = next((line for line in prompt.splitlines() if line.startswith(("Round ", "Blog round "))), "")
         key = (agent, stage)
         step = self.steps.get(key, 0)
         self.steps[key] = step + 1

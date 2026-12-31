@@ -317,3 +317,19 @@ async def test_shared_result_depends_on_a_teammates_mcp_input(tmp_path, monkeypa
         assert artifact_write["uses"] == [read["action_id"]]
     finally:
         manager.close()
+
+
+def test_long_capabilities_keep_every_identity_and_omit_disabled_tools(tmp_path):
+    agent = state("a000")
+    skill = Skill("last-skill", "7", "Inspect the output.", "PRIVATE SKILL BODY")
+    swarm = SwarmHarness(SwarmSpace(tmp_path, [agent.id]), [agent], RunConfig(n_agents=1),
+                         SimpleNamespace(skills=(skill,)))
+    try:
+        harness = swarm.harness(agent.id)
+        msg = harness.with_environment([], omit_tools=("fs_write",))[0].content
+        assert "Tool fs_write:" not in msg and "PRIVATE SKILL BODY" not in msg
+        assert "Skill last-skill (7)" in msg
+        assert all(f"Tool {name}:" in msg for name in harness.permissions - {"fs_write"})
+        assert len(msg.split("Capabilities available to this agent:")[1]) <= 1800
+    finally:
+        swarm.close()

@@ -283,7 +283,8 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         plugin = get_teamwork_plugin(experiment)
         check_team = (bool(criteria) and merged["purpose"] == "work" and not merged["panel_source"]
                       and getattr(plugin, "review_policy", None) is not None)
-        if (selections or grants or request.context_documents or profile_ids or trials or request.file_leads
+        producers = getattr(plugin, "required_writer_tools", ()) if merged["purpose"] == "work" else ()
+        if (producers or selections or grants or request.context_documents or profile_ids or trials or request.file_leads
                 or check_team or merged["min_contributors"] or merged["final_writer"]):
             config = RunConfig.model_validate(merged)
             roster = plugin.build_agents(config)
@@ -325,11 +326,16 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
                 if unknown := set(names) - tool_names:
                     raise ValueError(f"Unknown tool in grant for {identity}: {', '.join(sorted(unknown))}")
 
+            if producers or check_team:
+                from swarm_lab.harness.team_speakers import main_participation
+                scheduled = {who: permissions_for(config, who, kit)
+                             for who, slots in main_participation(config, roster).items() if slots}
+                if producers and not any(tools.intersection(producers) for tools in scheduled.values()):
+                    raise ValueError("No scheduled writer for the required output. Grant a scheduled agent "
+                                     + " or ".join(producers))
             if check_team:
                 from swarm_lab.harness.review_policy import policy_for
-                policy_for(plugin).check_team(plugin.criteria, {
-                    who: permissions_for(config, who, kit) for who in identities
-                }, kit)
+                policy_for(plugin).check_team(plugin.criteria, scheduled, kit)
 
     config = RunConfig.model_validate(merged)
     if config.provider == "anthropic":

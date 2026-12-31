@@ -35,7 +35,10 @@ def test_atomic_claim_survives_competing_connections_and_restart(tmp_path):
     db.close()
 
 
-def test_recover_captured_hits_and_explicit_transfer(tmp_path):
+def test_recover_captured_hits_and_explicit_transfer(tmp_path, monkeypatch):
+    # Restore the recorded tool inventory offline. The replay consumes only saved receipts.
+    from swarm_lab.config import get_settings
+    monkeypatch.setattr(get_settings(), "firecrawl_api_key", "offline-replay-only")
     run = os.getenv("SWARM_SEARCH_CASE")
     if not run:
         pytest.skip("Opt in with a local historical study")

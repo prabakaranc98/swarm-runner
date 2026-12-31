@@ -32,7 +32,7 @@ class Result:
 def register_document(
     study_id: str, *, goal: str, output: str, check: Callable[[str], str | None] | None = None,
     tools: tuple[ToolSpec, ...] = (), name: str | None = None, evidence_tool: str | None = None,
-    stop_when_valid: bool = False, version: str = "1",
+    stop_when_valid: bool = False, version: str = "1", writer_tools: tuple[str, ...] = ("fs_write",),
 ) -> str:
     """Register trusted Python code once per process. A check returns None or actionable feedback."""
     from swarm_lab.harness.outputs import _safe_name
@@ -46,18 +46,25 @@ def register_document(
                                               and t.scope == "private" for t in tools):
         raise ValueError("evidence_tool must name a private local_read tool in this study")
 
+    producers = tuple(dict.fromkeys(writer_tools))
+    allowed = {"fs_write"} | {t.name for t in tools if t.scope in {"shared", "either"}
+                              and t.effect in {"workspace", "opaque"}}
+    if not producers or set(producers) - allowed:
+        raise ValueError("Declare writer_tools using fs_write or registered shared output tools")
+
     class Document(SwarmStudyPlugin):
         live_only = True
         turn_protocol = "actions"
         stop_on_valid_artifact = stop_when_valid
-        document_contract = (version, goal, output, evidence_tool, stop_when_valid, check is not None)
+        required_writer_tools = producers
+        document_contract = (version, goal, output, evidence_tool, stop_when_valid, check is not None, producers)
 
         def extra_tools(self):
             return tools
 
         def system_prompt(self, agent, config):
             return self.style_prompt(agent, config) + (
-                f"\nThe team must publish shared {output}. If granted fs_write, read any existing version "
+                f"\nThe team must publish shared {output}. Use a granted writer ({', '.join(producers)}) and read any existing version "
                 "before editing. When a check fails, use verified evidence to correct the file before passing. "
                 "If you cannot write, send specific evidence to a writer. Avoid repeating identical checks."
             )
@@ -66,7 +73,7 @@ def register_document(
             from swarm_lab.harness.agent_turn import Contribution
             if report["state"] != "present":
                 return Contribution(output, evidence_tool or "",
-                                    "Reconcile all document fields with the conclusion. If supported, use fs_write "
+                                    f"Reconcile document fields with the conclusion. If supported, use a granted writer ({', '.join(producers)}) "
                                     "in shared scope now and verify the saved version.",
                                     state="missing" if report["state"] == "missing" else "failing its check",
                                     recall_measurements=True)
@@ -90,7 +97,7 @@ def register_document(
                      default_n_agents=3, voices=(), mock_artifact="",
                      observation=ObservationSpec(subgoals=(), subgoal_patterns={}, file_hints={},
                                                  artifact_names=(output,)))
-    register_study(Document(spec), name=label, summary=goal, defaults={"rounds": 3, "mentor_enabled": False})
+    register_study(Document(spec), name=label, summary=goal, defaults={"purpose": "work", "rounds": 3, "mentor_enabled": False})
     return study_id
 
 

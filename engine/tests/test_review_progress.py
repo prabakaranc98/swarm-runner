@@ -49,8 +49,11 @@ def test_missing_first_draft_can_move_but_authored_revision_cannot():
 
 
 @pytest.mark.parametrize("run", os.getenv("SWARM_MISSING_DRAFT_IDS", "").split())
-def test_replan_after_actual_missing_draft(run):
+def test_replan_after_actual_missing_draft(run, monkeypatch):
     """Replay assignments only. No claims about a substitute's eventual output."""
+    # Restore the recorded tool inventory offline. The replay consumes only saved receipts.
+    from swarm_lab.config import get_settings
+    monkeypatch.setattr(get_settings(), "firecrawl_api_key", "offline-replay-only")
     from swarm_lab.experiments.registry import get_teamwork_plugin
     from swarm_lab.harness.capabilities import study_kit
     from swarm_lab.harness.diagnostics import diagnose

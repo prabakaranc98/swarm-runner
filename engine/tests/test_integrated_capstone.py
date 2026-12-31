@@ -196,8 +196,9 @@ async def test_pinned_source_read_checks_the_selected_deck_version(tmp_path, sch
     (shared / "slides.md").write_text(SLIDES + f"\n[Coordination study]({first.url})\n", encoding="utf-8")
     changed = manager.replay("integrated", view="summary")["teamwork"]
     assert changed["identity_changed"]
-    assert changed["artifact_checks"][-1] == check
-    assert changed["current"]["artifact_checks"][-1]["met"] is False
+    assert check in changed["artifact_checks"]
+    current = next(row for row in changed["current"]["artifact_checks"] if row["label"] == check["label"])
+    assert current["met"] is False
 
 
 @pytest.mark.asyncio

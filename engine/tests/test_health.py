@@ -1,6 +1,16 @@
 from fastapi.testclient import TestClient
 
+import pytest
 from swarm_lab.main import app
+from swarm_lab.config import Settings
+from swarm_lab.providers import ProviderRegistry
+
+
+@pytest.fixture(autouse=True)
+def offline_registry(monkeypatch):
+    settings = Settings(openai_api_key=None, mistral_api_key=None, anthropic_api_key=None, swarm_claude_cli=False)
+    monkeypatch.setattr("swarm_lab.main.registry", ProviderRegistry(settings))
+
 
 client = TestClient(app)
 
@@ -20,7 +30,7 @@ def test_status_mock_without_keys(monkeypatch) -> None:
     assert response.status_code == 200
     body = response.json()
     names = {provider["name"] for provider in body["providers"]}
-    assert names == {"mock", "openai", "mistral"}
+    assert names == {"mock", "openai", "mistral", "anthropic"}
     mock = next(provider for provider in body["providers"] if provider["name"] == "mock")
     assert mock["available"] is True
     openai = next(provider for provider in body["providers"] if provider["name"] == "openai")
@@ -51,6 +61,5 @@ def test_live_provider_without_key() -> None:
             "messages": [{"role": "user", "content": "Hello"}],
         },
     )
-    # Registry is created at import; if a key exists in the environment this may succeed.
-    if response.status_code == 400:
-        assert "OPENAI_API_KEY" in response.json()["detail"]
+    assert response.status_code == 400
+    assert "OPENAI_API_KEY" in response.json()["detail"]

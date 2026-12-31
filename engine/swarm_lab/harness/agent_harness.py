@@ -145,6 +145,7 @@ class AgentHarness:
                          independent_panel: bool = False, fresh_board: bool = False, track_changes: bool = False,
                          file_leads: dict[str, str] | None = None, runtime_guide: bool = False) -> list[ChatMessage]:
         lines = []
+        descriptions = []
         spent = []
         grants = self.permissions.difference(omit_tools)
         if not independent_panel:
@@ -162,12 +163,25 @@ class AgentHarness:
             spec = self.kit.get(name)
             if name not in omit_tools and spec:
                 scope = "explicit scope required" if spec.requires_scope else spec.scope
-                lines.append(f"- Tool {name}: {scope}. {spec.description[:240]}".rstrip())
+                descriptions.append((f"- Tool {name}: {scope}.", spec.description))
         if "skill_read" in self.permissions and "skill_read" not in omit_tools:
-            lines.extend(
-                f"- Skill {skill.name} ({skill.version}): {skill.description[:200]}"
+            descriptions.extend(
+                (f"- Skill {skill.name} ({skill.version}):", skill.description)
                 for skill in self.skills
             )
+        if descriptions:
+            # Preserve every identity and scope. The overall prompt limit still applies.
+            fixed = "\n".join(["", "Capabilities available to this agent:", *lines,
+                               *(label for label, _ in descriptions)])
+            remaining = max(0, 1800 - len(fixed))
+            parts = [""] * len(descriptions)
+            for i, index in enumerate(sorted(range(len(parts)), key=lambda n: len(descriptions[n][1]))):
+                detail = descriptions[index][1].strip()
+                share = min(241, remaining // (len(parts) - i))
+                if detail and share >= 4:
+                    parts[index] = " " + (detail if len(detail) < share else detail[:share-2].rstrip() + "…")
+                    remaining -= len(parts[index])
+            lines.extend(label + part for (label, _), part in zip(descriptions, parts))
         existing = "\n".join(m.content for m in messages if m.role == "system")
         notes = [] if independent_panel else [
             note for note in self.profile_notes
@@ -267,7 +281,7 @@ class AgentHarness:
                     guidance += (" Only the recipient uses handoff_ack. Respond once per status. "
                                  "After accepting, use the findings or explain why they do not apply.")
         if lines:
-            guidance += "\n".join(["", "Capabilities available to this agent:", *lines])[:1800]
+            guidance += "\n".join(["", "Capabilities available to this agent:", *lines])
         index = next((i for i, message in enumerate(messages) if message.role == "system"), None)
         if index is None:
             return [ChatMessage(role="system", content=guidance), *messages]

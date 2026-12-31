@@ -96,3 +96,28 @@ def test_live_measurement_replay():
     assert len("\n".join(lines)) <= 640
     assert json.loads(lines[0]) == [receipts[-1].call.action["args"], receipts[-1].outcome["result"]]
     assert not contribution_hint(target, receipts, 0, {"score_sessions", "fs_write"})
+
+
+def test_document_checks_actual_speaker_slots(study):
+    request = dict(options(study), n_agents=3, rounds=1, speak_policy="round_robin",
+                   tool_permissions={"a000": ["fs_read"], "a001": ["fs_write"], "a002": []})
+    with pytest.raises(ValueError, match="No scheduled writer"):
+        sdk.preview(**request)
+    assert sdk.preview(**dict(request, rounds=2))["config"]["purpose"] == "work"
+    assert sdk.preview(**request, purpose="experiment")["config"]["purpose"] == "experiment"
+
+
+def test_custom_publication_capability():
+    key = "custom_output_check"
+    publish = sdk.ToolSpec("publish", lambda **_: {}, scope="shared", effect="workspace")
+    try:
+        with pytest.raises(ValueError, match="writer_tools"):
+            sdk.register_document(key, goal="Publish", output="notes.txt", writer_tools=("fs_read",))
+        sdk.register_document(key, goal="Publish", output="notes.txt", tools=(publish,), writer_tools=("publish",))
+        request = dict(options(key), n_agents=1)
+        sdk.preview(**request, tool_permissions={"a000": ["publish"]})
+        with pytest.raises(ValueError, match="No scheduled writer"):
+            sdk.preview(**request, tool_permissions={"a000": ["fs_write"]})
+    finally:
+        REGISTERED_STUDIES.pop(key, None)
+        TEAMWORK_PLUGINS.pop(key, None)

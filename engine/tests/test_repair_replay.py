@@ -146,3 +146,21 @@ def test_live_panel_replay_keeps_the_source_and_verifies_the_quote(run):
             assert report["metrics"]["panels_dismissed"] == report["metrics"]["panels"]
     finally:
         db.close()
+
+
+@pytest.mark.parametrize("run", os.getenv("SWARM_QUORUM_IDS", "").split())
+def test_recorded_quorum_gap_schedules_an_independent_peer(run):
+    from swarm_lab.harness.repair import plan_rechecks
+    path = Path(os.getenv("SWARM_REPLAY_DB", Path(__file__).resolve().parents[1] / "data/runs.sqlite"))
+    with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True) as db:
+        cfg, raw = db.execute("""SELECT config_json,payload_json FROM runs
+            JOIN teamwork_artifacts ON id=run_id WHERE id=?""", (run,)).fetchone()
+        config = json.loads(cfg)
+        gate = json.loads(raw)["acceptance"]
+        assert not gate["accepted"] and all(c["state"] == "approved" for c in gate["checks"])
+        assert config["speak_policy"] == "all"
+        jobs, blocked = plan_rechecks(gate, gate, {k:set(v) for k,v in config["tool_permissions"].items()}, set())
+        assert not blocked and set(jobs).isdisjoint(gate["reviewers"])
+        assert len(jobs) == gate["required_reviewers"] - len(gate["reviewers"]) == 1
+        assert all(t.author != actor for actor, job in jobs.items() for t in job.targets)
+        assert not gate["accepted"]

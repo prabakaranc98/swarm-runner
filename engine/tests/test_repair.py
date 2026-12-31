@@ -244,3 +244,29 @@ def test_review_excerpt_keeps_both_ends_without_guessing_missing_evidence():
     result = json.loads(output)["result"]
     assert result["excerpt"].startswith("Opening") and result["excerpt"].endswith("Closing")
     assert result["partial"] and result["page_chars"] == len(text) and "middle omitted" in result["excerpt"]
+
+
+def test_quorum_after_revision_and_reserve_after_silence():
+    row = dict(check("draft", "needs review", "author", version=2), write_id="new")
+    gate = dict(checks=[row], required_reviewers=2, reviewers=[])
+    people = dict(team, spare=grants)
+    primary, _ = repair.plan_rechecks(gate, gate, people, {"author"})
+    assert len(primary) == 2 and not (set(primary) & {"author", "observer"})
+    voted = next(iter(primary))
+    row.update(state="approved", reviews=[dict(reviewer=voted, verdict="approve")])
+    gate["reviewers"] = [voted]
+    reserve = repair.plan_uncovered(gate, people, set(primary) | {"author"}, primary)
+    assert len(reserve) == 1 and set(reserve).isdisjoint(primary)
+    # A fresh cycle must also recover a gate with all files approved but too few people.
+    more, _ = repair.plan_rechecks(gate, gate, people, set())
+    assert len(more) == 1 and not ({voted, "author"} & set(more))
+    gate["reviewers"].extend(more)
+    assert not repair.plan_rechecks(gate, gate, people, set())[0]
+
+
+def test_quorum_never_replaces_a_dissenting_peer():
+    row = dict(check("draft", "changes", "author", "critic"), write_id="old")
+    gate = dict(checks=[row], required_reviewers=2, reviewers=[])
+    jobs, _ = repair.plan_rechecks(gate, gate, team, {"author"})
+    assert set(jobs) == {"critic"}
+    assert not repair.plan_uncovered(gate, team, {"author", "critic"}, jobs)

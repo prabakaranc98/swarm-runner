@@ -105,7 +105,8 @@ def test_luna_requires_both_opt_ins_and_keeps_cap_and_chat_allowlist(tmp_path, m
         assert not allowed.estimate(_config(luna_responses=False))["provider_ready"]
         assert not allowed.estimate(_config(model="gpt-6-luna-latest"))["provider_ready"]
         assert not allowed.estimate(_config(budget_tokens=64))["provider_ready"]
-        assert "16 and 4096" in allowed.estimate(_config(max_tokens=8))["reason"]
+        with pytest.raises(ValueError, match="at least 16"):
+            _config(max_tokens=8)
         assert not allowed.estimate(_config(n_agents=10, model_mix="luna_sol"))["provider_ready"]
         assert allowed.estimate(_config())["provider_ready"]
         assert not allowed.list() and not blocked.list()

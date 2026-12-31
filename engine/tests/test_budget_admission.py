@@ -23,6 +23,7 @@ def _budget(tokens: int = 100, usd: float = 0.0) -> Budget:
             {
                 "experiment": "generic",
                 "provider": "openai",
+                "max_tokens": min(40, tokens - 1),
                 "budget_tokens": tokens,
                 "budget_usd": usd,
             }

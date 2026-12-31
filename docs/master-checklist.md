@@ -1,5 +1,7 @@
 # General-purpose swarm runner · master checklist
 
+[Current twelve-area engineering audit and use-case results](review/release-audit.md)
+
 [Five-agent Sonnet and Haiku trials](review/claude-studies.md) · [Agent and swarm runtime risk register](review/runtime-risk-register.md) · [Coordination trace evidence](review/coordination-evidence.json)
 
 [Release gates and experiment plan](release-plan.md) · [SDK for external studies](../examples/README.md) · [Architecture patterns](swarm-architecture-patterns.md) · [Measured collaboration and SDK trials](evaluations/sdk-and-contributions.md)

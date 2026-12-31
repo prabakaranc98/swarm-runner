@@ -206,7 +206,8 @@ def test_invalid_drafts_skip_critique_and_do_not_complete() -> None:
         assert record is not None
         assert status == "failed"
         assert record.status == "failed"
-        assert record.stop_reason == "required_artifact_invalid"
+        reason = "required_artifact_invalid" if content.strip() else "required_artifact_missing"
+        assert record.stop_reason == reason
         assert metrics.task_success is False
         events = store.list_events("r")
         kinds = [event.kind for event in events]
@@ -214,7 +215,7 @@ def test_invalid_drafts_skip_critique_and_do_not_complete() -> None:
         assert "follow_up_started" not in kinds
         assert "mentor_critique" not in kinds
         skip = next(event for event in events if event.kind == "downstream_skipped")
-        assert skip.payload["reason"] == "required_artifact_invalid"
+        assert skip.payload["reason"] == reason
         assert skip.payload["artifact_reason"]
         teamwork = store.get_teamwork("r")
         assert teamwork is not None
@@ -223,7 +224,7 @@ def test_invalid_drafts_skip_critique_and_do_not_complete() -> None:
         assert teamwork["quality_is_structural"] is False
         main_prompts = [event for event in events if event.kind == "prompt"]
         assert provider.calls == len(main_prompts)
-        assert (root / "ws" / "r" / "shared" / "slides.md").is_file()
+        assert (root / "ws" / "r" / "shared" / "slides.md").is_file() == bool(content.strip())
 
 
 def test_valid_draft_can_run_downstream_and_reports_structure_apart_from_quality() -> None:
