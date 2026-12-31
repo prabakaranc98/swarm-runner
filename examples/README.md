@@ -167,3 +167,18 @@ print(plan["config"]["shared_brief"], plan["estimate"])
 ```
 
 Omit `coordinator` for peers with identical instructions. Set `publisher="a002"` to restrict shared writing separately. The common task, exact score and custom tool live in [programme.py](programme.py). The rationale check covers length only. Use blinded review for explanation quality. No example result is substituted for a model response.
+
+## Reproduce the LangGraph comparison offline
+
+The [single-agent audit](../docs/evaluations/releases/970857a.md) uses the original two private dispatch-search archives. The check does not require model keys. Keep LangGraph in its own environment. From the project root, install the optional dependencies once and then run the comparison locally.
+
+```sh
+uv venv --python 3.13 .swarm-lab/lg-check/venv
+uv pip install --python .swarm-lab/lg-check/venv/bin/python \
+  langgraph==1.3.6 langgraph-prebuilt==1.2.0 langgraph-checkpoint-sqlite==3.2.0 langchain-core==1.9.8
+PYTHONPATH=engine .swarm-lab/lg-check/venv/bin/python examples/langgraph_replay.py \
+  .swarm-lab/field-trials/dispatch_search-0/runs.sqlite \
+  .swarm-lab/field-trials/dispatch_search-1/runs.sqlite
+```
+
+The script accepts one or more matching local scheduling archives with the first two prompts, original provider replies, settled usage and traced tool results. It fails on missing evidence or an unexpected action. Keep the archive inputs private. The comparison emits aggregate counts only. With no private archive, run `cd engine && .venv/bin/python -m pytest -q tests/test_turn_boundaries.py` for the independent software regression checks.

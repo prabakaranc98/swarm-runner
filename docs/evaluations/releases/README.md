@@ -1,5 +1,7 @@
 # Release evidence log
 
+[31 December 2026 · single-agent execution against LangGraph](970857a.md) · E02, E03, E04
+
 [30 December 2026 · archive repair and private alpha decision](b4ed87b.md) · [Epic tracker](../../release-plan.md) · [Runtime diagrams](../../design/atlas/README.md)
 
 One record covers one candidate and its failures. Append the next record here and update the latest links. Keep earlier reports immutable. The script captures evidence on demand. It never launches a swarm, spends credits or promotes a build.
