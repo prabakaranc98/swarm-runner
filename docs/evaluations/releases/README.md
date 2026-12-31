@@ -1,5 +1,7 @@
 # Release evidence log
 
+[31 December 2026 · primitive checks, Sonnet replays and 23 use cases](dc22e62.md) · [Interactive view](dc22e62.html) · [Reproduce the checklist](../checklist-guide.md)
+
 [31 December 2026 · single-agent execution against LangGraph](970857a.md) · E02, E03, E04
 
 [30 December 2026 · archive repair and private alpha decision](b4ed87b.md) · [Epic tracker](../../release-plan.md) · [Runtime diagrams](../../design/atlas/README.md)
@@ -34,12 +36,13 @@ Use a populated package cache for offline builds. In a separate dashboard checko
 
 ## Check the engine
 
-The following reproduces the private operator's test selection. If you lack the archives, omit the three archive variables beginning with SWARM_PLAN, SWARM_MISSING and SWARM_PROJECT. Expect more skips. Run the archive script only where the original databases and workspaces exist. It passes extra arguments to pytest after changing into engine.
+The following reproduces the private operator's test selection. If you lack the archives, omit the four archive variables beginning with SWARM_PLAN, SWARM_MISSING, SWARM_PROJECT and SWARM_CHANGED. Expect more skips. Run the archive script only where the original databases and workspaces exist. It passes extra arguments to pytest after changing into engine.
 
 ```sh
 (
   cd engine
   export SWARM_LIVE_DEADLINE_PROBE=0
+  export SWARM_CHANGED_DB=../.swarm-lab/field-trials/dispatch_search-0/runs.sqlite
   export SWARM_PLAN_IDS="fba935f3d3c14727a000dd886f251515 53316bd35058476f84f2ec645b84c897 f651d747acab4bcc9fee8c988481793a af5acc7f9c9449308a1f1e4f7ba55741"
   export SWARM_MISSING_LEAD_IDS=fba935f3d3c14727a000dd886f251515
   export SWARM_PROJECT_DB=../.swarm-lab/response-trial/runs.sqlite

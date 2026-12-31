@@ -39,3 +39,33 @@ This creates a JSON snapshot and companion Markdown table. Add `--prior docs/eva
 ## Reference comparison
 
 The [LangGraph replay](../../examples/langgraph_replay.py) compares recorded batches and checkpoints. A fresh decision benchmark requires a separate protocol. Give both implementations the same tool schemas, evidence, starting prompt, action allowance, completion budget and stopping rule. Randomize launch order and keep the model fixed. Record attempted and delivered actions, input/output tokens, cost, errors, time and held-out result. Compare the single-agent loop first. Then match the peer visibility and scheduling policies for a team comparison. Keep orchestration choices separate from provider changes.
+
+## Inspect the output files
+
+With the same private database list as the checklist, reconstruct the saved deliverables using the engine's read-only output projection. The HTML view joins study counts to file and review counts. It contains aggregate data only and opens locally without a server. Use a fresh output name each time.
+
+```sh
+dir=docs/evaluations/releases
+engine/.venv/bin/python "$dir/check_artifacts.py" engine/data/runs.sqlite \
+  .swarm-lab/*/runs.sqlite .swarm-lab/*/*/runs.sqlite > "$out/artifacts.json"
+python3 "$dir/render_checklist.py" "$dir/$revision-checklist.json" \
+  "$out/artifacts.json" "$out/checklist.html"
+```
+
+A file is readable if the output projection can verify its ledger identity and content. A run with files may still lack required deliverables. Version acceptance requires a recorded review gate tied to the current writes. The absence of that gate cannot establish rejection. Historical studies can predate the current file and review contracts.
+
+## Repeat the four matched replays
+
+Use the [isolated LangGraph environment](releases/970857a.md) and a Python environment with NumPy for the independent check. The four result rows follow argument order.
+
+```sh
+PYTHONPATH=engine .swarm-lab/lg-check/venv/bin/python examples/langgraph_replay.py \
+  .swarm-lab/field-trials/dispatch_search-0/runs.sqlite \
+  .swarm-lab/field-trials/dispatch_search-1/runs.sqlite \
+  .swarm-lab/field-trials/fuel_economy-0/runs.sqlite \
+  .swarm-lab/field-trials/fuel_economy-1/runs.sqlite
+python3 docs/evaluations/releases/check_field.py
+engine/.venv/bin/python docs/evaluations/releases/check_syntax.py
+```
+
+The syntax check includes the newsletter trial as a fifth source. The regrader targets these four known complete trials. Failed and missing runs belong in the broader inventory. A comparison on another family needs its own safe tools and scoring rules.

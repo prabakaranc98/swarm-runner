@@ -1,5 +1,7 @@
 # Swarm Runner release plan and epic tracker
 
+[Interactive checklist](evaluations/releases/dc22e62.html) · [Latest findings](evaluations/releases/dc22e62.md) · [Manifest](evaluations/manifest.json) · [Run the checks](evaluations/checklist-guide.md)
+
 **Decision on 31 December 2026 — keep the private local alpha. Hold external beta and production.** The target is a trusted operator who can install the kit, define an unfamiliar study, run a team, inspect the final artifact and explain a failure without changing the engine. A hosted multi-user service is a separate release decision.
 
 [Latest agent audit](evaluations/releases/970857a.md) · [Release assessment](evaluations/releases/b4ed87b.md) · [Detailed engineering checklist](master-checklist.md) · [SDK examples](../examples/README.md) · [Architecture](meta-harness.md) · [Visual guide](design/atlas/README.md)

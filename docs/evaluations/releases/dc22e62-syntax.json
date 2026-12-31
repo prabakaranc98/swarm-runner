@@ -1,0 +1,44 @@
+{
+  "dispatch_search-0": {
+    "replies": 90,
+    "invalid": 16,
+    "replayed": 16,
+    "replayed_input_and_output_tokens": 52543,
+    "wrong_closer": 16,
+    "specific_feedback": 16
+  },
+  "dispatch_search-1": {
+    "replies": 68,
+    "invalid": 6,
+    "replayed": 6,
+    "replayed_input_and_output_tokens": 20881,
+    "wrong_closer": 6,
+    "specific_feedback": 6
+  },
+  "fuel_economy-0": {
+    "replies": 66,
+    "invalid": 10,
+    "replayed": 9,
+    "replayed_input_and_output_tokens": 40052,
+    "wrong_closer": 9,
+    "specific_feedback": 9,
+    "archive_clipped": 1
+  },
+  "fuel_economy-1": {
+    "replies": 53,
+    "invalid": 14,
+    "replayed": 13,
+    "replayed_input_and_output_tokens": 56234,
+    "wrong_closer": 13,
+    "specific_feedback": 13,
+    "archive_clipped": 1
+  },
+  "newsletter": {
+    "replies": 107,
+    "invalid": 8,
+    "replayed": 8,
+    "replayed_input_and_output_tokens": 46328,
+    "wrong_closer": 2,
+    "specific_feedback": 2
+  }
+}

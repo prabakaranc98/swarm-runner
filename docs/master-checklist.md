@@ -1,11 +1,15 @@
 # General-purpose swarm runner · master checklist
 
+[Interactive checklist](evaluations/releases/dc22e62.html) · [Latest findings](evaluations/releases/dc22e62.md) · [Manifest](evaluations/manifest.json) · [Run the checks](evaluations/checklist-guide.md)
+
 [Release plan and 12 epics](release-plan.md) · [Single-agent audit against LangGraph](evaluations/releases/970857a.md) · [Release checks and study outcomes](evaluations/releases/b4ed87b.md)
 
 ## Priorities for a simpler harness
 
 - [x] [Reproduce the single-agent LangGraph comparison](evaluations/releases/970857a.md). Exercise restricted dispatch, recovery after a partial batch, completion, token pacing and durable inbox presentation.
-- [ ] P0 Change a dependency between calls. Compare resumed and uninterrupted observations and validate uncertain MCP effects before allowing retries.
+- [x] [Change a shared dependency between calls](evaluations/releases/dc22e62.md). Compare observations after restart and prevent an identical retry within the turn when a tool times out.
+- [ ] P0 Reconcile unknown effects across new turns and process restarts using a durable operation ID. Test with an authorized MCP endpoint.
+- [ ] P0 Recheck malformed actions and completed submissions with fresh matched model calls. Track each participant even if the team passes.
 
 - [x] [Replay the memory and interaction changes](evaluations/harness-reconciliation.md). Check repeated text addressed to separate peers, nested audiences, key replacement, bounded recall and stale summaries.
 - [ ] P0 Compare actual prompt size, cost and quality on a fresh live run. Include a transfer that changes after the recipient reads it.

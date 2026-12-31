@@ -1,5 +1,7 @@
 # Agent Swarm Study Lab
 
+[Interactive checklist](docs/evaluations/releases/dc22e62.html) · [Latest findings](docs/evaluations/releases/dc22e62.md) · [Manifest](docs/evaluations/manifest.json) · [Run the checks](docs/evaluations/checklist-guide.md)
+
 [Release plan and 12 epics](docs/release-plan.md) · [Single-agent audit against LangGraph](docs/evaluations/releases/970857a.md) · [Release checks and study outcomes](docs/evaluations/releases/b4ed87b.md)
 
 [Master checklist and release blockers](docs/master-checklist.md)
