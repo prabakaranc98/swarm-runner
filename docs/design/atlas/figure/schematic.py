@@ -1,5 +1,5 @@
 """Draw the swarm hierarchy in the agent schematic style. Requires
-rsvg-convert and fonttools[woff]. Pass the Figtree variable font.
+rsvg-convert, pdfunite and fonttools[woff]. Pass the Figtree variable font.
 """
 import argparse
 import json
@@ -20,13 +20,15 @@ PAPER, FIELD, FOREST, INK, GRAY = "#fefdfa", "#eef2e7", "#1d4a32", "#23261f", "#
 class Schematic:
     def __init__(self, font, height, description):
         self.font = font
-        self.body = [
+        self.height = height
+        self.header = [
             f'<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="{height}" '
             f'viewBox="0 0 1080 {height}" role="img" aria-labelledby="title desc">',
             '<title id="title">Swarm architecture</title>',
             f'<desc id="desc">{escape(description)}</desc>',
             f'<rect width="1080" height="{height}" fill="{PAPER}"/>',
         ]
+        self.body = []
 
     @lru_cache(None)
     def face(self, weight):
@@ -73,8 +75,8 @@ class Schematic:
         self.heading(3, 55, "Swarm")
         self.box(43, 76, 449, 119)
         self.label(267, 112, "Swarm harness", 24, 700, FOREST)
-        self.label(267, 146, "Gives agents the common goal and sets", 19, 500, GRAY)
-        self.label(267, 172, "rules for visibility, routing and handoffs", 19, 500, GRAY)
+        self.label(267, 146, "Sets shared goals, individual personas,", 19, 500, GRAY)
+        self.label(267, 172, "guidance and coordination patterns", 19, 500, GRAY)
         self.arrow(493, 123, 587, 123, 10)
         self.arrow(587, 149, 493, 149, 10)
         self.box(588, 76, 449, 119)
@@ -83,7 +85,7 @@ class Schematic:
         self.label(812, 172, "and versioned files", 19, 500, GRAY)
         self.box(43, 213, 994, 76)
         self.label(540, 243, "Swarm runtime", 24, 700, FOREST)
-        self.label(540, 272, "Hosts the agents, schedules concurrent turns and enforces the team budget", 20, 500, GRAY)
+        self.label(540, 272, "Schedules turns, keeps private state separate and enforces token and spending limits", 20, 500, GRAY)
 
         self.box(20, 353, 1040, 253, 12, FIELD)
         self.heading(2, 394, "Running agents")
@@ -189,26 +191,33 @@ class Schematic:
         self.body.append("</g>")
 
     def boundary(self):
-        """A design contract, distinct from the implementation diagram."""
+        """Controls exposed through the SDK and responsibilities of the runtime."""
         self.box(20, 18, 1040, 201, 12, FIELD)
-        self.label(540, 61, "Proposed harness interface", 29, 700, FOREST)
-        self.box(20, 374, 1040, 201, 12, FIELD)
-        self.label(540, 419, "Host runtime", 29, 700, FOREST)
-        for y, left, right in [
-            (83, ("Agent harness", "Instructions, memory window", "and a subset of permitted tools"),
-             ("Swarm harness", "Coordination guidance, handoff rules", "and allowed communication patterns")),
-            (440, ("Agent execution", "Checks each request, calls the model", "and runs permitted tools"),
-             ("Team execution", "Schedules workers, isolates state", "and enforces budgets and routing")),
+        self.label(540, 61, "Swarm Runner configuration", 29, 700, FOREST)
+        self.box(20, 374, 1040, 232, 12, FIELD)
+        self.label(540, 417, "Swarm execution", 29, 700, FOREST)
+        for x, title, first, second in [
+            (205, "Scheduling", "Runs agents in parallel, with", "one turn per agent at a time"),
+            (540, "State isolation", "Keeps private memory and", "files separate across agents"),
+            (875, "Budget controls", "Caps token use and estimated", "spend across all agents"),
         ]:
-            for x, (title, first, second) in [(289, left), (791, right)]:
-                self.box(x-244, y, 488, 113)
-                self.label(x, y+34, title, 24, 650)
-                self.label(x, y+67, first, 20, 500, GRAY)
-                self.label(x, y+93, second, 20, 500, GRAY)
+            self.box(x-155, 441, 310, 141)
+            self.label(x, 481, title, 22, 650)
+            self.label(x, 520, first, 19, 500, GRAY)
+            self.label(x, 547, second, 19, 500, GRAY)
+        for x, title, first, second in [
+            (289, "Agent harness", "Configure instructions, memory limits,", "skills and permitted tools"),
+            (791, "Swarm harness", "Set shared and individual goals, guidance,",
+             "agent personas and coordination patterns"),
+        ]:
+            self.box(x-244, 83, 488, 113)
+            self.label(x, 117, title, 24, 650)
+            self.label(x, 150, first, 20, 500, GRAY)
+            self.label(x, 176, second, 20, 500, GRAY)
 
         for x, title, first, second in [
-            (289, "Requests and settings", "Validate configuration.", "Check permissions and limits."),
-            (791, "Observations and receipts", "Return only the state and results", "this agent may observe."),
+            (289, "Agent execution", "Checks permissions and runs", "allowed model and tool calls"),
+            (791, "Observations and receipts", "Returns results and updates", "the agent is allowed to see"),
         ]:
             self.box(x-195, 249, 390, 95)
             self.label(x, 278, title, 21, 700, FOREST)
@@ -218,9 +227,12 @@ class Schematic:
             self.arrow(289, upper, 289, lower, 9)
             self.arrow(791, lower, 791, upper, 9)
 
+    def svg(self):
+        return "\n".join([*self.header, *self.body, "</svg>"]) + "\n"
+
     def export(self, target):
         svg = target.with_suffix(".svg")
-        svg.write_text("\n".join([*self.body, "</svg>"]) + "\n")
+        svg.write_text(self.svg())
         for fmt, opts in [("pdf", []), ("png", ["-w", "3600"])]:
             run(["rsvg-convert", "-f", fmt, *opts, str(svg), "-o", str(target.with_suffix("." + fmt))],
                 check=True)
@@ -231,8 +243,9 @@ if __name__ == "__main__":
     cli.add_argument("figtree", type=Path)
     cli.add_argument("--out", type=Path, default=Path(__file__).resolve().parent)
     args = cli.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
     summary = ("Each agent has its own model, harness and memory. The swarm harness routes interactions "
-               "and controls visibility. The runtimes execute local calls and schedule the team.")
+               "and controls visibility. The runtimes execute local calls and schedule the swarm.")
     data = json.loads(Path(__file__).with_name("peer-counts.json").read_text())
     diagram = Schematic(args.figtree, 862, summary)
     diagram.swarm()
@@ -246,7 +259,21 @@ if __name__ == "__main__":
                         ", ".join(f"{a} to {b}" for a, b in data["direct_routes"]) + ".")
     history.peer_history(data)
     history.export(args.out / "peer-interactions")
-    boundary = Schematic(args.figtree, 593, "Proposed interface between author-configured harnesses "
-                         "and runtime services controlled by the host.")
+    boundary = Schematic(args.figtree, 624, "Swarm Runner harness settings and execution controls for "
+                         "concurrency, private state, tokens and estimated spending.")
     boundary.boundary()
     boundary.export(args.out / "harness-contract")
+
+    # Render the continuous figure from the very same vector groups as the PDF pages.
+    pages = [("swarm-schematic", diagram), ("harness-contract", boundary), ("peer-interactions", history)]
+    run(["pdfunite", *(str(args.out / f"{name}.pdf") for name, _ in pages),
+         str(args.out / "swarm-design.pdf")], check=True)
+    sheet = Schematic(args.figtree, sum(page.height for _, page in pages), summary)
+    offset = 0
+    for _, page in pages:
+        sheet.body.append(f'<g transform="translate(0 {offset})">')
+        sheet.body.extend(page.body)
+        sheet.body.append("</g>")
+        offset += page.height
+    run(["rsvg-convert", "-w", "3600", "-o", str(args.out / "swarm-design.png")],
+        input=sheet.svg().encode(), check=True)

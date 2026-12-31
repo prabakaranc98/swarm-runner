@@ -1,6 +1,6 @@
 # Agent Swarm Study Lab
 
-[Swarm schematic](docs/design/atlas/figure/swarm-schematic.pdf) · [Harness contract](docs/design/atlas/figure/harness-contract.pdf) · [Peer network](docs/design/atlas/figure/peer-interactions.pdf) · [Architecture figures](docs/design/atlas/README.md)
+[Swarm design (PNG)](docs/design/atlas/figure/swarm-design.png) · [Swarm schematic](docs/design/atlas/figure/swarm-schematic.pdf) · [Harness contract](docs/design/atlas/figure/harness-contract.pdf) · [Peer network](docs/design/atlas/figure/peer-interactions.pdf) · [Architecture figures](docs/design/atlas/README.md)
 
 [How teams use evidence](docs/evaluations/teamwork.md) · [Explore 27 recorded teams](docs/evaluations/teamwork.html)
 
