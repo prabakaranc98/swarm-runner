@@ -1,5 +1,7 @@
 # General-purpose swarm runner · master checklist
 
+[Response round and five-agent Sonnet comparison](evaluations/response-round.md)
+
 [Current twelve-area engineering audit and use-case results](review/release-audit.md)
 
 [Five-agent Sonnet and Haiku trials](review/claude-studies.md) · [Agent and swarm runtime risk register](review/runtime-risk-register.md) · [Coordination trace evidence](review/coordination-evidence.json)

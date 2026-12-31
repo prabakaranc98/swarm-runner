@@ -88,6 +88,25 @@ class ChangeRequests:
             else:
                 items.pop(change["request"], None)
 
+    def response_batches(self, speakers, shared):
+        """Use the existing last turn once per actor. No new authority or fan-out."""
+        owners, others = [], []
+        for actor in speakers:
+            current = self._current(actor, shared)
+            # Check once at the barrier for deletion or edits outside the ledger.
+            for key, item in list(current.items()):
+                try:
+                    _, version = shared.read_version(item["path"])
+                except (ValueError, OSError):
+                    version = {}
+                if version.get("write_id") != item["base"]:
+                    del current[key]
+            (owners if current else others).append(actor)
+        return owners, others
+
+    def has_pending(self, shared):
+        return any(self._current(actor, shared) for actor in self.pending)
+
     def reminders(self, actor, shared):
         items = self._current(actor, shared)
         # Rotate after exposure so a busy writer can see all outstanding requests.

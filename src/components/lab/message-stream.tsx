@@ -8,6 +8,13 @@ import { stanceColor } from "@/lib/lab-format";
 import type { SwarmMessage } from "@/lib/lab-types";
 
 const PAGE_SIZE = 50;
+const exposureLabels = {
+  no_later_prompt: "No later prompt for the author",
+  not_shown: "No matching request in later prompts",
+  no_reply: "Shown without a recorded model reply",
+  excerpt_only: "Only an excerpt reached the author",
+  shown_with_reply: "Shown in full before a model reply",
+};
 
 export function MessageStream({
   runId,
@@ -89,6 +96,11 @@ export function MessageStream({
                 {message.exposure?.change && (
                   <p className="mt-2 wrap-anywhere rounded-md border bg-background p-2 text-xs">
                     <strong>Change requested</strong> · {message.exposure.change.path} v{message.exposure.change.version} · {message.exposure.change.owner}
+                    {message.exposure.change.exposure && <span className="block mt-1">
+                      {exposureLabels[message.exposure.change.exposure]}
+                      {!!message.exposure.change.reminder_prompts && <> · {message.exposure.change.reminder_prompts} prompts with a reminder</>}
+                      {!!message.exposure.change.deferred_prompts && <> · {message.exposure.change.deferred_prompts} prompts without room for a reminder</>}
+                    </span>}
                     {message.exposure.change.decision && <> · {message.exposure.change.decision}</>}
                     {message.exposure.change.state !== message.exposure.change.decision && <> · {message.exposure.change.state}</>}
                   </p>

@@ -119,6 +119,7 @@ export type ContextPolicy = {
   evidence_board?: boolean;
   runtime_guide?: boolean;
   track_changes?: boolean;
+  response_round?: boolean;
   recall_pages?: boolean;
   message_chars?: number;
   evidence_chars?: number;
@@ -725,7 +726,9 @@ export type AgentState = {
 };
 
 export type MessageExposure = {
-  change?: { path:string; version:number; owner:string; decision:string|null; state:string };
+  change?: { path:string; version:number; owner:string; decision:string|null; state:string;
+    reminder_prompts?: number; deferred_prompts?: number;
+    exposure?: "no_later_prompt" | "not_shown" | "no_reply" | "excerpt_only" | "shown_with_reply" };
   write_count?: number;
   writes?: { path:string; version:number; author:string; trace:number; turn:string;
     write_id:string; latest:boolean; changed:boolean|null; approvals:number; objections:number }[];

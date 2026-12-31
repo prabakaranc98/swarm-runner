@@ -47,9 +47,13 @@ def communication_audit(db, run_id, *, routes=None):
                 by_agent[person]["addressed"] += 1
                 pending[person][prefix].append(seq)
         elif kind == "reply":
+            if changes:
+                changes.reply(actor, data)
             for key in turns.get(turn, ()):
                 responded.add((key, actor))
         elif actor:
+            if changes:
+                changes.prompt(actor, data)
             for key, channel in data.get("message_inputs", {}).items():
                 if key in sent and actor in sent[key][1] and channel in ("excerpt", "board", "inbox", "request", "direct_recall"):
                     if channel == "board" and "board" in channels[key, actor]:

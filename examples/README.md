@@ -95,3 +95,19 @@ Each Sonnet stage has an estimated $0.85 cap. A successor doubles the combined l
 ## Document feasibility in 0.4.0a4
 
 Registered documents default to purpose="work". Preview verifies that at least one agent with a scheduled turn has a declared publication tool. The default is fs_write. For a custom publisher, supply writer_tools=("publish_report",) and register that ToolSpec for shared or either scope with a workspace effect. This is a capability declaration by trusted study code. It does not verify the bytes until the study checks the artifact. Use purpose="experiment" explicitly for intentionally impossible conditions. The document capability fingerprint includes writer_tools, so finish older checkpoints with their original SDK.
+
+## Prioritize current requests in the final round (0.4.0a5)
+
+Enable context_policy={"track_changes": True, "response_round": True}. This requires a live action study, all speakers, at least two agents and two synchronized rounds. Final-writer scheduling, mandatory review and staged review have their own ordering and cannot be combined with this mode.
+
+Agents can send a change_path to the current author after reading the shared version. Send requests before the last round. That round first runs authors with outstanding requests on unchanged files in parallel, then the remaining speakers in parallel. When nobody has a request the whole team runs together. Each speaker keeps one slot. Ordinary discussion never triggers priority. Decisions and revisions remain voluntary. Budget, cancellation and context limits still apply.
+
+Use audit_messages(run_id, directory=...) to inspect change.exposure, first_full_prompt, first_full_reply, reminder_prompts and deferred_prompts when present. A reply can be unrelated. Only a cited write on the requested version establishes an attributed revision.
+
+Keep response_trial.py and procurement.py together. In a clean directory with the wheel installed, run the preview first. The live option uses five Sonnet 5.6 agents twice with an estimated $0.40 per study. SDK recordings stay separate from the main lab database.
+
+```sh
+venv/bin/python response_trial.py
+venv/bin/python response_trial.py --live
+venv/bin/python audit_report.py --directory .swarm-lab/response-trial --output trial.html
+```

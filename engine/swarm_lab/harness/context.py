@@ -31,6 +31,7 @@ class ContextPolicy(BaseModel):
     focus_work: bool = False
     fresh_board: bool = False
     track_changes: bool = False
+    response_round: bool = False
     evidence_board: bool = False
     runtime_guide: bool = False
     recall_pages: bool = False

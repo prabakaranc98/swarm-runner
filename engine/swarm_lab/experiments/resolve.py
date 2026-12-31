@@ -177,6 +177,15 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
             raise ValueError(f"Counted Luna replies require at least {MIN_OUTPUT} output tokens")
     plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
     criteria = active_criteria(plugin, staged=merged["staged_review"], panel=merged["panel_source"]) or {}
+    policy = ContextPolicy.model_validate(merged["context_policy"])
+    if policy.response_round and (
+        not policy.track_changes or merged["rounds"] < 2 or n_agents < 2
+        or merged["scheduling"] != "rounds" or merged["speak_policy"] != "all"
+        or merged["final_writer"] or criteria or merged["staged_review"] or merged["panel_source"]
+        or merged["provider"] == "mock" or getattr(plugin, "turn_protocol", "") != "actions"
+    ):
+        raise ValueError("Response round requires change tracking, at least two live action agents and "
+                         "two synchronized rounds with all speakers, without a final writer or review gate")
     if merged["final_writer"] is not None and (
         criteria or merged["provider"] == "mock" or merged["scheduling"] != "rounds"
         or merged["staged_review"] or merged["panel_source"] or getattr(plugin, "turn_protocol", "") != "actions"
@@ -194,11 +203,11 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         or not getattr(getattr(plugin, "contribution_rule", None), "public_measurement", None)
     ):
         raise ValueError("Evidence board requires a live study with a public measurement")
-    if (request.context_policy.fresh_board or request.context_policy.track_changes) and (
+    if (policy.fresh_board or policy.track_changes) and (
         not is_teamwork_experiment(experiment) or merged["provider"] == "mock"
         or getattr(get_teamwork_plugin(experiment), "turn_protocol", "") != "actions"
     ):
-        raise ValueError("Board filtering requires live action agents" if request.context_policy.fresh_board
+        raise ValueError("Board filtering requires live action agents" if policy.fresh_board
                          else "Change requests require live action agents")
     if request.context_policy.focus_work or request.file_leads or request.context_policy.recall_pages:
         plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None

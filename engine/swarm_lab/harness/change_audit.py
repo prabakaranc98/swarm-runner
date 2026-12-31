@@ -8,6 +8,7 @@ class ChangeAudit:
         self.versions = Counter()
         self.writes = defaultdict(list)
         self.changes = {}
+        self.displayed = defaultdict(list)
         self.votes = defaultdict(dict)
 
     def message(self, key, data):
@@ -22,6 +23,26 @@ class ChangeAudit:
             original = self.changes.get(change["request"])
             if original and original["sender"] == peer and original["owner"] == data["sender"]:
                 original.update(decision=change["decision"], response=key)
+
+    def reply(self, actor, data):
+        ids = self.displayed.pop((actor, data.get("turn_id")), ())
+        if data.get("provider_text_empty"):
+            return
+        for key in ids:
+            self.changes[key].setdefault("first_full_reply", data["turn_id"])
+
+    def prompt(self, actor, data):
+        turn = data.get("turn_id")
+        for key, source in data.get("message_inputs", {}).items():
+            item = self.changes.get(key)
+            if turn and item and actor == item["owner"] and source in ("board", "inbox", "request", "direct_recall"):
+                item.setdefault("first_full_prompt", turn)
+                self.displayed[actor, turn].append(key)
+        for field, metric in (("change_requests", "reminder_prompts"), ("deferred_requests", "deferred_prompts")):
+            for key in data.get(field, ()):
+                item = self.changes.get(key)
+                if item and item["owner"] == actor:
+                    item[metric] = item.get(metric, 0) + 1
 
     def review(self, data):
         result = data.get("result") or {}
@@ -60,7 +81,17 @@ class ChangeAudit:
                         and item["author"] == change["owner"]):
                     state = {True: "revised", False: "unchanged", None: "unverified"}[item["changed"]]
                     break
-            route["change"] = {**change, "state": state}
+            if route.get("no_later_prompt"):
+                exposure = "no_later_prompt"
+            elif not route.get("prompt_ids"):
+                exposure = "not_shown"
+            elif route.get("excerpt_only"):
+                exposure = "excerpt_only"
+            elif not change.get("first_full_reply"):
+                exposure = "no_reply"
+            else:
+                exposure = "shown_with_reply"
+            route["change"] = {**change, "state": state, "exposure": exposure}
         if links:
             route["write_count"] = len(links)
             route["writes"] = []

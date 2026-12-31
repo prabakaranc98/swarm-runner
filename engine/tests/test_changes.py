@@ -158,3 +158,94 @@ def test_delivery_after_last_tool_is_metered_and_cannot_call_more_tools():
             assert db.execute("""SELECT count(*) FROM traces WHERE run_id=? AND kind='model_attempt'
                 AND json_extract(payload_json,'$.turn_id')=? AND json_extract(payload_json,'$.state')='settled'""",
                 (run, turn)).fetchone()[0] == 1
+
+
+def test_response_round_validation_and_sparse_schedules():
+    base = dict(experiment="dispatch_search", provider="anthropic", model="claude-sonnet-5-6",
+                n_agents=5, rounds=2, context_policy={"track_changes":True, "response_round":True})
+    cfg = resolve_run_config(base)
+    assert cfg.context_policy.response_round
+    for override in (dict(scheduling="independent"), dict(rounds=1), dict(final_writer="a000"),
+                     dict(speak_policy="round_robin"), dict(experiment="newsletter"),
+                     dict(context_policy={"response_round":True})):
+        with pytest.raises(ValueError, match="Response round"):
+            resolve_run_config(base | override)
+
+
+def test_response_slots_preserve_roster_and_invalidate_replaced_files(tmp_path):
+    shared = Workspace(tmp_path)
+    board = ChangeRequests()
+    roster = ["critic", "author", "other", "peer"]
+    for who in ("other", "author"):
+        path = who + ".txt"
+        row = shared.write(path, "draft", agent_id=who, round_index=1)
+        board.observed("critic", [row])
+        change = board.prepare(shared, "critic", who, {"change_path":path}, [])
+        board.delivered(who, "critic", who, "Check this", change)
+    board.delivered("ack", "author", "critic", "Checking",
+                    {"kind":"decision", "decision":"accepted", "request":"author"})
+    assert board.response_batches(roster, shared) == (["author","other"], ["critic","peer"])
+    shared.write("other.txt", "new", agent_id="other", round_index=2)
+    assert board.response_batches(roster, shared) == (["author"], ["critic","other","peer"])
+    assert board.has_pending(shared)
+    shared.resolve("author.txt").write_text("untracked replacement")
+    assert board.response_batches(roster, shared) == ([], roster)
+    assert not board.has_pending(shared)
+    assert board.response_batches(roster, shared) == ([], roster)
+
+
+def test_request_fit_preserves_task_and_bounds():
+    from swarm_lab.harness.agent_turn import fit_for_requests, REQUEST_PREFIX
+    from swarm_lab.harness.context import ContextPolicy, prompt_chars
+    from swarm_lab.schemas import ChatMessage
+    policy = ContextPolicy(track_changes=True, response_round=True)
+    messages = [ChatMessage(role="system",content="Goal"),ChatMessage(role="user", content="Task "+ "x"*5000)]
+    request = (("key", "fix the totals"),)
+    fitted, _, reserved = fit_for_requests(messages, None, keep=["Task"], limit=1500,
+                                           requests=request, policy=policy)
+    assert reserved == len(REQUEST_PREFIX) + len(request[0][1])
+    assert "Task" in fitted[1].content and prompt_chars(fitted) + reserved <= 1500
+    tiny = [messages[0],ChatMessage(role="user",content="Task")]
+    fitted, _, reserved = fit_for_requests(tiny, None, keep=["Task"], limit=9, requests=request, policy=policy)
+    assert not reserved and fitted == tiny
+
+
+def test_change_audit_matches_full_exposure_to_the_right_reply():
+    audit = ChangeAudit()
+    audit.message("m", dict(sender="peer", recipients=["author"],
+        change=dict(kind="request", path="draft", base="w", version=1)))
+    audit.prompt("author", dict(turn_id="1", message_inputs={"m":"excerpt"}, deferred_requests=["m"]))
+    audit.reply("author", dict(turn_id="1"))
+    audit.prompt("author", dict(turn_id="2", message_inputs={"m":"request"}, change_requests=["m"]))
+    audit.reply("other", dict(turn_id="2"))
+    route = {"prompt_ids":1, "replied":1}
+    audit.attach("m", route)
+    assert route["change"]["exposure"] == "no_reply"
+    audit.reply("author", dict(turn_id="2"))
+    audit.attach("m", route)
+    assert route["change"]["first_full_reply"] == "2"
+    assert route["change"]["reminder_prompts"] == route["change"]["deferred_prompts"] == 1
+
+
+@pytest.mark.skipif(not os.getenv("SWARM_CHANGE_DB"), reason="Needs saved requests and matching shared ledgers")
+def test_recorded_pending_correction_gets_first_batch_before_deadline():
+    path = Path(os.environ["SWARM_CHANGE_DB"])
+    detected = 0
+    with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True)) as db:
+        for run, raw in db.execute("SELECT id,config_json FROM runs WHERE status='failed'"):
+            config = json.loads(raw)
+            roster = list(config["tool_permissions"])
+            board = ChangeRequests()
+            shared = Workspace(path.parent/"workspaces"/run/"shared", initialize=False)
+            for raw_message, in db.execute("""SELECT payload_json FROM events WHERE run_id=? AND kind='message'
+                    AND json_extract(payload_json,'$.round') < ? ORDER BY seq""", (run,config["rounds"])):
+                msg = json.loads(raw_message)
+                change = msg.get("change")
+                if change:
+                    board.delivered(msg["message_id"], msg["sender"], msg["recipients"][0], msg["text"], change)
+            owners, others = board.response_batches(roster, shared)
+            if owners:
+                detected += 1
+                assert all(board.reminders(who, shared) for who in owners)
+                assert set(owners).isdisjoint(others) and sorted(owners+others) == sorted(roster)
+    assert detected

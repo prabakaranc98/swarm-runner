@@ -70,6 +70,7 @@ type FormState = {
   focusWork: boolean;
   freshBoard: boolean;
   trackChanges: boolean;
+  responseRound: boolean;
   evidenceBoard: boolean;
   runtimeGuide: boolean;
   finalWriter: string;
@@ -147,6 +148,7 @@ function defaultsFor(
     focusWork: false,
     freshBoard: false,
     trackChanges: false,
+    responseRound: false,
     evidenceBoard: false,
     runtimeGuide: false,
     finalWriter: "",
@@ -232,6 +234,8 @@ export function ConfigForm({
   const canTrack = !!spec?.supports_change_requests && form.provider !== "mock";
   const canShareEvidence = canTrack && !!spec?.supports_evidence_board;
   const canFinish = canTrack && liveRounds && !canFocus && !(canStage && form.stagedReview);
+  const canRespond = canFinish && form.trackChanges && !form.finalWriter && form.rounds >= 2
+    && form.nAgents >= 2 && form.speakPolicy === "all";
   const payload: StartRunPayload = useMemo(
     () => ({
       experiment: form.experiment,
@@ -254,6 +258,7 @@ export function ConfigForm({
         ? {pace_tokens:canPace && form.paceTokens, focus_work:canFocus && form.focusWork,
            fresh_board:canTrack && form.freshBoard, track_changes:canTrack && form.trackChanges,
            evidence_board:canShareEvidence && form.evidenceBoard,
+           response_round:canRespond && form.responseRound,
            runtime_guide:canTrack && form.runtimeGuide,
            recall_pages:canFocus && form.recallPages} : undefined,
       require_roundup_evidence: strictCapstone || undefined,
@@ -290,7 +295,7 @@ export function ConfigForm({
         id, title: title.trim(), content, agents: recipients.trim() ? documentAudience(recipients) : undefined,
       })) : undefined,
     }),
-    [form, teamwork, strictCapstone, hasDocuments, canStage, canPace, canPanel, canFocus, canTrack, canShareEvidence, canFinish, reviewEnabled, canRequireContributions],
+    [form, teamwork, strictCapstone, hasDocuments, canStage, canPace, canPanel, canFocus, canTrack, canShareEvidence, canFinish, canRespond, reviewEnabled, canRequireContributions],
   );
 
   const estimate = quote?.payload === payload ? quote.result : null;
@@ -859,6 +864,15 @@ export function ConfigForm({
                   onChange={e => setForm(current => ({...current, trackChanges: e.target.checked}))}/>
                 <span>Track change requests<br/><span className="text-xs text-muted-foreground">Let peers flag a specific draft for its author. Keep open requests visible and show decisions and cited revisions in the message stream.</span></span>
               </label>}
+              {canTrack && form.trackChanges && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input type="checkbox" className="mt-1" disabled={!canRespond}
+                  checked={canRespond && form.responseRound}
+                  onChange={e => setForm(current => ({...current, responseRound: e.target.checked}))}/>
+                <span>Prioritize replies in the final round<br/><span className="text-xs text-muted-foreground">
+                  {canRespond ? "Close new requests before the last round. Authors with current requests go first, then others can inspect revisions. Uses existing turns and budget."
+                    : "Requires two or more agents, at least two synchronized rounds with all speakers, and no final writer or review gate."}
+                </span></span>
+              </label>}
               {canTrack && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
                 <input type="checkbox" className="mt-1" checked={form.freshBoard}
                   onChange={e => setForm(current => ({...current, freshBoard: e.target.checked}))}/>
@@ -1080,6 +1094,7 @@ export function ConfigForm({
             <>
               <Metric label="Run token limit" value={estimate.config.budget_tokens.toLocaleString()} />
               {estimate.config.context_policy?.recall_pages && <Metric label="Passage recall" value="Enabled" />}
+              {estimate.config.context_policy?.response_round && <Metric label="Last round" value="Authors first" />}
               {estimate.config.context_policy?.track_changes && <Metric label="Change requests" value="Enabled" />}
               {estimate.config.final_writer && <Metric label="Final writer" value={estimate.config.final_writer} />}
               {form.provider !== "mock" && <Metric label="Output per reply" value={estimate.config.max_tokens.toLocaleString()} />}

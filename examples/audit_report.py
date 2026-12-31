@@ -25,14 +25,19 @@ overflow-wrap:anywhere;padding:18px;border-radius:6px;font:14px/1.55 ui-monospac
 """
 
 
+def passed(db, key):
+    row = db.execute("SELECT status,metrics_json FROM runs WHERE id=?", (key,)).fetchone()
+    return row[0] == "completed" and json.loads(row[1] or "{}").get("task_success") is True
+
+
 def render(db, folder, row):
     key, state, reason, config, usage = row
     cfg = json.loads(config)
     budget = json.loads(usage or "{}")
     report = audit_messages(key, directory=folder)
     totals = report["totals"]
-    successful = state == "completed" and reason == "artifact_validated"
-    heading = "Validated" if successful else (reason or state).replace("_", " ")
+    successful = passed(db, key)
+    heading = "Validated" if successful else ("Goal unmet" if state == "completed" else (reason or state).replace("_", " "))
     models = db.execute("""SELECT json_extract(payload_json,'$.model'), count(*) FROM traces
         WHERE run_id=? AND kind='model_attempt' AND json_extract(payload_json,'$.state')='settled'
         GROUP BY 1 ORDER BY 1""", (key,)).fetchall()
@@ -41,11 +46,14 @@ def render(db, folder, row):
     writer_started = False
     rounds_finished = 0
     events = db.execute("""SELECT seq,kind,agent_id,payload_json FROM events WHERE run_id=?
-                           AND kind IN ('message','agent_turn','round_ended') ORDER BY seq""", (key,))
+                           AND kind IN ('message','agent_turn','round_started','round_ended') ORDER BY seq""", (key,))
     history = []
     for seq, kind, actor, raw in events:
         event = json.loads(raw)
-        if kind == "round_ended":
+        if kind == "round_started" and event.get("response_batches"):
+            owners = event["response_batches"]["authors"]
+            history.append(f"<li>Response round · priority authors · {escape(', '.join(owners)) or 'none pending'}</li>")
+        elif kind == "round_ended":
             rounds_finished += 1
             history.append(f"<li><b>Round {event['round']} finished</b></li>")
         elif kind == "agent_turn" and event.get("round") == cfg["rounds"] and event.get("stage") in ("started","finished","failed"):
@@ -61,10 +69,16 @@ def render(db, folder, row):
                 line += f" · no later prompt for {route['no_later_prompt']}"
             if issue := route.get("change"):
                 line += f" · {issue['path']} v{issue['version']} · {issue['state']}"
+                if issue.get("first_full_prompt"):
+                    line += f" · full prompt {issue['first_full_prompt']}"
+                if issue.get("first_full_reply"):
+                    line += f" · reply {issue['first_full_reply']}"
+                if issue.get("deferred_prompts"):
+                    line += f" · deferred reminders {issue['deferred_prompts']}"
             for w in route.get("writes", ()):
                 line += f" · cited by {w['author']} in {w['path']} v{w['version']} (trace #{w['trace']})"
             history.append(f"<li>{escape(line)}</li>")
-    schedule = "Parallel rounds"
+    schedule = "Authors first in final round" if cfg["context_policy"].get("response_round") else "Parallel rounds"
     if writer:
         schedule = f"Final writer {writer} " + ("started" if writer_started else "never reached")
     conditions = [
@@ -102,12 +116,12 @@ def main():
     args = parser.parse_args()
     with closing(sqlite3.connect((args.directory / "runs.sqlite").resolve().as_uri() + "?mode=ro", uri=True)) as db:
         rows = db.execute("""SELECT id,status,stop_reason,config_json,budget_json FROM runs
-             WHERE json_extract(config_json,'$.experiment')='market_order' AND finished_at IS NOT NULL
+             WHERE json_extract(config_json,'$.experiment') IN ('market_order','response_order') AND finished_at IS NOT NULL
              ORDER BY created_at""").fetchall()
         if not rows:
             raise SystemExit("No finished market_order runs in this directory")
         cards = "".join(render(db, args.directory, row) for row in rows)
-    passed = sum(r[1:3] == ("completed","artifact_validated") for r in rows)
+        validated = sum(passed(db, row[0]) for row in rows)
     cost = sum(json.loads(r[4] or "{}").get("cost_usd", 0) for r in rows)
     args.output.write_text(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -116,7 +130,7 @@ def main():
 <header><small>SWARM LAB / PROCUREMENT</small><h1>Did the team reconcile both updates?</h1>
 <p>One writer needs the attendance and freight specialists to place the cheapest order.
 For 126 units the correct choice is 16 oak crates at $192 delivered. Ash costs $204 and elm costs $211.</p>
-<b>{passed} of {len(rows)} validated · ${cost:.5f} estimated model cost</b></header>
+<b>{validated} of {len(rows)} validated · ${cost:.5f} estimated model cost</b></header>
 <p class="facts">Expand a run to inspect model-written orders and message receipts. A cited revision shows changed bytes.
 The grader checks decision fields and a minimum explanation length. It cannot certify the reasoning.
 Private prompts and message text are omitted. A scheduled final writer may never start if the run ends early.</p>

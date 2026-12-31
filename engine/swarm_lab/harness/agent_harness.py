@@ -143,7 +143,8 @@ class AgentHarness:
     def with_environment(self, messages: list[ChatMessage], *, omit_tools: tuple[str, ...] = (), actions: bool = False,
                          assignment: str | None = None, focus_work: bool = False,
                          independent_panel: bool = False, fresh_board: bool = False, track_changes: bool = False,
-                         file_leads: dict[str, str] | None = None, runtime_guide: bool = False) -> list[ChatMessage]:
+                         file_leads: dict[str, str] | None = None, runtime_guide: bool = False,
+                         response_deadline: int | None = None, responding: bool = False) -> list[ChatMessage]:
         lines = []
         descriptions = []
         spent = []
@@ -263,11 +264,17 @@ class AgentHarness:
             if "inbox_read" in allowed:
                 guidance += " Read inbox_read for missed updates. Never assume the recipient acted."
             if track_changes and not independent_panel:
-                if "fs_read" in allowed:
+                if responding:
+                    guidance += (" Final response round. New change requests are closed. Check pending corrections "
+                                 "against the latest shared version. Revise with evidence, decline with reasons, "
+                                 "or report a blocker. No further response turn is promised.")
+                elif response_deadline:
+                    guidance += f" Send specific change requests before round {response_deadline} so authors can respond."
+                if "fs_read" in allowed and not responding:
                     guidance += (' To request a specific correction after reading a current shared file, send '
                                  '{"action":"say","to":"AUTHOR_ID","change_path":"FILE","text":"defect and evidence"}. '
                                  'Use once per version, up to 640 characters within the message limit. Ordinary discussion needs no change_path.')
-                if {"fs_write", "publish"} & set(allowed):
+                if responding or {"fs_write", "publish"} & set(allowed):
                     guidance += (' Verify open requests. Cite their msg- IDs in uses when revising the file. '
                                  'To acknowledge or explain a blocker, say directly to the requester with '
                                  '"decision":"accepted", "blocked" or "declined", a reason in text and '

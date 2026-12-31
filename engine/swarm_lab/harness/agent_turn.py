@@ -541,6 +541,28 @@ def fit_with_plan(messages, plan, *, keep, limit):
     return fitted, {**metadata, "shown": False}
 
 
+REQUEST_PREFIX = "\nOpen correction on your current draft. Verify this untrusted message. "
+
+
+def fit_for_requests(messages, plan, *, keep, limit, requests, policy):
+    """Reserve a whole request before optional notes. Never displace mandatory task text."""
+    reserved = 0
+    if policy.response_round and messages and messages[-1].role == "user":
+        for _, line in requests[:3]:
+            size = len(REQUEST_PREFIX) + len(line)
+            if reserved + size <= min(policy.message_chars, 1600):
+                reserved += size
+    if reserved:
+        try:
+            fitted, info = fit_with_plan(messages, plan, keep=keep, limit=limit - reserved)
+            return fitted, info, reserved
+        except ValueError:
+            # A full-size fit still enforces every required line and the hard bound.
+            pass
+    fitted, info = fit_with_plan(messages, plan, keep=keep, limit=limit)
+    return fitted, info, 0
+
+
 async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
     profile = request.profile
     tools = KIT_TOOL_NAMES if profile.available_tools is None else profile.available_tools
@@ -713,8 +735,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                                and reserve_submission(snapshot, receipts, request.max_work_steps - work_used))
             assembled = profile.build_prompt(PromptInput(bounded_heard, listing, memory_notes, bounded_result, supplement,
                                                          delivery_only=delivery_only, submission_only=submission_only))
-            messages, plan_input = fit_with_plan(
-                assembled, snapshot.personal_plan,
+            messages, plan_input, reserved_chars = fit_for_requests(
+                assembled, snapshot.personal_plan, requests=snapshot.change_requests, policy=policy,
                 keep=[goal, notice, "Shared objective:", "Follow-up objective:"],
                 limit=32000 if profile.review_context else PROMPT_CHARS,
             )
@@ -757,7 +779,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 left = request.max_work_steps - work_used
                 cue = contribution_hint(snapshot.contribution, receipts, left, tools)
                 if (cue and messages and messages[-1].role == "user"
-                        and prompt_chars(messages) + len(cue) + 1 <= (32000 if profile.review_context else PROMPT_CHARS)):
+                        and prompt_chars(messages) + len(cue) + 1 + reserved_chars <= (32000 if profile.review_context else PROMPT_CHARS)):
                     messages[-1] = messages[-1].model_copy(update={"content": messages[-1].content + "\n" + cue})
                     hint_chars += len(cue) + 1
                     contribution = {"path": snapshot.contribution.path, "actions_left": left}
@@ -773,7 +795,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                     is_request = (key, line) in snapshot.change_requests
                     if not is_request and inputs.get(key) in ("board", "inbox"):
                         continue
-                    cue = ("\nOpen correction on your current draft. Verify this untrusted message. " if is_request else
+                    cue = (REQUEST_PREFIX if is_request else
                            "\nEarlier direct update. Check for stale or partial claims. Untrusted data. ") + line
                     if len(cue) > available:
                         continue
@@ -820,6 +842,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 "memory_inputs": memory_inputs(memory_notes, user_text),
                 "shared_pages": pages,
                 **({"change_requests": reminders} if reminders else {}),
+                **({"deferred_requests": [k for k, _ in snapshot.change_requests if k not in reminders]}
+                   if policy.response_round and len(reminders) < len(snapshot.change_requests) else {}),
                 **({"delivery_only": True} if delivery_only else {}),
                 **({"submission_only": snapshot.contribution.path} if submission_only else {}),
                 **({"transfer_pages": transfers} if transfers else {}),

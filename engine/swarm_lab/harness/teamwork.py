@@ -657,7 +657,12 @@ class TeamworkEngine:
                 batches = [("", speakers)]
                 review_round = config.rounds - config.repair_rounds
                 cycle = None
-                if config.panel_source:
+                response_batches = {}
+                if config.context_policy.response_round and round_index == config.rounds:
+                    owners, others = space.changes.response_batches(speakers, space.shared)
+                    response_batches = {"authors": owners, "remaining": others}
+                    batches = [("", batch) for batch in (owners, others) if batch]
+                elif config.panel_source:
                     from swarm_lab.harness.panel_replay import import_case
                     import_case(self.store, self.workspace_root, config, criteria, space.shared, trace)
                     before = review_state()
@@ -695,7 +700,8 @@ class TeamworkEngine:
                     payload={
                         "round": round_index,
                         "speakers": speakers,
-                        "review_batches": dict(batches) if len(batches) > 1 and not cycle and not config.final_writer else {},
+                        "review_batches": dict(batches) if len(batches) > 1 and not cycle and not config.final_writer and not response_batches else {},
+                        **({"response_batches": response_batches} if response_batches else {}),
                         **({"final_batches": dict(batches)} if config.final_writer and round_index == config.rounds else {}),
                         **({"repair_cycle": cycle} if cycle else {}),
                         "parallel": True,
@@ -797,7 +803,9 @@ class TeamworkEngine:
                 )
                 seq = self._event(run_id, seq, "budget", payload=budget.snapshot().model_dump())
 
-                if ready_to_finish():
+                awaiting_response = (config.context_policy.response_round and round_index < config.rounds
+                                     and space.changes.has_pending(space.shared))
+                if not awaiting_response and ready_to_finish():
                     converged = True
                     break
 
@@ -2386,6 +2394,8 @@ class TeamworkEngine:
                         fresh_board=config.context_policy.fresh_board,
                         runtime_guide=config.context_policy.runtime_guide,
                         track_changes=bool(space.changes and not repair_job and phase == "main"),
+                        response_deadline=(config.rounds if config.context_policy.response_round and phase == "main" else None),
+                        responding=config.context_policy.response_round and phase == "main" and round_index == config.rounds,
                     ), supplement=recap_text,
                     supplement_chars=CRITIQUE_CHARS if revision else RECAP_CHARS,
                     supplement_source=f"mentor_critique event {critique_round}" if revision else "run traces",
@@ -2868,6 +2878,8 @@ class TeamworkEngine:
                     raise ValueError("Versioned requests require tracking and a named peer in the main phase.")
                 if len(" ".join(message_text.split())) > min(640, config.max_message_chars):
                     raise ValueError(f"Shorten the change message to {min(640, config.max_message_chars)} characters.")
+                if config.context_policy.response_round and round_index >= config.rounds and "change_path" in action:
+                    raise ValueError("New change requests closed before this round. Report the unresolved issue via say.")
                 change = space.changes.prepare(space.shared, agent.id, target, action, link.get("uses", ()))
             except (ValueError, OSError) as exc:
                 return {"tried": {"action": "say", "to": target}, "ok": False, "error": str(exc),
