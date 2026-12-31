@@ -1,8 +1,48 @@
 # Swarm runner architecture
 
+[Open the four-page illustrated guide (PDF)](swarm-harness.pdf)
+
+## Target design
+
+[Share one page (PDF)](target-design.pdf) · [Editable SVG](target-design.svg) · [High-resolution PNG](target-design.png)
+
+![Proposed architecture for a general-purpose swarm runner](target-design.svg)
+
+**Design goal.** A person defines the problem, the limits and what would count as success. Agents can explore independently, share evidence, dispute a result and revise it. The runtime should make those actions safe to run and easy to inspect. For a research study the deliverable might be a reproducible observation of disagreement rather than a consensus.
+
+**Example.** A researcher updates a supplier quote. The project history links it to an open order and identifies who used the older quote. The writer can reconsider the order. A checker tests the exact revision. If the budget ends first, the operator can see which claim remains unresolved.
+
+**Still proposed.** The unified project history, general dependency wake-ups, live changes to membership and free composition of patterns within a single run need further work. See the [capability boundaries](../../meta-harness.md) and [20 patterns to test](../exploration/README.md).
+
+## Inside the teamwork runner
+
+These diagrams follow local `main` at `edbda5e`. Each SVG has editable labels. The 2880 × 2000 PNGs are suitable for slides. The recorded example comes from an earlier run.
+
+| View | What to follow | Files |
+| --- | --- | --- |
+| System design | Entry points, scheduling, private agents, shared records and verification | [SVG](05-swarm.svg) · [PNG](05-swarm.png) |
+| One activation | Context fitting, budget admission, validation, effects and feedback | [SVG](06-agent.svg) · [PNG](06-agent.png) |
+| One real failure | How a cheaper order appeared in private results and never reached the shared file | [SVG](07-trace.svg) · [PNG](07-trace.png) · [Evidence](../../evaluations/teamwork.md) |
+
+![How the team works together](05-swarm.svg)
+
+The [SDK](../../../engine/swarm_lab/sdk.py) and service use the [run manager](../../../engine/swarm_lab/harness/manager.py). For teamwork studies, the [teamwork engine](../../../engine/swarm_lab/harness/teamwork.py) applies the study rules, the [swarm harness](../../../engine/swarm_lab/harness/swarm_harness.py) assembles the participants and the [scheduler](../../../engine/swarm_lab/harness/scheduler.py) controls when each can act. No leader model is required. The roster is fixed for the run.
+
+Each member can access **all three kinds of shared records** subject to grants and routing. The [message board](../../../engine/swarm_lab/harness/collaboration.py) records communication, the [work board](../../../engine/swarm_lab/harness/work_board.py) tracks commitments and the [workspace](../../../engine/swarm_lab/harness/workspace.py) stores versions. Claiming a task does not lock the file. A sent update may arrive while a recipient is already deciding.
+
+![Inside one agent activation](06-agent.svg)
+
+An [agent harness](../../../engine/swarm_lab/harness/agent_harness.py) isolates a member’s state. The [turn loop](../../../engine/swarm_lab/harness/agent_turn.py) may make several calls within an activation. A model can choose its own plan, use permitted tools, contact others or pass. A later prompt can include a filtered view of new evidence. Neither receipt nor inclusion proves that a model acted on it.
+
+![The calculation that stayed private](07-trace.svg)
+
+Read the lanes together. The upper lane records what was shared. The lower lane follows a single writer’s observations. A new version requires an explicit write. The [team audit](../../../engine/swarm_lab/harness/team_audit.py) checks observable links through the traces.
+
+## Earlier figures and proposed extensions
+
 [Current runtime](01-runtime.svg) · [Three patterns](02-patterns.svg) · [Observed behavior](03-evidence.svg) · [Proposed lifecycle](04-lifecycle.svg)
 
-Each figure is available in an editable SVG and a 2400 × 1500 PNG. The first two figures describe the implementation and pattern choices. The third uses saved model runs. The fourth is a proposal.
+Figures 01–04 are also available as 2400 × 1500 PNGs. The first two figures describe the implementation and pattern choices. The third uses saved model runs. The fourth is a proposal.
 
 ## Architecture choices
 

@@ -1,5 +1,7 @@
 # Agent Swarm Study Lab
 
+[Target design (one page)](docs/design/atlas/target-design.pdf) · [Illustrated swarm harness (PDF)](docs/design/atlas/swarm-harness.pdf) · [Architecture, agent loop and traced example](docs/design/atlas/README.md)
+
 [How teams use evidence](docs/evaluations/teamwork.md) · [Explore 27 recorded teams](docs/evaluations/teamwork.html)
 
 [Four-framework comparison](docs/evaluations/frameworks/README.md) · [Explore 56 live teams](docs/evaluations/frameworks/teams.html)
