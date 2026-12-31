@@ -1,6 +1,14 @@
 # Swarm runner architecture
 
-[Open the four-page illustrated guide (PDF)](swarm-harness.pdf)
+[Core schematic](figure/core.pdf) · [Worked example](figure/scheduling.pdf) · [Three applications](figure/swarm.pdf) · [TikZ source](figure/swarm.tex)
+
+![Swarm runtime, one agent and three configurations](figure/swarm.png)
+
+**Figure 1.** (a) A scheduler activates agents under a common budget. Each agent can update shared records and receives a filtered view. (b) Agent $A_i$ combines that view with private memory. A local tool result can inform the next action. (c) [Conference scheduling](../../../examples/programme.py) gives one agent permission to publish. (d) [Library guide authors](../../../examples/delegation.py) claim work on a common board. (e) [Dispatch optimization](../../../examples/compose.py) passes selected policy weights to a subsequent run. The graphs show possible interactions. Agent counts in the search panel are schematic.
+
+The single-case variant uses the conference scorer. Two feasible schedules score 26 and 27 points. The depicted exchange is illustrative. All three variants are 180 mm wide and include PDF, SVG and 600 dpi PNG exports in [figure/](figure/).
+
+[Earlier illustrated guide (PDF)](swarm-harness.pdf)
 
 ## Target design
 

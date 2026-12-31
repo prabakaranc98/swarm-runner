@@ -1,0 +1,145 @@
+% Swarm runtime, with optional application panels. Compile with pdfLaTeX.
+% pdflatex swarm.tex
+% pdflatex -jobname=core '\def\variant{0}\input{swarm.tex}'
+% pdflatex -jobname=scheduling '\def\variant{1}\input{swarm.tex}'
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{tgtermes}
+\usetikzlibrary{arrows.meta}
+\providecommand{\variant}{2}
+\definecolor{ink}{HTML}{142934}
+\definecolor{muted}{HTML}{39505D}
+\definecolor{fine}{HTML}{A7B6B8}
+\definecolor{accent}{HTML}{00695F}
+\definecolor{tint}{HTML}{E3F3EF}
+\definecolor{result}{HTML}{964516}
+\newcommand{\sizeat}[1]{\fontsize{#1}{11}\selectfont}
+\newcommand{\panel}[3]{\node[anchor=base west,font=\sizeat{10.4}\bfseries] at (#1,#2) {#3};}
+\newcommand{\agent}[4][]{%
+  \draw[fill=white,#1] (#2,#3) circle[radius=4.5mm];
+  \node[font=\sizeat{10.7},#1,fill=none,draw=none] at (#2,#3) {#4};}
+\newcommand{\pageicon}[2]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \draw[fill=white] (-20,-26)--(7,-26)--(20,-13)--(20,26)--(-20,26)--cycle;
+    \draw (7,-26)--(7,-13)--(20,-13);
+    \draw[muted] (-11,-4)--(11,-4) (-11,5)--(11,5) (-11,14)--(4,14);
+  \end{scope}}
+\begin{document}
+\begin{tikzpicture}[
+  x=0.142857mm,y=-0.142857mm,draw=ink,text=ink,line width=.8pt,
+  line join=round,line cap=round,
+  every node/.style={inner sep=0pt,outer sep=0pt,font=\sizeat{9}},
+  flow/.style={-{Stealth[length=2mm,width=1.5mm]}},
+  exchange/.style={{Stealth[length=1.8mm,width=1.35mm]}-{Stealth[length=1.8mm,width=1.35mm]}},
+  team/.style={draw=accent,text=accent,fill=tint},
+  hint/.style={text=muted,font=\sizeat{8.5}\itshape},
+  module/.style={draw=ink,rounded corners=.6mm,minimum height=7.4mm},
+  smallagent/.style={circle,draw=ink,minimum size=6.6mm,font=\sizeat{9.4}},
+  guide/.style={fine,line width=.55pt}]
+\ifcase\variant\def\heightunits{400}\or\def\heightunits{720}\else\def\heightunits{714}\fi
+\path[use as bounding box,fill=white] (0,0) rectangle (1260,\heightunits);
+
+% (a) Per-agent scheduling and the two directions of shared state access.
+\panel{20}{36}{(a) Swarm runtime}
+\draw[guide,dashed] (543,171)--(680,58) (543,239)--(680,377);
+\node[anchor=west] at (20,84) {Goal and budget};
+\draw[flow] (189,84)--(244,84);
+\node[module,minimum width=47.7mm,font=\sizeat{9.6}\bfseries] at (414,84) {Scheduler};
+\draw (414,110)--(414,138) (85,138)--(543,138);
+\node[hint,anchor=west] at (20,121) {Parallel turns};
+\foreach \x in {85,237,543}{
+  \draw[flow] (\x,138)--(\x,170);
+  \draw[flow,accent] (\x-10,241)--(\x-10,304);
+  \draw[flow,accent] (\x+10,304)--(\x+10,241);}
+\agent{85}{205}{$A_1$}
+\agent{237}{205}{$A_2$}
+\agent[team]{543}{205}{$A_i$}
+\foreach \x in {372,390,408} \fill[ink] (\x,205) circle[radius=.4mm];
+\node[hint,text=accent,anchor=east] at (65,271) {action};
+\node[hint,text=accent,anchor=west] at (260,271) {filtered view};
+\draw[team,rounded corners=.6mm] (20,308) rectangle (579,376);
+\draw[accent,line width=.55pt] (193,319)--(193,365) (356,319)--(356,365);
+\foreach \x/\name in {106/Messages,274/Tasks,467/File versions}
+  \node[text=accent,font=\sizeat{9.2}\bfseries] at (\x,342) {\name};
+
+% (b) A magnified agent. The local feedback path passes behind the team action.
+\panel{680}{36}{(b) Individual agent}
+\draw[accent,dashed,rounded corners=1.3mm] (680,58) rectangle (1240,377);
+\node[anchor=west] at (710,117) {Goal + view};
+\draw[flow,accent] (835,117)--(872,117);
+\node[module,minimum width=20.9mm] at (948,117) {Context};
+\node[module,minimum width=19.9mm] at (1142,117) {Memory};
+\draw[flow,muted] (1070,107)--(1024,107);
+\draw[flow] (948,143)--(948,193);
+\node[module,team,minimum width=20.9mm,font=\sizeat{9.6}\bfseries] at (948,222) {Model};
+\node[text=accent,align=center] at (770,222) {Team\\action};
+\draw[flow,accent] (875,222)--(828,222);
+\draw[flow] (1021,222)--(1080,222);
+\node[module,minimum width=18.4mm] at (1147,222) {Tool call};
+\draw[flow,result] (1147,248)--(1147,312)--(849,312)--(849,230)
+   (849,214)--(849,137)--(872,137);
+\node[hint,text=result] at (993,334) {Local result or error};
+
+\ifnum\variant>0
+\draw[guide] (20,407)--(1240,407);
+\panel{20}{454}{(c) Conference scheduling}
+\fi
+\ifnum\variant=1
+% A worked illustration. Bar lengths encode hours in examples/programme.py.
+\node[hint,anchor=east] at (1240,447) {Illustrative exchange};
+\foreach \i/\y/\score/\target in {1/530/26/563,2/630/27/597}{
+  \node[smallagent] at (53,\y) {$A_{\i}$};
+  \draw[flow] (80,\y)--(132,\y);
+  \draw[flow,accent] (447,\y)--(578,\y)--(664,\target);
+  \node[text=accent,font=\sizeat{8.3}] at (514,\y-18) {\score\ points};}
+\foreach \code/\start/\stop/\y in {A/9/11/530,D/11/13/530,F/13/14/530,
+                                    B/9/10/630,C/10/12/630,E/12/14/630}{
+  \draw[team,rounded corners=.3mm] (138+61*\start-549,\y-21) rectangle (135+61*\stop-549,\y+21);
+  \node[text=accent,font=\sizeat{9}\bfseries] at ({136.5+30.5*(\start+\stop)-549},\y) {\code};}
+\foreach \hour in {9,...,14} \node[text=muted,font=\sizeat{7.5}] at (137+61*\hour-549,580) {\hour};
+\agent[team]{702}{580}{$A_3$}
+\draw[flow] (738,580)--(898,580);
+\node[hint] at (821,554) {publish};
+\pageicon{924}{580}
+\draw[flow] (949,580)--(1059,580);
+\node[hint] at (1003,554) {verify};
+\node[text=accent,font=\sizeat{10}\bfseries] at (1152,567) {B, C, E};
+\node[text=accent] at (1152,596) {27 points};
+\foreach \x/\name in {289/Private scoring,702/Writer,924/Schedule,1152/Optimum}
+  \node at (\x,688) {\name};
+\fi
+\ifnum\variant=2
+% Three logical configurations of the same runtime.
+\draw[guide] (419,436)--(419,678) (838,436)--(838,678);
+\node[hint,anchor=west] at (20,480) {One designated writer};
+\node[smallagent] at (63,539) {$A_1$};
+\node[smallagent] at (63,626) {$A_2$};
+\agent[team]{218}{582}{$A_3$}
+\draw[flow,accent] (88,545)--(185,574);
+\draw[flow,accent] (88,620)--(185,590);
+\node[text=accent,font=\sizeat{7.7}] at (127,582) {scores};
+\draw[flow] (252,582)--(328,582);
+\pageicon{353}{582}
+\foreach \x/\name in {62/Scorers,218/Writer,350/Schedule}
+  \node[font=\sizeat{8.2}] at (\x,681) {\name};
+\panel{452}{454}{(d) Library guide}
+\node[hint,anchor=west] at (452,480) {Peer coordination};
+\foreach \x in {481,555,629,703,777}{
+  \draw (\x,535) circle[radius=2.3mm];
+  \draw[accent,exchange] (\x,555)--(\x,583);}
+\node[team,rounded corners=.6mm,minimum width=49.7mm,minimum height=6.6mm] at (629,609) {Shared task board};
+\node[font=\sizeat{8.2}] at (629,681) {Peers claim work and edit one guide.};
+\panel{870}{454}{(e) Dispatch optimization}
+\node[hint,anchor=west] at (870,480) {Selection across runs};
+\foreach \y/\target in {532/569,582/582,632/595}{
+  \draw (915,\y) circle[radius=1.85mm] (1174,\y) circle[radius=1.85mm];
+  \draw[flow] (930,\y)--(1006,\target);
+  \draw[accent,flow] (1086,\target)--(1158,\y);}
+\draw[team] (1046,539)--(1090,582)--(1046,625)--(1002,582)--cycle;
+\node[text=accent,font=\sizeat{8}] at (1046,582) {Select};
+\node[hint,text=accent] at (1113,509) {weights};
+\node[font=\sizeat{8.2}] at (913,681) {Policies};
+\node[font=\sizeat{8.2}] at (1174,681) {Next run};
+\fi
+\end{tikzpicture}
+\end{document}
