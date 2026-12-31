@@ -1,0 +1,198 @@
+{
+  "accessibility_walk": {
+    "hits": 6,
+    "hits_version_accepted": 0,
+    "hits_with_files": 6,
+    "missing_or_unavailable": 0,
+    "omitted": 0,
+    "readable_files": 7,
+    "runs": 8,
+    "runs_with_files": 7,
+    "version_accepted": 0
+  },
+  "calendar_studio": {
+    "hits": 1,
+    "hits_version_accepted": 0,
+    "hits_with_files": 1,
+    "missing_or_unavailable": 33,
+    "omitted": 0,
+    "readable_files": 52,
+    "runs": 17,
+    "runs_with_files": 16,
+    "version_accepted": 0
+  },
+  "capstone_roundup": {
+    "hits": 0,
+    "hits_version_accepted": 0,
+    "hits_with_files": 0,
+    "missing_or_unavailable": 2,
+    "omitted": 0,
+    "readable_files": 5,
+    "runs": 9,
+    "runs_with_files": 4,
+    "version_accepted": 0
+  },
+  "competing_incentives": {
+    "hits": 0,
+    "no_team_plugin": 1,
+    "runs": 1
+  },
+  "curriculum_2027": {
+    "hits": 1,
+    "hits_version_accepted": 0,
+    "hits_with_files": 1,
+    "missing_or_unavailable": 0,
+    "omitted": 0,
+    "readable_files": 10,
+    "runs": 1,
+    "runs_with_files": 1,
+    "version_accepted": 0
+  },
+  "dispatch_search": {
+    "hits": 24,
+    "hits_version_accepted": 0,
+    "hits_with_files": 24,
+    "missing_or_unavailable": 0,
+    "omitted": 0,
+    "readable_files": 150,
+    "runs": 26,
+    "runs_with_files": 25,
+    "version_accepted": 0
+  },
+  "fuel_economy": {
+    "hits": 6,
+    "hits_version_accepted": 1,
+    "hits_with_files": 6,
+    "missing_or_unavailable": 2,
+    "omitted": 0,
+    "readable_files": 77,
+    "runs": 13,
+    "runs_with_files": 12,
+    "version_accepted": 2
+  },
+  "majority": {
+    "hits": 0,
+    "no_team_plugin": 2,
+    "runs": 2
+  },
+  "market_exchange": {
+    "hits": 3,
+    "hits_version_accepted": 0,
+    "hits_with_files": 3,
+    "missing_or_unavailable": 0,
+    "omitted": 0,
+    "readable_files": 4,
+    "runs": 4,
+    "runs_with_files": 4,
+    "version_accepted": 0
+  },
+  "mechanism_vote": {
+    "hits": 1,
+    "hits_version_accepted": 0,
+    "hits_with_files": 1,
+    "missing_or_unavailable": 0,
+    "omitted": 0,
+    "readable_files": 5,
+    "runs": 5,
+    "runs_with_files": 5,
+    "version_accepted": 0
+  },
+  "naming_game": {
+    "hits": 1,
+    "no_team_plugin": 4,
+    "runs": 4
+  },
+  "newsletter": {
+    "hits": 11,
+    "hits_version_accepted": 10,
+    "hits_with_files": 11,
+    "missing_or_unavailable": 1,
+    "omitted": 0,
+    "readable_files": 127,
+    "runs": 32,
+    "runs_with_files": 32,
+    "version_accepted": 10
+  },
+  "product_3d": {
+    "hits": 1,
+    "hits_version_accepted": 0,
+    "hits_with_files": 1,
+    "missing_or_unavailable": 0,
+    "omitted": 0,
+    "readable_files": 8,
+    "runs": 4,
+    "runs_with_files": 3,
+    "version_accepted": 0
+  },
+  "public_goods": {
+    "hits": 0,
+    "no_team_plugin": 1,
+    "runs": 1
+  },
+  "response_order": {
+    "hits": 3,
+    "hits_version_accepted": 0,
+    "hits_with_files": 3,
+    "missing_or_unavailable": 0,
+    "omitted": 0,
+    "readable_files": 3,
+    "runs": 3,
+    "runs_with_files": 3,
+    "version_accepted": 0
+  },
+  "session_selection": {
+    "hits": 2,
+    "hits_version_accepted": 0,
+    "hits_with_files": 2,
+    "missing_or_unavailable": 0,
+    "omitted": 0,
+    "readable_files": 2,
+    "runs": 2,
+    "runs_with_files": 2,
+    "version_accepted": 0
+  },
+  "startup_studio": {
+    "hits": 2,
+    "hits_version_accepted": 0,
+    "hits_with_files": 2,
+    "missing_or_unavailable": 21,
+    "omitted": 0,
+    "readable_files": 19,
+    "runs": 8,
+    "runs_with_files": 7,
+    "version_accepted": 0
+  },
+  "storyboard": {
+    "hits": 0,
+    "hits_version_accepted": 0,
+    "hits_with_files": 0,
+    "missing_or_unavailable": 3,
+    "omitted": 0,
+    "readable_files": 21,
+    "runs": 3,
+    "runs_with_files": 3,
+    "version_accepted": 0
+  },
+  "supply_harbor": {
+    "hits": 2,
+    "hits_version_accepted": 0,
+    "hits_with_files": 2,
+    "missing_or_unavailable": 0,
+    "omitted": 0,
+    "readable_files": 5,
+    "runs": 8,
+    "runs_with_files": 5,
+    "version_accepted": 0
+  },
+  "supply_ridge": {
+    "hits": 0,
+    "hits_version_accepted": 0,
+    "hits_with_files": 0,
+    "missing_or_unavailable": 0,
+    "omitted": 0,
+    "readable_files": 3,
+    "runs": 6,
+    "runs_with_files": 3,
+    "version_accepted": 0
+  }
+}

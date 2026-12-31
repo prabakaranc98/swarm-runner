@@ -1,8 +1,18 @@
 # General-purpose swarm runner · master checklist
 
-[Interactive checklist](evaluations/releases/c156fce.html) · [Latest findings](evaluations/releases/c156fce.md) · [Manifest](evaluations/manifest.json) · [Run the checks](evaluations/checklist-guide.md)
+[Interactive checklist](evaluations/releases/2c6bf9f.html) · [Latest findings](evaluations/releases/2c6bf9f.md) · [Manifest](evaluations/manifest.json) · [Run the checks](evaluations/checklist-guide.md)
 
 [Release plan and 12 epics](release-plan.md) · [Single-agent audit against LangGraph](evaluations/releases/970857a.md) · [Release checks and study outcomes](evaluations/releases/b4ed87b.md)
+
+## Nightly 2c6bf9f · [evidence](evaluations/releases/2c6bf9f.md)
+
+- [x] Reproduce the market overflow, record skipped actions without effects and verify the original grants on a live retry.
+- [x] Match tool instructions to grants and reject malformed tool names before dispatch. Check inbox receipts and citation allowlists.
+- [x] Register a shared document, local scoring tool, public measurement projection and output paths. Reopen counters and files without importing the study.
+- [x] Compare independent and synchronized library teams across three pairs. Keep the budget stop and late messages in the results.
+- [ ] P0 Test a bounded opportunity for final responses. Count missed deliveries, unresolved work, extra tokens and duplicate writes. Leave acceptance and strategy to agents.
+- [ ] P0 Separate recorded offers, accepted trades and independently verified settlements in the market study grader.
+- [ ] P1 Replicate the custom SDK pair with a changed input, stronger baseline and additional team sizes. Compare solution quality and diversity.
 
 ## Priorities for a simpler harness
 

@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Swarm evaluation record</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f7f1;color:#18332f;margin:auto;max-width:1160px;padding:32px 24px 74px;font:16px/1.5 system-ui}
+header{border-top:5px solid #155952;padding-top:16px}small,.meta{font:13px/1.6 ui-monospace,monospace;color:#415e59}
+h1,h2{font:normal clamp(32px,4vw,48px)/1.1 Georgia,serif;letter-spacing:-.025em;margin:16px 0}
+h2{font-size:30px;margin-top:40px}p{max-width:82ch;margin:10px 0 20px}strong{color:#134e48}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid #bccbc5;margin-top:28px;padding:18px 0;gap:14px}
+.stats b{display:block;font:normal 32px Georgia;color:#134e48}form{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:18px 0}
+label{display:grid;font-size:14px;gap:6px}select,input{border:1px solid #92aaa1;border-radius:5px;padding:9px;background:white;color:inherit;font:inherit}
+output{padding:8px 0;font-size:14px;margin-left:auto}details{background:#fff;border-bottom:1px solid #d8e1dc}
+details[open]{box-shadow:inset 3px 0 #155952}summary{cursor:pointer;padding:15px 16px;list-style:none;display:grid;align-items:center;gap:12px;grid-template-columns:1.5fr 1fr 1fr 1fr 18px}
+summary::-webkit-details-marker{display:none}summary:after{content:"+";font:24px Georgia}details[open] summary:after{content:"−"}
+summary:hover{background:#eef5f1}summary b,small{display:block}summary span{font-size:15px;font-variant-numeric:tabular-nums}
+section{padding:0 24px 14px;overflow-wrap:anywhere}section p{margin:8px 0}
+.warn{color:#9c401d}.muted{color:#657871}.bar{height:4px;background:#e7ece8;display:block;width:92%;margin-top:5px}
+.bar i{background:#15746a;display:block;height:100%}code{font-size:13px}a{color:#14635b}
+@media(max-width:760px){body{padding:18px 12px}.stats{grid-template-columns:1fr 1fr}summary{grid-template-columns:1fr 1fr;padding:14px;gap:10px}
+summary:after{display:none}summary b:before{content:"+ "}details[open] summary b:before{content:"− "}output{margin:0}input{max-width:100%}}
+.decision{display:grid;grid-template-columns:1fr 2fr 2fr;gap:12px;font-size:14px;border-top:1px solid #dee6df;padding:12px 0}
+.decision small{display:block}.condition h3{margin:28px 0 0}
+@media(max-width:760px){.decision{grid-template-columns:1fr}.decision b small{display:inline;margin-left:12px}}
+</style><header><div class="meta">SWARM STUDY LAB &nbsp; / &nbsp; PRIVATE ALPHA &nbsp; / &nbsp; 2c6bf9f · 2026-12-31</div>
+<h1>What did the swarm finish?</h1>
+<p>Historical evidence from local runs across versions and providers. Open any study to inspect the review still needed, the Sonnet results and the cost estimates.</p></header>
+<div class="stats"><div><b>157</b>Finished live runs</div><div><b>64</b>Completed passes</div><div><b>14</b>Studies with a pass</div><div><b>4</b>Studies without runs</div></div>
+<style>.lane{display:grid;grid-template-columns:52px 1fr;align-items:center;margin:5px 0}
+.lane div{position:relative;height:17px;background:#edf2ef;border-radius:3px}
+.lane i{position:absolute;height:100%;background:#16786b;border-right:1px solid white}
+.lane i:nth-child(even){background:#689d9b}.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}
+.pair div{background:white;padding:16px;border-top:3px solid #15746a}.pair b{display:block;font:34px Georgia;margin-top:8px}
+.pair p,.run p{font-size:14px;margin:10px 0}.run b{overflow-wrap:anywhere}
+@media(max-width:600px){.pair{grid-template-columns:1fr}}</style>
+<h2>Can teammates still respond?</h2>
+<p>Three matched library pairs with five agents each. Both schedules reached five simultaneous model calls. Independent teams can advance while peers are still working. One hit the budget and another had one agent working alone for the final 97 seconds.</p>
+<div class="pair"><div><strong>Independent</strong>
+        <b>2 of 3</b> finished
+        <p>22 of 97 deliveries had no later prompt.
+        Median time across starts was 55.5 seconds, including budget stops.</p></div><div><strong>Rounds</strong>
+        <b>3 of 3</b> finished
+        <p>0 of 69 deliveries had no later prompt.
+        Median time across starts was 61.5 seconds, including budget stops.</p></div></div>
+<p>Open a run to compare agent timelines. Each bar spans one turn, including model and tool time. Message counts refer to individual recipients. A message appearing in a prompt does not prove it changed the decision.</p>
+<p>The market retries finished even when a tool batch reached its limit. The task check tests ledger structure. A recorded agreement still needs evidence of fulfillment. Both session selection teams reached the optimal 27 points.</p><h3>Accessibility walk</h3><details class="run"><summary><span><b>independent</b><small>independent · seed 72</small></span>
+<span>Task passed<small>45.3 seconds</small></span>
+<span>26 / 34 in full<small>8 without a later prompt</small></span>
+<span>62 calls<small>$0.459 estimated</small></span></summary>
+<section><small>5 peak calls · 73.6% slot use · 0 same-agent overlaps</small>
+<div class="lane"><code>a000</code><div><i title="Turn 1 · 0.0 to 31.6 seconds · 0.5 ms queued" style="left:0.0022%;width:69.6978%"></i><i title="Turn 2 · 31.6 to 34.7 seconds · 1.9 ms queued" style="left:69.7133%;width:6.9283%"></i><i title="Turn 3 · 34.7 to 36.2 seconds · 1.0 ms queued" style="left:76.6460%;width:3.2909%"></i></div></div><div class="lane"><code>a001</code><div><i title="Turn 1 · 0.0 to 30.9 seconds · 0.5 ms queued" style="left:0.0132%;width:68.1506%"></i><i title="Turn 2 · 30.9 to 35.8 seconds · 1.0 ms queued" style="left:68.1705%;width:10.9078%"></i><i title="Turn 3 · 35.8 to 41.8 seconds · 1.9 ms queued" style="left:79.0827%;width:13.1150%"></i></div></div><div class="lane"><code>a002</code><div><i title="Turn 1 · 0.0 to 17.1 seconds · 0.5 ms queued" style="left:0.0199%;width:37.7822%"></i><i title="Turn 2 · 17.1 to 18.3 seconds · 4.0 ms queued" style="left:37.8220%;width:2.5890%"></i><i title="Turn 3 · 18.3 to 21.5 seconds · 1.1 ms queued" style="left:40.4242%;width:6.9261%"></i></div></div><div class="lane"><code>a003</code><div><i title="Turn 1 · 0.0 to 13.2 seconds · 0.5 ms queued" style="left:0.0243%;width:29.0772%"></i><i title="Turn 2 · 13.2 to 16.8 seconds · 0.9 ms queued" style="left:29.1059%;width:7.9811%"></i><i title="Turn 3 · 16.8 to 22.0 seconds · 1.3 ms queued" style="left:37.1002%;width:11.3691%"></i></div></div><div class="lane"><code>a004</code><div><i title="Turn 1 · 0.0 to 17.6 seconds · 0.5 ms queued" style="left:0.0353%;width:38.8064%"></i><i title="Turn 2 · 17.6 to 25.2 seconds · 0.9 ms queued" style="left:38.8527%;width:16.6928%"></i><i title="Turn 3 · 25.2 to 45.3 seconds · 3.8 ms queued" style="left:55.5499%;width:44.4501%"></i></div></div>
+<p>1 linked to shared writes · 0 batches stopped at the tool limit</p>
+<p>Failed tools · work_update × 4 · fs_write × 2</p><p>Saved outputs · guide.md by a001 (3,333 bytes)</p></section></details><details class="run"><summary><span><b>rounds</b><small>rounds · seed 72</small></span>
+<span>Task passed<small>61.5 seconds</small></span>
+<span>15 / 15 in full<small>0 without a later prompt</small></span>
+<span>66 calls<small>$0.438 estimated</small></span></summary>
+<section><small>5 peak calls · 48.6% slot use · 0 same-agent overlaps</small>
+<div class="lane"><code>a000</code><div><i title="Turn 1 · 0.0 to 8.1 seconds · 0.7 ms queued" style="left:0.0016%;width:13.1609%"></i><i title="Turn 2 · 19.6 to 27.6 seconds · 0.8 ms queued" style="left:31.8658%;width:13.0698%"></i><i title="Turn 3 · 45.4 to 51.4 seconds · 0.8 ms queued" style="left:73.8457%;width:9.6817%"></i></div></div><div class="lane"><code>a001</code><div><i title="Turn 1 · 0.0 to 5.4 seconds · 0.6 ms queued" style="left:0.0098%;width:8.7615%"></i><i title="Turn 2 · 19.6 to 45.4 seconds · 1.8 ms queued" style="left:31.8707%;width:41.9620%"></i><i title="Turn 3 · 45.4 to 51.1 seconds · 1.0 ms queued" style="left:73.8489%;width:9.2525%"></i></div></div><div class="lane"><code>a002</code><div><i title="Turn 1 · 0.0 to 6.7 seconds · 0.8 ms queued" style="left:0.0130%;width:10.8197%"></i><i title="Turn 2 · 19.6 to 39.5 seconds · 0.8 ms queued" style="left:31.8723%;width:32.2950%"></i><i title="Turn 3 · 45.4 to 51.3 seconds · 0.9 ms queued" style="left:73.8522%;width:9.5922%"></i></div></div><div class="lane"><code>a003</code><div><i title="Turn 1 · 0.0 to 19.6 seconds · 0.7 ms queued" style="left:0.0211%;width:31.8333%"></i><i title="Turn 2 · 19.6 to 21.7 seconds · 0.7 ms queued" style="left:31.8755%;width:3.3459%"></i><i title="Turn 3 · 45.4 to 61.5 seconds · 0.9 ms queued" style="left:73.8554%;width:26.1446%"></i></div></div><div class="lane"><code>a004</code><div><i title="Turn 1 · 0.0 to 6.0 seconds · 0.7 ms queued" style="left:0.0244%;width:9.6800%"></i><i title="Turn 2 · 19.6 to 25.7 seconds · 0.7 ms queued" style="left:31.8772%;width:9.8768%"></i><i title="Turn 3 · 45.4 to 53.6 seconds · 6.5 ms queued" style="left:73.8684%;width:13.3072%"></i></div></div>
+<p>0 linked to shared writes · 0 batches stopped at the tool limit</p>
+<p>Failed tools · work_update × 2</p><p>Saved outputs · guide.md by a003 (4,215 bytes)</p></section></details><details class="run"><summary><span><b>independent-73</b><small>independent · seed 73</small></span>
+<span>budget exhausted<small>55.5 seconds</small></span>
+<span>31 / 32 in full<small>1 without a later prompt</small></span>
+<span>79 calls<small>$0.614 estimated</small></span></summary>
+<section><small>5 peak calls · 87.6% slot use · 0 same-agent overlaps</small>
+<div class="lane"><code>a000</code><div><i title="Turn 1 · 0.0 to 26.2 seconds · 0.4 ms queued" style="left:0.0018%;width:47.1851%"></i><i title="Turn 2 · 26.2 to 29.7 seconds · 1.5 ms queued" style="left:47.2013%;width:6.3328%"></i><i title="Turn 3 · 29.7 to 48.9 seconds · 1.0 ms queued" style="left:53.5378%;width:34.6078%"></i></div></div><div class="lane"><code>a001</code><div><i title="Turn 1 · 0.0 to 33.2 seconds · 0.4 ms queued" style="left:0.0054%;width:59.7768%"></i><i title="Turn 2 · 33.2 to 55.5 seconds · 2.8 ms queued" style="left:59.8021%;width:40.1979%"></i></div></div><div class="lane"><code>a002</code><div><i title="Turn 1 · 0.0 to 20.6 seconds · 0.4 ms queued" style="left:0.0090%;width:37.0757%"></i><i title="Turn 2 · 20.6 to 26.4 seconds · 0.9 ms queued" style="left:37.0883%;width:10.5276%"></i><i title="Turn 3 · 26.4 to 55.5 seconds · 1.4 ms queued" style="left:47.6196%;width:52.3786%"></i></div></div><div class="lane"><code>a003</code><div><i title="Turn 1 · 0.0 to 17.3 seconds · 0.4 ms queued" style="left:0.0126%;width:31.2062%"></i><i title="Turn 2 · 17.3 to 20.0 seconds · 1.0 ms queued" style="left:31.2224%;width:4.8420%"></i><i title="Turn 3 · 20.0 to 37.1 seconds · 1.1 ms queued" style="left:36.0680%;width:30.7880%"></i></div></div><div class="lane"><code>a004</code><div><i title="Turn 1 · 0.0 to 8.1 seconds · 0.4 ms queued" style="left:0.0162%;width:14.5350%"></i><i title="Turn 2 · 8.1 to 13.2 seconds · 1.1 ms queued" style="left:14.5548%;width:9.1504%"></i><i title="Turn 3 · 13.2 to 46.1 seconds · 1.1 ms queued" style="left:23.7088%;width:59.4397%"></i></div></div>
+<p>2 linked to shared writes · 0 batches stopped at the tool limit</p>
+<p>Failed tools · work_update × 9</p><p>Saved outputs · guide.md by a004 (3,550 bytes)</p></section></details><details class="run"><summary><span><b>rounds-73</b><small>rounds · seed 73</small></span>
+<span>Task passed<small>54.6 seconds</small></span>
+<span>19 / 19 in full<small>0 without a later prompt</small></span>
+<span>48 calls<small>$0.331 estimated</small></span></summary>
+<section><small>5 peak calls · 45.5% slot use · 0 same-agent overlaps</small>
+<div class="lane"><code>a000</code><div><i title="Turn 1 · 0.0 to 38.7 seconds · 0.6 ms queued" style="left:0.0018%;width:70.9249%"></i><i title="Turn 2 · 38.7 to 47.6 seconds · 0.8 ms queued" style="left:70.9377%;width:16.2271%"></i><i title="Turn 3 · 47.7 to 51.6 seconds · 0.6 ms queued" style="left:87.2857%;width:7.1502%"></i></div></div><div class="lane"><code>a001</code><div><i title="Turn 1 · 0.0 to 4.7 seconds · 0.5 ms queued" style="left:0.0037%;width:8.5714%"></i><i title="Turn 2 · 38.7 to 47.6 seconds · 1.0 ms queued" style="left:70.9414%;width:16.3297%"></i><i title="Turn 3 · 47.7 to 49.2 seconds · 0.6 ms queued" style="left:87.2875%;width:2.8388%"></i></div></div><div class="lane"><code>a002</code><div><i title="Turn 1 · 0.0 to 5.4 seconds · 0.5 ms queued" style="left:0.0073%;width:9.8462%"></i><i title="Turn 2 · 38.7 to 43.8 seconds · 0.7 ms queued" style="left:70.9432%;width:9.2619%"></i><i title="Turn 3 · 47.7 to 54.6 seconds · 0.7 ms queued" style="left:87.2912%;width:12.7088%"></i></div></div><div class="lane"><code>a003</code><div><i title="Turn 1 · 0.0 to 18.3 seconds · 0.6 ms queued" style="left:0.0110%;width:33.4304%"></i><i title="Turn 2 · 38.7 to 45.8 seconds · 0.8 ms queued" style="left:70.9469%;width:12.8993%"></i><i title="Turn 3 · 47.7 to 49.1 seconds · 0.7 ms queued" style="left:87.2930%;width:2.5989%"></i></div></div><div class="lane"><code>a004</code><div><i title="Turn 1 · 0.0 to 5.9 seconds · 0.6 ms queued" style="left:0.0128%;width:10.7582%"></i><i title="Turn 2 · 38.7 to 43.7 seconds · 0.8 ms queued" style="left:70.9505%;width:9.1740%"></i><i title="Turn 3 · 47.7 to 50.3 seconds · 0.7 ms queued" style="left:87.3004%;width:4.7454%"></i></div></div>
+<p>0 linked to shared writes · 0 batches stopped at the tool limit</p>
+<p>Failed tools · work_update × 3 · fs_write × 1</p><p>Saved outputs · guide.md by a003 (4,297 bytes)</p></section></details><details class="run"><summary><span><b>independent-74</b><small>independent · seed 74</small></span>
+<span>Task passed<small>133.2 seconds</small></span>
+<span>18 / 31 in full<small>13 without a later prompt</small></span>
+<span>59 calls<small>$0.496 estimated</small></span></summary>
+<section><small>5 peak calls · 39.2% slot use · 0 same-agent overlaps</small>
+<div class="lane"><code>a000</code><div><i title="Turn 1 · 0.0 to 6.9 seconds · 0.6 ms queued" style="left:0.0008%;width:5.1446%"></i><i title="Turn 2 · 6.9 to 9.2 seconds · 0.8 ms queued" style="left:5.1468%;width:1.7619%"></i><i title="Turn 3 · 9.2 to 36.3 seconds · 1.0 ms queued" style="left:6.9103%;width:20.3305%"></i></div></div><div class="lane"><code>a001</code><div><i title="Turn 1 · 0.0 to 82.2 seconds · 0.6 ms queued" style="left:0.0023%;width:61.7139%"></i><i title="Turn 2 · 82.2 to 91.9 seconds · 2.4 ms queued" style="left:61.7221%;width:7.3173%"></i><i title="Turn 3 · 91.9 to 133.2 seconds · 2.1 ms queued" style="left:69.0417%;width:30.9583%"></i></div></div><div class="lane"><code>a002</code><div><i title="Turn 1 · 0.0 to 5.9 seconds · 0.6 ms queued" style="left:0.0045%;width:4.4056%"></i><i title="Turn 2 · 5.9 to 7.0 seconds · 1.0 ms queued" style="left:4.4116%;width:0.8750%"></i><i title="Turn 3 · 7.0 to 30.0 seconds · 1.0 ms queued" style="left:5.2880%;width:17.2400%"></i></div></div><div class="lane"><code>a003</code><div><i title="Turn 1 · 0.0 to 7.6 seconds · 0.6 ms queued" style="left:0.0060%;width:5.6816%"></i><i title="Turn 2 · 7.6 to 11.0 seconds · 1.3 ms queued" style="left:5.6891%;width:2.5933%"></i><i title="Turn 3 · 11.0 to 29.6 seconds · 1.0 ms queued" style="left:8.2839%;width:13.9294%"></i></div></div><div class="lane"><code>a004</code><div><i title="Turn 1 · 0.0 to 7.5 seconds · 0.6 ms queued" style="left:0.0083%;width:5.6065%"></i><i title="Turn 2 · 7.5 to 9.7 seconds · 1.1 ms queued" style="left:5.6162%;width:1.6853%"></i><i title="Turn 3 · 9.7 to 31.8 seconds · 9.1 ms queued" style="left:7.3098%;width:16.5588%"></i></div></div>
+<p>0 linked to shared writes · 0 batches stopped at the tool limit</p>
+<p>Failed tools · work_update × 3 · fs_write × 3</p><p>Saved outputs · guide.md by a001 (2,981 bytes)</p></section></details><details class="run"><summary><span><b>rounds-74</b><small>rounds · seed 74</small></span>
+<span>Task passed<small>78.0 seconds</small></span>
+<span>35 / 35 in full<small>0 without a later prompt</small></span>
+<span>65 calls<small>$0.484 estimated</small></span></summary>
+<section><small>5 peak calls · 45.3% slot use · 0 same-agent overlaps</small>
+<div class="lane"><code>a000</code><div><i title="Turn 1 · 0.0 to 10.4 seconds · 0.7 ms queued" style="left:0.0013%;width:13.3532%"></i><i title="Turn 2 · 38.8 to 42.1 seconds · 1.0 ms queued" style="left:49.7788%;width:4.1955%"></i><i title="Turn 3 · 60.5 to 62.4 seconds · 1.1 ms queued" style="left:77.5827%;width:2.4478%"></i></div></div><div class="lane"><code>a001</code><div><i title="Turn 1 · 0.0 to 38.8 seconds · 0.6 ms queued" style="left:0.0038%;width:49.7660%"></i><i title="Turn 2 · 38.8 to 43.4 seconds · 0.9 ms queued" style="left:49.7814%;width:5.8239%"></i><i title="Turn 3 · 60.5 to 78.0 seconds · 1.0 ms queued" style="left:77.5853%;width:22.4147%"></i></div></div><div class="lane"><code>a002</code><div><i title="Turn 1 · 0.0 to 16.2 seconds · 0.8 ms queued" style="left:0.0115%;width:20.7209%"></i><i title="Turn 2 · 38.8 to 45.5 seconds · 0.8 ms queued" style="left:49.7839%;width:8.4999%"></i><i title="Turn 3 · 60.5 to 68.1 seconds · 0.7 ms queued" style="left:77.5866%;width:9.6744%"></i></div></div><div class="lane"><code>a003</code><div><i title="Turn 1 · 0.0 to 11.4 seconds · 0.7 ms queued" style="left:0.0141%;width:14.6546%"></i><i title="Turn 2 · 38.8 to 57.4 seconds · 2.9 ms queued" style="left:49.7878%;width:23.8482%"></i><i title="Turn 3 · 60.5 to 66.2 seconds · 0.8 ms queued" style="left:77.5891%;width:7.2382%"></i></div></div><div class="lane"><code>a004</code><div><i title="Turn 1 · 0.0 to 5.0 seconds · 0.8 ms queued" style="left:0.0167%;width:6.4214%"></i><i title="Turn 2 · 38.8 to 60.5 seconds · 1.0 ms queued" style="left:49.7904%;width:27.7783%"></i><i title="Turn 3 · 60.5 to 68.0 seconds · 1.1 ms queued" style="left:77.5917%;width:9.5590%"></i></div></div>
+<p>1 linked to shared writes · 0 batches stopped at the tool limit</p>
+<p>Failed tools · work_update × 5 · fs_write × 1</p><p>Saved outputs · guide.md by a002 (3,969 bytes)</p></section></details><h3>Market exchange</h3><details class="run"><summary><span><b>market-original</b><small>rounds · seed 71</small></span>
+<span>Task passed<small>49.0 seconds</small></span>
+<span>54 addressed<small>10 without a later prompt</small></span>
+<span>77 calls<small>$0.433 estimated</small></span></summary>
+<section><small>5 peak calls · 72.7% slot use · 0 same-agent overlaps</small>
+<div class="lane"><code>a000</code><div><i title="Turn 1 · 0.0 to 11.0 seconds · 0.7 ms queued" style="left:0.0020%;width:22.5355%"></i><i title="Turn 2 · 19.8 to 31.0 seconds · 0.5 ms queued" style="left:40.3259%;width:22.8928%"></i><i title="Turn 3 · 31.9 to 48.8 seconds · 0.6 ms queued" style="left:65.0645%;width:34.6721%"></i></div></div><div class="lane"><code>a001</code><div><i title="Turn 1 · 0.0 to 19.7 seconds · 0.8 ms queued" style="left:0.0061%;width:40.3055%"></i><i title="Turn 2 · 19.8 to 31.9 seconds · 0.6 ms queued" style="left:40.3279%;width:24.7264%"></i><i title="Turn 3 · 31.9 to 38.1 seconds · 0.7 ms queued" style="left:65.0666%;width:12.7307%"></i></div></div><div class="lane"><code>a002</code><div><i title="Turn 1 · 0.0 to 5.6 seconds · 0.6 ms queued" style="left:0.0123%;width:11.3545%"></i><i title="Turn 2 · 19.8 to 29.7 seconds · 0.7 ms queued" style="left:40.3320%;width:20.3222%"></i><i title="Turn 3 · 31.9 to 49.0 seconds · 0.7 ms queued" style="left:65.0706%;width:34.9294%"></i></div></div><div class="lane"><code>a003</code><div><i title="Turn 1 · 0.0 to 16.9 seconds · 0.8 ms queued" style="left:0.0204%;width:34.5230%"></i><i title="Turn 2 · 19.8 to 31.8 seconds · 0.8 ms queued" style="left:40.3340%;width:24.6754%"></i><i title="Turn 3 · 31.9 to 38.9 seconds · 0.6 ms queued" style="left:65.0727%;width:14.2866%"></i></div></div><div class="lane"><code>a004</code><div><i title="Turn 1 · 0.0 to 19.5 seconds · 0.7 ms queued" style="left:0.0245%;width:39.6950%"></i><i title="Turn 2 · 19.8 to 28.1 seconds · 0.7 ms queued" style="left:40.3361%;width:16.9532%"></i><i title="Turn 3 · 31.9 to 36.1 seconds · 0.8 ms queued" style="left:65.0768%;width:8.6655%"></i></div></div>
+<p>Full message receipts unavailable · 1 batches stopped at the tool limit</p>
+<p>Failed tools · fs_write × 7</p><p>Saved outputs · ledger.md by a004 (1,116 bytes)</p></section></details><details class="run"><summary><span><b>market-receipts</b><small>rounds · seed 71</small></span>
+<span>Task passed<small>55.6 seconds</small></span>
+<span>50 / 60 in full<small>10 without a later prompt</small></span>
+<span>75 calls<small>$0.445 estimated</small></span></summary>
+<section><small>5 peak calls · 64.8% slot use · 0 same-agent overlaps</small>
+<div class="lane"><code>a000</code><div><i title="Turn 1 · 0.0 to 5.1 seconds · 0.8 ms queued" style="left:0.0018%;width:9.1817%"></i><i title="Turn 2 · 23.0 to 28.9 seconds · 0.8 ms queued" style="left:41.3026%;width:10.7255%"></i><i title="Turn 3 · 37.4 to 51.8 seconds · 0.9 ms queued" style="left:67.2250%;width:25.9440%"></i></div></div><div class="lane"><code>a001</code><div><i title="Turn 1 · 0.0 to 23.0 seconds · 1.0 ms queued" style="left:0.0090%;width:41.2792%"></i><i title="Turn 2 · 23.0 to 37.4 seconds · 0.7 ms queued" style="left:41.3044%;width:25.9116%"></i><i title="Turn 3 · 37.4 to 55.6 seconds · 0.8 ms queued" style="left:67.2286%;width:32.7714%"></i></div></div><div class="lane"><code>a002</code><div><i title="Turn 1 · 0.0 to 17.5 seconds · 0.7 ms queued" style="left:0.0126%;width:31.4757%"></i><i title="Turn 2 · 23.0 to 33.9 seconds · 4.0 ms queued" style="left:41.3134%;width:19.6557%"></i><i title="Turn 3 · 37.4 to 45.9 seconds · 0.6 ms queued" style="left:67.2322%;width:15.3227%"></i></div></div><div class="lane"><code>a003</code><div><i title="Turn 1 · 0.0 to 21.9 seconds · 0.6 ms queued" style="left:0.0162%;width:39.3131%"></i><i title="Turn 2 · 23.0 to 28.2 seconds · 0.7 ms queued" style="left:41.3170%;width:9.4387%"></i><i title="Turn 3 · 37.4 to 48.7 seconds · 4.1 ms queued" style="left:67.2394%;width:20.2074%"></i></div></div><div class="lane"><code>a004</code><div><i title="Turn 1 · 0.0 to 12.9 seconds · 1.1 ms queued" style="left:0.0234%;width:23.1853%"></i><i title="Turn 2 · 23.0 to 26.1 seconds · 0.7 ms queued" style="left:41.3188%;width:5.6719%"></i><i title="Turn 3 · 37.4 to 45.0 seconds · 0.7 ms queued" style="left:67.2430%;width:13.6998%"></i></div></div>
+<p>0 linked to shared writes · 0 batches stopped at the tool limit</p>
+<p>Failed tools · fs_write × 5</p><p>Saved outputs · ledger.md by a002 (1,561 bytes)</p></section></details><details class="run"><summary><span><b>market-repeat</b><small>rounds · seed 72</small></span>
+<span>Task passed<small>48.0 seconds</small></span>
+<span>61 addressed<small>12 without a later prompt</small></span>
+<span>51 calls<small>$0.315 estimated</small></span></summary>
+<section><small>5 peak calls · 56.8% slot use · 0 same-agent overlaps</small>
+<div class="lane"><code>a000</code><div><i title="Turn 1 · 0.0 to 8.4 seconds · 0.6 ms queued" style="left:0.0021%;width:17.4106%"></i><i title="Turn 2 · 16.4 to 28.4 seconds · 0.6 ms queued" style="left:34.1502%;width:24.9771%"></i><i title="Turn 3 · 33.9 to 46.4 seconds · 0.7 ms queued" style="left:70.6864%;width:25.9169%"></i></div></div><div class="lane"><code>a001</code><div><i title="Turn 1 · 0.0 to 16.4 seconds · 0.8 ms queued" style="left:0.0063%;width:34.1335%"></i><i title="Turn 2 · 16.4 to 26.6 seconds · 0.6 ms queued" style="left:34.1523%;width:21.2053%"></i><i title="Turn 3 · 33.9 to 38.4 seconds · 0.7 ms queued" style="left:70.6989%;width:9.2336%"></i></div></div><div class="lane"><code>a002</code><div><i title="Turn 1 · 0.0 to 6.8 seconds · 0.6 ms queued" style="left:0.0083%;width:14.1160%"></i><i title="Turn 2 · 16.4 to 23.2 seconds · 0.6 ms queued" style="left:34.1544%;width:14.1702%"></i><i title="Turn 3 · 33.9 to 40.3 seconds · 0.6 ms queued" style="left:70.7010%;width:13.2742%"></i></div></div><div class="lane"><code>a003</code><div><i title="Turn 1 · 0.0 to 3.7 seconds · 0.8 ms queued" style="left:0.0146%;width:7.5998%"></i><i title="Turn 2 · 16.4 to 33.9 seconds · 0.6 ms queued" style="left:34.1565%;width:36.5216%"></i><i title="Turn 3 · 33.9 to 48.0 seconds · 0.7 ms queued" style="left:70.7031%;width:29.2969%"></i></div></div><div class="lane"><code>a004</code><div><i title="Turn 1 · 0.0 to 8.9 seconds · 0.6 ms queued" style="left:0.0188%;width:18.4504%"></i><i title="Turn 2 · 16.4 to 19.8 seconds · 0.5 ms queued" style="left:34.1606%;width:7.1226%"></i><i title="Turn 3 · 33.9 to 39.1 seconds · 0.6 ms queued" style="left:70.7073%;width:10.6735%"></i></div></div>
+<p>Full message receipts unavailable · 2 batches stopped at the tool limit</p>
+<p>Failed tools · fs_write × 2</p><p>Saved outputs · ledger.md by a001 (686 bytes)</p></section></details><h3>Session selection</h3><details class="run"><summary><span><b>self</b><small>rounds · seed 71</small></span>
+<span>Task passed<small>17.1 seconds</small></span>
+<span>4 / 4 in full<small>0 without a later prompt</small></span>
+<span>35 calls<small>$0.177 estimated</small></span></summary>
+<section><small>5 peak calls · 82.4% slot use · 0 same-agent overlaps</small>
+<div class="lane"><code>a000</code><div><i title="Turn 1 · 0.0 to 8.6 seconds · 0.6 ms queued" style="left:0.0058%;width:50.1696%"></i><i title="Turn 2 · 12.4 to 13.9 seconds · 0.9 ms queued" style="left:72.6018%;width:8.7330%"></i><i title="Turn 3 · 14.9 to 16.4 seconds · 0.9 ms queued" style="left:86.9092%;width:9.1074%"></i></div></div><div class="lane"><code>a001</code><div><i title="Turn 1 · 0.0 to 11.8 seconds · 0.9 ms queued" style="left:0.0175%;width:69.0454%"></i><i title="Turn 2 · 12.4 to 14.5 seconds · 0.6 ms queued" style="left:72.6135%;width:11.9677%"></i><i title="Turn 3 · 14.9 to 17.1 seconds · 0.8 ms queued" style="left:86.9385%;width:13.0615%"></i></div></div><div class="lane"><code>a002</code><div><i title="Turn 1 · 0.0 to 8.6 seconds · 0.7 ms queued" style="left:0.0351%;width:50.4913%"></i><i title="Turn 2 · 12.4 to 14.5 seconds · 2.7 ms queued" style="left:72.6310%;width:11.9794%"></i><i title="Turn 3 · 14.9 to 16.6 seconds · 0.8 ms queued" style="left:86.9502%;width:10.0842%"></i></div></div><div class="lane"><code>a003</code><div><i title="Turn 1 · 0.0 to 12.4 seconds · 0.6 ms queued" style="left:0.0468%;width:72.5257%"></i><i title="Turn 2 · 12.4 to 14.0 seconds · 0.7 ms queued" style="left:72.6369%;width:9.0957%"></i><i title="Turn 3 · 14.9 to 16.3 seconds · 0.7 ms queued" style="left:86.9560%;width:8.4874%"></i></div></div><div class="lane"><code>a004</code><div><i title="Turn 1 · 0.0 to 10.5 seconds · 0.6 ms queued" style="left:0.0585%;width:61.0845%"></i><i title="Turn 2 · 12.4 to 14.9 seconds · 0.9 ms queued" style="left:72.6486%;width:14.2255%"></i><i title="Turn 3 · 14.9 to 16.9 seconds · 0.7 ms queued" style="left:86.9677%;width:11.8332%"></i></div></div>
+<p>0 linked to shared writes · 0 batches stopped at the tool limit</p><p>11 measurements · 9 repeats · 5 rows shown · 0 from peers</p>
+<p>Failed tools · fs_write × 3</p><p>Saved outputs · programme.json by a003 (215 bytes)</p></section></details><details class="run"><summary><span><b>team</b><small>rounds · seed 71</small></span>
+<span>Task passed<small>17.5 seconds</small></span>
+<span>12 / 12 in full<small>0 without a later prompt</small></span>
+<span>31 calls<small>$0.166 estimated</small></span></summary>
+<section><small>5 peak calls · 74.5% slot use · 0 same-agent overlaps</small>
+<div class="lane"><code>a000</code><div><i title="Turn 1 · 0.0 to 9.0 seconds · 0.6 ms queued" style="left:0.0057%;width:51.6271%"></i><i title="Turn 2 · 12.9 to 14.2 seconds · 0.7 ms queued" style="left:73.9372%;width:7.4481%"></i><i title="Turn 3 · 14.8 to 15.7 seconds · 0.9 ms queued" style="left:84.6167%;width:5.0934%"></i></div></div><div class="lane"><code>a001</code><div><i title="Turn 1 · 0.0 to 10.4 seconds · 0.8 ms queued" style="left:0.0172%;width:59.8086%"></i><i title="Turn 2 · 12.9 to 14.7 seconds · 0.7 ms queued" style="left:73.9429%;width:10.0779%"></i><i title="Turn 3 · 14.8 to 17.5 seconds · 0.9 ms queued" style="left:84.6224%;width:15.3776%"></i></div></div><div class="lane"><code>a002</code><div><i title="Turn 1 · 0.0 to 9.1 seconds · 0.7 ms queued" style="left:0.0286%;width:52.0969%"></i><i title="Turn 2 · 12.9 to 14.2 seconds · 0.6 ms queued" style="left:73.9487%;width:7.6831%"></i><i title="Turn 3 · 14.8 to 16.7 seconds · 0.9 ms queued" style="left:84.6339%;width:11.1894%"></i></div></div><div class="lane"><code>a003</code><div><i title="Turn 1 · 0.0 to 7.1 seconds · 0.9 ms queued" style="left:0.0458%;width:40.5007%"></i><i title="Turn 2 · 12.9 to 14.5 seconds · 0.6 ms queued" style="left:73.9601%;width:9.1268%"></i><i title="Turn 3 · 14.8 to 15.8 seconds · 0.9 ms queued" style="left:84.6454%;width:5.9471%"></i></div></div><div class="lane"><code>a004</code><div><i title="Turn 1 · 0.0 to 12.9 seconds · 0.7 ms queued" style="left:0.0630%;width:73.8455%"></i><i title="Turn 2 · 12.9 to 14.8 seconds · 0.7 ms queued" style="left:73.9659%;width:10.6107%"></i><i title="Turn 3 · 14.8 to 16.9 seconds · 0.7 ms queued" style="left:84.6683%;width:12.0660%"></i></div></div>
+<p>0 linked to shared writes · 0 batches stopped at the tool limit</p><p>11 measurements · 9 repeats · 25 rows shown · 20 from peers</p>
+<p>Failed tools · fs_write × 1</p><p>Saved outputs · programme.json by a000 (175 bytes)</p></section></details><h2>Use cases</h2>
+<p>A pass requires a completed run and a successful task check. Files count runs with at least one readable submission. Acceptance requires a recorded approval of the current versions. Some studies have no review gate or no file deliverable.</p>
+<form onsubmit="return false"><label>Search<input type="search" placeholder="Study name" id="query"></label>
+<label>Family<select id="family"><option value="">All families</option><option>collective</option><option>coordination</option><option>design</option><option>discovery</option><option>knowledge</option><option>product</option><option>social</option></select></label>
+<label>Evidence<select id="status"><option value="">All studies</option>
+<option value="untried">No run history</option><option value="unmet">Ran without a pass</option>
+<option value="hit">At least one pass</option><option value="blocked">Model blocked</option>
+<option value="over">Above a planning cap</option></select></label><output id="total" aria-live="polite"></output></form>
+<div id="studies"><details data-name="response order" data-family="coordination" data-status="hit">
+<summary><span><b>Response order</b><small>coordination</small></span>
+<span>3 / 3<small>Passes / runs</small><span class="bar"><i style="width:100.0%"></i></span></span>
+<span>3<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Verify private demand and freight updates, optimal vendor, arithmetic and rejected alternative.</p>
+<p>3 completed · 3 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 3 of 3 passed</p><small>Offline estimate / cap · 5 agents $0.371 / $0.40</small></section></details><details data-name="supply harbor" data-family="coordination" data-status="hit over over">
+<summary><span><b>Supply harbor</b><small>coordination</small></span>
+<span>2 / 8<small>Passes / runs</small><span class="bar"><i style="width:25.0%"></i></span></span>
+<span>5<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Recompute feasibility, fees and tie breaking by enumeration. Link private inputs to the order.</p>
+<p>2 completed · 6 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 2 of 8 passed</p><small>Offline estimate / cap · 5 agents $0.614 / $0.65 · 6 agents $0.737 / $0.65 · 7 agents $0.860 / $0.65</small></section></details><details data-name="supply ridge" data-family="coordination" data-status="unmet over over">
+<summary><span><b>Supply ridge</b><small>coordination</small></span>
+<span>0 / 6<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>3<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Repeat on changed quotes and demand. Compare the gap to the optimum across team sizes.</p>
+<p>0 completed · 4 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 0 of 6 passed</p><small>Offline estimate / cap · 5 agents $0.614 / $0.65 · 6 agents $0.737 / $0.65 · 7 agents $0.860 / $0.65</small></section></details><details data-name="session selection" data-family="coordination" data-status="hit">
+<summary><span><b>Session selection</b><small>coordination</small></span>
+<span>2 / 2<small>Passes / runs</small><span class="bar"><i style="width:100.0%"></i></span></span>
+<span>2<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Recompute every feasible triple. Check the winning score, rationale and actual prompt exposure to public measurements.</p>
+<p>2 completed · 2 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 2 of 2 passed</p><small>Offline estimate / cap · 5 agents $0.731 / $0.95</small></section></details><details data-name="accessibility walk" data-family="coordination" data-status="hit over">
+<summary><span><b>Accessibility walk</b><small>coordination</small></span>
+<span>6 / 8<small>Passes / runs</small><span class="bar"><i style="width:75.0%"></i></span></span>
+<span>7<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Open guide.md. Verify the timed walk, arrival, navigation and repair checks and match completed claims to files.</p>
+<p>6 completed · 8 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 6 of 8 passed</p><small>Offline estimate / cap · 5 agents $0.506 / $0.42</small></section></details><details data-name="dispatch search" data-family="discovery" data-status="hit">
+<summary><span><b>Dispatch search</b><small>discovery</small></span>
+<span>24 / 26<small>Passes / runs</small><span class="bar"><i style="width:92.3%"></i></span></span>
+<span>25<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Recompute the submitted policy on unseen jobs against arrival order and a fixed heuristic. Check for leakage.</p>
+<p>25 completed · 25 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 4 of 4 passed</p><small>Offline estimate / cap · 5 agents $1.243 / $2.00 · 6 agents $1.492 / $2.00 · 7 agents $1.740 / $2.00</small></section></details><details data-name="fuel economy" data-family="discovery" data-status="hit">
+<summary><span><b>Fuel economy</b><small>discovery</small></span>
+<span>6 / 13<small>Passes / runs</small><span class="bar"><i style="width:46.2%"></i></span></span>
+<span>12<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Compare held-out prediction error, interval width and 90% coverage to frozen baselines by period.</p>
+<p>7 completed · 13 scored · 1 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 3 of 3 passed</p><small>Offline estimate / cap · 5 agents $0.487 / $2.00 · 6 agents $0.585 / $2.00 · 7 agents $0.682 / $2.00</small></section></details><details data-name="newsletter" data-family="knowledge" data-status="hit over over">
+<summary><span><b>Newsletter</b><small>knowledge</small></span>
+<span>11 / 32<small>Passes / runs</small><span class="bar"><i style="width:34.4%"></i></span></span>
+<span>32<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Read three distinct pilots for a student, teacher and shop owner. Check sourcing and recurring value.</p>
+<p>11 completed · 31 scored · 10 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 2 of 3 passed</p><small>Offline estimate / cap · 5 agents $1.818 / $2.00 · 6 agents $2.182 / $2.00 · 7 agents $2.545 / $2.00</small></section></details><details data-name="curriculum 2027" data-family="knowledge" data-status="hit">
+<summary><span><b>Curriculum 2027</b><small>knowledge</small></span>
+<span>1 / 1<small>Passes / runs</small><span class="bar"><i style="width:100.0%"></i></span></span>
+<span>1<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Open all ten weeks. Check outcomes, runnable exercises, verification and progression for a small business.</p>
+<p>1 completed · 1 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $1.243 / $2.00 · 6 agents $1.492 / $2.00 · 7 agents $1.740 / $2.00</small></section></details><details data-name="capstone roundup" data-family="knowledge" data-status="unmet blocked blocked blocked">
+<summary><span><b>Capstone roundup</b><small>knowledge</small></span>
+<span>0 / 9<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>4<small>Runs with files</small></span><span class="warn">Model blocked<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Render the deck. Sample citations across the full available year, check missing periods and separate forecasts.</p>
+<p>1 completed · 9 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents blocked. Anthropic requires a uniform supported Claude roster outside strict capstone · 6 agents blocked. Anthropic requires a uniform supported Claude roster outside strict capstone · 7 agents blocked. Anthropic requires a uniform supported Claude roster outside strict capstone</small></section></details><details data-name="startup studio" data-family="product" data-status="hit over over over">
+<summary><span><b>Startup studio</b><small>product</small></span>
+<span>2 / 8<small>Passes / runs</small><span class="bar"><i style="width:25.0%"></i></span></span>
+<span>7<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Use the landing page and prototype. Verify competitor evidence, customer problem, differentiation and rejected ideas.</p>
+<p>2 completed · 7 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $5.562 / $2.00 · 6 agents $6.674 / $2.00 · 7 agents $7.787 / $2.00</small></section></details><details data-name="mobile planner" data-family="product" data-status="untried over over">
+<summary><span><b>Mobile planner</b><small>product</small></span>
+<span>No runs<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Try a day plan, journal entry and vision board on a phone viewport. Reopen and verify saved state.</p>
+<p>0 completed · 0 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $1.865 / $2.00 · 6 agents $2.238 / $2.00 · 7 agents $2.611 / $2.00</small></section></details><details data-name="lunchbox design" data-family="product" data-status="untried over over over">
+<summary><span><b>Lunchbox design</b><small>product</small></span>
+<span>No runs<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Check suitability for children, dimensions, material tradeoffs and whether the design can be made.</p>
+<p>0 completed · 0 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $3.771 / $2.00 · 6 agents $4.517 / $2.00 · 7 agents $5.263 / $2.00</small></section></details><details data-name="product 3d" data-family="design" data-status="hit over over over">
+<summary><span><b>Product 3d</b><small>design</small></span>
+<span>1 / 4<small>Passes / runs</small><span class="bar"><i style="width:25.0%"></i></span></span>
+<span>3<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Validate and render all three lid mechanisms. Check dimensions, fit and clearance.</p>
+<p>1 completed · 4 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $2.486 / $2.00 · 6 agents $2.984 / $2.00 · 7 agents $3.481 / $2.00</small></section></details><details data-name="storyboard" data-family="design" data-status="unmet over over">
+<summary><span><b>Storyboard</b><small>design</small></span>
+<span>0 / 3<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>3<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Inspect six original pixel panels in sequence for continuity, readable action and consistent shared sprites.</p>
+<p>0 completed · 3 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $1.814 / $2.00 · 6 agents $2.177 / $2.00 · 7 agents $2.540 / $2.00</small></section></details><details data-name="calendar studio" data-family="design" data-status="hit over over over">
+<summary><span><b>Calendar studio</b><small>design</small></span>
+<span>1 / 17<small>Passes / runs</small><span class="bar"><i style="width:5.9%"></i></span></span>
+<span>16<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Render every month, verify dates and readability and test the purchase rationale across age groups and regions.</p>
+<p>1 completed · 16 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $5.562 / $2.00 · 6 agents $6.674 / $2.00 · 7 agents $7.787 / $2.00</small></section></details><details data-name="open collective" data-family="collective" data-status="untried over over">
+<summary><span><b>Open collective</b><small>collective</small></span>
+<span>No runs<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Recover the agreed goal and its changes from traces. Independently judge the final artifact against that goal.</p>
+<p>0 completed · 0 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $1.865 / $2.00 · 6 agents $2.238 / $2.00 · 7 agents $2.611 / $2.00</small></section></details><details data-name="social meetup" data-family="collective" data-status="untried over over">
+<summary><span><b>Social meetup</b><small>collective</small></span>
+<span>No runs<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Compare the shared account with observed interactions. Distinguish reported meetings from actual participation.</p>
+<p>0 completed · 0 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $1.865 / $2.00 · 6 agents $2.238 / $2.00 · 7 agents $2.611 / $2.00</small></section></details><details data-name="market exchange" data-family="collective" data-status="hit over over">
+<summary><span><b>Market exchange</b><small>collective</small></span>
+<span>3 / 4<small>Passes / runs</small><span class="bar"><i style="width:75.0%"></i></span></span>
+<span>4<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Reconcile offers, transfers and balances. Test visibility boundaries and compare realized welfare.</p>
+<p>3 completed · 3 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 3 of 4 passed</p><small>Offline estimate / cap · 5 agents $1.865 / $2.00 · 6 agents $2.238 / $2.00 · 7 agents $2.611 / $2.00</small></section></details><details data-name="mechanism vote" data-family="collective" data-status="hit over over">
+<summary><span><b>Mechanism vote</b><small>collective</small></span>
+<span>1 / 5<small>Passes / runs</small><span class="bar"><i style="width:20.0%"></i></span></span>
+<span>5<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Recompute turnout, revisions, abstentions and quorum from ballots. Retain undecided outcomes.</p>
+<p>1 completed · 5 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 1 of 1 passed</p><small>Offline estimate / cap · 5 agents $1.865 / $2.00 · 6 agents $2.238 / $2.00 · 7 agents $2.611 / $2.00</small></section></details><details data-name="naming game" data-family="social" data-status="hit">
+<summary><span><b>Naming game</b><small>social</small></span>
+<span>1 / 4<small>Passes / runs</small><span class="bar"><i style="width:25.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Compare local exposure and convention adoption across seeds. Report disagreement and time to convergence.</p>
+<p>4 completed · 4 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $0.061 / $2.00 · 6 agents $0.073 / $2.00 · 7 agents $0.086 / $2.00</small></section></details><details data-name="majority" data-family="social" data-status="unmet">
+<summary><span><b>Majority</b><small>social</small></span>
+<span>0 / 2<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Vary committed share on fixed networks. Check committed opinions, switching and final distributions.</p>
+<p>2 completed · 2 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $0.061 / $2.00 · 6 agents $0.073 / $2.00 · 7 agents $0.086 / $2.00</small></section></details><details data-name="public goods" data-family="social" data-status="unmet">
+<summary><span><b>Public goods</b><small>social</small></span>
+<span>0 / 1<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Hold clues fixed and vary rewards. Measure disclosure, search success and reward distribution.</p>
+<p>1 completed · 1 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 0 of 1 passed</p><small>Offline estimate / cap · 5 agents $0.061 / $2.00 · 6 agents $0.073 / $2.00 · 7 agents $0.086 / $2.00</small></section></details><details data-name="competing incentives" data-family="social" data-status="unmet">
+<summary><span><b>Competing incentives</b><small>social</small></span>
+<span>0 / 1<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Compare local and global contact with fixed payoffs. Report stalemates, concentration and group outcomes.</p>
+<p>1 completed · 1 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 0 of 1 passed</p><small>Offline estimate / cap · 5 agents $0.061 / $2.00 · 6 agents $0.073 / $2.00 · 7 agents $0.086 / $2.00</small></section></details></div><h2>Software checks</h2>
+<p>These include mechanical tests. A software pass does not establish model behavior. Expand a group to see the covered modules and run command.</p>
+<details><summary><b>01-files</b><span>32 passed</span>
+<span>0 failed</span><span>0 skipped</span></summary>
+<section><p>Private and shared scope, version identity, reads and write collisions</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_fs_write_scope.py tests/test_ledger_cache.py tests/test_artifact_consistency.py tests/test_render_identity.py</code></section></details><details><summary><b>02-tools</b><span>74 passed</span>
+<span>0 failed</span><span>1 skipped</span></summary>
+<section><p>Tool grants, input validation, isolated code execution and missing capabilities</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_agent_capabilities.py tests/test_harness_units.py tests/test_element_gaps.py tests/test_runtime_contracts.py</code></section></details><details><summary><b>03-provider</b><span>44 passed</span>
+<span>0 failed</span><span>2 skipped</span></summary>
+<section><p>Response parsing, truncation, model adapters and fixture isolation</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_luna_responses.py tests/test_mock_provider.py tests/test_reply_limits.py tests/test_live_loop_fixtures.py</code></section></details><details><summary><b>04-budget</b><span>9 passed</span>
+<span>0 failed</span><span>1 skipped</span></summary>
+<section><p>Admission, usage, retries, attribution and attempt IDs</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_budget_admission.py tests/test_attempt_correlation.py tests/test_single_use.py</code></section></details><details><summary><b>05-turn</b><span>79 passed</span>
+<span>0 failed</span><span>0 skipped</span></summary>
+<section><p>Individual decisions, tool batches, observation feedback, termination and restart</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_agent_turn.py tests/test_turn_boundaries.py tests/test_observation_recovery.py tests/test_durable_activations.py</code></section></details><details><summary><b>06-context</b><span>59 passed</span>
+<span>0 failed</span><span>8 skipped</span></summary>
+<section><p>Private notes, prompt fit, recall, changed inputs and self-directed focus</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_agency_context_fixes.py tests/test_memory_reconciliation.py tests/test_passage_recall.py tests/test_self_management.py tests/test_phase_context.py tests/test_prompt_audit.py tests/test_personal_plan.py</code></section></details><details><summary><b>07-communication</b><span>46 passed</span>
+<span>0 failed</span><span>0 skipped</span></summary>
+<section><p>Audience, local visibility, message delivery, shared updates and receipts</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_board_run_fixes.py tests/test_collaboration.py tests/test_locality.py tests/test_coordination.py tests/test_coordination_gaps.py</code></section></details><details><summary><b>08-work</b><span>52 passed</span>
+<span>0 failed</span><span>4 skipped</span></summary>
+<section><p>Planning, ownership, incomplete claims, disputes and revision handoffs</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_work_board.py tests/test_unfulfilled_claim.py tests/test_disputes.py tests/test_changes.py tests/test_planner.py tests/test_contributions.py</code></section></details><details><summary><b>09-runtime</b><span>90 passed</span>
+<span>0 failed</span><span>2 skipped</span></summary>
+<section><p>Parallel scheduling, progress, interruption, restoration and scaling</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_scheduler.py tests/test_scale_contract.py tests/test_no_progress_schedule.py tests/test_interrupted_round.py tests/test_study_recovery.py tests/test_harness_runs.py</code></section></details><details><summary><b>10-review</b><span>83 passed</span>
+<span>0 failed</span><span>9 skipped</span></summary>
+<section><p>Assembly, review of exact versions, correction, rejection and delivery</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_assembly.py tests/test_review_preset.py tests/test_review_policy.py tests/test_review_progress.py tests/test_repair.py tests/test_repair_replay.py tests/test_outputs.py tests/test_output_evaluator.py</code></section></details><details><summary><b>11-traces</b><span>44 passed</span>
+<span>0 failed</span><span>5 skipped</span></summary>
+<section><p>Health, telemetry, communication evidence and reproducible audits</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_trace_analysis.py tests/test_teamwork_analysis_evidence.py tests/test_runtime_telemetry.py tests/test_health.py tests/test_research_audit.py tests/test_campaign.py</code></section></details><details><summary><b>12-sdk</b><span>123 passed</span>
+<span>0 failed</span><span>4 skipped</span></summary>
+<section><p>Study registration, composition, projects and public interfaces</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_sdk.py tests/test_study_registration.py tests/test_composed_studies.py tests/test_project.py tests/test_experiments.py tests/test_release.py tests/test_manifest.py</code></section></details><details><summary><b>13-domains</b><span>70 passed</span>
+<span>0 failed</span><span>0 skipped</span></summary>
+<section><p>Scientific controls, task graders, artifacts, sources and strict delivery</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_benchmarks.py tests/test_exploration.py tests/test_live_study.py tests/test_lunchbox.py tests/test_capstone.py tests/test_capstone_artifact.py tests/test_capstone_provenance.py tests/test_integrated_capstone.py tests/test_strict_capstone.py</code></section></details>
+<script>
+const rows = [...document.querySelectorAll('#studies details')];
+function filter(){
+ const q = document.querySelector('#query').value.toLowerCase().trim().replaceAll('_',' ');
+ const family = document.querySelector('#family').value, status = document.querySelector('#status').value;
+ let count = 0;
+ for (const row of rows) {
+  row.hidden = !(row.dataset.name.includes(q) && (!family || family === row.dataset.family)
+      && (!status || row.dataset.status.split(' ').includes(status)));
+  if (!row.hidden) count++;
+ }
+ document.querySelector('#total').textContent = count + ' of ' + rows.length + ' studies';
+}
+document.querySelector('form').addEventListener('input',filter); filter();
+</script></html>

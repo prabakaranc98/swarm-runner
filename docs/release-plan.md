@@ -1,6 +1,6 @@
 # Swarm Runner release plan and epic tracker
 
-[Interactive checklist](evaluations/releases/c156fce.html) · [Latest findings](evaluations/releases/c156fce.md) · [Manifest](evaluations/manifest.json) · [Run the checks](evaluations/checklist-guide.md)
+[Interactive checklist](evaluations/releases/2c6bf9f.html) · [Latest findings](evaluations/releases/2c6bf9f.md) · [Manifest](evaluations/manifest.json) · [Run the checks](evaluations/checklist-guide.md)
 
 **Decision on 31 December 2026 — keep the private local alpha. Hold external beta and production.** The target is a trusted operator who can install the kit, define an unfamiliar study, run a team, inspect the final artifact and explain a failure without changing the engine. A hosted multi-user service is a separate release decision.
 
@@ -90,6 +90,7 @@ For every change, use the [failure review procedure](evaluations/feedback-loop.m
 | --- | --- | --- |
 | Historical alpha 0.4.0a1 | Build a wheel, install outside the checkout, check data and assets offline, exercise a user-defined study and grader with both providers, inspect a failed draft and a corrected version | Tested on one macOS Python 3.13 environment. Wheel remains local |
 | Historical alpha 0.4.0a2 | Install the wheel outside the checkout, audit versioned change requests, test a final writer and export an offline report | [Nine mixed and six Luna order trials](evaluations/procurement.md) across development revisions. Mistral HTTP 402 interrupted one trial. Six Luna orders passed. Final board-enabled wheel checked offline on macOS Python 3.13 |
+| Nightly 2c6bf9f | Recover from tool limits, inspect live visibility, repeat scheduling and reinstall the SDK | [Local evidence](evaluations/releases/2c6bf9f.md). Pending settlement checks, late message handling and broader reliability gates |
 | Local alpha 0.4.0a7 | Check installed package, archive fidelity, SDK configurations and dashboard build | [Local verification](evaluations/releases/b4ed87b.md). Hold broader release |
 | Reliability gate | Version the public API and example manifest, type the run options, test clean Linux and macOS installs across supported Python versions, corruption and cancellation, reconcile estimates and actual charges, export redacted evidence | Open. Inspect shared files for sensitive content before sharing any local report |
 | Collaboration gate | Assign each unresolved defect to a reachable writer, retain input and outcome together, follow the exact write through recheck and show pending requests in the UI. Make custom study discovery explicit in a host process | Open |

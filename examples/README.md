@@ -128,7 +128,25 @@ Grant `context_focus` separately to agents that should maintain private summarie
 
 Run scaling.py, field_trials.py, board_trial.py, editorial_retry.py or delegation.py with the installed SDK. Each previews by default. Adding --live spends provider credits in fresh run folders. Start with one study and inspect its per-run cap before launching a batch. A preview is an estimate.
 
-Run index_campaigns.py once from the project root after collecting runs. Review the selected paths and show_board flags in .swarm-lab/campaign-index.json before serving the dashboard locally. Use one run per indexed folder. The campaigns view exposes the listed shared files and eligible broadcasts to local viewers. Keep the manifest and databases private. Run campaign_audit.py for aggregate JSON with no message bodies. The trace viewer limits its action list to the first 500 actions.
+### Register measurements and display a campaign
+
+[programme_pair.py](programme_pair.py) defines a private scoring tool, a public projection, a shared file and an independent grader. The projection receives a successful tool result and returns two nonempty dictionaries containing public parameters and metrics. Their compact JSON strings must total at most 240 characters. Keep secrets out of both. Increment the registered document version whenever the tool, projection or check changes.
+
+Use `context_policy={"trial_snapshot":"team"}` for the previous round's latest visible measurements. `self` selects the reader's own row and `neighbors` uses the publication round's outgoing edges. A reader needs access to the evidence tool. A snapshot has a 620-character display budget, with the reader first. Other channels such as conversations, shared files and submission boards remain independent. Choose synchronized live action rounds for snapshots. Omitting the option disables them.
+
+The launcher writes the output list returned by `preview(...)["outputs"]` to a private outputs.json beside plan.json. A campaign uses one database per run directory. The dashboard reopens only listed, versioned shared files. Previously indexed campaigns remain readable. Old campaigns lacking declarations can provide a reviewed outputs.json mapping every plan key to a list of allowed relative paths. Use an empty list for studies without files. No plugin code is loaded by the indexer.
+
+From the repository root, preview a plan for free. The other commands assume the campaign has already run. Add `--live` only to launch a paid study in a fresh directory.
+
+```sh
+export PYTHONPATH=engine
+engine/.venv/bin/python examples/programme_pair.py
+engine/.venv/bin/python examples/index_campaigns.py programme-pair
+engine/.venv/bin/python examples/index_campaigns.py programme-pair --add
+engine/.venv/bin/python examples/audit_coordination.py programme-pair
+```
+
+Inspect the proposed file list before adding the campaign. Passing `--show-board` also exposes eligible broadcast and task text to local viewers. Keep the manifest and databases private. Open /campaigns to compare measurements by round or agent. The timeline limits its action list to the first 500 actions.
 
 Each run's `tool_use` counts distinct agents with explicit configuration (`configured`), a matching system tool line (`listed`) or a traced invocation including failures (`called`). Defaults can supply tools absent from explicit configuration. The `listings` and `clipped` counts include repetitions and use the current system prompt format and trailing ellipsis as indicators. A listing cannot establish that a model understood or needed the tool.
 

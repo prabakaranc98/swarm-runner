@@ -1,5 +1,7 @@
 # Release evidence log
 
+[31 December 2026 · market recovery, custom measurements and three scheduler pairs](2c6bf9f.md) · [Interactive checklist](2c6bf9f.html) · [Prior failed run and visibility experiment](3830b33.html)
+
 [31 December 2026 · 100 fresh Sonnet calls across two execution loops](c156fce.md) · [Agent decisions and delivery](c156fce.html) · [Trial evidence](c156fce-live.json)
 
 [31 December 2026 · primitive checks, Sonnet replays and 23 use cases](dc22e62.md) · [Interactive view](dc22e62.html) · [Reproduce the checklist](../checklist-guide.md)

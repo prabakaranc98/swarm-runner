@@ -1,0 +1,1706 @@
+{
+  "coordination": [
+    {
+      "study": "accessibility_walk",
+      "status": "completed",
+      "goal": true,
+      "stop": "rounds_completed",
+      "seconds": 45.307,
+      "peak": 5,
+      "overlap": 0,
+      "occupancy": 0.7355,
+      "calls": 62,
+      "cost": 0.459386,
+      "reserved": 0,
+      "pending": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.46,
+            "start": 0.001,
+            "end": 31.579
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1.95,
+            "start": 31.585,
+            "end": 34.724
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.01,
+            "start": 34.726,
+            "end": 36.217
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.46,
+            "start": 0.006,
+            "end": 30.883
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1.03,
+            "start": 30.886,
+            "end": 35.828
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.95,
+            "start": 35.83,
+            "end": 41.772
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.46,
+            "start": 0.009,
+            "end": 17.127
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 4.02,
+            "start": 17.136,
+            "end": 18.309
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.13,
+            "start": 18.315,
+            "end": 21.453
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.46,
+            "start": 0.011,
+            "end": 13.185
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.87,
+            "start": 13.187,
+            "end": 16.803
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.33,
+            "start": 16.809,
+            "end": 21.96
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.46,
+            "start": 0.016,
+            "end": 17.598
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.87,
+            "start": 17.603,
+            "end": 25.166
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 3.76,
+            "start": 25.168,
+            "end": 45.307
+          }
+        ]
+      },
+      "failures": {
+        "work_update": 4,
+        "fs_write": 2
+      },
+      "measured": 0,
+      "repeated": 0,
+      "cohort": "scheduler-pair",
+      "case": "independent",
+      "seed": 72,
+      "schedule": "independent",
+      "longest": 12.445,
+      "shown": 26,
+      "addressed": 34,
+      "late": 8,
+      "cited": 1,
+      "skipped": 0,
+      "prompt_rows": 0,
+      "peer_rows": 0,
+      "outputs": [
+        {
+          "path": "guide.md",
+          "author": "a001",
+          "size": 3333
+        }
+      ]
+    },
+    {
+      "study": "accessibility_walk",
+      "status": "completed",
+      "goal": true,
+      "stop": "rounds_completed",
+      "seconds": 61.508,
+      "peak": 5,
+      "overlap": 0,
+      "occupancy": 0.4856,
+      "calls": 66,
+      "cost": 0.438104,
+      "reserved": 0,
+      "pending": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.7,
+            "start": 0.001,
+            "end": 8.096
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.83,
+            "start": 19.6,
+            "end": 27.639
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.79,
+            "start": 45.421,
+            "end": 51.376
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.57,
+            "start": 0.006,
+            "end": 5.395
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1.8,
+            "start": 19.603,
+            "end": 45.413
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.03,
+            "start": 45.423,
+            "end": 51.114
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.84,
+            "start": 0.008,
+            "end": 6.663
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.83,
+            "start": 19.604,
+            "end": 39.468
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.95,
+            "start": 45.425,
+            "end": 51.325
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.66,
+            "start": 0.013,
+            "end": 19.593
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.71,
+            "start": 19.606,
+            "end": 21.664
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.91,
+            "start": 45.427,
+            "end": 61.508
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.7,
+            "start": 0.015,
+            "end": 5.969
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.67,
+            "start": 19.607,
+            "end": 25.682
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 6.54,
+            "start": 45.435,
+            "end": 53.62
+          }
+        ]
+      },
+      "failures": {
+        "work_update": 2
+      },
+      "measured": 0,
+      "repeated": 0,
+      "cohort": "scheduler-pair",
+      "case": "rounds",
+      "seed": 72,
+      "schedule": "rounds",
+      "longest": 12.731,
+      "shown": 15,
+      "addressed": 15,
+      "late": 0,
+      "cited": 0,
+      "skipped": 0,
+      "prompt_rows": 0,
+      "peer_rows": 0,
+      "outputs": [
+        {
+          "path": "guide.md",
+          "author": "a003",
+          "size": 4215
+        }
+      ]
+    },
+    {
+      "study": "accessibility_walk",
+      "status": "budget_exhausted",
+      "goal": null,
+      "stop": "cost budget exhausted",
+      "seconds": 55.473,
+      "peak": 5,
+      "overlap": 0,
+      "occupancy": 0.8761,
+      "calls": 79,
+      "cost": 0.614438,
+      "reserved": 0,
+      "pending": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.43,
+            "start": 0.001,
+            "end": 26.176
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1.49,
+            "start": 26.184,
+            "end": 29.697
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.98,
+            "start": 29.699,
+            "end": 48.897
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.43,
+            "start": 0.003,
+            "end": 33.163
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 2.75,
+            "start": 33.174,
+            "end": 55.473
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.43,
+            "start": 0.005,
+            "end": 20.572
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.91,
+            "start": 20.574,
+            "end": 26.414
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.39,
+            "start": 26.416,
+            "end": 55.472
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.43,
+            "start": 0.007,
+            "end": 17.318
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1.0,
+            "start": 17.32,
+            "end": 20.006
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.11,
+            "start": 20.008,
+            "end": 37.087
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.43,
+            "start": 0.009,
+            "end": 8.072
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1.06,
+            "start": 8.074,
+            "end": 13.15
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.14,
+            "start": 13.152,
+            "end": 46.125
+          }
+        ]
+      },
+      "failures": {
+        "work_update": 9
+      },
+      "measured": 0,
+      "repeated": 0,
+      "cohort": "coordination-recheck",
+      "case": "independent-73",
+      "seed": 73,
+      "schedule": "independent",
+      "longest": 13.7,
+      "shown": 31,
+      "addressed": 32,
+      "late": 1,
+      "cited": 2,
+      "skipped": 0,
+      "prompt_rows": 0,
+      "peer_rows": 0,
+      "outputs": [
+        {
+          "path": "guide.md",
+          "author": "a004",
+          "size": 3550
+        }
+      ]
+    },
+    {
+      "study": "accessibility_walk",
+      "status": "completed",
+      "goal": true,
+      "stop": "rounds_completed",
+      "seconds": 133.15,
+      "peak": 5,
+      "overlap": 0,
+      "occupancy": 0.3916,
+      "calls": 59,
+      "cost": 0.495848,
+      "reserved": 0,
+      "pending": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.58,
+            "start": 0.001,
+            "end": 6.851
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.79,
+            "start": 6.853,
+            "end": 9.199
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.97,
+            "start": 9.201,
+            "end": 36.271
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.58,
+            "start": 0.003,
+            "end": 82.175
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 2.41,
+            "start": 82.183,
+            "end": 91.926
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 2.14,
+            "start": 91.929,
+            "end": 133.15
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.58,
+            "start": 0.006,
+            "end": 5.872
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.98,
+            "start": 5.874,
+            "end": 7.039
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.01,
+            "start": 7.041,
+            "end": 29.996
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.58,
+            "start": 0.008,
+            "end": 7.573
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1.26,
+            "start": 7.575,
+            "end": 11.028
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.04,
+            "start": 11.03,
+            "end": 29.577
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.58,
+            "start": 0.011,
+            "end": 7.476
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1.14,
+            "start": 7.478,
+            "end": 9.722
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 9.08,
+            "start": 9.733,
+            "end": 31.781
+          }
+        ]
+      },
+      "failures": {
+        "work_update": 3,
+        "fs_write": 3
+      },
+      "measured": 0,
+      "repeated": 0,
+      "cohort": "coordination-recheck",
+      "case": "independent-74",
+      "seed": 74,
+      "schedule": "independent",
+      "longest": 18.025,
+      "shown": 18,
+      "addressed": 31,
+      "late": 13,
+      "cited": 0,
+      "skipped": 0,
+      "prompt_rows": 0,
+      "peer_rows": 0,
+      "outputs": [
+        {
+          "path": "guide.md",
+          "author": "a001",
+          "size": 2981
+        }
+      ]
+    },
+    {
+      "study": "market_exchange",
+      "status": "completed",
+      "goal": true,
+      "stop": "rounds_completed",
+      "seconds": 48.976,
+      "peak": 5,
+      "overlap": 0,
+      "occupancy": 0.7265,
+      "calls": 77,
+      "cost": 0.433308,
+      "reserved": 0,
+      "pending": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.73,
+            "start": 0.001,
+            "end": 11.038
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.54,
+            "start": 19.75,
+            "end": 30.962
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.63,
+            "start": 31.866,
+            "end": 48.847
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.78,
+            "start": 0.003,
+            "end": 19.743
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.56,
+            "start": 19.751,
+            "end": 31.861
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.68,
+            "start": 31.867,
+            "end": 38.102
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.64,
+            "start": 0.006,
+            "end": 5.567
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.71,
+            "start": 19.753,
+            "end": 29.706
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.68,
+            "start": 31.869,
+            "end": 48.976
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.78,
+            "start": 0.01,
+            "end": 16.918
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.79,
+            "start": 19.754,
+            "end": 31.839
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.58,
+            "start": 31.87,
+            "end": 38.867
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.69,
+            "start": 0.012,
+            "end": 19.453
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.73,
+            "start": 19.755,
+            "end": 28.058
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.78,
+            "start": 31.872,
+            "end": 36.116
+          }
+        ]
+      },
+      "failures": {
+        "fs_write": 7
+      },
+      "measured": 0,
+      "repeated": 0,
+      "cohort": "coordination-recheck",
+      "case": "market-original",
+      "seed": 71,
+      "schedule": "rounds",
+      "longest": 6.437,
+      "shown": null,
+      "addressed": 54,
+      "late": 10,
+      "cited": null,
+      "skipped": 1,
+      "prompt_rows": 0,
+      "peer_rows": 0,
+      "outputs": [
+        {
+          "path": "ledger.md",
+          "author": "a004",
+          "size": 1116
+        }
+      ]
+    },
+    {
+      "study": "market_exchange",
+      "status": "completed",
+      "goal": true,
+      "stop": "rounds_completed",
+      "seconds": 47.988,
+      "peak": 5,
+      "overlap": 0,
+      "occupancy": 0.5682,
+      "calls": 51,
+      "cost": 0.315396,
+      "reserved": 0,
+      "pending": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.62,
+            "start": 0.001,
+            "end": 8.356
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.56,
+            "start": 16.388,
+            "end": 28.374
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.65,
+            "start": 33.921,
+            "end": 46.358
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.78,
+            "start": 0.003,
+            "end": 16.383
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.57,
+            "start": 16.389,
+            "end": 26.565
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.74,
+            "start": 33.927,
+            "end": 38.358
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.56,
+            "start": 0.004,
+            "end": 6.778
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.57,
+            "start": 16.39,
+            "end": 23.19
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.6,
+            "start": 33.928,
+            "end": 40.298
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.83,
+            "start": 0.007,
+            "end": 3.654
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.59,
+            "start": 16.391,
+            "end": 33.917
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.67,
+            "start": 33.929,
+            "end": 47.988
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.59,
+            "start": 0.009,
+            "end": 8.863
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.54,
+            "start": 16.393,
+            "end": 19.811
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.61,
+            "start": 33.931,
+            "end": 39.053
+          }
+        ]
+      },
+      "failures": {
+        "fs_write": 2
+      },
+      "measured": 0,
+      "repeated": 0,
+      "cohort": "coordination-recheck",
+      "case": "market-repeat",
+      "seed": 72,
+      "schedule": "rounds",
+      "longest": 7.706,
+      "shown": null,
+      "addressed": 61,
+      "late": 12,
+      "cited": null,
+      "skipped": 2,
+      "prompt_rows": 0,
+      "peer_rows": 0,
+      "outputs": [
+        {
+          "path": "ledger.md",
+          "author": "a001",
+          "size": 686
+        }
+      ]
+    },
+    {
+      "study": "accessibility_walk",
+      "status": "completed",
+      "goal": true,
+      "stop": "rounds_completed",
+      "seconds": 54.6,
+      "peak": 5,
+      "overlap": 0,
+      "occupancy": 0.4549,
+      "calls": 48,
+      "cost": 0.331234,
+      "reserved": 0,
+      "pending": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.58,
+            "start": 0.001,
+            "end": 38.726
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.8,
+            "start": 38.732,
+            "end": 47.592
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.62,
+            "start": 47.658,
+            "end": 51.562
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.53,
+            "start": 0.002,
+            "end": 4.682
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1.0,
+            "start": 38.734,
+            "end": 47.65
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.61,
+            "start": 47.659,
+            "end": 49.209
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.53,
+            "start": 0.004,
+            "end": 5.38
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.73,
+            "start": 38.735,
+            "end": 43.792
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.68,
+            "start": 47.661,
+            "end": 54.6
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.58,
+            "start": 0.006,
+            "end": 18.259
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.8,
+            "start": 38.737,
+            "end": 45.78
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.73,
+            "start": 47.662,
+            "end": 49.081
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.59,
+            "start": 0.007,
+            "end": 5.881
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.85,
+            "start": 38.739,
+            "end": 43.748
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.65,
+            "start": 47.666,
+            "end": 50.257
+          }
+        ]
+      },
+      "failures": {
+        "work_update": 3,
+        "fs_write": 1
+      },
+      "measured": 0,
+      "repeated": 0,
+      "cohort": "coordination-recheck",
+      "case": "rounds-73",
+      "seed": 73,
+      "schedule": "rounds",
+      "longest": 13.481,
+      "shown": 19,
+      "addressed": 19,
+      "late": 0,
+      "cited": 0,
+      "skipped": 0,
+      "prompt_rows": 0,
+      "peer_rows": 0,
+      "outputs": [
+        {
+          "path": "guide.md",
+          "author": "a003",
+          "size": 4297
+        }
+      ]
+    },
+    {
+      "study": "accessibility_walk",
+      "status": "completed",
+      "goal": true,
+      "stop": "rounds_completed",
+      "seconds": 77.989,
+      "peak": 5,
+      "overlap": 0,
+      "occupancy": 0.4528,
+      "calls": 65,
+      "cost": 0.483992,
+      "reserved": 0,
+      "pending": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.71,
+            "start": 0.001,
+            "end": 10.415
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1.03,
+            "start": 38.822,
+            "end": 42.094
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.1,
+            "start": 60.506,
+            "end": 62.415
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.58,
+            "start": 0.003,
+            "end": 38.815
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.92,
+            "start": 38.824,
+            "end": 43.366
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.04,
+            "start": 60.508,
+            "end": 77.989
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.85,
+            "start": 0.009,
+            "end": 16.169
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.82,
+            "start": 38.826,
+            "end": 45.455
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.65,
+            "start": 60.509,
+            "end": 68.054
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.68,
+            "start": 0.011,
+            "end": 11.44
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 2.91,
+            "start": 38.829,
+            "end": 57.428
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.78,
+            "start": 60.511,
+            "end": 66.156
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.75,
+            "start": 0.013,
+            "end": 5.021
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 1.0,
+            "start": 38.831,
+            "end": 60.495
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 1.12,
+            "start": 60.513,
+            "end": 67.968
+          }
+        ]
+      },
+      "failures": {
+        "work_update": 5,
+        "fs_write": 1
+      },
+      "measured": 0,
+      "repeated": 0,
+      "cohort": "coordination-recheck",
+      "case": "rounds-74",
+      "seed": 74,
+      "schedule": "rounds",
+      "longest": 13.342,
+      "shown": 35,
+      "addressed": 35,
+      "late": 0,
+      "cited": 1,
+      "skipped": 0,
+      "prompt_rows": 0,
+      "peer_rows": 0,
+      "outputs": [
+        {
+          "path": "guide.md",
+          "author": "a002",
+          "size": 3969
+        }
+      ]
+    },
+    {
+      "study": "session_selection",
+      "status": "completed",
+      "goal": true,
+      "stop": "rounds_completed",
+      "seconds": 17.096,
+      "peak": 5,
+      "overlap": 0,
+      "occupancy": 0.8238,
+      "calls": 35,
+      "cost": 0.176536,
+      "reserved": 0,
+      "pending": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.63,
+            "start": 0.001,
+            "end": 8.578
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.94,
+            "start": 12.412,
+            "end": 13.905
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.9,
+            "start": 14.858,
+            "end": 16.415
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.93,
+            "start": 0.003,
+            "end": 11.807
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.56,
+            "start": 12.414,
+            "end": 14.46
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.81,
+            "start": 14.863,
+            "end": 17.096
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.72,
+            "start": 0.006,
+            "end": 8.638
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 2.71,
+            "start": 12.417,
+            "end": 14.465
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.77,
+            "start": 14.865,
+            "end": 16.589
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.61,
+            "start": 0.008,
+            "end": 12.407
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.7,
+            "start": 12.418,
+            "end": 13.973
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.7,
+            "start": 14.866,
+            "end": 16.317
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.56,
+            "start": 0.01,
+            "end": 10.453
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.92,
+            "start": 12.42,
+            "end": 14.852
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.69,
+            "start": 14.868,
+            "end": 16.891
+          }
+        ]
+      },
+      "failures": {
+        "fs_write": 3
+      },
+      "measured": 11,
+      "repeated": 9,
+      "cohort": "programme-pair",
+      "case": "self",
+      "seed": 71,
+      "schedule": "rounds",
+      "longest": 3.234,
+      "shown": 4,
+      "addressed": 4,
+      "late": 0,
+      "cited": 0,
+      "skipped": 0,
+      "prompt_rows": 5,
+      "peer_rows": 0,
+      "outputs": [
+        {
+          "path": "programme.json",
+          "author": "a003",
+          "size": 215
+        }
+      ]
+    },
+    {
+      "study": "session_selection",
+      "status": "completed",
+      "goal": true,
+      "stop": "rounds_completed",
+      "seconds": 17.454,
+      "peak": 5,
+      "overlap": 0,
+      "occupancy": 0.745,
+      "calls": 31,
+      "cost": 0.166102,
+      "reserved": 0,
+      "pending": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.57,
+            "start": 0.001,
+            "end": 9.012
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.65,
+            "start": 12.905,
+            "end": 14.205
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.95,
+            "start": 14.769,
+            "end": 15.658
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.8,
+            "start": 0.003,
+            "end": 10.442
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.68,
+            "start": 12.906,
+            "end": 14.665
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.86,
+            "start": 14.77,
+            "end": 17.454
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.73,
+            "start": 0.005,
+            "end": 9.098
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.61,
+            "start": 12.907,
+            "end": 14.248
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.88,
+            "start": 14.772,
+            "end": 16.725
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.93,
+            "start": 0.008,
+            "end": 7.077
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.57,
+            "start": 12.909,
+            "end": 14.502
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.86,
+            "start": 14.774,
+            "end": 15.812
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.65,
+            "start": 0.011,
+            "end": 12.9
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.66,
+            "start": 12.91,
+            "end": 14.762
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.69,
+            "start": 14.778,
+            "end": 16.884
+          }
+        ]
+      },
+      "failures": {
+        "fs_write": 1
+      },
+      "measured": 11,
+      "repeated": 9,
+      "cohort": "programme-pair",
+      "case": "team",
+      "seed": 71,
+      "schedule": "rounds",
+      "longest": 4.026,
+      "shown": 12,
+      "addressed": 12,
+      "late": 0,
+      "cited": 0,
+      "skipped": 0,
+      "prompt_rows": 25,
+      "peer_rows": 20,
+      "outputs": [
+        {
+          "path": "programme.json",
+          "author": "a000",
+          "size": 175
+        }
+      ]
+    },
+    {
+      "study": "market_exchange",
+      "status": "completed",
+      "goal": true,
+      "stop": "rounds_completed",
+      "seconds": 55.643,
+      "peak": 5,
+      "overlap": 0,
+      "occupancy": 0.6476,
+      "calls": 75,
+      "cost": 0.445234,
+      "reserved": 0,
+      "pending": 0,
+      "timeline": {
+        "a000": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.8,
+            "start": 0.001,
+            "end": 5.11
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.79,
+            "start": 22.982,
+            "end": 28.95
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.93,
+            "start": 37.406,
+            "end": 51.842
+          }
+        ],
+        "a001": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 1.0,
+            "start": 0.005,
+            "end": 22.974
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.72,
+            "start": 22.983,
+            "end": 37.401
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.78,
+            "start": 37.408,
+            "end": 55.643
+          }
+        ],
+        "a002": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.69,
+            "start": 0.007,
+            "end": 17.521
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 4.02,
+            "start": 22.988,
+            "end": 33.925
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.58,
+            "start": 37.41,
+            "end": 45.936
+          }
+        ],
+        "a003": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 0.62,
+            "start": 0.009,
+            "end": 21.884
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.73,
+            "start": 22.99,
+            "end": 28.242
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 4.1,
+            "start": 37.414,
+            "end": 48.658
+          }
+        ],
+        "a004": [
+          {
+            "round": 1,
+            "phase": "main",
+            "queue_ms": 1.13,
+            "start": 0.013,
+            "end": 12.914
+          },
+          {
+            "round": 2,
+            "phase": "main",
+            "queue_ms": 0.69,
+            "start": 22.991,
+            "end": 26.147
+          },
+          {
+            "round": 3,
+            "phase": "main",
+            "queue_ms": 0.67,
+            "start": 37.416,
+            "end": 45.039
+          }
+        ]
+      },
+      "failures": {
+        "fs_write": 5
+      },
+      "measured": 0,
+      "repeated": 0,
+      "cohort": "market-receipts",
+      "case": "market-receipts",
+      "seed": 71,
+      "schedule": "rounds",
+      "longest": 7.01,
+      "shown": 50,
+      "addressed": 60,
+      "late": 10,
+      "cited": 0,
+      "skipped": 0,
+      "prompt_rows": 0,
+      "peer_rows": 0,
+      "outputs": [
+        {
+          "path": "ledger.md",
+          "author": "a002",
+          "size": 1561
+        }
+      ]
+    }
+  ]
+}

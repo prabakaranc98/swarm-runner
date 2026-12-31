@@ -117,7 +117,10 @@ def render(record, outputs, live=None):
     stats = "".join(f"<div><b>{n}</b>{label}</div>" for n, label in zip(totals, (
         "Finished live runs", "Completed passes", "Studies with a pass", "Studies without runs")))
     panel = ""
-    if live:
+    if live and "coordination" in live and "conditions" not in live:
+        from coordination_view import coordination_view
+        panel = coordination_view(live)
+    elif live:
         from live_view import live_view
         panel = live_view(live)
     return (PAGE.replace("@LIVE@", panel).replace("@REV@", escape(record["revision"] + " · " + record["time"][:10]))
