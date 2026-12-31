@@ -71,5 +71,7 @@ def checked_command(root: Path, argv: list[str], *, python: bool = False) -> dic
             if process.poll() is None:
                 process.kill()
         text = output.decode("utf-8", "replace").replace(str(root), ".")
+        if process.returncode and text.startswith("sandbox-exec:"):
+            raise ValueError("Private execution sandbox could not start: " + text[:240].strip())
         return {"exit_code": process.returncode, "stdout": text[:4000], "stderr": "",
                 "isolation": "macOS read-only private workspace"}

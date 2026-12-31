@@ -1,5 +1,7 @@
 # General-purpose swarm runner · master checklist
 
+[Five-agent Sonnet and Haiku trials](review/claude-studies.md) · [Agent and swarm runtime risk register](review/runtime-risk-register.md) · [Coordination trace evidence](review/coordination-evidence.json)
+
 [Release gates and experiment plan](release-plan.md) · [SDK for external studies](../examples/README.md) · [Architecture patterns](swarm-architecture-patterns.md) · [Measured collaboration and SDK trials](evaluations/sdk-and-contributions.md)
 
 - [x] Separate [runtime guarantees from experimental outcomes](evaluations/luna-mechanics.md). Replay ten real runs and detect five classes of damaged evidence.

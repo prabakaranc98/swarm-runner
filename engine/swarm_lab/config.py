@@ -15,6 +15,8 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    anthropic_api_key: str | None = None
+    swarm_claude_cli: bool = False
     openai_api_key: str | None = None
     firecrawl_api_key: str | None = None
     mistral_api_key: str | None = None

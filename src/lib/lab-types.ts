@@ -1,4 +1,4 @@
-export type ProviderName = "mock" | "openai" | "mistral";
+export type ProviderName = "mock" | "openai" | "mistral" | "anthropic";
 
 export type TopologyName =
   | "random_pairs"
@@ -117,6 +117,7 @@ export type ContextPolicy = {
   focus_work?: boolean;
   fresh_board?: boolean;
   evidence_board?: boolean;
+  runtime_guide?: boolean;
   track_changes?: boolean;
   recall_pages?: boolean;
   message_chars?: number;

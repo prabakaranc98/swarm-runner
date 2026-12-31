@@ -509,6 +509,7 @@ async def complete_admitted(
         return None
     actual_tokens = result.input_tokens + result.output_tokens
     actual_cost = token_cost(provider_name, result.input_tokens, result.output_tokens, result.model or model)
+    actual_cost = max(actual_cost, result.reported_cost_usd or 0)
     budget.commit(reservation_id, actual_tokens, actual_cost, result.model or model)
     record_transport({
         "state": "settled", "usage": "reported", "input_tokens": result.input_tokens,

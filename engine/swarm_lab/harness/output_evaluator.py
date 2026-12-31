@@ -92,7 +92,7 @@ def evidence(db, run, root):
         raise ValueError("Require a finished run with a saved teamwork observation")
     status, reason, raw, metrics, obs = row
     config, obs = json.loads(raw), json.loads(obs)
-    if config["provider"] not in {"openai", "mistral"}:
+    if config["provider"] not in {"openai", "mistral", "anthropic"}:
         raise ValueError("Only live teams can be evaluated")
     files = collect_outputs(root, run, get_teamwork_plugin(config["experiment"]), obs)
     gate = obs.get("acceptance") or {}

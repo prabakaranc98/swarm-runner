@@ -143,7 +143,7 @@ class AgentHarness:
     def with_environment(self, messages: list[ChatMessage], *, omit_tools: tuple[str, ...] = (), actions: bool = False,
                          assignment: str | None = None, focus_work: bool = False,
                          independent_panel: bool = False, fresh_board: bool = False, track_changes: bool = False,
-                         file_leads: dict[str, str] | None = None) -> list[ChatMessage]:
+                         file_leads: dict[str, str] | None = None, runtime_guide: bool = False) -> list[ChatMessage]:
         lines = []
         spent = []
         grants = self.permissions.difference(omit_tools)
@@ -174,6 +174,9 @@ class AgentHarness:
             if note not in existing and not (assignment and note == self.goal_note)
         ]
         notes.extend(spent)
+        if runtime_guide and not independent_panel:
+            from swarm_lab.harness.self_management import GUIDE
+            notes.append(GUIDE)
         if assignment:
             notes.append("Current assignment overrides standing roles. " + assignment)
 
@@ -279,7 +282,11 @@ class AgentHarness:
         journal = journal_selection([line for line in self.memory_file().splitlines() if line.startswith("- ")], 4)
         # These are prompt summaries, not evidence that a journal ref was cited.
         excerpts = [f"Journal: {line[2:]}" for line in journal]
-        return [*notes[-2:], *(item if len(item) <= 220 else item[:204] + " [excerpt]" for item in excerpts)]
+        entries = [*notes[-2:], *(item if len(item) <= 220 else item[:204] + " [excerpt]" for item in excerpts)]
+        if "context_focus" in self.permissions and (focus := self.store.focus()):
+            keep = focus["recent"]
+            return [*(entries[-keep:] if keep else []), "Private summary: " + focus["summary"]]
+        return entries
 
     def memory_port(self, active_notes: Callable[[], list[str]], *, round_index: int,
                     isolated: bool = False) -> MemoryPort:
@@ -306,7 +313,8 @@ class AgentHarness:
             omitted = tuple(sorted(self.permissions.difference(tools)))
 
             def environment_prompt(inputs):
-                return self.with_environment(profile.build_prompt(inputs), omit_tools=omitted, actions=True)
+                return self.with_environment(profile.build_prompt(inputs), omit_tools=omitted, actions=True,
+                                             runtime_guide=profile.context_policy.runtime_guide)
 
             builder = environment_prompt
         return replace(request, profile=replace(profile, available_tools=frozenset(tools), build_prompt=builder))

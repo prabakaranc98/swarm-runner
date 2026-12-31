@@ -1,0 +1,62 @@
+[
+  {
+    "id": "7f01ddb2bd1d4484beda570759a6f36d",
+    "agents": 5,
+    "schedule": "rounds",
+    "turns": 10,
+    "peak_calls": 5,
+    "settled": 57,
+    "messages": 16,
+    "versions": 5,
+    "task_success": true,
+    "stop": "rounds_completed",
+    "mechanics": "pass",
+    "violations": [],
+    "incomplete": []
+  },
+  {
+    "id": "3996d3bde59546e284e8818140252343",
+    "agents": 5,
+    "schedule": "rounds",
+    "turns": 10,
+    "peak_calls": 5,
+    "settled": 83,
+    "messages": 10,
+    "versions": 5,
+    "task_success": false,
+    "stop": "rounds_completed",
+    "mechanics": "pass",
+    "violations": [],
+    "incomplete": []
+  },
+  {
+    "id": "67508d30e4ee4eab973c8d52c11abb0d",
+    "agents": 5,
+    "schedule": "rounds",
+    "turns": 10,
+    "peak_calls": 5,
+    "settled": 31,
+    "messages": 12,
+    "versions": 1,
+    "task_success": true,
+    "stop": "rounds_completed",
+    "mechanics": "pass",
+    "violations": [],
+    "incomplete": []
+  },
+  {
+    "id": "e9e59e284f0e4c5689fccf63efb206b2",
+    "agents": 5,
+    "schedule": "rounds",
+    "turns": 10,
+    "peak_calls": 5,
+    "settled": 86,
+    "messages": 9,
+    "versions": 5,
+    "task_success": true,
+    "stop": "rounds_completed",
+    "mechanics": "pass",
+    "violations": [],
+    "incomplete": []
+  }
+]

@@ -76,3 +76,18 @@ print(result.files.get("choice.md"), result.observation.get("deliverable"))
 Use `await run(...)` in a notebook. Check `result.record.metrics.task_success` when metrics exist. Failed runs can still have drafts. The installed package defaults to `.swarm-lab/runs.sqlite` and `.swarm-lab/workspaces/` in the current folder. Keep both private. The returned files are the visible declared outputs. The estimate is a planning heuristic, and the USD budget uses local model pricing. External tools may bill separately. Inspect actual usage after each trial.
 
 [Measured study results](../docs/evaluations/sdk-and-contributions.md) · [Release and experiment plan](../docs/release-plan.md)
+
+## Compose a study with Sonnet 5.6
+
+Copy compose.py alongside the installed examples. Preview first. For live calls save ANTHROPIC_API_KEY in the local .env. Keep it out of shared workspaces and source control.
+
+```sh
+venv/bin/python -I compose.py vote --sonnet
+venv/bin/python -I compose.py search --agents 5 --next-generation --sonnet
+# Billable, five agents, two rounds
+venv/bin/python -I compose.py vote --sonnet --live
+```
+
+Sonnet is the default here. Use --luna or --claude for Luna or Haiku 4.5. Anthropic uses the direct Messages API by default. SWARM_CLAUDE_CLI=true explicitly replaces it with local Claude Code for Haiku only. Use that option only on a trusted local machine with a signed-in CLI. It disables built-in tools and session persistence. CLI system instructions are process arguments. Neither transport retries with another provider. Strict capstone excludes Anthropic.
+
+Each Sonnet stage has an estimated $0.85 cap. A successor doubles the combined limit and runs only after task success. Stages execute sequentially, agents concurrently. The successor receives selected weights and a new test split. Update PACKS to change grants, or supply per-agent grants in options. Use --no-guide for a matched comparison. context_focus changes automatic private memory excerpts on later prompts. It preserves the journal, shared state, and event log.

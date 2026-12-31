@@ -67,6 +67,8 @@ class RunManager:
             return config.model
         if config.provider == "mock":
             return "mock-scripted"
+        if config.provider == "anthropic":
+            return "claude-sonnet-5-6"
         if config.provider == "openai":
             return self.registry.settings.openai_model
         return self.registry.settings.mistral_model

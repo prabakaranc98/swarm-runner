@@ -48,6 +48,8 @@ def assign_agent_models(config: RunConfig, agent_ids: list[str]) -> dict[str, st
 def provider_for_model(model: str, run_provider: str) -> str:
     if run_provider == "mock":
         return "mock"
+    if model.startswith("claude-"):
+        return "anthropic"
     if model.startswith("mistral"):
         return "mistral"
     return "openai"
@@ -74,6 +76,8 @@ def model_note(config: RunConfig) -> str:
 def _default_model(config: RunConfig) -> str:
     if config.provider == "mock":
         return "mock-scripted"
+    if config.provider == "anthropic":
+        return "claude-sonnet-5-6"
     if config.provider == "mistral":
         return "mistral-small-latest"
     return LUNA_MODEL

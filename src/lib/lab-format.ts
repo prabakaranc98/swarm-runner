@@ -48,6 +48,7 @@ export const PROVIDER_LABELS: Record<ProviderName, string> = {
   mock: "Scripted, no model",
   openai: "OpenAI",
   mistral: "Mistral",
+  anthropic: "Anthropic",
 };
 
 export function experimentLabel(id: string): string {
@@ -95,9 +96,9 @@ export function runProviderLabel(run: RunRecord): string {
   const assigned = Object.values(config.agent_models ?? {});
   if (assigned.length < config.n_agents && config.model) assigned.push(config.model);
   const models = reported.length ? reported : assigned;
-  const providers = new Set(models.map(model => model.startsWith("mistral") ? "mistral" : "openai"));
+  const providers = new Set(models.map(model => model.startsWith("claude-") ? "anthropic" : model.startsWith("mistral") ? "mistral" : "openai"));
   if (!reported.length && assigned.length < config.n_agents) providers.add(config.provider);
-  return (["openai", "mistral"] as const).filter(key => providers.has(key))
+  return (["openai", "mistral", "anthropic"] as const).filter(key => providers.has(key))
     .map(key => PROVIDER_LABELS[key]).join(" + ") || PROVIDER_LABELS[config.provider];
 }
 

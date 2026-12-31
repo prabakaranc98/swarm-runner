@@ -35,7 +35,7 @@ def artifact_source(
             and event.get("sha256") == identity["sha256"]
             and event.get("agent_id") == row.get("agent_id")
             and event.get("round") == row.get("round")
-            and event.get("provider") in {"openai", "mistral"}
+            and event.get("provider") in {"openai", "mistral", "anthropic"}
             and event.get("turn_id")
             and event.get("action_id")
         ):
@@ -64,7 +64,7 @@ def _authored_source(
         if (
             detail.get("sha256") != digest
             or not detail.get("action_id")
-            or detail.get("provider") not in {"openai", "mistral"}
+            or detail.get("provider") not in {"openai", "mistral", "anthropic"}
             or detail.get("agent_id", detail.get("from_agent")) not in agent_ids
         ):
             continue

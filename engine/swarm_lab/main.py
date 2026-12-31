@@ -95,7 +95,7 @@ async def harness_info() -> dict:
         "speak_policies": ["all", "round_robin", "random_subset"],
         "n_agents": {"min": 1, "max": MAX_TEAMWORK_AGENTS},
         "social_population": {"min": 3, "max": MAX_SOCIAL_AGENTS},
-        "providers": ["mock", "openai", "mistral"],
+        "providers": ["mock", "openai", "mistral", "anthropic"],
         "experiments": [row["id"] for row in experiment_catalog()["experiments"]],
         "scheduling_modes": ["rounds", "independent"],
         "scale_presets": list(SCALE_PRESETS),

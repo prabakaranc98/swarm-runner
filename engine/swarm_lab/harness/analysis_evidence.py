@@ -116,7 +116,7 @@ def teamwork_evidence(
     blog_identity = ("write_id", "path", "sha256", "turn_id", "action_id", "provider", "agent_id")
     verified_blog_record = (
         observation.get("blog_status") == "agent_authored"
-        and blog.get("provider") in ("openai", "mistral")
+        and blog.get("provider") in ("openai", "mistral", "anthropic")
         and all(blog.get(key) for key in blog_identity)
     )
     for entry in traces:

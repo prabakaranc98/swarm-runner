@@ -1,0 +1,590 @@
+[
+  {
+    "study": "dispatch_search",
+    "split": "heldout/71",
+    "references": [
+      {
+        "name": "Arrival order",
+        "objective": 2212.583,
+        "cases": [
+          1109,
+          2442,
+          2843,
+          2332,
+          1677,
+          1971,
+          2335,
+          2510,
+          1975,
+          2533,
+          2222,
+          2602
+        ]
+      },
+      {
+        "name": "Shortest job first",
+        "objective": 1571.5,
+        "cases": [
+          647,
+          1629,
+          1854,
+          1518,
+          1025,
+          1250,
+          1554,
+          1934,
+          2073,
+          1391,
+          2200,
+          1783
+        ]
+      },
+      {
+        "name": "Highest weight first",
+        "objective": 1551.917,
+        "cases": [
+          741,
+          1532,
+          1707,
+          1880,
+          971,
+          1762,
+          1445,
+          1550,
+          1373,
+          1600,
+          1696,
+          2366
+        ]
+      },
+      {
+        "name": "289-pair validation search (3, -5)",
+        "objective": 1325.75,
+        "cases": [
+          645,
+          1405,
+          1491,
+          1390,
+          896,
+          1182,
+          1376,
+          1381,
+          1355,
+          1373,
+          1648,
+          1767
+        ]
+      },
+      {
+        "name": "Exact WSPT",
+        "objective": 1298.25,
+        "cases": [
+          617,
+          1369,
+          1471,
+          1387,
+          849,
+          1155,
+          1353,
+          1344,
+          1307,
+          1363,
+          1636,
+          1728
+        ]
+      }
+    ],
+    "trials": [
+      {
+        "id": "7f01ddb2bd1d4484beda570759a6f36d",
+        "study": "dispatch_search",
+        "seed": 71,
+        "agents": 5,
+        "name": "5 agents",
+        "status": "completed",
+        "stop": "rounds_completed",
+        "seconds": 120.883,
+        "peak": 5,
+        "calls": {
+          "claude-haiku-4-5-20251001": 57
+        },
+        "tokens": 194121,
+        "usd": 0.34737425,
+        "objective": 1324.75,
+        "measurements": 40,
+        "distinct": 12,
+        "messages": 16,
+        "tested": [
+          {
+            "parameters": [
+              1,
+              -2
+            ],
+            "times": 9
+          },
+          {
+            "parameters": [
+              1,
+              -1
+            ],
+            "times": 8
+          },
+          {
+            "parameters": [
+              0,
+              1
+            ],
+            "times": 5
+          },
+          {
+            "parameters": [
+              1,
+              0
+            ],
+            "times": 4
+          },
+          {
+            "parameters": [
+              2,
+              -1
+            ],
+            "times": 4
+          },
+          {
+            "parameters": [
+              0,
+              -1
+            ],
+            "times": 3
+          },
+          {
+            "parameters": [
+              0,
+              0
+            ],
+            "times": 2
+          },
+          {
+            "parameters": [
+              1,
+              1
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              0,
+              2
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              2,
+              -2
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              1,
+              -3
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              -1,
+              1
+            ],
+            "times": 1
+          }
+        ],
+        "submissions": 5,
+        "agent": "a000",
+        "weights": [
+          1,
+          -2
+        ],
+        "cases": [
+          645,
+          1387,
+          1497,
+          1390,
+          898,
+          1209,
+          1376,
+          1351,
+          1339,
+          1373,
+          1650,
+          1782
+        ],
+        "delta_vs_reference": {
+          "Arrival order": -887.833,
+          "Shortest job first": -246.75,
+          "Highest weight first": -227.167,
+          "289-pair validation search (3, -5)": -1.0,
+          "Exact WSPT": 26.5
+        }
+      },
+      {
+        "id": "e9e59e284f0e4c5689fccf63efb206b2",
+        "study": "dispatch_search",
+        "seed": 71,
+        "agents": 5,
+        "name": "5 agents",
+        "status": "completed",
+        "stop": "rounds_completed",
+        "seconds": 70.904,
+        "peak": 5,
+        "calls": {
+          "claude-sonnet-5-6": 86
+        },
+        "tokens": 292866,
+        "usd": 0.738308,
+        "objective": 1325.75,
+        "measurements": 86,
+        "distinct": 14,
+        "messages": 9,
+        "tested": [
+          {
+            "parameters": [
+              3,
+              -5
+            ],
+            "times": 17
+          },
+          {
+            "parameters": [
+              4,
+              -7
+            ],
+            "times": 15
+          },
+          {
+            "parameters": [
+              1,
+              -1
+            ],
+            "times": 12
+          },
+          {
+            "parameters": [
+              5,
+              -8
+            ],
+            "times": 12
+          },
+          {
+            "parameters": [
+              1,
+              -2
+            ],
+            "times": 6
+          },
+          {
+            "parameters": [
+              0,
+              0
+            ],
+            "times": 5
+          },
+          {
+            "parameters": [
+              2,
+              -3
+            ],
+            "times": 4
+          },
+          {
+            "parameters": [
+              1,
+              -3
+            ],
+            "times": 3
+          },
+          {
+            "parameters": [
+              5,
+              -7
+            ],
+            "times": 3
+          },
+          {
+            "parameters": [
+              4,
+              -6
+            ],
+            "times": 3
+          },
+          {
+            "parameters": [
+              2,
+              -1
+            ],
+            "times": 2
+          },
+          {
+            "parameters": [
+              3,
+              -4
+            ],
+            "times": 2
+          },
+          {
+            "parameters": [
+              3,
+              -2
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              3,
+              -8
+            ],
+            "times": 1
+          }
+        ],
+        "submissions": 5,
+        "agent": "a000",
+        "weights": [
+          3,
+          -5
+        ],
+        "cases": [
+          645,
+          1405,
+          1491,
+          1390,
+          896,
+          1182,
+          1376,
+          1381,
+          1355,
+          1373,
+          1648,
+          1767
+        ],
+        "delta_vs_reference": {
+          "Arrival order": -886.833,
+          "Shortest job first": -245.75,
+          "Highest weight first": -226.167,
+          "289-pair validation search (3, -5)": 0.0,
+          "Exact WSPT": 27.5
+        }
+      }
+    ]
+  },
+  {
+    "study": "dispatch_search",
+    "split": "heldout/72",
+    "references": [
+      {
+        "name": "Arrival order",
+        "objective": 2531.833,
+        "cases": [
+          1858,
+          3451,
+          2281,
+          1580,
+          4219,
+          2113,
+          1748,
+          2390,
+          3286,
+          2390,
+          3283,
+          1783
+        ]
+      },
+      {
+        "name": "Shortest job first",
+        "objective": 1947.25,
+        "cases": [
+          1477,
+          2986,
+          1727,
+          1400,
+          3410,
+          1703,
+          1426,
+          1639,
+          1967,
+          1672,
+          2490,
+          1470
+        ]
+      },
+      {
+        "name": "Highest weight first",
+        "objective": 1909.25,
+        "cases": [
+          1470,
+          3020,
+          1648,
+          1413,
+          2832,
+          1498,
+          1236,
+          1757,
+          2116,
+          1615,
+          2693,
+          1613
+        ]
+      },
+      {
+        "name": "289-pair validation search (3, -5)",
+        "objective": 1694.917,
+        "cases": [
+          1331,
+          2700,
+          1477,
+          1166,
+          2735,
+          1399,
+          1034,
+          1350,
+          1944,
+          1397,
+          2375,
+          1431
+        ]
+      },
+      {
+        "name": "Exact WSPT",
+        "objective": 1678.75,
+        "cases": [
+          1322,
+          2687,
+          1445,
+          1154,
+          2735,
+          1397,
+          1000,
+          1342,
+          1915,
+          1379,
+          2356,
+          1413
+        ]
+      }
+    ],
+    "trials": [
+      {
+        "id": "3996d3bde59546e284e8818140252343",
+        "study": "dispatch_search",
+        "seed": 72,
+        "agents": 5,
+        "name": "5 agents",
+        "status": "completed",
+        "stop": "rounds_completed",
+        "seconds": 163.205,
+        "peak": 5,
+        "calls": {
+          "claude-haiku-4-5-20251001": 83
+        },
+        "tokens": 272082,
+        "usd": 0.47168375,
+        "objective": 1697.333,
+        "measurements": 44,
+        "distinct": 9,
+        "messages": 10,
+        "tested": [
+          {
+            "parameters": [
+              1,
+              -2
+            ],
+            "times": 17
+          },
+          {
+            "parameters": [
+              1,
+              -3
+            ],
+            "times": 6
+          },
+          {
+            "parameters": [
+              0,
+              -2
+            ],
+            "times": 4
+          },
+          {
+            "parameters": [
+              2,
+              -2
+            ],
+            "times": 4
+          },
+          {
+            "parameters": [
+              0,
+              -1
+            ],
+            "times": 3
+          },
+          {
+            "parameters": [
+              2,
+              -1
+            ],
+            "times": 3
+          },
+          {
+            "parameters": [
+              1,
+              -1
+            ],
+            "times": 3
+          },
+          {
+            "parameters": [
+              1,
+              -4
+            ],
+            "times": 3
+          },
+          {
+            "parameters": [
+              1,
+              -5
+            ],
+            "times": 1
+          }
+        ],
+        "submissions": 5,
+        "agent": "a000",
+        "weights": [
+          1,
+          -2
+        ],
+        "cases": [
+          1326,
+          2690,
+          1474,
+          1154,
+          2747,
+          1400,
+          1017,
+          1384,
+          1960,
+          1388,
+          2387,
+          1441
+        ],
+        "delta_vs_reference": {
+          "Arrival order": -834.5,
+          "Shortest job first": -249.917,
+          "Highest weight first": -211.917,
+          "289-pair validation search (3, -5)": 2.416,
+          "Exact WSPT": 18.583
+        }
+      }
+    ]
+  }
+]

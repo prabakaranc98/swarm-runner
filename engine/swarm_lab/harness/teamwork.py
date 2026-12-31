@@ -1920,6 +1920,12 @@ class TeamworkEngine:
             prior_missing = set(missing_reads)
             wait = None
             for action_index, action in enumerate(actions, 1):
+                if (work_used + work_tools >= MAX_TOOL_STEPS and action.get("action") == "tool"
+                        and action.get("tool") not in MEMORY_TOOLS):
+                    trace.add("action", {"agent_id":agent.id, "round":round_index, "turn_id":turn_id,
+                              "action_id": f"{turn_id}.{action_index}", "ok":False, "error_code":"step_limit",
+                              "error":"Remaining batch skipped at tool limit.", "tried":action})
+                    break
                 link = {
                     "turn_id": turn_id,
                     "action_id": f"{turn_id}.{action_index}",
@@ -2378,6 +2384,7 @@ class TeamworkEngine:
                         focus_work=focus_work, independent_panel=isinstance(repair_job, PanelJob),
                         file_leads=config.file_leads if not review_stage else None,
                         fresh_board=config.context_policy.fresh_board,
+                        runtime_guide=config.context_policy.runtime_guide,
                         track_changes=bool(space.changes and not repair_job and phase == "main"),
                     ), supplement=recap_text,
                     supplement_chars=CRITIQUE_CHARS if revision else RECAP_CHARS,

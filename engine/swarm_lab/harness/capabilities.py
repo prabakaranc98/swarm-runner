@@ -31,7 +31,8 @@ def study_kit(
     if getattr(plugin, "turn_protocol", None) == "actions":
         from swarm_lab.harness.assembly import ASSEMBLE
         from swarm_lab.harness.personal_plan import PLAN_TOOL
-        for tool in (PLAN_TOOL, ASSEMBLE):
+        from swarm_lab.harness.self_management import FOCUS
+        for tool in (PLAN_TOOL, ASSEMBLE, FOCUS):
             if kit.get(tool.name):
                 raise ValueError(f"{tool.name} is reserved for the runtime")
             kit.register(tool)

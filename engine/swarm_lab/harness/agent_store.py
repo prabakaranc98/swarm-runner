@@ -77,6 +77,9 @@ class AgentStore:
                 round INTEGER NOT NULL,
                 bytes INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS context_focus (
+                singleton INTEGER PRIMARY KEY CHECK(singleton = 1), body TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS current_plan (
                 singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
                 revision INTEGER NOT NULL,
@@ -132,6 +135,17 @@ class AgentStore:
                 "SELECT state, receipt FROM single_use WHERE tool=?", (tool,)
             ).fetchone()
         return (row["state"], json.loads(row["receipt"])) if row else None
+
+    def focus(self):
+        with self._lock:
+            row = self._connection_locked().execute("SELECT body FROM context_focus WHERE singleton=1").fetchone()
+        return json.loads(row[0]) if row else None
+
+    def set_focus(self, value):
+        with self._lock:
+            conn = self._connection_locked()
+            with conn:
+                conn.execute("INSERT OR REPLACE INTO context_focus VALUES (1, ?)", (json.dumps(value),))
 
     def plan(self) -> dict[str, Any]:
         with self._lock:

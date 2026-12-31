@@ -100,7 +100,7 @@ def _request(options):
     request = StartRunRequest.model_validate(options)
     if not request.experiment:
         raise ValueError("Specify an experiment")
-    if request.provider not in ("mistral", "openai") or not (request.model or "").strip():
+    if request.provider not in ("mistral", "openai", "anthropic") or not (request.model or "").strip():
         raise ValueError("Specify a live provider and model")
     if not request.budget_usd or request.budget_usd <= 0 or not math.isfinite(request.budget_usd):
         raise ValueError("Specify a finite positive budget_usd")

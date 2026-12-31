@@ -10,6 +10,8 @@ from swarm_lab.schemas import ProviderName
 # Sources: OpenAI GPT-6 Luna / Sol model pages, Mistral Small pricing.
 MODEL_RATE_CARD: dict[str, tuple[float, float]] = {
     "mock": (0.0, 0.0),
+    "claude-sonnet-5-6": (2e-6, 10e-6),
+    "claude-haiku-4-5-20251001": (1e-6, 5e-6),
     "mock-scripted": (0.0, 0.0),
     "mock-mentor": (0.0, 0.0),
     "gpt-6-luna": (0.10 / 1_000_000, 0.50 / 1_000_000),
@@ -32,6 +34,7 @@ MODEL_RATE_CARD: dict[str, tuple[float, float]] = {
 # Fallback only when the call has no model id.
 RATE_CARD: dict[ProviderName, tuple[float, float]] = {
     "mock": (0.0, 0.0),
+    "anthropic": MODEL_RATE_CARD["claude-sonnet-5-6"],
     "openai": MODEL_RATE_CARD["gpt-6-luna"],
     "mistral": MODEL_RATE_CARD["mistral-small-latest"],
 }

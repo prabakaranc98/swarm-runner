@@ -3,7 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Role = Literal["system", "user", "assistant"]
-ProviderName = Literal["mock", "openai", "mistral"]
+ProviderName = Literal["mock", "openai", "mistral", "anthropic"]
 
 
 class ChatMessage(BaseModel):
@@ -24,6 +24,7 @@ class CompletionResult(BaseModel):
     model: str
     input_tokens: int
     output_tokens: int
+    reported_cost_usd: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     latency_ms: float
     finish_reason: str | None = None
 

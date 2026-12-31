@@ -1,0 +1,1475 @@
+[
+  {
+    "id": "0a5e5d4d3f57458b81fd9523620ce2f9",
+    "deliveries": {
+      "messages": 0,
+      "single_recipient": 0,
+      "addressed": 0,
+      "prompt_matches": 0,
+      "no_later_prompt": 0,
+      "tagged_deliveries": 0,
+      "prompt_ids": 0,
+      "excerpt_only": 0,
+      "inbox_shown": 0,
+      "replied": 0,
+      "cited_deliveries": 0,
+      "single_tagged": 0,
+      "single_full": 0,
+      "single_no_later_prompt": 0,
+      "repeat_board_inputs": 0,
+      "handoffs_in": 0,
+      "acknowledged": 0,
+      "handoffs_read": 0,
+      "verified_handoffs": 0,
+      "handoffs_accepted": 0,
+      "handoffs_cited": 0
+    },
+    "successful_inputs": {
+      "skill_read": {
+        "successes": 26,
+        "distinct_inputs": 1
+      },
+      "audit_strategy": {
+        "successes": 42,
+        "distinct_inputs": 3
+      },
+      "fs_write": {
+        "successes": 12,
+        "distinct_inputs": 11
+      },
+      "inbox_read": {
+        "successes": 3,
+        "distinct_inputs": 1
+      },
+      "fs_read": {
+        "successes": 14,
+        "distinct_inputs": 3
+      }
+    },
+    "study": "dispatch_search",
+    "agents": 5,
+    "stop": "rounds_completed",
+    "explicit_rosters": 5,
+    "prompts": 66,
+    "guide_mentions": 0,
+    "tools": {
+      "work_list": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "work_update": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "plan_update": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "memory_write": {
+        "explicit_grants": 5,
+        "prompt_mentions": 66,
+        "attempts": 0,
+        "successes": 0
+      },
+      "handoff_ack": {
+        "explicit_grants": 5,
+        "prompt_mentions": 66,
+        "attempts": 0,
+        "successes": 0
+      },
+      "inbox_read": {
+        "explicit_grants": 5,
+        "prompt_mentions": 66,
+        "attempts": 3,
+        "successes": 3
+      },
+      "context_focus": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "bash": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "python": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "cast_vote": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      }
+    },
+    "required_reviewers": null,
+    "counted_reviewers": [],
+    "final_round_rechecks": [],
+    "missing_reviewers": null,
+    "all_files_approved_but_short": false
+  },
+  {
+    "id": "15b5a170f805485c99204e881329ca78",
+    "deliveries": {
+      "messages": 1,
+      "single_recipient": 0,
+      "addressed": 5,
+      "prompt_matches": 2,
+      "no_later_prompt": 3,
+      "tagged_deliveries": 5,
+      "prompt_ids": 2,
+      "excerpt_only": 0,
+      "inbox_shown": 0,
+      "replied": 2,
+      "cited_deliveries": 0,
+      "single_tagged": 0,
+      "single_full": 0,
+      "single_no_later_prompt": 0,
+      "repeat_board_inputs": 1,
+      "handoffs_in": 0,
+      "acknowledged": 0,
+      "handoffs_read": 0,
+      "verified_handoffs": 0,
+      "handoffs_accepted": 0,
+      "handoffs_cited": 0
+    },
+    "successful_inputs": {
+      "skill_read": {
+        "successes": 26,
+        "distinct_inputs": 1
+      },
+      "audit_strategy": {
+        "successes": 43,
+        "distinct_inputs": 5
+      },
+      "fs_write": {
+        "successes": 13,
+        "distinct_inputs": 12
+      },
+      "fs_read": {
+        "successes": 17,
+        "distinct_inputs": 5
+      },
+      "inbox_read": {
+        "successes": 3,
+        "distinct_inputs": 1
+      }
+    },
+    "study": "dispatch_search",
+    "agents": 6,
+    "stop": "rounds_completed",
+    "explicit_rosters": 6,
+    "prompts": 66,
+    "guide_mentions": 0,
+    "tools": {
+      "work_list": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "work_update": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "plan_update": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "memory_write": {
+        "explicit_grants": 6,
+        "prompt_mentions": 66,
+        "attempts": 0,
+        "successes": 0
+      },
+      "handoff_ack": {
+        "explicit_grants": 6,
+        "prompt_mentions": 66,
+        "attempts": 0,
+        "successes": 0
+      },
+      "inbox_read": {
+        "explicit_grants": 6,
+        "prompt_mentions": 66,
+        "attempts": 3,
+        "successes": 3
+      },
+      "context_focus": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "bash": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "python": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "cast_vote": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      }
+    },
+    "required_reviewers": null,
+    "counted_reviewers": [],
+    "final_round_rechecks": [],
+    "missing_reviewers": null,
+    "all_files_approved_but_short": false
+  },
+  {
+    "id": "a26d9aad028d427da3f688cd19fad0fc",
+    "deliveries": {
+      "messages": 0,
+      "single_recipient": 0,
+      "addressed": 0,
+      "prompt_matches": 0,
+      "no_later_prompt": 0,
+      "tagged_deliveries": 0,
+      "prompt_ids": 0,
+      "excerpt_only": 0,
+      "inbox_shown": 0,
+      "replied": 0,
+      "cited_deliveries": 0,
+      "single_tagged": 0,
+      "single_full": 0,
+      "single_no_later_prompt": 0,
+      "repeat_board_inputs": 0,
+      "handoffs_in": 0,
+      "acknowledged": 0,
+      "handoffs_read": 0,
+      "verified_handoffs": 0,
+      "handoffs_accepted": 0,
+      "handoffs_cited": 0
+    },
+    "successful_inputs": {
+      "skill_read": {
+        "successes": 31,
+        "distinct_inputs": 1
+      },
+      "audit_strategy": {
+        "successes": 49,
+        "distinct_inputs": 3
+      },
+      "fs_write": {
+        "successes": 15,
+        "distinct_inputs": 14
+      },
+      "inbox_read": {
+        "successes": 2,
+        "distinct_inputs": 1
+      },
+      "fs_read": {
+        "successes": 14,
+        "distinct_inputs": 4
+      },
+      "fs_list": {
+        "successes": 1,
+        "distinct_inputs": 1
+      }
+    },
+    "study": "dispatch_search",
+    "agents": 7,
+    "stop": "rounds_completed",
+    "explicit_rosters": 7,
+    "prompts": 78,
+    "guide_mentions": 0,
+    "tools": {
+      "work_list": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "work_update": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "plan_update": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "memory_write": {
+        "explicit_grants": 7,
+        "prompt_mentions": 78,
+        "attempts": 0,
+        "successes": 0
+      },
+      "handoff_ack": {
+        "explicit_grants": 7,
+        "prompt_mentions": 78,
+        "attempts": 0,
+        "successes": 0
+      },
+      "inbox_read": {
+        "explicit_grants": 7,
+        "prompt_mentions": 78,
+        "attempts": 2,
+        "successes": 2
+      },
+      "context_focus": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "bash": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "python": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "cast_vote": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      }
+    },
+    "required_reviewers": null,
+    "counted_reviewers": [],
+    "final_round_rechecks": [],
+    "missing_reviewers": null,
+    "all_files_approved_but_short": false
+  },
+  {
+    "id": "ac9b96286f8648e6a6d1a9962ee3c55b",
+    "deliveries": {
+      "messages": 9,
+      "single_recipient": 4,
+      "addressed": 24,
+      "prompt_matches": 24,
+      "no_later_prompt": 0,
+      "tagged_deliveries": 24,
+      "prompt_ids": 24,
+      "excerpt_only": 0,
+      "inbox_shown": 3,
+      "replied": 24,
+      "cited_deliveries": 0,
+      "single_tagged": 4,
+      "single_full": 4,
+      "single_no_later_prompt": 0,
+      "repeat_board_inputs": 3,
+      "handoffs_in": 0,
+      "acknowledged": 0,
+      "handoffs_read": 0,
+      "verified_handoffs": 0,
+      "handoffs_accepted": 0,
+      "handoffs_cited": 0
+    },
+    "successful_inputs": {
+      "mpg_data": {
+        "successes": 6,
+        "distinct_inputs": 1
+      },
+      "inbox_read": {
+        "successes": 4,
+        "distinct_inputs": 1
+      },
+      "fit_mpg": {
+        "successes": 12,
+        "distinct_inputs": 9
+      },
+      "fs_write": {
+        "successes": 6,
+        "distinct_inputs": 6
+      },
+      "fs_read": {
+        "successes": 8,
+        "distinct_inputs": 2
+      },
+      "peer_check": {
+        "successes": 1,
+        "distinct_inputs": 1
+      }
+    },
+    "study": "fuel_economy",
+    "agents": 5,
+    "stop": "required_artifact_invalid",
+    "explicit_rosters": 5,
+    "prompts": 50,
+    "guide_mentions": 0,
+    "tools": {
+      "work_list": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "work_update": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "plan_update": {
+        "explicit_grants": 5,
+        "prompt_mentions": 47,
+        "attempts": 0,
+        "successes": 0
+      },
+      "memory_write": {
+        "explicit_grants": 5,
+        "prompt_mentions": 34,
+        "attempts": 0,
+        "successes": 0
+      },
+      "handoff_ack": {
+        "explicit_grants": 5,
+        "prompt_mentions": 47,
+        "attempts": 0,
+        "successes": 0
+      },
+      "inbox_read": {
+        "explicit_grants": 5,
+        "prompt_mentions": 50,
+        "attempts": 4,
+        "successes": 4
+      },
+      "context_focus": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "bash": {
+        "explicit_grants": 5,
+        "prompt_mentions": 34,
+        "attempts": 0,
+        "successes": 0
+      },
+      "python": {
+        "explicit_grants": 5,
+        "prompt_mentions": 34,
+        "attempts": 0,
+        "successes": 0
+      },
+      "cast_vote": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      }
+    },
+    "required_reviewers": 2,
+    "counted_reviewers": [],
+    "final_round_rechecks": [
+      "a001"
+    ],
+    "missing_reviewers": 2,
+    "all_files_approved_but_short": false
+  },
+  {
+    "id": "6545c31aa29947b3993f175f0ae35e3e",
+    "deliveries": {
+      "messages": 7,
+      "single_recipient": 6,
+      "addressed": 11,
+      "prompt_matches": 11,
+      "no_later_prompt": 0,
+      "tagged_deliveries": 11,
+      "prompt_ids": 11,
+      "excerpt_only": 0,
+      "inbox_shown": 1,
+      "replied": 11,
+      "cited_deliveries": 0,
+      "single_tagged": 6,
+      "single_full": 6,
+      "single_no_later_prompt": 0,
+      "repeat_board_inputs": 3,
+      "handoffs_in": 0,
+      "acknowledged": 0,
+      "handoffs_read": 0,
+      "verified_handoffs": 0,
+      "handoffs_accepted": 0,
+      "handoffs_cited": 0
+    },
+    "successful_inputs": {
+      "mpg_data": {
+        "successes": 7,
+        "distinct_inputs": 1
+      },
+      "fit_mpg": {
+        "successes": 15,
+        "distinct_inputs": 11
+      },
+      "inbox_read": {
+        "successes": 4,
+        "distinct_inputs": 1
+      },
+      "fs_write": {
+        "successes": 8,
+        "distinct_inputs": 8
+      },
+      "fs_read": {
+        "successes": 8,
+        "distinct_inputs": 2
+      },
+      "peer_check": {
+        "successes": 2,
+        "distinct_inputs": 2
+      }
+    },
+    "study": "fuel_economy",
+    "agents": 6,
+    "stop": "review_limit",
+    "explicit_rosters": 6,
+    "prompts": 52,
+    "guide_mentions": 0,
+    "tools": {
+      "work_list": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "work_update": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "plan_update": {
+        "explicit_grants": 6,
+        "prompt_mentions": 49,
+        "attempts": 0,
+        "successes": 0
+      },
+      "memory_write": {
+        "explicit_grants": 6,
+        "prompt_mentions": 42,
+        "attempts": 0,
+        "successes": 0
+      },
+      "handoff_ack": {
+        "explicit_grants": 6,
+        "prompt_mentions": 49,
+        "attempts": 0,
+        "successes": 0
+      },
+      "inbox_read": {
+        "explicit_grants": 6,
+        "prompt_mentions": 52,
+        "attempts": 4,
+        "successes": 4
+      },
+      "context_focus": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "bash": {
+        "explicit_grants": 6,
+        "prompt_mentions": 42,
+        "attempts": 0,
+        "successes": 0
+      },
+      "python": {
+        "explicit_grants": 6,
+        "prompt_mentions": 42,
+        "attempts": 0,
+        "successes": 0
+      },
+      "cast_vote": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      }
+    },
+    "required_reviewers": 2,
+    "counted_reviewers": [
+      "a003"
+    ],
+    "final_round_rechecks": [
+      "a003"
+    ],
+    "missing_reviewers": 1,
+    "all_files_approved_but_short": true
+  },
+  {
+    "id": "0f11c09157d049cc9bb5c263f73d4f68",
+    "deliveries": {
+      "messages": 8,
+      "single_recipient": 4,
+      "addressed": 28,
+      "prompt_matches": 25,
+      "no_later_prompt": 3,
+      "tagged_deliveries": 28,
+      "prompt_ids": 25,
+      "excerpt_only": 0,
+      "inbox_shown": 1,
+      "replied": 25,
+      "cited_deliveries": 0,
+      "single_tagged": 4,
+      "single_full": 4,
+      "single_no_later_prompt": 0,
+      "repeat_board_inputs": 7,
+      "handoffs_in": 0,
+      "acknowledged": 0,
+      "handoffs_read": 0,
+      "verified_handoffs": 0,
+      "handoffs_accepted": 0,
+      "handoffs_cited": 0
+    },
+    "successful_inputs": {
+      "mpg_data": {
+        "successes": 7,
+        "distinct_inputs": 1
+      },
+      "fit_mpg": {
+        "successes": 25,
+        "distinct_inputs": 12
+      },
+      "fs_list": {
+        "successes": 1,
+        "distinct_inputs": 1
+      },
+      "inbox_read": {
+        "successes": 4,
+        "distinct_inputs": 1
+      },
+      "fs_write": {
+        "successes": 9,
+        "distinct_inputs": 9
+      },
+      "fs_read": {
+        "successes": 24,
+        "distinct_inputs": 5
+      },
+      "peer_check": {
+        "successes": 6,
+        "distinct_inputs": 6
+      }
+    },
+    "study": "fuel_economy",
+    "agents": 7,
+    "stop": "review_limit",
+    "explicit_rosters": 7,
+    "prompts": 75,
+    "guide_mentions": 0,
+    "tools": {
+      "work_list": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "work_update": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "plan_update": {
+        "explicit_grants": 7,
+        "prompt_mentions": 70,
+        "attempts": 0,
+        "successes": 0
+      },
+      "memory_write": {
+        "explicit_grants": 7,
+        "prompt_mentions": 51,
+        "attempts": 0,
+        "successes": 0
+      },
+      "handoff_ack": {
+        "explicit_grants": 7,
+        "prompt_mentions": 70,
+        "attempts": 0,
+        "successes": 0
+      },
+      "inbox_read": {
+        "explicit_grants": 7,
+        "prompt_mentions": 75,
+        "attempts": 4,
+        "successes": 4
+      },
+      "context_focus": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "bash": {
+        "explicit_grants": 7,
+        "prompt_mentions": 51,
+        "attempts": 0,
+        "successes": 0
+      },
+      "python": {
+        "explicit_grants": 7,
+        "prompt_mentions": 51,
+        "attempts": 0,
+        "successes": 0
+      },
+      "cast_vote": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      }
+    },
+    "required_reviewers": 2,
+    "counted_reviewers": [],
+    "final_round_rechecks": [
+      "a004"
+    ],
+    "missing_reviewers": 2,
+    "all_files_approved_but_short": false
+  },
+  {
+    "id": "8e9f0fb91bcf4878bba125607c9f6333",
+    "deliveries": {
+      "messages": 7,
+      "single_recipient": 4,
+      "addressed": 31,
+      "prompt_matches": 29,
+      "no_later_prompt": 2,
+      "tagged_deliveries": 31,
+      "prompt_ids": 29,
+      "excerpt_only": 0,
+      "inbox_shown": 3,
+      "replied": 29,
+      "cited_deliveries": 0,
+      "single_tagged": 4,
+      "single_full": 2,
+      "single_no_later_prompt": 2,
+      "repeat_board_inputs": 11,
+      "handoffs_in": 0,
+      "acknowledged": 0,
+      "handoffs_read": 0,
+      "verified_handoffs": 0,
+      "handoffs_accepted": 0,
+      "handoffs_cited": 0
+    },
+    "successful_inputs": {
+      "mpg_data": {
+        "successes": 13,
+        "distinct_inputs": 1
+      },
+      "inbox_read": {
+        "successes": 6,
+        "distinct_inputs": 1
+      },
+      "fit_mpg": {
+        "successes": 42,
+        "distinct_inputs": 19
+      },
+      "plan_update": {
+        "successes": 2,
+        "distinct_inputs": 2
+      },
+      "fs_write": {
+        "successes": 11,
+        "distinct_inputs": 11
+      },
+      "fs_read": {
+        "successes": 39,
+        "distinct_inputs": 5
+      },
+      "python": {
+        "successes": 2,
+        "distinct_inputs": 1
+      },
+      "peer_check": {
+        "successes": 2,
+        "distinct_inputs": 2
+      }
+    },
+    "study": "fuel_economy",
+    "agents": 10,
+    "stop": "review_limit",
+    "explicit_rosters": 10,
+    "prompts": 109,
+    "guide_mentions": 0,
+    "tools": {
+      "work_list": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "work_update": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "plan_update": {
+        "explicit_grants": 10,
+        "prompt_mentions": 109,
+        "attempts": 2,
+        "successes": 2
+      },
+      "memory_write": {
+        "explicit_grants": 10,
+        "prompt_mentions": 80,
+        "attempts": 0,
+        "successes": 0
+      },
+      "handoff_ack": {
+        "explicit_grants": 10,
+        "prompt_mentions": 109,
+        "attempts": 0,
+        "successes": 0
+      },
+      "inbox_read": {
+        "explicit_grants": 10,
+        "prompt_mentions": 109,
+        "attempts": 6,
+        "successes": 6
+      },
+      "context_focus": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      },
+      "bash": {
+        "explicit_grants": 10,
+        "prompt_mentions": 80,
+        "attempts": 0,
+        "successes": 0
+      },
+      "python": {
+        "explicit_grants": 10,
+        "prompt_mentions": 80,
+        "attempts": 2,
+        "successes": 2
+      },
+      "cast_vote": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      }
+    },
+    "required_reviewers": 2,
+    "counted_reviewers": [
+      "a006"
+    ],
+    "final_round_rechecks": [],
+    "missing_reviewers": 1,
+    "all_files_approved_but_short": true
+  },
+  {
+    "id": "9ee07abcc9eb4b70b2176268084e7f6d",
+    "deliveries": {
+      "messages": 0,
+      "single_recipient": 0,
+      "addressed": 0,
+      "prompt_matches": 0,
+      "no_later_prompt": 0,
+      "tagged_deliveries": 0,
+      "prompt_ids": 0,
+      "excerpt_only": 0,
+      "inbox_shown": 0,
+      "replied": 0,
+      "cited_deliveries": 0,
+      "single_tagged": 0,
+      "single_full": 0,
+      "single_no_later_prompt": 0,
+      "repeat_board_inputs": 0,
+      "handoffs_in": 0,
+      "acknowledged": 0,
+      "handoffs_read": 0,
+      "verified_handoffs": 0,
+      "handoffs_accepted": 0,
+      "handoffs_cited": 0
+    },
+    "successful_inputs": {},
+    "study": "dispatch_search",
+    "agents": 5,
+    "stop": "provider_error",
+    "explicit_rosters": 5,
+    "prompts": 5,
+    "guide_mentions": 5,
+    "tools": {
+      "work_list": {
+        "explicit_grants": 5,
+        "prompt_mentions": 5,
+        "attempts": 0,
+        "successes": 0
+      },
+      "work_update": {
+        "explicit_grants": 5,
+        "prompt_mentions": 5,
+        "attempts": 0,
+        "successes": 0
+      },
+      "plan_update": {
+        "explicit_grants": 5,
+        "prompt_mentions": 5,
+        "attempts": 0,
+        "successes": 0
+      },
+      "memory_write": {
+        "explicit_grants": 5,
+        "prompt_mentions": 5,
+        "attempts": 0,
+        "successes": 0
+      },
+      "handoff_ack": {
+        "explicit_grants": 5,
+        "prompt_mentions": 5,
+        "attempts": 0,
+        "successes": 0
+      },
+      "inbox_read": {
+        "explicit_grants": 5,
+        "prompt_mentions": 5,
+        "attempts": 0,
+        "successes": 0
+      },
+      "context_focus": {
+        "explicit_grants": 5,
+        "prompt_mentions": 5,
+        "attempts": 0,
+        "successes": 0
+      },
+      "bash": {
+        "explicit_grants": 5,
+        "prompt_mentions": 5,
+        "attempts": 0,
+        "successes": 0
+      },
+      "python": {
+        "explicit_grants": 5,
+        "prompt_mentions": 5,
+        "attempts": 0,
+        "successes": 0
+      },
+      "cast_vote": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      }
+    },
+    "required_reviewers": null,
+    "counted_reviewers": [],
+    "final_round_rechecks": [],
+    "missing_reviewers": null,
+    "all_files_approved_but_short": false
+  },
+  {
+    "id": "7f01ddb2bd1d4484beda570759a6f36d",
+    "deliveries": {
+      "messages": 16,
+      "single_recipient": 0,
+      "addressed": 64,
+      "prompt_matches": 49,
+      "no_later_prompt": 15,
+      "tagged_deliveries": 64,
+      "prompt_ids": 49,
+      "excerpt_only": 0,
+      "inbox_shown": 3,
+      "replied": 49,
+      "cited_deliveries": 0,
+      "single_tagged": 0,
+      "single_full": 0,
+      "single_no_later_prompt": 0,
+      "repeat_board_inputs": 29,
+      "handoffs_in": 0,
+      "acknowledged": 0,
+      "handoffs_read": 0,
+      "verified_handoffs": 0,
+      "handoffs_accepted": 0,
+      "handoffs_cited": 0
+    },
+    "successful_inputs": {
+      "memory_read": {
+        "successes": 12,
+        "distinct_inputs": 1
+      },
+      "audit_strategy": {
+        "successes": 40,
+        "distinct_inputs": 12
+      },
+      "plan_update": {
+        "successes": 2,
+        "distinct_inputs": 2
+      },
+      "fs_read": {
+        "successes": 33,
+        "distinct_inputs": 6
+      },
+      "fs_write": {
+        "successes": 7,
+        "distinct_inputs": 7
+      },
+      "fs_list": {
+        "successes": 1,
+        "distinct_inputs": 1
+      },
+      "inbox_read": {
+        "successes": 2,
+        "distinct_inputs": 1
+      }
+    },
+    "study": "dispatch_search",
+    "agents": 5,
+    "stop": "rounds_completed",
+    "explicit_rosters": 5,
+    "prompts": 57,
+    "guide_mentions": 57,
+    "tools": {
+      "work_list": {
+        "explicit_grants": 5,
+        "prompt_mentions": 57,
+        "attempts": 0,
+        "successes": 0
+      },
+      "work_update": {
+        "explicit_grants": 5,
+        "prompt_mentions": 57,
+        "attempts": 0,
+        "successes": 0
+      },
+      "plan_update": {
+        "explicit_grants": 5,
+        "prompt_mentions": 57,
+        "attempts": 3,
+        "successes": 2
+      },
+      "memory_write": {
+        "explicit_grants": 5,
+        "prompt_mentions": 57,
+        "attempts": 1,
+        "successes": 0
+      },
+      "handoff_ack": {
+        "explicit_grants": 5,
+        "prompt_mentions": 57,
+        "attempts": 0,
+        "successes": 0
+      },
+      "inbox_read": {
+        "explicit_grants": 5,
+        "prompt_mentions": 57,
+        "attempts": 2,
+        "successes": 2
+      },
+      "context_focus": {
+        "explicit_grants": 5,
+        "prompt_mentions": 57,
+        "attempts": 0,
+        "successes": 0
+      },
+      "bash": {
+        "explicit_grants": 5,
+        "prompt_mentions": 57,
+        "attempts": 0,
+        "successes": 0
+      },
+      "python": {
+        "explicit_grants": 5,
+        "prompt_mentions": 57,
+        "attempts": 0,
+        "successes": 0
+      },
+      "cast_vote": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      }
+    },
+    "required_reviewers": null,
+    "counted_reviewers": [],
+    "final_round_rechecks": [],
+    "missing_reviewers": null,
+    "all_files_approved_but_short": false
+  },
+  {
+    "id": "3996d3bde59546e284e8818140252343",
+    "deliveries": {
+      "messages": 10,
+      "single_recipient": 0,
+      "addressed": 40,
+      "prompt_matches": 23,
+      "no_later_prompt": 17,
+      "tagged_deliveries": 40,
+      "prompt_ids": 23,
+      "excerpt_only": 0,
+      "inbox_shown": 1,
+      "replied": 23,
+      "cited_deliveries": 0,
+      "single_tagged": 0,
+      "single_full": 0,
+      "single_no_later_prompt": 0,
+      "repeat_board_inputs": 20,
+      "handoffs_in": 0,
+      "acknowledged": 0,
+      "handoffs_read": 0,
+      "verified_handoffs": 0,
+      "handoffs_accepted": 0,
+      "handoffs_cited": 0
+    },
+    "successful_inputs": {
+      "memory_read": {
+        "successes": 15,
+        "distinct_inputs": 1
+      },
+      "fs_read": {
+        "successes": 55,
+        "distinct_inputs": 6
+      },
+      "audit_strategy": {
+        "successes": 44,
+        "distinct_inputs": 9
+      },
+      "fs_write": {
+        "successes": 7,
+        "distinct_inputs": 7
+      },
+      "inbox_read": {
+        "successes": 1,
+        "distinct_inputs": 1
+      }
+    },
+    "study": "dispatch_search",
+    "agents": 5,
+    "stop": "rounds_completed",
+    "explicit_rosters": 5,
+    "prompts": 83,
+    "guide_mentions": 83,
+    "tools": {
+      "work_list": {
+        "explicit_grants": 5,
+        "prompt_mentions": 83,
+        "attempts": 0,
+        "successes": 0
+      },
+      "work_update": {
+        "explicit_grants": 5,
+        "prompt_mentions": 83,
+        "attempts": 0,
+        "successes": 0
+      },
+      "plan_update": {
+        "explicit_grants": 5,
+        "prompt_mentions": 83,
+        "attempts": 0,
+        "successes": 0
+      },
+      "memory_write": {
+        "explicit_grants": 5,
+        "prompt_mentions": 83,
+        "attempts": 0,
+        "successes": 0
+      },
+      "handoff_ack": {
+        "explicit_grants": 5,
+        "prompt_mentions": 83,
+        "attempts": 0,
+        "successes": 0
+      },
+      "inbox_read": {
+        "explicit_grants": 5,
+        "prompt_mentions": 83,
+        "attempts": 1,
+        "successes": 1
+      },
+      "context_focus": {
+        "explicit_grants": 5,
+        "prompt_mentions": 83,
+        "attempts": 0,
+        "successes": 0
+      },
+      "bash": {
+        "explicit_grants": 5,
+        "prompt_mentions": 83,
+        "attempts": 0,
+        "successes": 0
+      },
+      "python": {
+        "explicit_grants": 5,
+        "prompt_mentions": 83,
+        "attempts": 0,
+        "successes": 0
+      },
+      "cast_vote": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      }
+    },
+    "required_reviewers": null,
+    "counted_reviewers": [],
+    "final_round_rechecks": [],
+    "missing_reviewers": null,
+    "all_files_approved_but_short": false
+  },
+  {
+    "id": "67508d30e4ee4eab973c8d52c11abb0d",
+    "deliveries": {
+      "messages": 12,
+      "single_recipient": 8,
+      "addressed": 24,
+      "prompt_matches": 16,
+      "no_later_prompt": 8,
+      "tagged_deliveries": 24,
+      "prompt_ids": 16,
+      "excerpt_only": 0,
+      "inbox_shown": 0,
+      "replied": 16,
+      "cited_deliveries": 0,
+      "single_tagged": 8,
+      "single_full": 4,
+      "single_no_later_prompt": 4,
+      "repeat_board_inputs": 10,
+      "handoffs_in": 0,
+      "acknowledged": 0,
+      "handoffs_read": 0,
+      "verified_handoffs": 0,
+      "handoffs_accepted": 0,
+      "handoffs_cited": 0
+    },
+    "successful_inputs": {
+      "claim": {
+        "successes": 1,
+        "distinct_inputs": 1
+      },
+      "fs_list": {
+        "successes": 2,
+        "distinct_inputs": 1
+      },
+      "fs_write": {
+        "successes": 1,
+        "distinct_inputs": 1
+      },
+      "fs_read": {
+        "successes": 8,
+        "distinct_inputs": 1
+      },
+      "cast_vote": {
+        "successes": 5,
+        "distinct_inputs": 1
+      }
+    },
+    "study": "mechanism_vote",
+    "agents": 5,
+    "stop": "rounds_completed",
+    "explicit_rosters": 5,
+    "prompts": 31,
+    "guide_mentions": 31,
+    "tools": {
+      "work_list": {
+        "explicit_grants": 5,
+        "prompt_mentions": 31,
+        "attempts": 0,
+        "successes": 0
+      },
+      "work_update": {
+        "explicit_grants": 5,
+        "prompt_mentions": 31,
+        "attempts": 0,
+        "successes": 0
+      },
+      "plan_update": {
+        "explicit_grants": 5,
+        "prompt_mentions": 31,
+        "attempts": 0,
+        "successes": 0
+      },
+      "memory_write": {
+        "explicit_grants": 5,
+        "prompt_mentions": 31,
+        "attempts": 0,
+        "successes": 0
+      },
+      "handoff_ack": {
+        "explicit_grants": 5,
+        "prompt_mentions": 31,
+        "attempts": 0,
+        "successes": 0
+      },
+      "inbox_read": {
+        "explicit_grants": 5,
+        "prompt_mentions": 31,
+        "attempts": 0,
+        "successes": 0
+      },
+      "context_focus": {
+        "explicit_grants": 5,
+        "prompt_mentions": 31,
+        "attempts": 0,
+        "successes": 0
+      },
+      "bash": {
+        "explicit_grants": 5,
+        "prompt_mentions": 31,
+        "attempts": 0,
+        "successes": 0
+      },
+      "python": {
+        "explicit_grants": 5,
+        "prompt_mentions": 31,
+        "attempts": 0,
+        "successes": 0
+      },
+      "cast_vote": {
+        "explicit_grants": 5,
+        "prompt_mentions": 31,
+        "attempts": 5,
+        "successes": 5
+      }
+    },
+    "required_reviewers": null,
+    "counted_reviewers": [],
+    "final_round_rechecks": [],
+    "missing_reviewers": null,
+    "all_files_approved_but_short": false
+  },
+  {
+    "id": "e9e59e284f0e4c5689fccf63efb206b2",
+    "deliveries": {
+      "messages": 9,
+      "single_recipient": 0,
+      "addressed": 36,
+      "prompt_matches": 25,
+      "no_later_prompt": 10,
+      "tagged_deliveries": 36,
+      "prompt_ids": 25,
+      "excerpt_only": 0,
+      "inbox_shown": 0,
+      "replied": 25,
+      "cited_deliveries": 6,
+      "single_tagged": 0,
+      "single_full": 0,
+      "single_no_later_prompt": 0,
+      "repeat_board_inputs": 13,
+      "handoffs_in": 0,
+      "acknowledged": 0,
+      "handoffs_read": 0,
+      "verified_handoffs": 0,
+      "handoffs_accepted": 0,
+      "handoffs_cited": 0
+    },
+    "successful_inputs": {
+      "audit_strategy": {
+        "successes": 86,
+        "distinct_inputs": 14
+      },
+      "fs_write": {
+        "successes": 12,
+        "distinct_inputs": 12
+      },
+      "fs_read": {
+        "successes": 17,
+        "distinct_inputs": 4
+      }
+    },
+    "study": "dispatch_search",
+    "agents": 5,
+    "stop": "rounds_completed",
+    "explicit_rosters": 5,
+    "prompts": 86,
+    "guide_mentions": 86,
+    "tools": {
+      "work_list": {
+        "explicit_grants": 5,
+        "prompt_mentions": 86,
+        "attempts": 0,
+        "successes": 0
+      },
+      "work_update": {
+        "explicit_grants": 5,
+        "prompt_mentions": 86,
+        "attempts": 0,
+        "successes": 0
+      },
+      "plan_update": {
+        "explicit_grants": 5,
+        "prompt_mentions": 86,
+        "attempts": 0,
+        "successes": 0
+      },
+      "memory_write": {
+        "explicit_grants": 5,
+        "prompt_mentions": 86,
+        "attempts": 0,
+        "successes": 0
+      },
+      "handoff_ack": {
+        "explicit_grants": 5,
+        "prompt_mentions": 86,
+        "attempts": 0,
+        "successes": 0
+      },
+      "inbox_read": {
+        "explicit_grants": 5,
+        "prompt_mentions": 86,
+        "attempts": 0,
+        "successes": 0
+      },
+      "context_focus": {
+        "explicit_grants": 5,
+        "prompt_mentions": 86,
+        "attempts": 0,
+        "successes": 0
+      },
+      "bash": {
+        "explicit_grants": 5,
+        "prompt_mentions": 86,
+        "attempts": 0,
+        "successes": 0
+      },
+      "python": {
+        "explicit_grants": 5,
+        "prompt_mentions": 86,
+        "attempts": 0,
+        "successes": 0
+      },
+      "cast_vote": {
+        "explicit_grants": 0,
+        "prompt_mentions": 0,
+        "attempts": 0,
+        "successes": 0
+      }
+    },
+    "required_reviewers": null,
+    "counted_reviewers": [],
+    "final_round_rechecks": [],
+    "missing_reviewers": null,
+    "all_files_approved_but_short": false
+  }
+]

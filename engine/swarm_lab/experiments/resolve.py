@@ -332,6 +332,10 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
                 }, kit)
 
     config = RunConfig.model_validate(merged)
+    if config.provider == "anthropic":
+        from swarm_lab.providers.anthropic_provider import SUPPORTED
+        if (config.model and config.model not in SUPPORTED) or config.model_mix or config.agent_models or experiment == "capstone_roundup":
+            raise ValueError("Anthropic requires a uniform supported Claude roster outside strict capstone")
     if config.provider != "mock" and experiment != "capstone_roundup":
         from swarm_lab.harness.budget import scheduled_team, token_cost
         from swarm_lab.harness.models import provider_for_model

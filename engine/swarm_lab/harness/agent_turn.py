@@ -225,6 +225,10 @@ class TurnCursor(BaseModel):
         turn_id = f"{request.round_index}.{request.agent_id}.{self.step}"
         if self.step > request.max_work_steps + 4 or self.next_action > len(self.calls) or not self.calls:
             raise ValueError("Turn cursor is outside the assignment")
+        charged = sum(r.call.action.get("action") == "tool" and r.call.action.get("tool") not in MEMORY_TOOLS
+                      for r in self.receipts)
+        if self.work_used != charged:
+            raise ValueError("Turn cursor work count disagrees with receipts")
         if any(call.turn_id != turn_id or call.action_id != f"{turn_id}.{ordinal}"
                for ordinal, call in enumerate(self.calls, 1)):
             raise ValueError("Saved actions belong to a different assignment")
@@ -931,6 +935,13 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
         tool_actions = [action for action in actions if action["action"] == "tool"]
         for index in range(next_action, len(calls)):
             call = calls[index]
+            if (work_used >= request.max_work_steps and call.action["action"] == "tool"
+                    and call.action.get("tool") not in MEMORY_TOOLS):
+                await ports.observe("action", {
+                    "round": request.round_index, **call.trace_link(), "tried": call.action,
+                    "ok": False, "error_code": "step_limit", "error": "Remaining batch skipped at tool limit.",
+                })
+                return finish("step_limit")
             if persistence is not None and not ports.replay_before_projection(call):
                 persistence.invalidate()
             action = call.action

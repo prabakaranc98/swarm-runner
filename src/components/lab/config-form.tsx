@@ -71,6 +71,7 @@ type FormState = {
   freshBoard: boolean;
   trackChanges: boolean;
   evidenceBoard: boolean;
+  runtimeGuide: boolean;
   finalWriter: string;
   recallPages: boolean;
   fileLeads: Record<string,string>;
@@ -147,6 +148,7 @@ function defaultsFor(
     freshBoard: false,
     trackChanges: false,
     evidenceBoard: false,
+    runtimeGuide: false,
     finalWriter: "",
     recallPages: false,
     fileLeads: {},
@@ -183,6 +185,7 @@ export function ConfigForm({
 }) {
   const router = useRouter();
   const initialProvider = status.mock_mode ? "mock"
+    : initialStudy !== "capstone_roundup" && status.providers.some(p => p.name==="anthropic" && p.available) ? "anthropic"
     : status.providers.some(p => p.name==="openai" && p.available) ? "openai"
     : status.providers.some(p => p.name==="mistral" && p.available) ? "mistral" : status.default_provider;
   const [form, setForm] = useState<FormState>(() =>
@@ -247,10 +250,11 @@ export function ConfigForm({
       file_leads: canFocus && Object.keys(form.fileLeads).length
         ? Object.fromEntries(Object.entries(form.fileLeads).filter(([,id]) => agentInTeam(id, form.nAgents))) : undefined,
       final_writer: canFinish && form.finalWriter && agentInTeam(form.finalWriter, form.nAgents) ? form.finalWriter : undefined,
-      context_policy: (canShareEvidence && form.evidenceBoard) || (canPace && form.paceTokens) || (canTrack && (form.trackChanges || form.freshBoard)) || (canFocus && (form.focusWork || form.recallPages))
+      context_policy: (canShareEvidence && form.evidenceBoard) || (canPace && form.paceTokens) || (canTrack && (form.trackChanges || form.freshBoard || form.runtimeGuide)) || (canFocus && (form.focusWork || form.recallPages))
         ? {pace_tokens:canPace && form.paceTokens, focus_work:canFocus && form.focusWork,
            fresh_board:canTrack && form.freshBoard, track_changes:canTrack && form.trackChanges,
            evidence_board:canShareEvidence && form.evidenceBoard,
+           runtime_guide:canTrack && form.runtimeGuide,
            recall_pages:canFocus && form.recallPages} : undefined,
       require_roundup_evidence: strictCapstone || undefined,
       luna_responses: strictCapstone && form.provider === "openai" && form.model === "gpt-6-luna" ? true : undefined,
@@ -428,7 +432,7 @@ export function ConfigForm({
           <div className="flex flex-col gap-2">
             <Label>Population</Label>
             <div className="flex flex-wrap gap-2">
-              {(teamwork ? [1, 2, 3, 8, 10, 20, 50, 100, 250, 500, 1000].filter((size) => size <= populationMax) : SCALE_PRESETS).map((preset) => (
+              {(teamwork ? [1, 2, 3, 5, 6, 7, 8, 10, 20, 50, 100, 250, 500, 1000].filter((size) => size <= populationMax) : SCALE_PRESETS).map((preset) => (
                 <Button
                   key={preset}
                   type="button"
@@ -839,6 +843,11 @@ export function ConfigForm({
                 <input type="checkbox" className="mt-1" checked={form.recallPages}
                   onChange={e => setForm(current => ({...current, recallPages: e.target.checked}))}/>
                 <span>Recall relevant passages<br/><span className="text-xs text-muted-foreground">Experimental. Keep excerpts matching the task or objections from earlier shared pages read this turn. Uses the existing evidence allowance. Independent panels use their own quotes.</span></span>
+              </label>}
+              {canTrack && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={form.runtimeGuide}
+                  onChange={e => setForm(current => ({...current, runtimeGuide: e.target.checked}))}/>
+                <span>Include runtime guide<br/><span className="text-xs text-muted-foreground">Explain strategy, workspace boundaries, memory and collaboration in each agent’s prompt. Grant context_focus separately to let an agent summarize its own notes.</span></span>
               </label>}
               {canShareEvidence && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
                 <input type="checkbox" className="mt-1" checked={form.evidenceBoard}

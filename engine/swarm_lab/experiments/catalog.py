@@ -45,6 +45,7 @@ STARTER_EXPERIMENT_IDS: tuple[ExperimentName, ...] = (
 
 CHEAP_MODELS = {
     "mock": "mock-scripted",
+    "anthropic": "claude-sonnet-5-6",
     "openai": "gpt-6-luna",
     "mistral": "mistral-small-latest",
 }
