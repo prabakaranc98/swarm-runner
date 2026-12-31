@@ -7,7 +7,7 @@ type Invocation = { agent?: string; model?: string; round?: number; limit?: numb
 type Audit = {
   id:string; slots:number; schedule:string; peak_turns:number; peak_calls:number; seconds:number;
   occupancy:number | null; median_queue_ms:number | null; max_queue_ms:number;
-  turns_open:number; unmatched_transports:number; same_agent_overlaps:number;
+  queue_includes_barrier?:boolean; turns_open:number; unmatched_transports:number; same_agent_overlaps:number;
   open_calls?:Invocation[]; longest_call?:Invocation & {seconds:number};
   seconds_by_active_calls:Record<string,number>;
   timeline:Record<string,Turn[]>; models:Record<string,Record<string,number>>;
@@ -48,6 +48,7 @@ export function Parallel({id,live,select}:{id:string;live:boolean;select:(agent:
     {open && !data && !error && <p>Reading scheduler events…</p>}
     {open && data && (data.peak_turns===0 ? <p className="mt-2">No individual turn intervals recorded.</p> : <>
       <p className="mt-3 font-semibold">{data.schedule} · peak {data.peak_turns}/{data.slots} slots · {data.peak_calls} simultaneous model calls · {data.occupancy==null?"–":(data.occupancy*100).toFixed(1)+"%"} slot use</p>
+      {data.queue_includes_barrier && <p>Queue times include waiting for peers before the final turn.</p>}
       <p className="my-2">Median queue {waitTime(data.median_queue_ms??0)} · longest queue {waitTime(data.max_queue_ms)} · {data.same_agent_overlaps} overlapping turns for the same agent</p>
       {data.longest_call && <p className="mb-2 break-words">Longest closed call · {data.longest_call.seconds.toFixed(1)} s · {describe(data.longest_call)}</p>}
       {!!data.open_calls?.length && <div className="mb-2 max-h-36 overflow-auto rounded bg-muted p-2">

@@ -673,6 +673,8 @@ def _validate_recovery_capabilities(
             saved["context_policy"].setdefault(option, False)
         saved["context_policy"].setdefault("recall_pages", False)
         saved["context_policy"].setdefault("trial_snapshot", None)
+        saved["context_policy"].setdefault("final_barrier", False)
+        saved["context_policy"].setdefault("calls_per_turn", None)
         for key in ("shared_brief", "starting_weights", "trial_skills"):
             saved.setdefault(key, None)
     if saved != config.model_dump(mode="json"):

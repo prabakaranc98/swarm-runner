@@ -590,3 +590,58 @@ def test_public_leader_changes_invalidate_outdated_reports(tmp_path):
     assert "already saw" in study.shared_progress(space,"a000")  # author
     space.mark_seen("a001", "report.md")
     assert "already saw" in study.shared_progress(space,"a001")
+
+
+def test_market_requires_reciprocal_prior_delivery_and_final_ledger():
+    from swarm_lab.experiments.collective import confirm_exchange, settlement
+    members = {"e", "f", "g"}
+    space = SimpleNamespace(private=members)
+
+    def row(seq, kind, **payload):
+        return TraceEntry(seq=seq, run_id="market", ts="t", kind=kind, payload=payload)
+
+    def attest(seq, actor, other, received, label="t"):
+        args = dict(peer=other, received="msg-" + received * 32, trade=label)
+        result = confirm_exchange(agent_id=actor, space=space, args=args)
+        return row(seq, "tool_call", tool="confirm_exchange", ok=True, agent_id=actor, result=result)
+
+    a = row(1, "communication", message_id="a"*32, sender="e", recipients=["f"])
+    b = row(2, "communication", message_id="b"*32, sender="f", recipients=["e"])
+    left, right = attest(3, "f", "e", "a"), attest(4, "e", "f", "b")
+    ledger = "## Offers\nTrade extra e g\n## Settlement\nTrade t f e\n"
+    for items in ([a, b, left], [a, b, left, attest(0, "e", "f", "b")],
+                  [a, b, left, attest(4, "g", "f", "b")], [a, b, left, attest(4, "e", "f", "a")]):
+        assert settlement(members, ledger, items)["recorded"] == 0
+    valid = [right, left, b, a]
+    assert settlement(members, "## Settlement\nNo exchange yet", valid)["recorded"] == 0
+    report = settlement(members, ledger, valid + [attest(5, "f", "e", "a", "new")])
+    assert report == dict(attestations=2, rejected=1, recorded=1, reciprocal=1, unverified_entries=0)
+    with pytest.raises(ValueError):
+        attest(5, "f", "f", "a")
+
+
+def test_shared_receipt_view_excludes_message_text_tool_args_and_other_tools(tmp_path):
+    from swarm_lab.harness.store import RunStore
+    from swarm_lab.experiments.collective import exchange_status
+    from swarm_lab.harness.types import RunRecord
+    from swarm_lab.experiments.resolve import resolve_run_config
+    store = RunStore(tmp_path / "board.sqlite")
+    try:
+        cfg = resolve_run_config(dict(experiment="market_exchange", n_agents=3))
+        store.create_run(RunRecord(id="offers", status="running", config=cfg, created_at="t"))
+        def add(seq, kind, **payload):
+            store.append_trace(TraceEntry(seq=seq, run_id="offers", ts="t", kind=kind, payload=payload))
+        add(1, "tool_call", tool="memory_read", result={"note":"private"})
+        for index, (actor, peer) in enumerate([("a000","a001"), ("a001","a000")]):
+            add(2+index, "communication", sender=actor, recipients=[peer], message_id=str(index)*32, text="private")
+            add(4+index, "tool_call", agent_id=peer, tool="confirm_exchange", ok=True, args={"data":"private"},
+                result=dict(state="attested", received=str(index)*32, trade="abc", peer=actor))
+        def history(name):
+            return store.board_history("offers", name)
+        rows = history("confirm_exchange")
+        assert len(rows) == 4 and "private" not in str(rows)
+        space = SimpleNamespace(private={"a000","a001","a002"}, board_history=history)
+        assert exchange_status(space=space, args={})["ledger_lines"] == ["Trade abc a000 a001"]
+        assert exchange_status(space=space, args={"offset":1})["ledger_lines"] == []
+    finally:
+        store.close()

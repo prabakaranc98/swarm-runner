@@ -720,6 +720,25 @@ class RunStore:
             ).fetchone()
         return int(row["seq"]) + 1
 
+    def board_history(self, run_id: str, tool: str) -> list[TraceEntry]:
+        """For a trusted board projection, return routing metadata and one tool's public receipts."""
+        with self._lock:
+            rows = self._conn.execute("""
+                SELECT seq, ts, kind, CASE WHEN kind='communication' THEN
+                    json_object('message_id', json_extract(payload_json, '$.message_id'),
+                                'sender', json_extract(payload_json, '$.sender'),
+                                'recipients', json_extract(payload_json, '$.recipients'))
+                ELSE json_object('agent_id', json_extract(payload_json, '$.agent_id'),
+                                 'tool', json_extract(payload_json, '$.tool'),
+                                 'ok', json_extract(payload_json, '$.ok'),
+                                 'result', json_extract(payload_json, '$.result'))
+                END AS receipt FROM traces WHERE run_id=? AND
+                (kind='communication' OR (kind='tool_call' AND json_extract(payload_json, '$.tool')=?))
+                ORDER BY seq
+            """, (run_id, tool)).fetchall()
+        return [TraceEntry(seq=row["seq"], run_id=run_id, ts=row["ts"], kind=row["kind"],
+                           payload=json.loads(row["receipt"])) for row in rows]
+
     def list_traces(
         self,
         run_id: str,

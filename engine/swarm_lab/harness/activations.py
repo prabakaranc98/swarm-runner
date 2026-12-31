@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
@@ -90,6 +90,7 @@ class ActivationQueue(Protocol):
 
     def claim_ready(
         self, run_id: str, *, limit: int, lease_seconds: float, inbox_limit: int, defer_start: bool,
+        exclude: Collection[str] = (),
     ) -> Sequence[Activation]: ...
 
     def begin(self, activation: Activation) -> None: ...

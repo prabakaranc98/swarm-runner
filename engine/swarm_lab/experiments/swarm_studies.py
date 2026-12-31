@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from swarm_lab.experiments.collective import BALLOT, SECTIONS, check_report, tally
+from swarm_lab.experiments.collective import BALLOT, EXCHANGE_STATUS, RECEIPT, SECTIONS, check_report, settlement, tally
 from swarm_lab.experiments.plugin import ObservationSpec, TurnProtocol
 from swarm_lab.harness.agents import agent_id
 from swarm_lab.harness.interactions import interaction_guide
@@ -264,6 +264,32 @@ class CollectiveStudy(SwarmStudyPlugin):
         return check_report(space, self.spec.artifact, SECTIONS[self.id])
 
 
+class MarketExchange(CollectiveStudy):
+    def extra_tools(self):
+        return (RECEIPT, EXCHANGE_STATUS)
+
+    def system_prompt(self, agent, config):
+        return (super().system_prompt(agent, config) +
+                "\nExchange real notes by message. Agree on a short trade label. Paired receipts will be public. Both parties must independently "
+                "attest to the other's delivery using its message reference. Offers alone do not count. "
+                "For each completed trade include a separate plain line under ## Settlement in the exact format "
+                "Trade LABEL AGENT1 AGENT2, replacing all three placeholders. Explain what was exchanged. "
+                "Report open obligations honestly if no trade completes.")
+
+    def annotate_observation(self, space, observation):
+        observation["_market_members"] = tuple(space.private)
+        observation["_market_ledger"] = space.shared.artifact((self.spec.artifact,)) or ""
+
+    def annotate_trace_observation(self, observation, traces):
+        report = settlement(observation.pop("_market_members"), observation.pop("_market_ledger"), traces)
+        observation["settlement"] = report
+        observation["objective_result"] = dict(
+            name="Recorded trades with reciprocal delivery receipts", direction="higher",
+            value=report["recorded"], baseline=0,
+            passed=report["recorded"] > 0 and report["unverified_entries"] == 0,
+        )
+
+
 class RuleElection(CollectiveStudy):
     turn_protocol = "actions"
 
@@ -349,7 +375,7 @@ SOCIAL_MEETUP = CollectiveStudy(
     )
 )
 
-MARKET_EXCHANGE = CollectiveStudy(
+MARKET_EXCHANGE = MarketExchange(
     StudySpec(
         id="market_exchange",
         kind="market",

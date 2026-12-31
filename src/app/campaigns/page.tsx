@@ -11,12 +11,14 @@ type Row = {
   study?:string; share_trials?:boolean; trial_snapshot?:string; exploration?:Evidence;
   timeline:Record<string,{round:number;start:number;end?:number}[]>;
   actions:{seq:number;actor:string;tick:number;label:string}[];
-  occupancy?:number;
+  occupancy?:number; scheduling?:string; final_barrier?:boolean; calls_per_turn?:number;
+  settlement?:{attestations:number;reciprocal:number;recorded:number;unverified_entries:number;rejected:number};
   by_agent: Record<string,number>; tools: Record<string,number>; failures: Record<string,number>;
   objective?: {value:number; baseline:number; name:string}; separate_review:boolean;
   review?: {items:{path:string;reviewer?:string;verdict:string;reason?:string}[]};
   coordination:{addressed:number;tagged?:number;shown:number;late:number;cited:number;handoffs:number;
-    tasks:{id:number;state:string;owner?:string;title?:string;revision:number;suggested_peer?:string;path?:string}[];
+    by_round?:Record<string,{addressed:number;shown:number;late:number}>;
+    tasks:{id:number;current?:boolean;state:string;owner?:string;title?:string;revision:number;suggested_peer?:string;path?:string}[];
     broadcasts:{sender:string;text:string;tick:number;full:number;addressed:number;cited:number}[]};
   files:{path:string;author:string;text:string}[];
 };
@@ -66,16 +68,19 @@ function Replay({row:r}:{row:Row}) {
 }
 
 function Case({row:r}:{row:Row}) {
-  const result = r.status==="completed" && typeof r.goal==="boolean" ? (r.goal?"Goal met":"Goal unmet") : r.status.replaceAll("_"," ");
+  const result = r.status==="completed" && typeof r.goal==="boolean" ? (r.goal?"Checks passed":"Checks unmet") : r.status.replaceAll("_"," ");
   return <details className="min-w-0 border-t text-sm open:bg-muted/30">
     <summary className="grid cursor-pointer gap-1 p-4 hover:bg-muted/60 sm:grid-cols-[1.5fr_1.25fr_1fr_1fr_1fr] sm:items-center">
       <b className="break-all font-medium">+ {r.name}</b>
-      <span className={result==="Goal met"?"text-emerald-700":r.status==="running"?"text-blue-600":"text-amber-700"}>{result}</span>
+      <span className={result==="Checks passed"?"text-emerald-700":r.status==="running"?"text-blue-600":"text-amber-700"}>{result}</span>
       {r.id && <><span>Round {r.tick} / {r.rounds}</span><span>{r.calls} calls</span><span>{r.files.length} files · {usd(r.cost)}</span></>}
     </summary>
     {r.id && <div className="space-y-3 px-4 pb-4 [overflow-wrap:anywhere]">
       <p className="font-mono text-xs text-muted-foreground">{r.model} · {r.id}</p>
       <p>{r.stop?.replaceAll("_"," ") || r.status} · {r.agents} agents · {r.peak} simultaneous calls at peak · {r.messages} messages · {r.seconds.toFixed(1)} seconds</p>
+      {r.scheduling && <p className="text-xs font-medium">{r.scheduling === "independent" ? "Independent turns" : "Synchronized rounds"}
+        {r.final_barrier && " · Wait for peers before the final turn"}
+        {r.calls_per_turn && " · Up to "+r.calls_per_turn+" replies per action turn"}</p>}
       {r.pending>0 && <p className="text-amber-700">{r.pending} calls without settled usage · {usd(r.reserved)} reserved</p>}
       {r.trial_snapshot && <p>Prior round · {r.trial_snapshot} · {r.exploration?.prompt_rows??0} measurement rows shown · {r.exploration?.peer_rows??0} from peers</p>}
       <Replay row={r}/>
@@ -89,6 +94,13 @@ function Case({row:r}:{row:Row}) {
             ? r.coordination.addressed+" addressed · Full delivery receipts unavailable"
             : r.coordination.shown+" / "+(r.coordination.tagged??r.coordination.addressed)+" tagged deliveries shown in full · "+r.coordination.cited+" cited in writes"}
             {" · "}{r.coordination.late} without a later prompt</p>
+          {r.coordination.by_round && Object.keys(r.coordination.by_round).length>0 && <table className="mb-3 w-full text-right text-xs tabular-nums">
+            <caption className="mb-1 text-left">Tagged deliveries by sender’s turn</caption>
+            <thead><tr><th className="text-left">Turn</th><th>Sent</th><th>Shown in full</th><th>No later prompt</th></tr></thead>
+            <tbody>{Object.entries(r.coordination.by_round).map(([turn,d])=>
+              <tr key={turn} className="border-t"><th className="py-1 text-left">{turn}</th><td>{d.addressed}</td><td>{d.shown}</td>
+              <td className={d.late?"font-bold text-amber-700":""}>{d.late}</td></tr>)}</tbody>
+          </table>}
           <details><summary className="cursor-pointer">Team broadcasts ({r.coordination.broadcasts.length})</summary>
             <ol className="max-h-96 overflow-auto">{r.coordination.broadcasts.map((m,i)=>
               <li className="mt-2 border-t pt-2" key={i}><b>{m.sender} · Round {m.tick}</b> · shown to {m.full}/{m.addressed} · {m.cited} cited<p>{m.text}</p></li>)}</ol>
@@ -97,10 +109,12 @@ function Case({row:r}:{row:Row}) {
         <section className="min-w-0 rounded-md border bg-background p-3">
           <b>Task board</b>
           <p className="text-xs text-muted-foreground">{r.coordination.tasks.length} recorded items · {r.coordination.handoffs} file handoffs</p>
-          {r.coordination.tasks.map(t=><p className="mt-2 border-t pt-2" key={t.id}><b>#{t.id} · {t.state} · v{t.revision}</b> {t.owner || (t.suggested_peer && "suggested for "+t.suggested_peer)}<br/>{t.title} {t.path}</p>)}
+          {r.coordination.tasks.map(t=><p className="mt-2 border-t pt-2" key={t.id}><b>#{t.id} · {t.state} · v{t.revision}</b> {t.owner || (t.suggested_peer && "suggested for "+t.suggested_peer)}<br/>{t.title} {t.path}
+            {t.current!=null && <span className={t.current?"text-teal-700":"text-amber-700"}>{t.current?" · Matches current file":" · File changed since completion"}</span>}</p>)}
         </section>
       </div>
-      {Object.keys(r.failures).length>0 && <p>Failed tools and truncated replies · {labels(r.failures)}</p>}
+      {Object.keys(r.failures).length>0 && <p>Tool failures and reply errors · {labels(r.failures)}</p>}
+      {r.settlement && <p>Trade evidence · {r.settlement.attestations} valid attestations · {r.settlement.reciprocal} reciprocal pairs · {r.settlement.recorded} in the ledger · {r.settlement.unverified_entries} unsupported entries · {r.settlement.rejected} rejected attestations</p>}
       {r.objective && <p><b>{r.objective.name}</b> · {r.objective.value} vs baseline {r.objective.baseline}</p>}
       {r.review?.items.map(j=><p key={j.path}><b>{r.separate_review?"Separate review":"Final review"} · {j.path} · {j.reviewer} · {j.verdict}</b> {j.reason}</p>)}
       {r.files.map(f=><details className="rounded-md border bg-background" key={f.path}>
@@ -142,7 +156,7 @@ export default function Campaigns() {
         ["Shared files",runs.reduce((n,r)=>n+r.files.length,0)],["Settled estimate",usd(runs.reduce((n,r)=>n+r.cost,0))]].map(([k,v])=>
         <div key={k}><div className="text-sm text-slate-300">{k}</div><b className="text-2xl font-medium tabular-nums">{v}</b></div>)}
     </div>
-    <p className="text-sm text-muted-foreground">Expand a run to inspect shared files, agent activity and review findings. A saved draft can survive a failed run. Separate reviews keep the original status. Costs include separate reviews and exclude unsettled calls.</p>
+    <p className="text-sm text-muted-foreground">Checks reflect each study’s criteria. Some verify only that a file was saved. Expand a run to inspect the output and evidence. A saved draft can survive a failed run. Separate reviews keep the original status. Costs include separate reviews and exclude unsettled calls.</p>
     <details className="rounded-xl border p-4 text-sm">
       <summary className="cursor-pointer font-medium">How agents become a team</summary>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -154,7 +168,7 @@ export default function Campaigns() {
       <p className="mt-3 border-t pt-3">The runtime schedules each agent, enforces permissions, meters spend and records the trace. The team can still leave work unclaimed or duplicate it. Check the action log against the task owners and the saved files.</p>
     </details>
     <CompareExploration runs={runs}/>
-    {groups.map(g=><section className="min-w-0 overflow-hidden rounded-xl border" key={g.name}>
+    {[...groups].reverse().map(g=><section className="min-w-0 overflow-hidden rounded-xl border" key={g.name}>
       <h2 className="p-4 font-semibold">{g.name}</h2>
       {g.rows.map(r=><Case row={r} key={r.name}/>)}
     </section>)}

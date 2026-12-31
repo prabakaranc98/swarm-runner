@@ -169,7 +169,7 @@ class ActivationStore:
 
     def claim_ready(
         self, run_id: str, *, limit: int, lease_seconds: float, inbox_limit: int = 16,
-        defer_start: bool = False,
+        defer_start: bool = False, exclude: Collection[str] = (),
     ) -> list[Activation]:
         if limit < 1 or inbox_limit < 1 or not math.isfinite(lease_seconds) or lease_seconds <= 0:
             raise ValueError("Claim limits and lease duration must be positive")
@@ -185,13 +185,16 @@ class ActivationStore:
             ).fetchall()
             for row in timers:
                 self._transition(db, run_id, row["agent_id"], row["fence"], now, "woken", "timer")
+            # Filter before LIMIT so deferred agents never hold slots or obscure ready peers.
+            predicate = "AND a.agent_id NOT IN (SELECT value FROM json_each(?))" if exclude else ""
+            params = (run_id, json.dumps(list(exclude)), limit) if exclude else (run_id, limit)
             rows = db.execute(
-                """
+                f"""
                 SELECT a.agent_id, a.fence, a.checkpoint, a.cursor, a.ready_at,
                     w.topic, w.after_revision, w.woken_revision
                 FROM durable_agents a LEFT JOIN durable_signal_waits w USING(run_id, agent_id)
-                WHERE a.run_id = ? AND a.state = 'ready' ORDER BY a.ready_at, a.agent_id LIMIT ?
-                """, (run_id, limit),
+                WHERE a.run_id = ? AND a.state = 'ready' {predicate} ORDER BY a.ready_at, a.agent_id LIMIT ?
+                """, params,
             ).fetchall()
             activations = []
             for row in rows:

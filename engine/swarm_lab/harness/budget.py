@@ -289,7 +289,7 @@ def estimate_cost(config: RunConfig, model: str) -> CostEstimate:
         estimated_tokens = mentor_calls * (120 + mentor_limit)
         estimated_usd = token_cost(config.provider, mentor_calls * 120, mentor_calls * mentor_limit, model)
         for actor, assigned, turns in scheduled_team(config):
-            count = 3 * turns
+            count = min(3, config.context_policy.calls_per_turn or 3) * turns
             calls += count
             limit = config.reply_limit(actor)
             estimated_tokens += count * (120 + limit)

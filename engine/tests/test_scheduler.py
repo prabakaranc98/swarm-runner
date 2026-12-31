@@ -170,3 +170,69 @@ async def test_scheduler_rejects_duplicate_or_wrong_agent_identity():
         await worker.run(TurnAssignment("other", 1))
     with pytest.raises(ValueError):
         await scheduler.run_round([TurnAssignment("a", 1), TurnAssignment("a", 1)], should_stop=lambda: False)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("barrier", [True, False])
+async def test_final_barrier_keeps_earlier_turns_independent(tmp_path, barrier):
+    store = ActivationStore(tmp_path / "activations.sqlite")
+    finished = []
+    ready = asyncio.Event()
+    names = ("fast", "slow", "other")
+
+    async def dispatch(item):
+        if item.agent_id == "slow" and item.tick == 1:
+            await ready.wait()
+        if item.agent_id == "fast" and item.tick == (2 if barrier else 3):
+            ready.set()
+        if item.tick == 3 and barrier:
+            assert all((name, 2) in finished for name in names)
+        finished.append((item.agent_id, item.tick))
+        return "acted"
+
+    try:
+        scheduler = IndependentStudyScheduler(
+            store, "study", concurrency=2, ticks=3, dispatch=dispatch, final_barrier=barrier,
+            participation={name: [1, 2, 3] for name in names},
+            should_stop=lambda: False, record=lambda _: None,
+            on_progress=lambda *_: None, snapshot=lambda current: {"positions": current},
+        )
+        positions = await asyncio.wait_for(scheduler.run(dict.fromkeys(names, 0)), 3)
+        assert positions == dict.fromkeys(names, 3)
+        assert len(finished) == len(set(finished)) == 9
+        assert finished.index(("fast", 2)) < finished.index(("slow", 1))
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_barrier_restores_from_positions_and_preserves_board_wake(tmp_path):
+    from swarm_lab.harness.activations import TurnCommit, Wait
+    store = ActivationStore(tmp_path / "queue.sqlite")
+    run = "museum"
+    seen = []
+    try:
+        store.enroll(run, {"editor": {"tick": 1}, "artist": {"tick": 1}})
+        first, = store.claim_ready(run, limit=1, lease_seconds=10)
+        store.settle(first, TurnCommit({"tick": 2}, "wait_requested",
+                                      wait=Wait(topic="work:9", signal_after=4, messages=False)))
+        store.signal(run, "work:9", 5)
+        positions = {"artist": 2, "editor": 1}
+        assert store.seal_checkpoint(run, "main", {"positions": positions, "sparse_participation": True})
+
+        async def dispatch(item):
+            seen.append((item.agent_id, item.tick))
+            if item.agent_id == "artist":
+                assert item.context["work_wake"]["revision"] == 5
+            return "acted"
+
+        scheduler = IndependentStudyScheduler(
+            store, run, concurrency=1, ticks=3, dispatch=dispatch, final_barrier=True,
+            participation={name: [1, 2, 3] for name in positions},
+            should_stop=lambda: False, record=lambda _: None,
+            on_progress=lambda *_: None, snapshot=lambda current: {"positions": current},
+        )
+        await asyncio.wait_for(scheduler.run(positions, resume_checkpoint=store.sealed_checkpoint(run, "main")), 3)
+        assert seen == [("editor", 2), ("artist", 3), ("editor", 3)]
+    finally:
+        store.close()

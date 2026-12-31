@@ -104,3 +104,7 @@ def test_live_panel_configuration_is_bounded_and_opt_in():
         resolve_run_config(dict(full, panel_source="0"*32))
     replay = dict(base, rounds=1, dispute_panel_size=2, panel_source="0"*32)
     assert resolve_run_config(replay).rounds == 1
+    for config in (full, replay):
+        with pytest.raises(ValueError, match="read evidence"):
+            resolve_run_config(dict(config, context_policy={"calls_per_turn": 1}))
+        assert resolve_run_config(dict(config, context_policy={"calls_per_turn": 2})).dispute_panel_size == 2

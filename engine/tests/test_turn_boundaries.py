@@ -166,3 +166,30 @@ async def test_restored_allowance_includes_invalid_replies_and_counts_each_batch
     assert saved[0].used_tokens == 200 and saved[0].measured_calls == 2
     result = await run_turn(turn, replace(host, persistence=TurnPersistence(lambda _: None, lambda: None, saved[0])))
     assert result.status == "paced" and len(seen) == 2
+
+
+@pytest.mark.parametrize("index", [0, 1, 2])
+async def test_reply_limit_preserves_admitted_actions_and_recovery(index):
+    from swarm_lab.harness.context import ContextPolicy
+    saved, seen, invoked = [], [], []
+    host = ports([[READ, READ]], seen, invoked)
+    turn = request(context_policy=ContextPolicy(calls_per_turn=1))
+    with pytest.raises(Pause):
+        await run_turn(turn, replace(host, persistence=pause_at(saved, index)))
+    result = await run_turn(turn, replace(host, persistence=TurnPersistence(lambda _: None, lambda: None, saved[0])))
+    assert invoked == ["1.archivist.1.1", "1.archivist.1.2"]
+    assert result.status == "paced" and len(seen) == 1
+    assert "including this one" in seen[0]
+
+
+def test_nested_write_can_be_retried_as_one_action_without_repairing_bad_input():
+    from swarm_lab.harness.agent_turn import parse_actions
+    payload = {"action": "tool", "tool": "fs_write", "args": {
+        "scope": "shared", "path": "route.json", "content": {"stops": ["north", "east"]}}}
+    invalid = '{"actions":[' + json.dumps(payload) + '}, {"action":"pass"}]}'
+    rejected = parse_actions(invalid)
+    assert rejected["broken"] and rejected["actions"] == []
+    assert "without the actions array" in rejected["error"]
+    parsed = parse_actions(json.dumps(payload))
+    assert len(parsed["actions"]) == 1
+    assert json.loads(parsed["actions"][0]["args"]["content"]) == payload["args"]["content"]

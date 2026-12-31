@@ -140,6 +140,14 @@ class WorkBoard:
         return {"items": [_item_dict(row) for row in rows[:PAGE_SIZE]],
                 "next_after": rows[PAGE_SIZE - 1]["id"] if len(rows) > PAGE_SIZE else None}
 
+    def completed_version(self, path: str, write_id: str, author: str) -> bool:
+        """Only a previously claimed item completed by the publisher can match."""
+        with self._lock:
+            return self._db.execute("""
+                SELECT 1 FROM work_items WHERE state='done' AND owner=?
+                AND json_extract(artifact,'$.path')=? AND json_extract(artifact,'$.write_id')=? LIMIT 1
+            """, (author, path, write_id)).fetchone() is not None
+
     def summary(self, shared, *, can_update):
         """Closing an item is historical. Flag a changed deliverable without rewriting history."""
         with self._lock:
@@ -246,7 +254,9 @@ class WorkBoard:
         revision = _number(args.get("revision"), "revision")
         row = self._item(item_id)
         if row["revision"] != revision:
-            raise ValueError(f"Work item {item_id} is at revision {row['revision']}. Read it before updating.")
+            owner = f" by {row['owner']}" if row["owner"] else ""
+            raise ValueError(f"Work item {item_id} is at revision {row['revision']}, {row['state']}{owner}. "
+                             "Read it before updating.")
         artifact = None
         if operation == "claim":
             if row["state"] != "open":

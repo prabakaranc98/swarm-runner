@@ -237,3 +237,37 @@ def test_live_overflow_receipts_and_projection_after_process_restart():
             assert row["goal"] and row["measured"] == 11 and row["repeated"] == 9
             assert row["exploration"]["peer_rows"] == (20 if mode == "team" else 0)
             assert row["exploration"]["prompt_rows"] == (25 if mode == "team" else 5)
+
+
+@pytest.mark.skipif("SWARM_CLOSING_ROOT" not in os.environ, reason="requires recorded live closing trials")
+def test_recorded_response_windows_and_trade_evidence():
+    import sqlite3
+    from contextlib import closing
+    root = Path(os.environ["SWARM_CLOSING_ROOT"]).resolve()
+    groups = {g["directory"]: g for g in campaigns(root)}
+    for group in ("closing-control", "closing-window"):
+        assert len(groups[group]["rows"]) == 3
+        for row in groups[group]["rows"]:
+            assert row["peak"] == 5 and not row["overlap"] and not row["pending"]
+            delivery = row["coordination"]
+            assert sum(r["late"] for r in delivery["by_round"].values()) == delivery["late"]
+            if not row["final_barrier"]:
+                assert group == "closing-control"
+                continue
+            assert group == "closing-window"
+            turns = [turn for agent in row["timeline"].values() for turn in agent]
+            assert len(turns) == 15
+            assert max(t["end"] for t in turns if t["round"] < 3) <= min(t["start"] for t in turns if t["round"] == 3)
+            assert all(d["late"] == 0 for k, d in delivery["by_round"].items() if k < 3)
+            path = root / group / row["name"] / "runs.sqlite"
+            with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True)) as db:
+                counts = db.execute("""SELECT count(*) FROM events WHERE kind='reply'
+                    GROUP BY agent_id,json_extract(payload_json,'$.round')""").fetchall()
+                assert len(counts) == 15 and max(n for n, in counts) <= row["calls_per_turn"]
+    for group in ("market-settlement", "market-visible"):
+        row, = groups[group]["rows"]
+        assert row["settlement"]["reciprocal"] > 0 and row["settlement"]["recorded"] == 0
+        assert not row["goal"]
+    assert len(groups["exploration-timing"]["rows"]) == 2
+    for row in groups["exploration-timing"]["rows"]:
+        assert any("invalid JSON" in issue for issue in row["failures"])

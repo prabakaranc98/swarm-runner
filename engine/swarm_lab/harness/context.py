@@ -29,6 +29,8 @@ class ContextPolicy(BaseModel):
     """Working set limits in characters. Monetary and token admission remain separate."""
     model_config = ConfigDict(extra="forbid", frozen=True)
     pace_tokens: bool = False
+    calls_per_turn: int | None = Field(default=None, ge=1, strict=True)
+    final_barrier: bool = False
     focus_work: bool = False
     fresh_board: bool = False
     track_changes: bool = False

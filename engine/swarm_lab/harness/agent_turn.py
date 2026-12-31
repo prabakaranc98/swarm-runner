@@ -652,6 +652,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
         if reason := ports.stop():
             return finish(reason)
         # Pace future calls, never the remaining actions in an already admitted reply.
+        if resumed is None and policy.calls_per_turn is not None and measured_calls >= policy.calls_per_turn:
+            return finish("paced")
         if resumed is None and should_yield_tokens(profile.token_allowance, used_tokens, measured_calls):
             return finish("paced")
         if resumed is not None:
@@ -749,6 +751,10 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                             "Deliver useful work before exploring further.")
                 if measured_calls and remaining * measured_calls < 2 * used_tokens:
                     guidance += " Likely last call this turn. Apply the evidence now."
+                bounded_result = ((bounded_result or "") + "\n" + guidance).strip()
+            if policy.calls_per_turn is not None:
+                left = policy.calls_per_turn - measured_calls
+                guidance = f"At most {left} model replies left this turn including this one. Budget may stop work sooner."
                 bounded_result = ((bounded_result or "") + "\n" + guidance).strip()
             supplement = profile.supplement
             if supplement:
@@ -918,6 +924,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             await ports.observe("prompt", {
                 "round": request.round_index, "turn_id": turn_id, "input_refs": input_refs, "message_inputs": inputs,
                 "memory_inputs": memory_inputs(memory_notes, user_text),
+                **({"replies_left": policy.calls_per_turn - measured_calls} if policy.calls_per_turn else {}),
                 **({"mail_presented": visible_mail, "mail_pending": len(snapshot.mail) - len(presented_mail)
                     - len(visible_mail)} if snapshot.mail else {}),
                 "shared_pages": pages,
@@ -1360,7 +1367,8 @@ def json_feedback(text: str, start: int) -> str:
                 else:
                     detail += " Check for an extra closing delimiter."
     return ("Invalid JSON. Nothing executed." + detail +
-            " Retry one action alone. Omit any trailing pass and wait for the result.")
+            ' Retry one action alone without the actions array. For a tool use '
+            '{"action":"tool","tool":"NAME","args":{}} with your parameters inside args. Wait for the result.')
 
 
 def truncation_advice(limit: int, tools, *, delivery_only=False) -> str:

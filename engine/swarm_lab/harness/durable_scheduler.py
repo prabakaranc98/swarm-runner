@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import math
 from collections import Counter
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Collection
 
 from swarm_lab.harness.activations import Activation, ActivationQueue, MessageDraft, OwnershipLost, TurnCommit
 
@@ -22,6 +22,7 @@ class DurableScheduler:
         on_settled: Callable[[Activation, TurnCommit], None] = lambda _activation, _commit: None,
         fail_fast: bool = False,
         defer_start: bool = False,
+        deferred_agents: Callable[[], Collection[str]] | None = None,
     ) -> None:
         if concurrency < 1 or inbox_limit < 1 or not math.isfinite(lease_seconds) or lease_seconds <= 0:
             raise ValueError("Capacity, inbox and lease limits must be positive")
@@ -36,6 +37,7 @@ class DurableScheduler:
         self.on_settled = on_settled
         self.fail_fast = fail_fast
         self.defer_start = defer_start
+        self.deferred_agents = deferred_agents
         self._serving: dict[str, asyncio.Event] = {}
 
     def post(self, run_id: str, event_id: str, message: MessageDraft) -> int:
@@ -105,6 +107,7 @@ class DurableScheduler:
                     for activation in self.store.claim_ready(
                         run_id, limit=limit, lease_seconds=self.lease_seconds, inbox_limit=self.inbox_limit,
                         defer_start=self.defer_start,
+                        **({"exclude": self.deferred_agents()} if self.deferred_agents else {}),
                     ):
                         tasks.add(asyncio.create_task(self._execute(activation)))
                         remaining -= 1

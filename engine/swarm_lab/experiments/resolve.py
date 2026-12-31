@@ -184,6 +184,17 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         or getattr(plugin, "turn_protocol", "") != "actions" or merged["panel_source"]
     ):
         raise ValueError("Project policies require synchronized live action rounds without panel replay")
+    if (policy.final_barrier or policy.calls_per_turn is not None) and (
+        merged["provider"] == "mock" or getattr(plugin, "turn_protocol", "") != "actions"
+    ):
+        raise ValueError("Turn limits and final barriers require live action agents")
+    if merged["dispute_panel_size"] and policy.calls_per_turn == 1:
+        raise ValueError("A dispute panel needs at least two replies to read evidence and then vote")
+    if policy.final_barrier and (
+        merged["scheduling"] != "independent" or merged["rounds"] < 2
+        or merged["speak_policy"] != "all" or n_agents < 2
+    ):
+        raise ValueError("A final barrier requires two or more independent agents with all speakers and at least two turns")
     if policy.trial_snapshot:
         if policy.share_trials:
             raise ValueError("Choose immediate trial sharing or a previous-round snapshot")
@@ -317,7 +328,8 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         plugin = get_teamwork_plugin(experiment)
         check_team = (bool(criteria) and merged["purpose"] == "work" and not merged["panel_source"]
                       and getattr(plugin, "review_policy", None) is not None)
-        producers = getattr(plugin, "required_writer_tools", ()) if merged["purpose"] == "work" else ()
+        needs_receipt = getattr(plugin, "requires_task_receipt", False)
+        producers = getattr(plugin, "required_writer_tools", ()) if merged["purpose"] == "work" or needs_receipt else ()
         if (producers or selections or grants or request.context_documents or profile_ids or trials or request.file_leads
                 or check_team or policy.final_check or merged["min_contributors"] or merged["final_writer"]):
             config = RunConfig.model_validate(merged)
@@ -375,6 +387,9 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
                 if producers and not any(tools.intersection(producers) for tools in scheduled.values()):
                     raise ValueError("No scheduled writer for the required output. Grant a scheduled agent "
                                      + " or ".join(producers))
+                if needs_receipt and not any("work_update" in tools and tools.intersection(producers)
+                                             for tools in scheduled.values()):
+                    raise ValueError("A scheduled writer must also have work_update for a task receipt")
             if check_team:
                 from swarm_lab.harness.review_policy import policy_for
                 policy_for(plugin).check_team(plugin.criteria, scheduled, kit)

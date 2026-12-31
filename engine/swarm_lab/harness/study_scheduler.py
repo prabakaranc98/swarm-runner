@@ -97,6 +97,7 @@ class IndependentStudyScheduler:
         snapshot: Callable[[dict[str, int]], dict[str, Any]],
         save_turn_cursors: Callable[[], bool] = lambda: False,
         stop_event: asyncio.Event | None = None,
+        final_barrier: bool = False,
     ) -> None:
         self.store = store
         self.run_id = run_id
@@ -110,6 +111,7 @@ class IndependentStudyScheduler:
         self.snapshot = snapshot
         self.save_turn_cursors = save_turn_cursors
         self.stop_event = stop_event
+        self.final_barrier = final_barrier
         self._scheduler: DurableScheduler | None = None
 
     def signal(self, topic: str, revision: int) -> None:
@@ -235,10 +237,19 @@ class IndependentStudyScheduler:
             if sparse else self.ticks - tick
             for identity, tick in positions.items()
         )
+        def deferred_agents() -> list[str]:
+            # Recompute from committed positions, including after a restart. A wait for
+            # board activity still has its own wake condition in the durable queue.
+            pending = {actor: next_tick(actor, tick) for actor, tick in positions.items()}
+            if any(tick is not None and tick < self.ticks for tick in pending.values()):
+                return [actor for actor, tick in pending.items() if tick == self.ticks]
+            return []
+
         if remaining:
             scheduler = DurableScheduler(
                 self.store, handle, concurrency=self.concurrency, on_settled=settled, fail_fast=True,
                 defer_start=True,
+                deferred_agents=deferred_agents if self.final_barrier else None,
             )
             self._scheduler = scheduler
             try:

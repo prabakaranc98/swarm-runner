@@ -116,6 +116,8 @@ export type OutputConstraint = {
 
 export type ContextPolicy = {
   pace_tokens?: boolean;
+  calls_per_turn?: number;
+  final_barrier?: boolean;
   focus_work?: boolean;
   fresh_board?: boolean;
   evidence_board?: boolean;

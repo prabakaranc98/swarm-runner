@@ -200,3 +200,47 @@ def test_document_prompt_matches_publishing_permissions(study):
     reader, writer = plugin.build_agents(cfg)
     assert "fs_write" not in plugin.system_prompt(reader, cfg)
     assert "fs_write" in plugin.system_prompt(writer, cfg)
+
+
+def test_barrier_preview_keeps_the_scheduled_turn_count_and_caps_the_call_estimate(study):
+    cfg = dict(options(study), scheduling="independent", rounds=2, n_agents=3, speak_policy="all")
+    assert sdk.preview(**cfg)["estimate"]["estimated_calls"] == 18
+    cfg["context_policy"] = dict(final_barrier=True, calls_per_turn=1)
+    assert sdk.preview(**cfg)["estimate"]["estimated_calls"] == 6
+    for edit in [dict(scheduling="rounds"), dict(rounds=1), dict(speak_policy="round_robin"),
+                 dict(context_policy={"calls_per_turn": True}), dict(context_policy={"calls_per_turn": 0})]:
+        with pytest.raises(ValueError):
+            sdk.preview(**(cfg | edit))
+
+
+def test_version_bound_task_receipt_does_not_survive_revision(tmp_path):
+    from swarm_lab.harness.work_board import WorkBoard
+    from swarm_lab.experiments.plugin import artifact_status
+    key = "museum_catalog"
+    space = SwarmSpace(tmp_path, ["a000"])
+    space.work_board = board = WorkBoard(tmp_path / "tasks.sqlite", space.private)
+    try:
+        sdk.register_document(key, goal="Catalog the museum", output="index.txt", require_task_receipt=True)
+        cfg = dict(options(key), n_agents=3, speak_policy="all")
+        grants = {f"a{i:03d}": ["fs_write"] if i == 0 else ["work_update"] for i in range(3)}
+        with pytest.raises(ValueError, match="work_update"):
+            sdk.preview(**cfg, tool_permissions=grants)
+        grants["a000"].append("work_update")
+        assert sdk.preview(**cfg, tool_permissions=grants)
+        plugin = TEAMWORK_PLUGINS[key]
+        def change(operation, **args):
+            board.update("a000", space.shared, dict(operation=operation, _operation_id=operation, **args))
+        space.shared.write("index.txt", "Object 1", agent_id="a000", round_index=1)
+        report = plugin.required_artifact_report(space)
+        assert not report["ok"] and plugin.pending_deliverable(artifact_status(report)) is None
+        change("post", title="Index", target_path="index.txt")
+        change("claim", id=1, revision=1)
+        assert not plugin.required_artifact_report(space)["ok"]
+        change("complete", id=1, revision=2, path="index.txt")
+        assert plugin.required_artifact_report(space)["ok"]
+        space.shared.write("index.txt", "Object 1", agent_id="a000", round_index=2)
+        assert plugin.required_artifact_report(space)["reason"] == "task_receipt"
+    finally:
+        board.close()
+        REGISTERED_STUDIES.pop(key, None)
+        TEAMWORK_PLUGINS.pop(key, None)

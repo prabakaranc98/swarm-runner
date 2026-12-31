@@ -398,6 +398,13 @@ class TeamworkEngine:
         harnesses = swarm.harnesses
         seq = self.store.next_seq(run_id)
         messages: list[SwarmMessage] = []
+        def board_history(name: str):
+            spec = kit.get(name)
+            if spec is None or spec.scope != "shared" or spec.effect != "board":
+                raise ValueError("Only shared board tools may supply public receipts")
+            return self.store.board_history(run_id, name)
+
+        space.board_history = board_history
         space.inbox_page = lambda who, offset: self.store.list_messages(
             run_id, recipient=who, newest_first=True, offset=offset, limit=4)
         channel = LocalMessageBoard(
@@ -631,6 +638,7 @@ class TeamworkEngine:
                 durable = IndependentStudyScheduler(
                     activation_store, run_id, concurrency=config.concurrency, ticks=config.rounds,
                     dispatch=dispatch, participation=participation,
+                    final_barrier=config.context_policy.final_barrier,
                     should_stop=stop_scheduling, record=record_schedule, on_progress=progress, snapshot=snapshot,
                     save_turn_cursors=lambda: config.provider != "mock" and plugin.turn_protocol == "actions" and not budget.exhausted,
                     stop_event=stop_event,
@@ -2200,7 +2208,7 @@ class TeamworkEngine:
                                     break
                         else:
                             harness.review_notice += "No shared deck yet. Publish dated findings, then synthesize slides.md."
-                    if key != assessed_writes:
+                    if key != assessed_writes or getattr(plugin, "requires_task_receipt", False):
                         report = artifact_status(required_artifact_report(plugin, space))
                         deliverable = deliverable_notice(report, artifact_names, last_main_turn=last_main_turn)
                         if phase == "main" and (pending := getattr(plugin, "pending_deliverable", None)):
@@ -2446,6 +2454,8 @@ class TeamworkEngine:
                         runtime_guide=config.context_policy.runtime_guide,
                         track_changes=bool(space.changes and not repair_job and phase == "main"),
                         response_deadline=(config.work_rounds if config.context_policy.response_round and phase == "main" else None),
+                        final_barrier=config.context_policy.final_barrier and phase == "main",
+                        closing_turn=config.context_policy.final_barrier and phase == "main" and round_index == config.rounds,
                         responding=config.context_policy.response_round and phase == "main" and round_index == config.work_rounds,
                     ), supplement=recap_text,
                     supplement_chars=CRITIQUE_CHARS if revision else RECAP_CHARS,

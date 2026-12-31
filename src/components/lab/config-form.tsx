@@ -67,6 +67,8 @@ type FormState = {
   panelSize: number;
   constraints: OutputConstraint[];
   paceTokens: boolean;
+  callsPerTurn: string;
+  finalBarrier: boolean;
   focusWork: boolean;
   freshBoard: boolean;
   trackChanges: boolean;
@@ -150,6 +152,8 @@ function defaultsFor(
     panelSize: 0,
     constraints: [],
     paceTokens: false,
+    callsPerTurn: "",
+    finalBarrier: false,
     focusWork: false,
     freshBoard: false,
     trackChanges: false,
@@ -242,6 +246,8 @@ export function ConfigForm({
   const canPanel = canStage && form.stagedReview && form.rounds >= 3 && form.repairRounds > 0 && form.nAgents >= 5;
   const canPace = liveRounds && !!spec?.supports_token_pacing;
   const canTrack = !!spec?.supports_change_requests && form.provider !== "mock";
+  const canBarrier = canTrack && form.scheduling === "independent" && form.nAgents >= 2
+    && form.rounds >= 2 && form.speakPolicy === "all";
   const canShareEvidence = canTrack && !!spec?.supports_evidence_board;
   const canFinish = canTrack && liveRounds && !canFocus && !(canStage && form.stagedReview);
   const canRespond = canFinish && form.trackChanges && !form.finalWriter && form.rounds >= 2
@@ -269,9 +275,12 @@ export function ConfigForm({
       file_leads: canFocus && Object.keys(form.fileLeads).length
         ? Object.fromEntries(Object.entries(form.fileLeads).filter(([,id]) => agentInTeam(id, form.nAgents))) : undefined,
       final_writer: canFinish && form.finalWriter && agentInTeam(form.finalWriter, form.nAgents) ? form.finalWriter : undefined,
-      context_policy: (canProject && (form.projectBoard || form.retainUpdates)) || (canShareTrials && form.shareTrials)
+      context_policy: (canBarrier && form.finalBarrier) || (canTrack && !!form.callsPerTurn)
+        || (canProject && (form.projectBoard || form.retainUpdates)) || (canShareTrials && form.shareTrials)
         || (canShareEvidence && form.evidenceBoard) || (canPace && form.paceTokens) || (canTrack && (form.trackChanges || form.freshBoard || form.runtimeGuide)) || (canFocus && (form.focusWork || form.recallPages))
         ? {pace_tokens:canPace && form.paceTokens, focus_work:canFocus && form.focusWork,
+           final_barrier:canBarrier && form.finalBarrier,
+           calls_per_turn:canTrack && form.callsPerTurn ? Number(form.callsPerTurn) : undefined,
            fresh_board:canTrack && form.freshBoard, track_changes:canTrack && form.trackChanges,
            evidence_board:canShareEvidence && form.evidenceBoard,
            response_round:canRespond && form.responseRound,
@@ -316,7 +325,7 @@ export function ConfigForm({
         id, title: title.trim(), content, agents: recipients.trim() ? documentAudience(recipients) : undefined,
       })) : undefined,
     }),
-    [form, teamwork, strictCapstone, hasDocuments, canStage, canPace, canPanel, canFocus, canTrack, canShareEvidence, canFinish, canRespond, canCritique, canCheck, canProject, canShareTrials, reviewEnabled, canRequireContributions],
+    [form, teamwork, strictCapstone, hasDocuments, canStage, canPace, canBarrier, canPanel, canFocus, canTrack, canShareEvidence, canFinish, canRespond, canCritique, canCheck, canProject, canShareTrials, reviewEnabled, canRequireContributions],
   );
 
   const estimate = quote?.payload === payload ? quote.result : null;
@@ -860,6 +869,16 @@ export function ConfigForm({
                   Independent agents advance at their own pace during the main phase. Timing changes are an experiment condition.
                 </p>
               </Field>
+              {canBarrier && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={form.finalBarrier}
+                  onChange={e => setForm(current => ({...current, finalBarrier:e.target.checked}))}/>
+                <span>Wait for peers before the final turn<br/><span className="text-xs text-muted-foreground">Earlier turns stay independent. No extra turns or budget are added.</span></span>
+              </label>}
+              {canTrack && <Field label="Model replies per action turn">
+                <input type="number" min={1} step={1} placeholder="Use normal turn limits" className="w-full rounded-md border bg-background p-2"
+                  value={form.callsPerTurn} onChange={e => setForm(current => ({...current, callsPerTurn:e.target.value}))}/>
+                <p className="text-xs text-muted-foreground">Optional maximum. Tool batches finish before yielding. Global spending limits still apply.</p>
+              </Field>}
               {canFocus && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
                 <input type="checkbox" className="mt-1" checked={form.focusWork}
                   onChange={e => setForm(current => ({...current, focusWork: e.target.checked}))}/>
@@ -1145,6 +1164,8 @@ export function ConfigForm({
           {estimate ? (
             <>
               <Metric label="Run token limit" value={estimate.config.budget_tokens.toLocaleString()} />
+              {estimate.config.context_policy?.final_barrier && <Metric label="Final turn" value="After peers" />}
+              {estimate.config.context_policy?.calls_per_turn && <Metric label="Replies per turn" value={String(estimate.config.context_policy.calls_per_turn)} />}
               {estimate.config.context_policy?.recall_pages && <Metric label="Passage recall" value="Enabled" />}
               {estimate.config.context_policy?.response_round && <Metric label="Last round" value={estimate.config.context_policy?.final_check ? "Read-only check" : "Authors first"} />}
               {estimate.config.context_policy?.peer_critique && <Metric label="Draft checks" value="Peer review" />}

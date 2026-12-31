@@ -34,10 +34,13 @@ def register_document(
     study_id: str, *, goal: str, output: str, check: Callable[[str], str | None] | None = None,
     tools: tuple[ToolSpec, ...] = (), name: str | None = None, evidence_tool: str | None = None,
     trial_projection: TrialProjection | None = None,
+    require_task_receipt: bool = False,
     stop_when_valid: bool = False, version: str = "1", writer_tools: tuple[str, ...] = ("fs_write",),
 ) -> str:
     """Register trusted Python code once per process. A check returns None or actionable feedback.
 
+    require_task_receipt additionally requires a completed task linked by the author
+    to the current shared write. Later revisions need their own receipt.
     trial_projection explicitly declassifies (parameters, metrics) from a successful
     private evidence_tool result. Return only public JSON fields. Bump version when
     the projection, grading or tool contract changes. Visibility is off by default.
@@ -45,6 +48,8 @@ def register_document(
     from swarm_lab.harness.outputs import _safe_name
     if not goal.strip() or not _safe_name(output) or output != output.strip():
         raise ValueError("Specify a goal and a visible relative output path")
+    if not isinstance(require_task_receipt, bool):
+        raise ValueError("require_task_receipt must be a boolean")
     if not isinstance(stop_when_valid, bool) or (stop_when_valid and not callable(check)):
         raise ValueError("stop_when_valid requires a document check")
     if not version.strip() or (check is not None and not callable(check)):
@@ -69,6 +74,9 @@ def register_document(
         required_writer_tools = producers
         trial_rule = projection
         document_contract = (version, goal, output, evidence_tool, stop_when_valid, check is not None, producers)
+        requires_task_receipt = require_task_receipt
+        if require_task_receipt:
+            document_contract += ("current_task_receipt",)
         if projection:
             document_contract += ("trial_projection",)
 
@@ -83,12 +91,17 @@ def register_document(
             instruction = ("Use a granted writer (" + ", ".join(writers) + ") in shared scope. "
                            "Read any existing version before editing." if writers else
                            "Send specific evidence to a writer. You have no publication tool.")
+            if require_task_receipt:
+                instruction += (" The publisher must claim a task and complete it against the final shared version. "
+                                "After a revision the publisher needs a new completion receipt.")
             return self.style_prompt(agent, config) + (
                 f"\nThe team must publish shared {output}. {instruction} Avoid repeating identical checks."
             )
 
         def pending_deliverable(self, report):
             from swarm_lab.harness.agent_turn import Contribution
+            if report.get("needs_task"):
+                return None
             if report["state"] != "present":
                 return Contribution(output, evidence_tool or "",
                                     f"Reconcile document fields with the conclusion. If supported, use a granted writer ({', '.join(producers)}) "
@@ -107,6 +120,13 @@ def register_document(
             problem = check(text) if check else None
             if problem is not None and (not isinstance(problem, str) or not problem.strip()):
                 raise ValueError("The document check must return None or a nonempty issue")
+            if problem is None and require_task_receipt:
+                row = space.shared.last_write(output)
+                if (space.work_board is None or row.get("write_id") != version["write_id"]
+                        or not space.work_board.completed_version(output, version["write_id"], row["agent_id"])):
+                    return dict(ok=False, path=output, reason="task_receipt", needs_task=True,
+                                detail=f"The current author {row.get('agent_id')} must complete a claimed task "
+                                       f"linked to {output}. Preserve the current file if correct.")
             return dict(ok=problem is None, path=output, reason="structure" if problem else None,
                         detail=problem[:700] if problem else "Document checks passed.")
 

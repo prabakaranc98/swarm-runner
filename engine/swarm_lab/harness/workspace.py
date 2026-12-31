@@ -290,6 +290,7 @@ class SwarmSpace:
         self.changes = None
         self.project = None
         self.inbox_page = None
+        self.board_history = None
 
     def agent(self, agent_id: str) -> Workspace:
         try:

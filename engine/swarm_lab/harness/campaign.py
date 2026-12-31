@@ -34,16 +34,23 @@ def shared_files(folder, paths):
     return files
 
 
-def coordination(db, run, config, show_board):
+def coordination(db, run, config, show_board, files=()):
     from swarm_lab.harness.communication_audit import communication_audit
     routes = {}
     totals, _ = communication_audit(db, run, routes=routes)
     updates, tasks = [], {}
+    versions = {file["path"]: (file["write_id"], file["author"]) for file in files}
+    by_round = {}
     for (raw,) in db.execute("SELECT payload_json FROM events WHERE run_id=? AND kind='message' ORDER BY seq", (run,)):
         msg = json.loads(raw)
         if not msg.get("recipients") or not msg.get("message_id"):
             continue
         route = routes.get(msg.get("message_id"), {})
+        if route:
+            bucket = by_round.setdefault(msg["round"], dict(addressed=0, late=0, shown=0))
+            bucket["addressed"] += route["addressed"]
+            bucket["late"] += route["no_later_prompt"]
+            bucket["shown"] += route["prompt_ids"] - route["excerpt_only"]
         if (show_board and config["topology"] == "broadcast_board" and config["n_agents"] > 2
                 and len(set(msg["recipients"])) == config["n_agents"]-1):
             updates.append(dict(sender=msg["sender"], text=msg["text"], tick=msg["round"],
@@ -56,10 +63,13 @@ def coordination(db, run, config, show_board):
         if (event.get("ok") and (item := result.get("work_item"))
                 and item["revision"] > tasks.get(item["id"], {}).get("revision", 0)):
             tasks[item["id"]] = {k:item.get(k) for k in ("id","state","owner","revision","suggested_peer")}
+            artifact = item.get("artifact") or {}
+            if item["state"] == "done" and artifact.get("path") in versions:
+                tasks[item["id"]]["current"] = versions[artifact["path"]] == (artifact.get("write_id"), item["owner"])
             if show_board:
                 tasks[item["id"]]["title"] = item.get("title")
                 tasks[item["id"]]["path"] = (item.get("artifact") or {}).get("path") or item.get("target_path")
-    return dict(messages=totals["messages"], addressed=totals["addressed"],
+    return dict(by_round=by_round, messages=totals["messages"], addressed=totals["addressed"],
                 tagged=totals["tagged_deliveries"], shown=totals["prompt_ids"]-totals["excerpt_only"],
                 late=totals["no_later_prompt"], cited=totals["cited_deliveries"], broadcasts=updates[-80:],
                 tasks=list(tasks.values())[:80], handoffs=totals["handoffs_in"])
@@ -130,6 +140,9 @@ def activity(db, folder, paths, show_board=False):
                 AND kind='reply' AND json_extract(payload_json,'$.reason')='truncated' GROUP BY agent_id""", (run,)):
         failures[f"{actor} reply truncated"] = count
     calls = {f"a{i:03d}": turns[f"a{i:03d}"] for i in range(cfg["n_agents"])}
+    for actor, count in db.execute("""SELECT agent_id, count(*) FROM events WHERE run_id=? AND kind='reply'
+            AND json_extract(payload_json,'$.reason')='invalid_json' GROUP BY agent_id""", (run,)):
+        failures[f"{actor} invalid JSON"] = count
     obs = db.execute("SELECT payload_json FROM teamwork_artifacts WHERE run_id=?", (run,)).fetchone()
     obs = json.loads(obs[0]) if obs else {}
     files = shared_files(root, paths)
@@ -146,7 +159,7 @@ def activity(db, folder, paths, show_board=False):
             if not any(f["path"] == job["path"] and f["write_id"] == job["write_id"] for f in files):
                 job["verdict"] = "unverified"
                 review["approved"] = False
-    delivery = coordination(db, run, cfg, show_board)
+    delivery = coordination(db, run, cfg, show_board, files)
     progress = exploration.report(files, obs)
     measured = sum(r.get("tests", 0) for r in progress["rounds"])
     peer_rows = prompt_rows = 0
@@ -157,7 +170,10 @@ def activity(db, folder, paths, show_board=False):
         prompt_rows += len(sources)
         peer_rows += sum(source != actor for source in sources)
     progress.update(prompt_rows=prompt_rows, peer_rows=peer_rows)
-    return dict(exploration=progress, study=study, share_trials=bool(cfg.get("context_policy", {}).get("share_trials")),
+    policy = cfg.get("context_policy") or {}
+    return dict(exploration=progress, study=study, scheduling=cfg.get("scheduling"),
+                final_barrier=policy.get("final_barrier", False), calls_per_turn=policy.get("calls_per_turn"),
+                settlement=obs.get("settlement"), share_trials=bool(cfg.get("context_policy", {}).get("share_trials")),
                 trial_snapshot=cfg.get("context_policy", {}).get("trial_snapshot"),
                 coordination=delivery, timeline=timing["timeline"], actions=actions,
                 occupancy=timing["occupancy"], id=run, status=status, stop=reason, tick=tick, rounds=cfg["rounds"], agents=cfg["n_agents"],

@@ -128,6 +128,7 @@ def artifact_status(report: dict) -> dict:
         "state": "present" if report["ok"] else "missing" if report.get("reason") in {None, "missing"} else "invalid",
         "path": report.get("path"),
         "detail": report.get("detail"),
+        **({"needs_task": True} if report.get("needs_task") else {}),
     }
 
 
