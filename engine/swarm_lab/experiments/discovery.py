@@ -62,6 +62,7 @@ SUBMISSION = ContributionRule(
     "Use fs_write in shared scope with your measured a, b and lesson. Explain the evidence. "
     "Compare alternatives after publishing.",
     parse_policy,
+    public_measurement=lambda p: f"a={p[0]} b={p[1]} training cost={score(p[0], p[1], 'train')}",
 )
 
 

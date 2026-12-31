@@ -1,0 +1,160 @@
+"""Pure contract checks plus optional offline audits of live, mixed-provider runs."""
+from contextlib import closing
+import json
+import os
+from pathlib import Path
+import sqlite3
+
+import pytest
+
+from swarm_lab.experiments.resolve import resolve_run_config
+from swarm_lab.harness.agent_turn import (
+    ActionCall, ActionReceipt, ContextSnapshot, Contribution, parse_actions, reserve_submission,
+)
+from swarm_lab.harness.change_audit import ChangeAudit
+from swarm_lab.harness.changes import ChangeRequests
+from swarm_lab.harness.manager import _validate_recovery_capabilities
+from swarm_lab.harness.workspace import Workspace
+from swarm_lab.sdk import audit_messages
+
+
+def test_decision_requires_named_peer_and_valid_disposition():
+    base = {"action": "say", "text": "Please check this section", "to": "writer"}
+    for extra in [{"decision": "declined"}, {"change_path": "report.md"}]:
+        payload = {**base, **extra}
+        assert parse_actions(json.dumps(payload))["actions"] == [payload]
+        del payload["to"]
+        assert parse_actions(json.dumps(payload))["broken"]
+    for extra in [{"change_path": "draft", "decision": "accepted"}, {"decision": "maybe"}]:
+        assert parse_actions(json.dumps({**base, **extra}))["broken"]
+
+
+@pytest.mark.parametrize("decision", ["blocked", "declined", "accepted"])
+def test_identity_and_duplicate_protection_survive_restart(tmp_path, decision):
+    space = Workspace(tmp_path)
+    first = space.write("survey.tsv", "county\tcount", agent_id="owner", round_index=1)
+    board = ChangeRequests()
+    request = {"change_path": "survey.tsv"}
+    with pytest.raises(ValueError, match="Read a page"):
+        board.prepare(space, "reader", "owner", request, [])
+    board.observed("reader", [first])
+    with pytest.raises(ValueError, match="current shared file author"):
+        board.prepare(space, "reader", "someone_else", request, [])
+    receipt = board.prepare(space, "reader", "owner", request, [])
+    board.delivered("key", "reader", "owner", "Missing response counts", receipt)
+    assert not board.reminders("someone_else", space)
+    action = {"decision": decision}
+    for actor, peer, refs in [("other", "reader", ["msg-key"]), ("owner", "reader", []),
+                              ("owner", "other", ["msg-key"])]:
+        with pytest.raises(ValueError):
+            board.prepare(space, actor, peer, action, refs)
+    answer = board.prepare(space, "owner", "reader", action, ["msg-key"])
+    board.delivered("reply", "owner", "reader", "Checked", answer)
+    restored = ChangeRequests(json.loads(json.dumps(board.checkpoint())))
+    assert bool(restored.reminders("owner", space)) == (decision == "accepted")
+    with pytest.raises(ValueError, match="already requested"):
+        restored.prepare(space, "reader", "owner", request, [])
+    next_write = space.write("survey.tsv", "county\tcount", agent_id="owner", round_index=2)
+    assert not restored.reminders("owner", space)
+    with pytest.raises(ValueError, match="changed"):
+        restored.prepare(space, "reader", "owner", request, [])
+    restored.observed("reader", [next_write])
+    assert restored.prepare(space, "reader", "owner", request, [])["version"] == 2
+
+
+def test_direct_recall_is_scoped_and_checkpointed():
+    board = ChangeRequests()
+    for i in range(12):
+        board.remember(str(i), f"source{i}", "owner", f"row{i}")
+    board.remember("new", "source4", "owner", "replacement")
+    restored = ChangeRequests(json.loads(json.dumps(board.checkpoint())))
+    saved = restored.context("owner")
+    assert not restored.context("reader")
+    assert len(saved) == 8 and saved[0][0] == "new" and "4" not in dict(saved)
+
+
+def test_final_slots_preserve_read_access_for_changed_or_partial_versions():
+    target = Contribution("survey.tsv", "", "Review", "invalid")
+    snapshot = ContextSnapshot([], "", shared_versions={"survey.tsv": "new"}, contribution=target)
+    action = ActionCall({"tool": "fs_read", "args": {}}, "turn", "read", "mistral", [], 0, 0, 0)
+    read = dict(path="survey.tsv", write_id="new", scope="shared")
+
+    def receipt(**changes):
+        return ActionReceipt(action, dict(ok=True, result=read | changes))
+
+    assert not reserve_submission(snapshot, [], 2)
+    assert not reserve_submission(snapshot, [receipt()], 3)
+    for wrong in (dict(write_id="old"), dict(scope="private"), dict(next_offset=150), dict(path="other")):
+        assert not reserve_submission(snapshot, [receipt(**wrong)], 1)
+    assert reserve_submission(snapshot, [receipt()], 1)
+    assert not reserve_submission(ContextSnapshot([], ""), [receipt()], 1)
+
+
+def test_intervening_unidentified_render_breaks_a_citation_chain():
+    audit = ChangeAudit()
+    audit.message("key", {"recipients": ["author"], "sender": "peer",
+                          "change": {"kind": "request", "path": "slide.htm", "base": "a", "version": 1}})
+    audit.write(1, dict(path="slide.htm", write_id="a", sha256="first"), [])
+    audit.write(2, dict(path="slide.htm"), [])
+    audit.write(3, dict(path="slide.htm", agent_id="author", turn_id="3", write_id="b", sha256="last"), ["key"])
+    audit.write(4, dict(path="slide.htm"), [])
+    route = {}
+    audit.attach("key", route)
+    assert route["change"]["state"] == "superseded"
+    assert not route["writes"][0]["latest"]
+    assert route["writes"][0]["version"] == 3
+
+
+def test_validate_writer_and_legacy_recovery():
+    base = dict(experiment="dispatch_search", n_agents=4, provider="mistral", rounds=2, final_writer="a000")
+    assert resolve_run_config(base).final_writer == "a000"
+    for extra in [dict(scheduling="independent"), dict(experiment="newsletter"),
+                  dict(tool_permissions={"a000": ["fs_read"]}), dict(speak_policy="round_robin")]:
+        with pytest.raises(ValueError, match="[Ff]inal writer"):
+            resolve_run_config(base | extra)
+    config = resolve_run_config(base | dict(scheduling="independent", final_writer=None))
+    old = config.model_dump(mode="json")
+    old.pop("final_writer")
+    old["context_policy"].pop("track_changes")
+    _validate_recovery_capabilities(config, {"config": old})
+
+
+@pytest.mark.skipif(not os.getenv("SWARM_CHANGE_DB"), reason="Requires recorded procurement trials")
+def test_actual_corrections_and_late_delivery():
+    path = Path(os.environ["SWARM_CHANGE_DB"])
+    runs = []
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        for run, config, stop in db.execute("""SELECT id,config_json,stop_reason FROM runs
+                WHERE status IN ('completed','failed') AND json_extract(config_json,'$.experiment')='market_order'"""):
+            record = audit_messages(run, directory=path.parent)
+            cases = [x for x in record["messages"].values() if x.get("change")]
+            runs.extend(cases)
+            if json.loads(config).get("final_writer") and stop != "provider_error":
+                events = [(seq, who, json.loads(raw)) for seq, who, raw in db.execute(
+                    "SELECT seq,agent_id,payload_json FROM events WHERE run_id=? AND kind='agent_turn'", (run,))]
+                last = json.loads(config)["rounds"]
+                final = [(s, a, d["stage"]) for s, a, d in events if d["round"] == last]
+                if final:
+                    writer = next(s for s, a, stage in final if a == "a000" and stage == "started")
+                    assert {a for s, a, stage in final if s < writer and stage == "finished"} == {"a001", "a002"}
+    assert any(c["no_later_prompt"] and c["change"]["state"] == "open" for c in runs)
+    revised = [c for c in runs if c["change"]["state"] == "revised"]
+    assert revised and all(c["prompt_ids"] and c["cited_deliveries"] for c in revised)
+    assert any(w["latest"] for c in revised for w in c["writes"])
+    assert any(not w["latest"] for c in revised for w in c["writes"])
+
+
+@pytest.mark.skipif(not os.getenv("SWARM_CHANGE_DB"), reason="Requires a recorded last-message opportunity")
+def test_delivery_after_last_tool_is_metered_and_cannot_call_more_tools():
+    path = Path(os.environ["SWARM_CHANGE_DB"])
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        deliveries = db.execute("""SELECT run_id,agent_id,json_extract(payload_json,'$.turn_id')
+            FROM events WHERE kind='prompt' AND json_extract(payload_json,'$.delivery_only')=1""").fetchall()
+        assert deliveries
+        for run, agent, turn in deliveries:
+            actions = db.execute("""SELECT payload_json FROM events WHERE run_id=? AND agent_id=?
+                AND json_extract(payload_json,'$.turn_id')=? AND kind='action'""", (run, agent, turn)).fetchall()
+            assert all(json.loads(raw)["tried"]["action"] in ("say", "pass") for raw, in actions)
+            assert db.execute("""SELECT count(*) FROM traces WHERE run_id=? AND kind='model_attempt'
+                AND json_extract(payload_json,'$.turn_id')=? AND json_extract(payload_json,'$.state')='settled'""",
+                (run, turn)).fetchone()[0] == 1

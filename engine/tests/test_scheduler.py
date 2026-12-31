@@ -59,7 +59,8 @@ async def test_fast_agent_advances_without_waiting_for_slow_peers():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("mode", ["rounds", "independent"])
-async def test_concurrency_and_serial_agent_order_hold_at_scale(mode):
+@pytest.mark.parametrize("population,slots", [(1, 1), (5, 1), (5, 5), (6, 4), (7, 7), (10, 3), (100, 7)])
+async def test_concurrency_and_serial_agent_order_hold_at_scale(mode, population, slots):
     active = set()
     peak = 0
     seen = defaultdict(list)
@@ -75,16 +76,17 @@ async def test_concurrency_and_serial_agent_order_hold_at_scale(mode):
         active.remove(item.agent_id)
         return "pass"
 
-    workers = [LocalAgentWorker(f"a{index}", turn) for index in range(100)]
-    scheduler = AgentScheduler(workers, concurrency=7, on_event=events.append)
+    workers = [LocalAgentWorker(f"a{index}", turn) for index in range(population)]
+    scheduler = AgentScheduler(workers, concurrency=slots, on_event=events.append)
     if mode == "independent":
         await scheduler.run_independent(ticks=3, should_stop=lambda: False)
     else:
         for tick in range(1, 4):
             await scheduler.run_round([TurnAssignment(worker.agent_id, tick) for worker in workers], should_stop=lambda: False)
-    assert peak == 7
+    assert peak == slots
+    assert set(seen) == {worker.agent_id for worker in workers}
     assert all(ticks == [1, 2, 3] for ticks in seen.values())
-    assert Counter(event.stage for event in events) == {"queued": 300, "started": 300, "finished": 300}
+    assert Counter(event.stage for event in events) == dict.fromkeys(("queued","started","finished"), population * 3)
     assert all(event.outcome == "pass" for event in events if event.stage == "finished")
 
 

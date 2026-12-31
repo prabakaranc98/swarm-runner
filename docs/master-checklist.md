@@ -2,9 +2,11 @@
 
 [Release gates and experiment plan](release-plan.md) · [SDK for external studies](../examples/README.md) · [Architecture patterns](swarm-architecture-patterns.md) · [Measured collaboration and SDK trials](evaluations/sdk-and-contributions.md)
 
+- [x] Separate [runtime guarantees from experimental outcomes](evaluations/luna-mechanics.md). Replay ten real runs and detect five classes of damaged evidence.
 - [x] Build a private wheel, test a custom experiment outside the checkout and trace an attributed correction to a graded file.
 - [x] Expose optional verified contribution minimums in scheduling and forecasting, including recorded outcomes.
-- [ ] P0 Track outstanding corrections through acknowledged ownership, a saved revision and independent recheck. Measure wasted calls after validation.
+- [x] Follow versioned correction requests through prompt exposure, decisions and cited writes. [Nine live procurement trials](evaluations/procurement.md) include two validated orders.
+- [ ] P0 Force a final submission under step pressure, then verify independent recheck and provider-failure recovery. One live Luna final writer corrected a draft before the limit. Measure wasted calls after validation.
 - [ ] P1 Compare onboarding with fresh developers, match single-agent and swarm budgets, and verify scaling across provider limits.
 
 **Release status · local research preview, December 30, 2026.** One main branch. A study defines a goal, permissions and judging rules. Live models choose their actions. One agent and ten agents should work through the same private harness. Increasing population is useful only when the measured outcome improves at an acceptable cost.

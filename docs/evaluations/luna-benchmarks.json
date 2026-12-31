@@ -1,0 +1,1425 @@
+[
+  {
+    "study": "dispatch_search",
+    "split": "heldout/69",
+    "references": [
+      {
+        "name": "Arrival order",
+        "objective": 2437.417,
+        "cases": [
+          2142,
+          2237,
+          2290,
+          2831,
+          2163,
+          2234,
+          2558,
+          2254,
+          3018,
+          3386,
+          1282,
+          2854
+        ]
+      },
+      {
+        "name": "Shortest job first",
+        "objective": 1820.583,
+        "cases": [
+          1214,
+          1974,
+          1790,
+          1920,
+          1283,
+          1425,
+          2502,
+          1524,
+          2531,
+          2307,
+          855,
+          2522
+        ]
+      },
+      {
+        "name": "Highest weight first",
+        "objective": 1790,
+        "cases": [
+          1186,
+          1789,
+          1767,
+          2171,
+          1295,
+          1516,
+          2361,
+          1640,
+          2785,
+          1841,
+          777,
+          2352
+        ]
+      },
+      {
+        "name": "289-pair validation search (3, -5)",
+        "objective": 1615.083,
+        "cases": [
+          1069,
+          1699,
+          1623,
+          1765,
+          1253,
+          1295,
+          2224,
+          1384,
+          2387,
+          1845,
+          720,
+          2117
+        ]
+      },
+      {
+        "name": "Exact WSPT",
+        "objective": 1596.5,
+        "cases": [
+          1055,
+          1699,
+          1611,
+          1730,
+          1219,
+          1260,
+          2222,
+          1375,
+          2387,
+          1788,
+          695,
+          2117
+        ]
+      }
+    ],
+    "trials": [
+      {
+        "id": "0a5e5d4d3f57458b81fd9523620ce2f9",
+        "study": "dispatch_search",
+        "seed": 69,
+        "agents": 5,
+        "name": "5 agents",
+        "status": "completed",
+        "stop": "rounds_completed",
+        "seconds": 19.063,
+        "peak": 5,
+        "calls": {
+          "gpt-6-luna": 66
+        },
+        "tokens": 87313,
+        "usd": 0.0099397,
+        "objective": 1820.583,
+        "measurements": 42,
+        "distinct": 3,
+        "messages": 0,
+        "tested": [
+          {
+            "parameters": [
+              0,
+              0
+            ],
+            "times": 23
+          },
+          {
+            "parameters": [
+              1,
+              0
+            ],
+            "times": 16
+          },
+          {
+            "parameters": [
+              0,
+              1
+            ],
+            "times": 3
+          }
+        ],
+        "submissions": 5,
+        "agent": "a001",
+        "weights": [
+          1,
+          0
+        ],
+        "cases": [
+          1214,
+          1974,
+          1790,
+          1920,
+          1283,
+          1425,
+          2502,
+          1524,
+          2531,
+          2307,
+          855,
+          2522
+        ],
+        "delta_vs_reference": {
+          "Arrival order": -616.834,
+          "Shortest job first": 0.0,
+          "Highest weight first": 30.583,
+          "289-pair validation search (3, -5)": 205.5,
+          "Exact WSPT": 224.083
+        }
+      },
+      {
+        "id": "15b5a170f805485c99204e881329ca78",
+        "study": "dispatch_search",
+        "seed": 69,
+        "agents": 6,
+        "name": "6 agents",
+        "status": "completed",
+        "stop": "rounds_completed",
+        "seconds": 23.197,
+        "peak": 6,
+        "calls": {
+          "gpt-6-luna": 66
+        },
+        "tokens": 88398,
+        "usd": 0.0101562,
+        "objective": 1820.583,
+        "measurements": 43,
+        "distinct": 5,
+        "messages": 1,
+        "tested": [
+          {
+            "parameters": [
+              0,
+              0
+            ],
+            "times": 22
+          },
+          {
+            "parameters": [
+              1,
+              0
+            ],
+            "times": 11
+          },
+          {
+            "parameters": [
+              0,
+              1
+            ],
+            "times": 5
+          },
+          {
+            "parameters": [
+              1,
+              1
+            ],
+            "times": 4
+          },
+          {
+            "parameters": [
+              2,
+              1
+            ],
+            "times": 1
+          }
+        ],
+        "submissions": 6,
+        "agent": "a001",
+        "weights": [
+          1,
+          0
+        ],
+        "cases": [
+          1214,
+          1974,
+          1790,
+          1920,
+          1283,
+          1425,
+          2502,
+          1524,
+          2531,
+          2307,
+          855,
+          2522
+        ],
+        "delta_vs_reference": {
+          "Arrival order": -616.834,
+          "Shortest job first": 0.0,
+          "Highest weight first": 30.583,
+          "289-pair validation search (3, -5)": 205.5,
+          "Exact WSPT": 224.083
+        }
+      },
+      {
+        "id": "a26d9aad028d427da3f688cd19fad0fc",
+        "study": "dispatch_search",
+        "seed": 69,
+        "agents": 7,
+        "name": "7 agents",
+        "status": "completed",
+        "stop": "rounds_completed",
+        "seconds": 20.264,
+        "peak": 7,
+        "calls": {
+          "gpt-6-luna": 78
+        },
+        "tokens": 103587,
+        "usd": 0.0118007,
+        "objective": 1820.583,
+        "measurements": 49,
+        "distinct": 3,
+        "messages": 0,
+        "tested": [
+          {
+            "parameters": [
+              0,
+              0
+            ],
+            "times": 29
+          },
+          {
+            "parameters": [
+              1,
+              0
+            ],
+            "times": 12
+          },
+          {
+            "parameters": [
+              0,
+              1
+            ],
+            "times": 8
+          }
+        ],
+        "submissions": 7,
+        "agent": "a001",
+        "weights": [
+          1,
+          0
+        ],
+        "cases": [
+          1214,
+          1974,
+          1790,
+          1920,
+          1283,
+          1425,
+          2502,
+          1524,
+          2531,
+          2307,
+          855,
+          2522
+        ],
+        "delta_vs_reference": {
+          "Arrival order": -616.834,
+          "Shortest job first": 0.0,
+          "Highest weight first": 30.583,
+          "289-pair validation search (3, -5)": 205.5,
+          "Exact WSPT": 224.083
+        }
+      },
+      {
+        "id": "1f62f93b1e9b4480ba0459c8a16f9059",
+        "study": "dispatch_search",
+        "seed": 69,
+        "agents": 5,
+        "name": "5 agents \u00b7 Guidance",
+        "status": "completed",
+        "stop": "rounds_completed",
+        "seconds": 19.282,
+        "peak": 5,
+        "calls": {
+          "gpt-6-luna": 67
+        },
+        "tokens": 94440,
+        "usd": 0.0109808,
+        "objective": 1655.333,
+        "measurements": 44,
+        "distinct": 6,
+        "messages": 4,
+        "tested": [
+          {
+            "parameters": [
+              0,
+              0
+            ],
+            "times": 18
+          },
+          {
+            "parameters": [
+              1,
+              0
+            ],
+            "times": 17
+          },
+          {
+            "parameters": [
+              1,
+              1
+            ],
+            "times": 4
+          },
+          {
+            "parameters": [
+              -1,
+              0
+            ],
+            "times": 2
+          },
+          {
+            "parameters": [
+              0,
+              1
+            ],
+            "times": 2
+          },
+          {
+            "parameters": [
+              1,
+              -1
+            ],
+            "times": 1
+          }
+        ],
+        "submissions": 5,
+        "agent": "a002",
+        "weights": [
+          1,
+          -1
+        ],
+        "cases": [
+          1095,
+          1738,
+          1631,
+          1771,
+          1239,
+          1303,
+          2350,
+          1384,
+          2487,
+          1914,
+          701,
+          2251
+        ],
+        "delta_vs_reference": {
+          "Arrival order": -782.084,
+          "Shortest job first": -165.25,
+          "Highest weight first": -134.667,
+          "289-pair validation search (3, -5)": 40.25,
+          "Exact WSPT": 58.833
+        }
+      },
+      {
+        "id": "5096600e6b0c49cabe22114a085eb524",
+        "study": "dispatch_search",
+        "seed": 69,
+        "agents": 5,
+        "name": "5 agents \u00b7 Board",
+        "status": "completed",
+        "stop": "rounds_completed",
+        "seconds": 22.305,
+        "peak": 5,
+        "calls": {
+          "gpt-6-luna": 59
+        },
+        "tokens": 85570,
+        "usd": 0.009761,
+        "objective": 1820.583,
+        "measurements": 38,
+        "distinct": 5,
+        "messages": 3,
+        "tested": [
+          {
+            "parameters": [
+              1,
+              0
+            ],
+            "times": 23
+          },
+          {
+            "parameters": [
+              0,
+              0
+            ],
+            "times": 8
+          },
+          {
+            "parameters": [
+              2,
+              0
+            ],
+            "times": 3
+          },
+          {
+            "parameters": [
+              0,
+              1
+            ],
+            "times": 2
+          },
+          {
+            "parameters": [
+              1,
+              1
+            ],
+            "times": 2
+          }
+        ],
+        "submissions": 5,
+        "agent": "a000",
+        "weights": [
+          1,
+          0
+        ],
+        "cases": [
+          1214,
+          1974,
+          1790,
+          1920,
+          1283,
+          1425,
+          2502,
+          1524,
+          2531,
+          2307,
+          855,
+          2522
+        ],
+        "delta_vs_reference": {
+          "Arrival order": -616.834,
+          "Shortest job first": 0.0,
+          "Highest weight first": 30.583,
+          "289-pair validation search (3, -5)": 205.5,
+          "Exact WSPT": 224.083
+        }
+      },
+      {
+        "id": "2e0463bce5ad413d8d0c858f9fb2da83",
+        "study": "dispatch_search",
+        "seed": 69,
+        "agents": 5,
+        "name": "5 agents \u00b7 Board + guidance",
+        "status": "completed",
+        "stop": "rounds_completed",
+        "seconds": 42.635,
+        "peak": 5,
+        "calls": {
+          "gpt-6-luna": 68
+        },
+        "tokens": 105860,
+        "usd": 0.0121244,
+        "objective": 1655.333,
+        "measurements": 43,
+        "distinct": 9,
+        "messages": 9,
+        "tested": [
+          {
+            "parameters": [
+              1,
+              0
+            ],
+            "times": 12
+          },
+          {
+            "parameters": [
+              0,
+              0
+            ],
+            "times": 9
+          },
+          {
+            "parameters": [
+              1,
+              1
+            ],
+            "times": 5
+          },
+          {
+            "parameters": [
+              -1,
+              1
+            ],
+            "times": 5
+          },
+          {
+            "parameters": [
+              1,
+              -1
+            ],
+            "times": 4
+          },
+          {
+            "parameters": [
+              0,
+              1
+            ],
+            "times": 3
+          },
+          {
+            "parameters": [
+              -1,
+              0
+            ],
+            "times": 3
+          },
+          {
+            "parameters": [
+              2,
+              -2
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              1,
+              -2
+            ],
+            "times": 1
+          }
+        ],
+        "submissions": 5,
+        "agent": "a001",
+        "weights": [
+          1,
+          -1
+        ],
+        "cases": [
+          1095,
+          1738,
+          1631,
+          1771,
+          1239,
+          1303,
+          2350,
+          1384,
+          2487,
+          1914,
+          701,
+          2251
+        ],
+        "delta_vs_reference": {
+          "Arrival order": -782.084,
+          "Shortest job first": -165.25,
+          "Highest weight first": -134.667,
+          "289-pair validation search (3, -5)": 40.25,
+          "Exact WSPT": 58.833
+        }
+      }
+    ]
+  },
+  {
+    "study": "fuel_economy",
+    "split": "1981\u201382",
+    "references": [
+      {
+        "name": "Training median",
+        "center": 19.95,
+        "radius": 10.05,
+        "mae": 11.17333,
+        "coverage": 0.41667,
+        "interval_score": 77.5,
+        "objective": 19.50968
+      },
+      {
+        "name": "Weight + year",
+        "features": [
+          "weight",
+          "year"
+        ],
+        "ridge": 1,
+        "radius": 7,
+        "validation": 10.40126,
+        "objective": 6.12501,
+        "yearly_mae": {
+          "81": 3.9189,
+          "82": 4.1665
+        },
+        "coverage": 0.85,
+        "interval_score": 19.5848,
+        "n": 60,
+        "mae": 4.04683,
+        "bias": -3.37525,
+        "baseline_mae": 11.17333
+      },
+      {
+        "name": "48-model validation search",
+        "features": [
+          "acceleration",
+          "cylinders",
+          "displacement",
+          "horsepower",
+          "inv_weight",
+          "japan",
+          "us",
+          "weight",
+          "weight_sq",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 0.1,
+        "radius": 11,
+        "validation": 9.02697,
+        "objective": 6.02229,
+        "yearly_mae": {
+          "81": 3.0364,
+          "82": 3.654
+        },
+        "coverage": 0.96667,
+        "interval_score": 23.6826,
+        "n": 60,
+        "mae": 3.35551,
+        "bias": -2.69858,
+        "baseline_mae": 11.17333
+      }
+    ],
+    "trials": [
+      {
+        "id": "ac9b96286f8648e6a6d1a9962ee3c55b",
+        "study": "fuel_economy",
+        "seed": 7,
+        "agents": 5,
+        "name": "5 agents",
+        "status": "failed",
+        "stop": "required_artifact_invalid",
+        "seconds": 34.562,
+        "peak": 5,
+        "calls": {
+          "gpt-6-luna": 50
+        },
+        "tokens": 129284,
+        "usd": 0.01501,
+        "objective": 6.79985,
+        "measurements": 12,
+        "distinct": 8,
+        "messages": 9,
+        "tested": [
+          {
+            "parameters": [
+              [
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 4
+          },
+          {
+            "parameters": [
+              [
+                "acceleration",
+                "cylinders",
+                "displacement",
+                "horsepower",
+                "japan",
+                "us",
+                "weight",
+                "year"
+              ],
+              10,
+              10
+            ],
+            "times": 2
+          },
+          {
+            "parameters": [
+              [
+                "cylinders",
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              10,
+              10
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "weight",
+                "year",
+                "year_weight"
+              ],
+              10,
+              10
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "acceleration",
+                "cylinders",
+                "displacement",
+                "horsepower",
+                "japan",
+                "us",
+                "weight",
+                "year"
+              ],
+              10,
+              7
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "acceleration",
+                "cylinders",
+                "horsepower",
+                "japan",
+                "us",
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "cylinders",
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              10,
+              15
+            ],
+            "times": 1
+          }
+        ],
+        "submissions": 5,
+        "agent": "a001",
+        "features": [
+          "acceleration",
+          "cylinders",
+          "displacement",
+          "horsepower",
+          "japan",
+          "us",
+          "weight",
+          "year"
+        ],
+        "ridge": 10,
+        "radius": 10,
+        "validation": 9.81202,
+        "yearly_mae": {
+          "81": 3.9463,
+          "82": 4.4943
+        },
+        "coverage": 0.96667,
+        "interval_score": 23.055,
+        "n": 60,
+        "mae": 4.22948,
+        "bias": -3.75909,
+        "baseline_mae": 11.17333,
+        "delta_vs_reference": {
+          "Training median": -12.70983,
+          "Weight + year": 0.67484,
+          "48-model validation search": 0.77756
+        }
+      },
+      {
+        "id": "6545c31aa29947b3993f175f0ae35e3e",
+        "study": "fuel_economy",
+        "seed": 7,
+        "agents": 6,
+        "name": "6 agents",
+        "status": "failed",
+        "stop": "review_limit",
+        "seconds": 34.764,
+        "peak": 6,
+        "calls": {
+          "gpt-6-luna": 52
+        },
+        "tokens": 133374,
+        "usd": 0.0153974,
+        "objective": 6.07675,
+        "measurements": 15,
+        "distinct": 9,
+        "messages": 7,
+        "tested": [
+          {
+            "parameters": [
+              [
+                "cylinders",
+                "horsepower",
+                "inv_weight",
+                "weight",
+                "year",
+                "year_weight"
+              ],
+              1,
+              9
+            ],
+            "times": 4
+          },
+          {
+            "parameters": [
+              [
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 3
+          },
+          {
+            "parameters": [
+              [
+                "acceleration",
+                "cylinders",
+                "displacement",
+                "horsepower",
+                "japan",
+                "us",
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 2
+          },
+          {
+            "parameters": [
+              [
+                "cylinders",
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "acceleration",
+                "cylinders",
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "cylinders",
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              10,
+              10
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "weight",
+                "year",
+                "year_weight"
+              ],
+              10,
+              10
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "cylinders",
+                "horsepower",
+                "inv_weight",
+                "weight",
+                "year",
+                "year_weight"
+              ],
+              10,
+              9
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "weight",
+                "year",
+                "year_weight"
+              ],
+              10,
+              8
+            ],
+            "times": 1
+          }
+        ],
+        "submissions": 6,
+        "agent": "a005",
+        "features": [
+          "cylinders",
+          "horsepower",
+          "inv_weight",
+          "weight",
+          "year",
+          "year_weight"
+        ],
+        "ridge": 1,
+        "radius": 9,
+        "validation": 9.46046,
+        "yearly_mae": {
+          "81": 3.32,
+          "82": 3.9713
+        },
+        "coverage": 0.96667,
+        "interval_score": 21.055,
+        "n": 60,
+        "mae": 3.6565,
+        "bias": -3.12716,
+        "baseline_mae": 11.17333,
+        "delta_vs_reference": {
+          "Training median": -13.43293,
+          "Weight + year": -0.04826,
+          "48-model validation search": 0.05446
+        }
+      },
+      {
+        "id": "0f11c09157d049cc9bb5c263f73d4f68",
+        "study": "fuel_economy",
+        "seed": 7,
+        "agents": 7,
+        "name": "7 agents",
+        "status": "failed",
+        "stop": "review_limit",
+        "seconds": 40.347,
+        "peak": 7,
+        "calls": {
+          "gpt-6-luna": 75
+        },
+        "tokens": 198604,
+        "usd": 0.0224328,
+        "objective": 7.06652,
+        "measurements": 25,
+        "distinct": 10,
+        "messages": 8,
+        "tested": [
+          {
+            "parameters": [
+              [
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 11
+          },
+          {
+            "parameters": [
+              [
+                "acceleration",
+                "cylinders",
+                "displacement",
+                "horsepower",
+                "japan",
+                "us",
+                "weight",
+                "year"
+              ],
+              10,
+              12
+            ],
+            "times": 4
+          },
+          {
+            "parameters": [
+              [
+                "weight",
+                "year",
+                "year_weight"
+              ],
+              10,
+              10
+            ],
+            "times": 2
+          },
+          {
+            "parameters": [
+              [
+                "cylinders",
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              10,
+              10
+            ],
+            "times": 2
+          },
+          {
+            "parameters": [
+              [
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              10,
+              9
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              10,
+              8
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              10,
+              12
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "inv_weight",
+                "weight",
+                "year"
+              ],
+              10,
+              8
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "weight",
+                "year"
+              ],
+              1,
+              12
+            ],
+            "times": 1
+          }
+        ],
+        "submissions": 7,
+        "agent": "a003",
+        "features": [
+          "acceleration",
+          "cylinders",
+          "displacement",
+          "horsepower",
+          "japan",
+          "us",
+          "weight",
+          "year"
+        ],
+        "ridge": 10,
+        "radius": 12,
+        "validation": 9.71543,
+        "yearly_mae": {
+          "81": 3.9463,
+          "82": 4.4943
+        },
+        "coverage": 0.96667,
+        "interval_score": 25.7217,
+        "n": 60,
+        "mae": 4.22948,
+        "bias": -3.75909,
+        "baseline_mae": 11.17333,
+        "delta_vs_reference": {
+          "Training median": -12.44316,
+          "Weight + year": 0.94151,
+          "48-model validation search": 1.04423
+        }
+      },
+      {
+        "id": "8e9f0fb91bcf4878bba125607c9f6333",
+        "study": "fuel_economy",
+        "seed": 7,
+        "agents": 10,
+        "name": "10 agents",
+        "status": "failed",
+        "stop": "review_limit",
+        "seconds": 44.314,
+        "peak": 10,
+        "calls": {
+          "gpt-6-luna": 109
+        },
+        "tokens": 296813,
+        "usd": 0.0330017,
+        "objective": 6.74945,
+        "measurements": 42,
+        "distinct": 15,
+        "messages": 7,
+        "tested": [
+          {
+            "parameters": [
+              [
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              1,
+              12
+            ],
+            "times": 12
+          },
+          {
+            "parameters": [
+              [
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 10
+          },
+          {
+            "parameters": [
+              [
+                "acceleration",
+                "displacement",
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 4
+          },
+          {
+            "parameters": [
+              [
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              1,
+              10
+            ],
+            "times": 2
+          },
+          {
+            "parameters": [
+              [
+                "acceleration",
+                "cylinders",
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 2
+          },
+          {
+            "parameters": [
+              [
+                "displacement",
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 2
+          },
+          {
+            "parameters": [
+              [
+                "displacement",
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              1,
+              12
+            ],
+            "times": 2
+          },
+          {
+            "parameters": [
+              [
+                "cylinders",
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "weight",
+                "year",
+                "year_weight"
+              ],
+              10,
+              9
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "weight",
+                "weight_sq",
+                "year"
+              ],
+              10,
+              9
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "acceleration",
+                "cylinders",
+                "horsepower",
+                "inv_weight",
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "weight",
+                "weight_sq",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "cylinders",
+                "horsepower",
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "inv_weight",
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 1
+          },
+          {
+            "parameters": [
+              [
+                "japan",
+                "us",
+                "weight",
+                "year"
+              ],
+              1,
+              7
+            ],
+            "times": 1
+          }
+        ],
+        "submissions": 7,
+        "agent": "a000",
+        "features": [
+          "horsepower",
+          "weight",
+          "year"
+        ],
+        "ridge": 1,
+        "radius": 12,
+        "validation": 9.8534,
+        "yearly_mae": {
+          "81": 3.9602,
+          "82": 4.2406
+        },
+        "coverage": 0.96667,
+        "interval_score": 25.0889,
+        "n": 60,
+        "mae": 4.10506,
+        "bias": -3.47154,
+        "baseline_mae": 11.17333,
+        "delta_vs_reference": {
+          "Training median": -12.76023,
+          "Weight + year": 0.62444,
+          "48-model validation search": 0.72716
+        }
+      }
+    ]
+  }
+]

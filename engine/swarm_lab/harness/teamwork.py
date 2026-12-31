@@ -369,6 +369,10 @@ class TeamworkEngine:
             if saved_phase := resume_checkpoint.get("phase_progress"):
                 phase_progress = PhaseProgress.model_validate(saved_phase)
         space = SwarmSpace(self.workspace_root / run_id, [agent.id for agent in agents])
+        if config.context_policy.track_changes:
+            from swarm_lab.harness.changes import ChangeRequests
+            state = resume_checkpoint["workspace"]["changes"] if resume_checkpoint else None
+            space.changes = ChangeRequests(state)
         participation = _main_participation(config, agents) if independent else {}
         execution = {
             **PARALLEL_EXECUTION, "scheduling": config.scheduling,
@@ -506,6 +510,7 @@ class TeamworkEngine:
                 "budget": budget.checkpoint(), "inboxes": channel.checkpoint(), "message_count": len(messages),
                 "capability_fingerprint": swarm.capability_fingerprint,
                 "workspace": {"claims": space.claims, "seen": space.seen, "shared_reads": space.shared_reads,
+                              **({"changes": space.changes.checkpoint()} if space.changes else {}),
                               "received": space.received, "searches": space.searches},
                 "harnesses": {identity: {
                     "last_tool": harness.last_tool, "last_inspect": harness.last_inspect,
@@ -680,6 +685,9 @@ class TeamworkEngine:
                             batches.append(("panel", []))
                             cycle["panel_size"] = config.dispute_panel_size
                         batches.append(("reserve", []))
+                elif config.final_writer and round_index == config.rounds:
+                    batches = [("peers", [who for who in speakers if who != config.final_writer]),
+                               ("final_writer", [config.final_writer])]
                 seq = self._event(
                     run_id,
                     seq,
@@ -687,7 +695,8 @@ class TeamworkEngine:
                     payload={
                         "round": round_index,
                         "speakers": speakers,
-                        "review_batches": dict(batches) if len(batches) > 1 and not cycle else {},
+                        "review_batches": dict(batches) if len(batches) > 1 and not cycle and not config.final_writer else {},
+                        **({"final_batches": dict(batches)} if config.final_writer and round_index == config.rounds else {}),
                         **({"repair_cycle": cycle} if cycle else {}),
                         "parallel": True,
                     },
@@ -728,7 +737,7 @@ class TeamworkEngine:
                             remaining_speakers = len(batch)
                         if not batch:
                             continue
-                    assignment_context = {"review_stage": stage} if stage else {}
+                    assignment_context = {"review_stage": stage} if stage and not config.final_writer else {}
                     if config.context_policy.pace_tokens and remaining_speakers:
                         from swarm_lab.harness.context import turn_allowance
                         available = budget.budget_tokens - budget.tokens_used - budget.tokens_reserved - budget.tokens_unknown
@@ -2110,6 +2119,8 @@ class TeamworkEngine:
                 if progress := getattr(plugin, "shared_progress", None):
                     # Study-specific public measurements only, never per-agent private results.
                     harness.review_notice += "\n" + progress(space, agent.id)
+                if config.context_policy.evidence_board and phase == "main" and not repair_job:
+                    harness.review_notice += "\n" + plugin.contribution_rule.evidence_board(space, agent.id)
                 if config.experiment == "mechanism_vote" and (choice := self.store.first_ballot(run_id, agent.id)):
                     harness.review_notice += (
                         f"\nYour vote for {choice} is recorded and final. Do not vote again. "
@@ -2177,6 +2188,11 @@ class TeamworkEngine:
                 refs = tuple(ref for ref in candidate_refs if ref)
             versions = {r["path"]: r.get("write_id") for r in ledger}
             return ContextSnapshot(heard, listing, notice, refs, versions,
+                                   direct_updates=(space.changes.context(agent.id)
+                                                   if space.changes and contribution and not repair_job else ()),
+                                   change_requests=(space.changes.reminders(agent.id, space.shared)
+                                                    if space.changes and not repair_job and phase == "main"
+                                                    and review_stage != "review" else ()),
                                    missing_drafts=drafts,
                                    contribution=contribution,
                                    review_refs=review_progress.complete_refs(repair_job.pending(submissions), versions)
@@ -2296,6 +2312,7 @@ class TeamworkEngine:
             return outcome
 
         pending_updates = {}
+        pending_pages = {}
 
         def review_hint(pages):
             for page in pages:
@@ -2305,6 +2322,14 @@ class TeamworkEngine:
         async def observe(kind: EventKind, payload: dict[str, Any]) -> None:
             async with locks["seq"]:
                 seq_box["seq"] = self._event(run_id, seq_box["seq"], kind, agent_id=agent.id, payload=payload)
+                if space.changes and not repair_job and phase == "main":
+                    if kind == "prompt":
+                        pending_pages[payload["turn_id"]] = payload.get("shared_pages", []), payload.get("change_requests", [])
+                    elif kind == "reply":
+                        pages, keys = pending_pages.pop(payload["turn_id"], ((), ()))
+                        if not payload.get("provider_text_empty"):
+                            space.changes.observed(agent.id, pages)
+                            space.changes.rotate(agent.id, keys)
                 if config.context_policy.fresh_board and "inbox_read" in harness.permissions.difference(omit_tools):
                     if kind == "prompt":
                         pending_updates[payload["turn_id"]] = payload.get("message_inputs", {})
@@ -2318,6 +2343,18 @@ class TeamworkEngine:
 
         omit_tools = () if _can_wait_for_work(config, phase, round_index, has_next_turn) else (WORK_WAIT,)
         restricted = ()
+        assignment = None
+        if config.final_writer and phase == "main" and round_index == config.rounds:
+            assignment = (
+                "You are the final writer. Your teammates have finished. No more answers will arrive. "
+                "Use their evidence to recompute the result, resolving outdated assumptions. Read any current "
+                "draft once, then use fs_write in shared scope to save the corrected result. Cite sources in uses. "
+                "If blocked, identify the missing fact. Avoid repeating a preliminary estimate."
+                if agent.id == config.final_writer else
+                f"{config.final_writer} will finish after you. Complete your own required submissions. "
+                "If reachable, send that writer the facts they need. Otherwise use a permitted shared route. "
+                "Distinguish your evidence from assumptions about other inputs."
+            )
         if repair_job:
             restricted = repair_job.disabled(harness.kit, harness.permissions)
             omit_tools += restricted
@@ -2333,15 +2370,20 @@ class TeamworkEngine:
                 max_invalid_replies=MAX_INVALID_REPLIES,
                 profile=TurnProfile(
                     build_prompt=lambda context: harness.with_environment(
-                        study_prompt(context), omit_tools=omit_tools, actions=True,
-                        assignment=repair_job.goal(submissions) if repair_job else None,
+                        study_prompt(context), omit_tools=(tuple(harness.permissions) if context.delivery_only else
+                            tuple(harness.permissions - {"fs_write"}) if context.submission_only else omit_tools),
+                        actions=True,
+                        assignment=("Research is complete. Choose say or pass. No more tools."
+                                    if context.delivery_only else repair_job.goal(submissions) if repair_job else assignment),
                         focus_work=focus_work, independent_panel=isinstance(repair_job, PanelJob),
                         file_leads=config.file_leads if not review_stage else None,
                         fresh_board=config.context_policy.fresh_board,
+                        track_changes=bool(space.changes and not repair_job and phase == "main"),
                     ), supplement=recap_text,
                     supplement_chars=CRITIQUE_CHARS if revision else RECAP_CHARS,
                     supplement_source=f"mentor_critique event {critique_round}" if revision else "run traces",
                     continue_after_work_message=config.purpose == "work",
+                    final_writer=config.final_writer if assignment else None,
                     # Panel reads are annotated with quote IDs. Their offsets do not
                     # describe the original file, and they use a separate evidence rule.
                     context_policy=(config.context_policy.model_copy(update={"recall_pages": False})
@@ -2671,7 +2713,7 @@ class TeamworkEngine:
                             "revision": True,
                         },
                     )
-                if tool in {"fs_write", "publish", "assemble_private"} and wrote:
+                if tool in {"fs_write", "publish", "assemble_private", "marp_render", "view_render"} and wrote:
                     work_kind = "shared_context" if scope == "shared" or tool == "publish" else "private_work"
                     trace.add(
                         "file_write",
@@ -2714,21 +2756,6 @@ class TeamworkEngine:
                         path=str(wrote.get("path") or ""),
                         revision=bool(wrote.get("revision")),
                         phase=phase,
-                    )
-                if tool == "marp_render" and outcome.get("ok") and not (outcome.get("result") or {}).get("skipped"):
-                    trace.add(
-                        "file_write",
-                        {
-                            "round": round_index,
-                            "agent_id": agent.id,
-                            "path": "deck.html",
-                            "scope": scope,
-                            "revision": False,
-                        },
-                    )
-                    trace.add(
-                        "shared_context" if scope == "shared" else "private_work",
-                        {"round": round_index, "agent_id": agent.id, "path": "deck.html"},
                     )
             return {
                 "tried": {"action": "tool", "tool": tool, "args": _trim_args(args)},
@@ -2827,6 +2854,17 @@ class TeamworkEngine:
                     "public_message": "",
                 }
             recipients = [target]
+        change = None
+        if kind == "say" and ("change_path" in action or "decision" in action):
+            try:
+                if not space.changes or not target or phase != "main" or repair_job:
+                    raise ValueError("Versioned requests require tracking and a named peer in the main phase.")
+                if len(" ".join(message_text.split())) > min(640, config.max_message_chars):
+                    raise ValueError(f"Shorten the change message to {min(640, config.max_message_chars)} characters.")
+                change = space.changes.prepare(space.shared, agent.id, target, action, link.get("uses", ()))
+            except (ValueError, OSError) as exc:
+                return {"tried": {"action": "say", "to": target}, "ok": False, "error": str(exc),
+                        "delivered_to": [], "public_message": ""}
         if kind == "handoff":
             if not target or target == agent.id or target not in space.private:
                 return {
@@ -2883,7 +2921,12 @@ class TeamworkEngine:
             tokens=tokens,
             latency_ms=latency_ms,
             cost=cost,
+            change=change,
         )
+        if change:
+            space.changes.delivered(message_id, agent.id, target, text, change)
+        elif space.changes and kind == "say" and target and not repair_job and phase == "main":
+            space.changes.remember(message_id, agent.id, target, text)
         if kind == "handoff" and target:
             async with locks["seq"]:
                 trace.add(
@@ -2941,6 +2984,7 @@ class TeamworkEngine:
         tokens: int,
         latency_ms: float,
         cost: float,
+        change: dict | None = None,
     ) -> str:
         message = SwarmMessage(
             id=uuid.uuid4().hex,
@@ -2976,6 +3020,7 @@ class TeamworkEngine:
                 payload={
                     "round": round_index,
                     "message_id": message.id,
+                    **({"change": change} if change else {}),
                     "tagged": getattr(channel, "tag_messages", False),
                     "sender": agent.id,
                     "recipients": recipients,

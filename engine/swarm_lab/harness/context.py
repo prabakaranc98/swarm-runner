@@ -30,6 +30,8 @@ class ContextPolicy(BaseModel):
     pace_tokens: bool = False
     focus_work: bool = False
     fresh_board: bool = False
+    track_changes: bool = False
+    evidence_board: bool = False
     recall_pages: bool = False
     message_chars: int = Field(default=HEARD_LINES * HEARD_LINE_CHARS, ge=256, le=6000)
     evidence_chars: int = Field(default=2200, ge=0, le=8000)

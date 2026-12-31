@@ -655,6 +655,7 @@ def _validate_recovery_capabilities(
         saved.setdefault("require_roundup_evidence", False)
         saved.setdefault("output_constraints", [])
         saved.setdefault("file_leads", {})
+        saved.setdefault("final_writer", None)
         saved.setdefault("min_contributors", None)
         saved.setdefault("agent_max_tokens", {})
         saved.setdefault("staged_review", False)
@@ -665,6 +666,7 @@ def _validate_recovery_capabilities(
         saved.setdefault("context_policy", ContextPolicy().model_dump()).setdefault("pace_tokens", False)
         saved["context_policy"].setdefault("focus_work", False)
         saved["context_policy"].setdefault("fresh_board", False)
+        saved["context_policy"].setdefault("track_changes", False)
         saved["context_policy"].setdefault("recall_pages", False)
         for key in ("shared_brief", "starting_weights", "trial_skills"):
             saved.setdefault(key, None)

@@ -281,6 +281,7 @@ class SwarmSpace:
         self.received: dict[str, list[dict[str, str]]] = {agent_id: [] for agent_id in agent_ids}
         self.work_board: WorkBoard | None = None
         self.contributions = None
+        self.changes = None
         self.inbox_page = None
 
     def agent(self, agent_id: str) -> Workspace:

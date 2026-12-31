@@ -3,6 +3,7 @@ import asyncio
 from contextlib import closing
 from dataclasses import dataclass
 import math
+import sqlite3
 from pathlib import Path
 from typing import Callable
 
@@ -18,7 +19,7 @@ from swarm_lab.harness.outputs import collect_outputs
 from swarm_lab.harness.types import RunRecord
 from swarm_lab.providers import ProviderRegistry
 
-__all__ = ["Result", "ToolSpec", "preview", "register_document", "register_study", "run"]
+__all__ = ["Result", "ToolSpec", "audit_messages", "preview", "register_document", "register_study", "run"]
 
 
 @dataclass(frozen=True)
@@ -63,9 +64,10 @@ def register_document(
 
         def pending_deliverable(self, report):
             from swarm_lab.harness.agent_turn import Contribution
-            if evidence_tool and report["state"] != "present":
-                return Contribution(output, evidence_tool,
-                                    "If supported, use fs_write in shared scope now and verify the saved version.",
+            if report["state"] != "present":
+                return Contribution(output, evidence_tool or "",
+                                    "Reconcile all document fields with the conclusion. If supported, use fs_write "
+                                    "in shared scope now and verify the saved version.",
                                     state="missing" if report["state"] == "missing" else "failing its check",
                                     recall_measurements=True)
             return None
@@ -116,6 +118,19 @@ def preview(**options) -> dict:
             "notice": "Planning estimate only. Tool loops, context and retries can increase usage. "
                       "The run budget uses local estimates and is not a provider billing guarantee.",
             "estimate": estimate_cost(config, config.model).model_dump(mode="json")}
+
+
+def audit_messages(run_id: str, *, directory: str | Path | None = None) -> dict:
+    """Replay local delivery, decision and revision evidence without loading the original plugin."""
+    from swarm_lab.harness.communication_audit import communication_audit
+    db = Path(directory) / "runs.sqlite" if directory is not None else Path(get_settings().swarm_db_path)
+    with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as connection:
+        connection.execute("BEGIN")
+        if not connection.execute("SELECT 1 FROM runs WHERE id=?", (run_id,)).fetchone():
+            raise KeyError(run_id)
+        routes = {}
+        totals, agents = communication_audit(connection, run_id, routes=routes)
+    return {"totals": totals, "agents": agents, "messages": routes}
 
 
 async def run(*, directory: str | Path | None = None, **options) -> Result:

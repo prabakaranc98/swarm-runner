@@ -138,6 +138,8 @@ def test_teammate_can_refresh_deck_after_source_changes(tmp_path) -> None:
     assert guard is None
     refreshed = _render(space, "a001")
     assert refreshed["ok"] is True
+    assert refreshed["result"]["wrote"] == space.shared.last_write("deck.html")
+    assert space.shared.version("deck.html") == 2
     deck = space.shared.read("deck.html", limit=0)
     assert "Second deck" in deck
     assert "First deck" not in deck

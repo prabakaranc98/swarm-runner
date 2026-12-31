@@ -11,6 +11,8 @@ HANDOFF = ("handoffs_in", "acknowledged", "handoffs_read", "verified_handoffs",
 
 
 def communication_audit(db, run_id, *, routes=None):
+    from swarm_lab.harness.change_audit import ChangeAudit
+    changes = ChangeAudit() if routes is not None else None
     by_agent = defaultdict(lambda: dict.fromkeys(DELIVERY + HANDOFF, 0))
     pending = defaultdict(lambda: defaultdict(list))
     last_prompt, sent, turns = {}, {}, {}
@@ -37,6 +39,8 @@ def communication_audit(db, run_id, *, routes=None):
             key = data.get("message_id")
             if key and data.get("tagged"):
                 sent[key] = (seq, recipients)
+                if changes:
+                    changes.message(key, data)
                 continue
             prefix = f"{data.get('sender',actor)}: " + str(data.get("text", ""))[:72]
             for person in recipients:
@@ -47,7 +51,7 @@ def communication_audit(db, run_id, *, routes=None):
                 responded.add((key, actor))
         elif actor:
             for key, channel in data.get("message_inputs", {}).items():
-                if key in sent and actor in sent[key][1] and channel in ("excerpt", "board", "inbox"):
+                if key in sent and actor in sent[key][1] and channel in ("excerpt", "board", "inbox", "request", "direct_recall"):
                     if channel == "board" and "board" in channels[key, actor]:
                         repeated[key, actor] += 1
                     channels[key, actor].add(channel)
@@ -67,9 +71,9 @@ def communication_audit(db, run_id, *, routes=None):
         by_agent[person]["no_later_prompt"] = sum(
             seq > last_prompt.get(person, 0) for seqs in groups.values() for seq in seqs)
     transfers, reads = {}, {}
-    for kind, payload in db.execute(
-        """SELECT kind,payload_json FROM traces WHERE run_id=? AND
-        (kind IN ('handoff','file_write') OR (kind='tool_call' AND json_extract(payload_json,'$.tool') IN ('fs_read','handoff_ack')))
+    for seq, kind, payload in db.execute(
+        """SELECT seq,kind,payload_json FROM traces WHERE run_id=? AND
+        (kind IN ('handoff','file_write') OR (kind='tool_call' AND json_extract(payload_json,'$.tool') IN ('fs_read','handoff_ack','peer_check')))
         ORDER BY seq""", (run_id,),
     ):
         p = json.loads(payload)
@@ -81,6 +85,8 @@ def communication_audit(db, run_id, *, routes=None):
             if key:
                 transfers[who, key] = (p.get("recipient_write_id"), p.get("sha256"), set())
         if kind == "tool_call" and p.get("ok"):
+            if changes and p.get("tool") == "peer_check":
+                changes.review(p)
             result = p.get("result") or {}
             key = result.get("handoff_id")
             if (who, key) in transfers:
@@ -102,14 +108,18 @@ def communication_audit(db, run_id, *, routes=None):
                 if result.get("read_ref"):
                     reads[who, result["read_ref"]] = key
         if kind == "file_write" and p.get("scope") == "shared":
+            linked = []
             for ref in p.get("uses") or []:
                 if not isinstance(ref, str):
                     continue
                 if ref.startswith("msg-") and ref[4:] in turns.get((who, p.get("turn_id")), ()):
                     cited.add((ref[4:], who))
+                    linked.append(ref[4:])
                 key = reads.get((who, ref), ref)
                 if (who, key) in transfers and "handoffs_read" in transfers[who, key][2]:
                     transfers[who, key][2].add("handoffs_cited")
+            if changes:
+                changes.write(seq, p, linked)
     for (actor, _), (_, _, facts) in transfers.items():
         for field in facts:
             by_agent[actor][field] += 1
@@ -143,6 +153,7 @@ def communication_audit(db, run_id, *, routes=None):
                 by_agent[actor][field] += 1
                 route[field] += 1
         if routes is not None:
+            changes.attach(key, route)
             routes[key] = route
     totals = {key: sum(row[key] for row in by_agent.values()) for key in DELIVERY + HANDOFF}
     return {"messages": messages, "single_recipient": single, **totals}, dict(by_agent)

@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from swarm_lab.config import get_settings
 from swarm_lab.experiments.resolve import resolve_run_config
 from swarm_lab.harness.manager import RunManager
-from swarm_lab.harness.models import mixed_ten
+from swarm_lab.harness.models import LUNA_MODEL
 from swarm_lab.providers import ProviderRegistry
 
 
@@ -26,7 +26,7 @@ def plan():
         "Critique the leading model and look for underprediction. Send concrete feedback to a005.",
         "Independently verify a peer's validation result and warn the editor of unsupported claims.",
     ]
-    actors = list(mixed_ten())
+    actors = [f"a{i:03d}" for i in range(len(goals))]
     tools = [
         "mpg_data",
         "fit_mpg",
@@ -44,7 +44,7 @@ def plan():
         experiment="fuel_economy",
         provider="openai",
         model="gpt-6-luna",
-        agent_models=mixed_ten(),
+        agent_models=dict.fromkeys(actors, LUNA_MODEL),
         n_agents=10,
         seed=7,
         rounds=2,
@@ -81,17 +81,42 @@ def reviewed_plan(*, focus=False):
     return config
 
 
+def comparison(n):
+    """Identical specialist instructions and one fixed editor across population sizes."""
+    source = reviewed_plan(focus=True)
+    agents = [f"a{i:03d}" for i in range(n)]
+    roles = {agent: "Test a distinct prediction or uncertainty hypothesis. Compare with another model. "
+                    "Independently check the latest report against measured results." for agent in agents}
+    roles["a000"] = source["agent_goals"]["a005"]
+    return dict(source, n_agents=n, concurrency=n, agent_goals=roles,
+                agent_models=dict.fromkeys(agents, LUNA_MODEL), agent_max_tokens={"a000": 3600},
+                file_leads={"report.md": "a000"}, budget_usd=0.24,
+                tool_permissions={a: source["tool_permissions"][a] for a in agents})
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--review", action="store_true", help="Reserve peer review and correction rounds")
     parser.add_argument("--focus", action="store_true", help="Use focused work with pending contribution reminders")
+    parser.add_argument("--compare", action="store_true", help="Reviewed Luna trials with 5, 6 and 7 agents")
     args = parser.parse_args()
+    if args.compare:
+        from swarm_lab.sdk import preview, run
+        for n in (5, 6, 7):
+            study = comparison(n)
+            print(n, preview(**study)["estimate"], "cap", study["budget_usd"], flush=True)
+            if args.live:
+                result = await run(**study)
+                print(result.record.id, result.record.status, result.record.stop_reason, flush=True)
+                if result.record.stop_reason == "provider_error":
+                    break
+        return
     if args.focus and not args.review:
         parser.error("--focus requires --review")
     study = reviewed_plan(focus=args.focus) if args.review else plan()
     config = resolve_run_config(study)
-    print(f"{config.n_agents} mixed agents. Estimated cap ${config.budget_usd:.2f}.", flush=True)
+    print(f"{config.n_agents} {LUNA_MODEL} agents. Estimated cap ${config.budget_usd:.2f}.", flush=True)
     if args.live:
         manager = RunManager(get_settings().swarm_db_path, ProviderRegistry())
         try:

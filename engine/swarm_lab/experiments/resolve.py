@@ -86,6 +86,7 @@ class StartRunRequest(BaseModel):
     context_policy: ContextPolicy = Field(default_factory=ContextPolicy)
     output_constraints: list[OutputConstraint] = Field(default_factory=list, max_length=64)
     file_leads: dict[str, str] = Field(default_factory=dict, max_length=64)
+    final_writer: str | None = Field(default=None, min_length=1, max_length=80)
     min_contributors: int | None = Field(default=None, ge=1, strict=True)
     staged_review: bool = False
     panel_source: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
@@ -176,6 +177,11 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
             raise ValueError(f"Counted Luna replies require at least {MIN_OUTPUT} output tokens")
     plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
     criteria = active_criteria(plugin, staged=merged["staged_review"], panel=merged["panel_source"]) or {}
+    if merged["final_writer"] is not None and (
+        criteria or merged["provider"] == "mock" or merged["scheduling"] != "rounds"
+        or merged["staged_review"] or merged["panel_source"] or getattr(plugin, "turn_protocol", "") != "actions"
+    ):
+        raise ValueError("A final writer requires live action agents in rounds without mandatory peer review")
     if merged["min_contributors"] is not None and (
         not getattr(plugin, "contribution_rule", None) or merged["provider"] == "mock" or merged["panel_source"]
     ):
@@ -183,11 +189,17 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
     if request.output_constraints:
         if any(rule.path not in criteria for rule in request.output_constraints):
             raise ValueError("Output constraint must name a declared review file")
-    if request.context_policy.fresh_board and (
+    if request.context_policy.evidence_board and (
+        merged["provider"] == "mock" or merged["panel_source"] or getattr(plugin, "turn_protocol", "") != "actions"
+        or not getattr(getattr(plugin, "contribution_rule", None), "public_measurement", None)
+    ):
+        raise ValueError("Evidence board requires a live study with a public measurement")
+    if (request.context_policy.fresh_board or request.context_policy.track_changes) and (
         not is_teamwork_experiment(experiment) or merged["provider"] == "mock"
         or getattr(get_teamwork_plugin(experiment), "turn_protocol", "") != "actions"
     ):
-        raise ValueError("Board filtering requires live action agents")
+        raise ValueError("Board filtering requires live action agents" if request.context_policy.fresh_board
+                         else "Change requests require live action agents")
     if request.context_policy.focus_work or request.file_leads or request.context_policy.recall_pages:
         plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
         if (not criteria or getattr(plugin, "turn_protocol", "") != "actions"
@@ -272,7 +284,7 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         check_team = (bool(criteria) and merged["purpose"] == "work" and not merged["panel_source"]
                       and getattr(plugin, "review_policy", None) is not None)
         if (selections or grants or request.context_documents or profile_ids or trials or request.file_leads
-                or check_team or merged["min_contributors"]):
+                or check_team or merged["min_contributors"] or merged["final_writer"]):
             config = RunConfig.model_validate(merged)
             roster = plugin.build_agents(config)
             identities = {agent.id for agent in roster}
@@ -294,6 +306,11 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
             )
             tool_names = set(kit.names())
             from swarm_lab.harness.kit import permissions_for
+            if config.final_writer:
+                from swarm_lab.harness.team_speakers import speakers
+                if (config.final_writer not in speakers(config, roster, config.rounds)
+                        or not {"fs_read", "fs_write"} <= permissions_for(config, config.final_writer, kit)):
+                    raise ValueError("Final writer must be scheduled in the last round with fs_read and fs_write")
             if config.min_contributors:
                 from swarm_lab.harness.contributions import writers
                 eligible = writers(config, roster, {who: permissions_for(config, who, kit) for who in identities})

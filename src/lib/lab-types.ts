@@ -61,8 +61,10 @@ export type ExperimentSpec = {
   review_files?: string[];
   review_when_staged?: boolean;
   contribution_pattern?: string;
+  supports_evidence_board?: boolean;
   supports_token_pacing?: boolean;
   live_only?: boolean;
+  supports_change_requests?: boolean;
   id: ExperimentId;
   name: string;
   summary: string;
@@ -114,6 +116,8 @@ export type ContextPolicy = {
   pace_tokens?: boolean;
   focus_work?: boolean;
   fresh_board?: boolean;
+  evidence_board?: boolean;
+  track_changes?: boolean;
   recall_pages?: boolean;
   message_chars?: number;
   evidence_chars?: number;
@@ -133,6 +137,7 @@ export type RunConfig = {
   context_policy?: ContextPolicy;
   output_constraints?: OutputConstraint[];
   file_leads?: Record<string,string>;
+  final_writer?: string | null;
   agent_models?: Record<string,string>;
   tool_permissions?: Record<string,string[]>;
   shared_brief?: string;
@@ -719,6 +724,10 @@ export type AgentState = {
 };
 
 export type MessageExposure = {
+  change?: { path:string; version:number; owner:string; decision:string|null; state:string };
+  write_count?: number;
+  writes?: { path:string; version:number; author:string; trace:number; turn:string;
+    write_id:string; latest:boolean; changed:boolean|null; approvals:number; objections:number }[];
   addressed: number;
   prompt_matches: number;
   no_later_prompt: number;
@@ -821,6 +830,7 @@ export type StartRunPayload = {
   context_policy?: ContextPolicy;
   output_constraints?: OutputConstraint[];
   file_leads?: Record<string,string>;
+  final_writer?: string | null;
   require_roundup_evidence?: boolean;
   budget_usd?: number;
   starting_weights?: [number, number];

@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentProfiles, mixedTeam, profileValues, type Profiles } from "./agent-profiles";
+import { AgentProfiles, profileValues, type Profiles } from "./agent-profiles";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -69,6 +69,9 @@ type FormState = {
   paceTokens: boolean;
   focusWork: boolean;
   freshBoard: boolean;
+  trackChanges: boolean;
+  evidenceBoard: boolean;
+  finalWriter: string;
   recallPages: boolean;
   fileLeads: Record<string,string>;
   speakPolicy: SpeakPolicy;
@@ -118,7 +121,6 @@ function defaultsFor(
   experiment: ExperimentId,
   preset: number,
   provider: ProviderName,
-  bothAvailable: boolean,
 ): FormState {
   const spec = catalog.experiments.find((item) => item.id === experiment);
   const presetRow =
@@ -143,6 +145,9 @@ function defaultsFor(
     paceTokens: false,
     focusWork: false,
     freshBoard: false,
+    trackChanges: false,
+    evidenceBoard: false,
+    finalWriter: "",
     recallPages: false,
     fileLeads: {},
     speakPolicy: "all",
@@ -154,8 +159,7 @@ function defaultsFor(
     modelMix: experiment === "capstone_roundup" ? "luna_sol" : "",
     mentorEnabled: ["capstone_roundup", "lunchbox_design"].includes(experiment),
     leadId: "",
-    profiles: bothAvailable && provider!=="mock" && spec?.runner==="teamwork" && experiment!=="capstone_roundup" &&
-      (spec.default_n_agents ?? 10)===10 ? mixedTeam() : {},
+    profiles: {},
     tokenLimit: "",
     replyLimit: "",
     costLimit: "",
@@ -178,10 +182,11 @@ export function ConfigForm({
   status: LabStatus;
 }) {
   const router = useRouter();
-  const bothAvailable = ["openai","mistral"].every(name=>status.providers.some(p=>p.name===name && p.available));
-  const initialProvider = status.mock_mode ? "mock" : status.providers.some(p => p.name==="mistral" && p.available) ? "mistral" : status.default_provider;
+  const initialProvider = status.mock_mode ? "mock"
+    : status.providers.some(p => p.name==="openai" && p.available) ? "openai"
+    : status.providers.some(p => p.name==="mistral" && p.available) ? "mistral" : status.default_provider;
   const [form, setForm] = useState<FormState>(() =>
-    ({...defaultsFor(catalog, initialStudy, 8, initialProvider, bothAvailable), startingWeights, seed: initialSeed}),
+    ({...defaultsFor(catalog, initialStudy, 8, initialProvider), startingWeights, seed: initialSeed}),
   );
   const [quote, setQuote] = useState<{payload: StartRunPayload; result: EstimateResponse} | null>(null);
   const [estimateError, setEstimateError] = useState<string | null>(null);
@@ -221,6 +226,9 @@ export function ConfigForm({
   const canFocus = reviewEnabled && form.provider !== "mock" && !!spec?.review_files?.length;
   const canPanel = canStage && form.stagedReview && form.rounds >= 3 && form.repairRounds > 0 && form.nAgents >= 5;
   const canPace = liveRounds && !!spec?.supports_token_pacing;
+  const canTrack = !!spec?.supports_change_requests && form.provider !== "mock";
+  const canShareEvidence = canTrack && !!spec?.supports_evidence_board;
+  const canFinish = canTrack && liveRounds && !canFocus && !(canStage && form.stagedReview);
   const payload: StartRunPayload = useMemo(
     () => ({
       experiment: form.experiment,
@@ -238,9 +246,12 @@ export function ConfigForm({
       output_constraints: reviewEnabled && form.constraints.length ? form.constraints : undefined,
       file_leads: canFocus && Object.keys(form.fileLeads).length
         ? Object.fromEntries(Object.entries(form.fileLeads).filter(([,id]) => agentInTeam(id, form.nAgents))) : undefined,
-      context_policy: (canPace && form.paceTokens) || (canFocus && (form.focusWork || form.freshBoard || form.recallPages))
+      final_writer: canFinish && form.finalWriter && agentInTeam(form.finalWriter, form.nAgents) ? form.finalWriter : undefined,
+      context_policy: (canShareEvidence && form.evidenceBoard) || (canPace && form.paceTokens) || (canTrack && (form.trackChanges || form.freshBoard)) || (canFocus && (form.focusWork || form.recallPages))
         ? {pace_tokens:canPace && form.paceTokens, focus_work:canFocus && form.focusWork,
-           fresh_board:canFocus && form.freshBoard, recall_pages:canFocus && form.recallPages} : undefined,
+           fresh_board:canTrack && form.freshBoard, track_changes:canTrack && form.trackChanges,
+           evidence_board:canShareEvidence && form.evidenceBoard,
+           recall_pages:canFocus && form.recallPages} : undefined,
       require_roundup_evidence: strictCapstone || undefined,
       luna_responses: strictCapstone && form.provider === "openai" && form.model === "gpt-6-luna" ? true : undefined,
       seed: form.seed,
@@ -275,7 +286,7 @@ export function ConfigForm({
         id, title: title.trim(), content, agents: recipients.trim() ? documentAudience(recipients) : undefined,
       })) : undefined,
     }),
-    [form, teamwork, strictCapstone, hasDocuments, canStage, canPace, canPanel, canFocus, reviewEnabled, canRequireContributions],
+    [form, teamwork, strictCapstone, hasDocuments, canStage, canPace, canPanel, canFocus, canTrack, canShareEvidence, canFinish, reviewEnabled, canRequireContributions],
   );
 
   const estimate = quote?.payload === payload ? quote.result : null;
@@ -315,7 +326,7 @@ export function ConfigForm({
   function applyExperiment(experiment: ExperimentId) {
     setCapabilityAgent("a000");
     setForm((current) => ({
-      ...defaultsFor(catalog, experiment, current.preset, current.provider, bothAvailable),
+      ...defaultsFor(catalog, experiment, current.preset, current.provider),
       seed: current.seed,
     }));
   }
@@ -331,7 +342,7 @@ export function ConfigForm({
   }
 
   function applyPreset(preset: number) {
-    const next = defaultsFor(catalog, form.experiment, preset, form.provider, bothAvailable);
+    const next = defaultsFor(catalog, form.experiment, preset, form.provider);
     setForm((current) => ({
       ...current,
       preset,
@@ -744,6 +755,15 @@ export function ConfigForm({
                 <p className="text-xs text-muted-foreground">Set 0 to disable. Each writer can submit one valid <code>{spec?.contribution_pattern}</code>.
                   The team sees missing submissions. The goal requires at least this many distinct writers.</p>
               </Field>}
+              {canFinish && <Field label="Final writer">
+                <select aria-label="Final writer" className="w-full rounded-md border bg-background p-2 text-sm"
+                  value={payload.final_writer ?? ""} onChange={e => setForm(current => ({...current, finalWriter:e.target.value}))}>
+                  <option value="">Everyone in parallel</option>
+                  {Array.from({length:form.nAgents},(_,i)=>"a"+String(i).padStart(3,"0")).map(id=>
+                    <option key={id} value={id}>{id} finishes last</option>)}
+                </select>
+                <p className="text-xs text-muted-foreground">In the last round, this writer starts after teammates finish. Uses the existing turn and budget. Requires shared read and write access.</p>
+              </Field>}
               {canFocus && <details className="rounded-lg border p-3 text-sm">
                 <summary className="cursor-pointer font-medium">Public drafting leads · {Object.keys(payload.file_leads ?? {}).length} assigned</summary>
                 <p className="my-2 text-xs text-muted-foreground">Show teammates who is drafting each file during open work. This guidance leaves permissions and private goals unchanged. Unassigned files stay open for negotiation.</p>
@@ -820,7 +840,17 @@ export function ConfigForm({
                   onChange={e => setForm(current => ({...current, recallPages: e.target.checked}))}/>
                 <span>Recall relevant passages<br/><span className="text-xs text-muted-foreground">Experimental. Keep excerpts matching the task or objections from earlier shared pages read this turn. Uses the existing evidence allowance. Independent panels use their own quotes.</span></span>
               </label>}
-              {canFocus && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+              {canShareEvidence && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={form.evidenceBoard}
+                  onChange={e => setForm(current => ({...current, evidenceBoard: e.target.checked}))}/>
+                <span>Share measured results<br/><span className="text-xs text-muted-foreground">After each agent submits, show them current public scores, repeated choices and source files to inspect. Private trials stay private.</span></span>
+              </label>}
+              {canTrack && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={form.trackChanges}
+                  onChange={e => setForm(current => ({...current, trackChanges: e.target.checked}))}/>
+                <span>Track change requests<br/><span className="text-xs text-muted-foreground">Let peers flag a specific draft for its author. Keep open requests visible and show decisions and cited revisions in the message stream.</span></span>
+              </label>}
+              {canTrack && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
                 <input type="checkbox" className="mt-1" checked={form.freshBoard}
                   onChange={e => setForm(current => ({...current, freshBoard: e.target.checked}))}/>
                 <span>Reduce repeated board updates<br/><span className="text-xs text-muted-foreground">Experimental. Encourage private decision notes. After a valid reply, retire full updates for agents who can reopen the inbox. Excerpts stay eligible.</span></span>
@@ -1041,6 +1071,8 @@ export function ConfigForm({
             <>
               <Metric label="Run token limit" value={estimate.config.budget_tokens.toLocaleString()} />
               {estimate.config.context_policy?.recall_pages && <Metric label="Passage recall" value="Enabled" />}
+              {estimate.config.context_policy?.track_changes && <Metric label="Change requests" value="Enabled" />}
+              {estimate.config.final_writer && <Metric label="Final writer" value={estimate.config.final_writer} />}
               {form.provider !== "mock" && <Metric label="Output per reply" value={estimate.config.max_tokens.toLocaleString()} />}
               {!!Object.keys(estimate.config.agent_max_tokens ?? {}).length && <p className="text-xs break-words">
                 Reply overrides · {Object.entries(estimate.config.agent_max_tokens ?? {}).map(([id,n])=>id+" · "+n.toLocaleString()).join(", ")}

@@ -137,6 +137,7 @@ class RunConfig(BaseModel):
     context_policy: ContextPolicy = Field(default_factory=ContextPolicy)
     output_constraints: list[OutputConstraint] = Field(default_factory=list, max_length=64)
     file_leads: dict[str, str] = Field(default_factory=dict, max_length=64)
+    final_writer: str | None = Field(default=None, min_length=1, max_length=80)
     min_contributors: int | None = Field(default=None, ge=1, strict=True)
     staged_review: bool = False
     panel_source: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")

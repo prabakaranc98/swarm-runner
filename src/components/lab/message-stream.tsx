@@ -56,7 +56,7 @@ export function MessageStream({
         : <><p className="text-xs text-muted-foreground">{current.messages.filter(m=>m.flags?.length).length} flagged on this page · flags check wording and shared writes at send time. A flag can also indicate planned or private work.</p>
         {current.messages.some(message => message.exposure) && (
           <p className="text-xs text-muted-foreground">
-            Through the latest recorded turn, including later rounds. A model response means the prompt got a reply. A citation means the recipient named the update when writing a shared file.
+            Through the latest recorded turn, including later rounds. A citation links this message to a saved file. Review votes apply to that version. A revision can still need corrections.
           </p>
         )}
         <ScrollArea key={key} className="h-96 rounded-lg border">
@@ -86,6 +86,25 @@ export function MessageStream({
                     {message.exposure.no_later_prompt > 0 && <span className="text-amber-800">{message.exposure.no_later_prompt} had no later prompt</span>}
                   </div>
                 )}
+                {message.exposure?.change && (
+                  <p className="mt-2 wrap-anywhere rounded-md border bg-background p-2 text-xs">
+                    <strong>Change requested</strong> · {message.exposure.change.path} v{message.exposure.change.version} · {message.exposure.change.owner}
+                    {message.exposure.change.decision && <> · {message.exposure.change.decision}</>}
+                    {message.exposure.change.state !== message.exposure.change.decision && <> · {message.exposure.change.state}</>}
+                  </p>
+                )}
+                {message.exposure?.writes?.map(write =>
+                  <div key={write.write_id} className="mt-2 wrap-anywhere rounded-md border-l-2 border-teal-600 bg-background p-2 text-xs">
+                    <p><strong>{write.author} cited this message</strong> · {write.path} v{write.version} · {write.latest ? "latest recorded" : "superseded"}</p>
+                    <p className="mt-1 text-muted-foreground">Turn {write.turn} · trace #{write.trace}
+                      {write.changed === false && " · same content"}
+                      {write.approvals + write.objections > 0
+                        ? ` · ${write.approvals} approved · ${write.objections} requested changes`
+                        : " · no peer vote recorded"}
+                    </p>
+                  </div>
+                )}
+                {(message.exposure?.write_count ?? 0) > 6 && <p className="mt-1 text-xs">Showing the last six of {message.exposure?.write_count} linked writes.</p>}
                 {message.flags?.map(flag=><p key={flag} className="mt-1 text-xs font-medium text-amber-800">{flag}</p>)}
               </li>
             ))}

@@ -142,7 +142,8 @@ class AgentHarness:
 
     def with_environment(self, messages: list[ChatMessage], *, omit_tools: tuple[str, ...] = (), actions: bool = False,
                          assignment: str | None = None, focus_work: bool = False,
-                         independent_panel: bool = False, fresh_board: bool = False, file_leads: dict[str, str] | None = None) -> list[ChatMessage]:
+                         independent_panel: bool = False, fresh_board: bool = False, track_changes: bool = False,
+                         file_leads: dict[str, str] | None = None) -> list[ChatMessage]:
         lines = []
         spent = []
         grants = self.permissions.difference(omit_tools)
@@ -244,6 +245,16 @@ class AgentHarness:
                 guidance += ' Read only listed files. For peer files use args.scope="shared".'
             if "inbox_read" in allowed:
                 guidance += " Read inbox_read for missed updates. Never assume the recipient acted."
+            if track_changes and not independent_panel:
+                if "fs_read" in allowed:
+                    guidance += (' To request a specific correction after reading a current shared file, send '
+                                 '{"action":"say","to":"AUTHOR_ID","change_path":"FILE","text":"defect and evidence"}. '
+                                 'Use once per version, up to 640 characters within the message limit. Ordinary discussion needs no change_path.')
+                if {"fs_write", "publish"} & set(allowed):
+                    guidance += (' Verify open requests. Cite their msg- IDs in uses when revising the file. '
+                                 'To acknowledge or explain a blocker, say directly to the requester with '
+                                 '"decision":"accepted", "blocked" or "declined", a reason in text and '
+                                 '"uses":["msg-ID"]. Acceptance still requires a revision.')
             if not independent_panel and ("handoff_ack" in allowed or "inbox_read" in allowed):
                 guidance += (' A file handoff copies an existing project file outside memory/ and hidden folders. Use {"action":"handoff","to":"ID",'
                              '"path":"file","text":"request"}. A message alone does not create a file.')

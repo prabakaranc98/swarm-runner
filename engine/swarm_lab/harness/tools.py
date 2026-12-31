@@ -436,15 +436,16 @@ def _stable_render(
             break
     else:
         raise ToolError(f"{relative} changed during render")
-    html_path = workspace.root / rendered_name
-    html_path.write_text(html, encoding="utf-8")
-    if agent_id != "bash":
-        workspace.write(
+    if agent_id == "bash":
+        (workspace.root / rendered_name).write_text(html, encoding="utf-8")
+    else:
+        receipt = workspace.write(
             rendered_name,
             html,
             agent_id=agent_id,
             round_index=round_index,
         )
+        return {**(rendered or {}), "wrote": receipt}
     return rendered or {}
 
 

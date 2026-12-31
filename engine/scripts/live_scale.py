@@ -7,7 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from swarm_lab.config import get_settings
 from swarm_lab.harness.manager import RunManager
-from swarm_lab.harness.models import mixed_ten
+from swarm_lab.harness.models import LUNA_MODEL
 from swarm_lab.providers import ProviderRegistry
 
 
@@ -32,12 +32,12 @@ def condition(n, steps, mode, model, seed):
     )
 
 
-def contribution_pairs(seed):
+def contribution_pairs(seed, model=LUNA_MODEL):
     """Reverse treatment order on the second seed. All agents receive the same publication goal."""
     for offset in (0, 1):
         for enabled in ((False, True) if not offset else (True, False)):
-            spec = condition(10, 2, "independent", "gpt-6-luna", seed + offset)
-            spec.update(agent_models=mixed_ten(), concurrency=10, budget_tokens=800000, max_tokens=1800)
+            spec = condition(10, 2, "independent", model, seed + offset)
+            spec.update(concurrency=10, budget_tokens=800000, max_tokens=1800)
             if enabled:
                 spec["min_contributors"] = spec["n_agents"]
             yield spec
@@ -50,13 +50,35 @@ async def main():
     parser.add_argument("--seed", default=7, type=int)
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--baseline", action="store_true", help="Reproduce the historical single-model matrix")
+    parser.add_argument("--compare", action="store_true", help="Compare five, six and seven agents on the same job instances")
+    parser.add_argument("--sizes", nargs="+", type=int, choices=(5, 6, 7), help="Subset of comparison sizes")
+    parser.add_argument("--guidance", help="Append an instruction to the comparison brief")
+    parser.add_argument("--board", action="store_true", help="Surface public measurements after initial submission")
     parser.add_argument("--contributions", action="store_true", help="Two matched pairs with and without verified submissions")
     args = parser.parse_args()
+    if sum((args.baseline, args.compare, args.contributions)) > 1:
+        parser.error("Select one experiment")
+    if (args.sizes or args.guidance or args.board) and not args.compare:
+        parser.error("Use --compare with --sizes, --guidance or --board")
+    if args.compare:
+        from swarm_lab.sdk import preview, run
+        for n in dict.fromkeys(args.sizes or (5, 6, 7)):
+            study = condition(n, 2, "independent", args.model, args.seed)
+            study.update(concurrency=n, budget_tokens=800000, max_tokens=1800)
+            if args.board:
+                study["context_policy"] = {"evidence_board": True}
+            if args.guidance:
+                study["shared_brief"] += " " + args.guidance
+            print(n, preview(**study)["estimate"], "cap", study["budget_usd"], flush=True)
+            if args.live:
+                result = await run(**study)
+                print(result.record.id, result.record.status, result.record.stop_reason, flush=True)
+                if result.record.stop_reason == "provider_error":
+                    break
+        return
     if args.contributions:
         from swarm_lab.experiments.resolve import resolve_run_config
-        if args.baseline:
-            parser.error("Select one experiment")
-        studies = list(contribution_pairs(args.seed))
+        studies = list(contribution_pairs(args.seed, args.model))
         for spec in studies:
             config = resolve_run_config(spec)
             print("preview", config.seed, config.min_contributors, config.budget_usd, flush=True)
@@ -74,14 +96,14 @@ async def main():
             manager.close()
         return
     if not args.baseline:
-        print("Two sequential mixed 10-agent studies. Four vs ten slots. Estimated aggregate cap $0.40.", flush=True)
+        print(f"Two sequential 10-agent studies with {args.model}. Four vs ten slots. Estimated aggregate cap $0.40.", flush=True)
         if not args.live:
             return
         manager = RunManager(get_settings().swarm_db_path, ProviderRegistry())
         try:
             for concurrency in (4, 10):
-                spec = condition(10, 1, "independent", "gpt-6-luna", args.seed)
-                spec.update(agent_models=mixed_ten(), concurrency=concurrency)
+                spec = condition(10, 1, "independent", args.model, args.seed)
+                spec.update(concurrency=concurrency)
                 record = await manager.start(spec)
                 print("started", concurrency, record.id, flush=True)
                 await manager._tasks[record.id]

@@ -92,6 +92,9 @@ def diagnose(db, run_id, communication=None, routes=None):
             elif p.get("stage") in ("skipped", "cancelled", "failed"):
                 record("scheduler", p["stage"], "event", seq, actor, p, "warning")
         elif kind == "message" and routes and (route := routes.get(p.get("message_id"))):
+            if closed and (change := route.get("change")):
+                if change["state"] in {"open", "accepted", "blocked", "unchanged", "unverified"}:
+                    record("coordination", "unresolved_change", "event", seq, change["owner"], p, "warning")
             for key in ("excerpt_only", "no_later_prompt"):
                 record("context", key, "event", seq, actor, p, "warning", route[key])
             missed = route["addressed"] - route["prompt_ids"] - route["no_later_prompt"]

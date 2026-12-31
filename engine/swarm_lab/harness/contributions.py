@@ -10,6 +10,7 @@ class ContributionRule:
     instruction: str
     parse: Callable[[str], Any]
     version: str = "1"
+    public_measurement: Callable[[Any], str] | None = None
 
     def target(self, actor):
         from swarm_lab.harness.agent_turn import Contribution
@@ -40,6 +41,27 @@ class ContributionRule:
                 item, data = self.inspect(space.shared, actor, latest[path])
                 if item["state"] == "submitted":
                     yield item, data
+
+    def evidence_board(self, space, actor):
+        """Only authenticated shared submissions. Projectors receive no private tool results."""
+        if not self.public_measurement:
+            raise ValueError("This study has no public measurement")
+        groups = {}
+        own = False
+        for item, data in self.submissions(space):
+            if item["actor"] == actor:
+                own = True
+            value = self.public_measurement(data)
+            groups.setdefault(value, []).append(item["path"])
+        if not own:
+            return "Publish your own measured candidate to compare with peers."
+        lines = ["Shared evidence from current submissions. Compare a peer's measurement to your own.",
+                 "Read the source with fs_read and cite its read_ref in uses if it informs your revision.",
+                 "Challenge duplicate work with a different test. Share the result and what changed."]
+        for value, paths in list(groups.items())[:8]:
+            other = next((p for p in paths if p != self.pattern.format(agent=actor)), paths[0])
+            lines.append(f"{value[:96]} · {len(paths)} submitted · {other}")
+        return "\n".join(lines)[:1400]
 
 
 def writers(config, agents, permissions):

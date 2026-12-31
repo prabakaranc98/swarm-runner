@@ -396,7 +396,9 @@ def get_experiment(name: str) -> dict[str, Any]:
         spec["review_when_staged"] = bool(getattr(plugin, "review_when_staged", False))
         if rule := getattr(plugin, "contribution_rule", None):
             spec["contribution_pattern"] = rule.pattern
+            spec["supports_evidence_board"] = bool(getattr(rule, "public_measurement", None))
         spec["supports_token_pacing"] = getattr(plugin, "turn_protocol", "") == "actions"
+        spec["supports_change_requests"] = getattr(plugin, "turn_protocol", "") == "actions"
         spec["skills"] = [
             {"name": skill.name, "version": skill.version, "description": skill.description}
             for skill in study_skills(plugin).values()

@@ -49,7 +49,7 @@ def main():
              " Submit JSON with codes (array), points (number) and rationale (explain a tradeoff in 40+ characters).",
         tools=(ToolSpec("score_sessions", score, "private",
                         'Score {"codes":["A","D","F"]}. Zero means overlap.', effect="local_read"),))
-    roster = {"a000":"gpt-6-luna", "a001":"mistral-5-0-flash", "a002":"mistral-5-0-nano"}
+    roster = dict.fromkeys(("a000", "a001", "a002"), "gpt-6-luna")
     options = dict(experiment=study, purpose="work", provider="openai", model="gpt-6-luna",
                    n_agents=len(roster), agent_models=roster, rounds=2, concurrency=3,
                    budget_usd=0.15, budget_tokens=300000, max_tokens=1800, retry_attempts=1,
