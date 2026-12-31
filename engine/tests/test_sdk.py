@@ -121,3 +121,30 @@ def test_custom_publication_capability():
     finally:
         REGISTERED_STUDIES.pop(key, None)
         TEAMWORK_PLUGINS.pop(key, None)
+
+
+def test_evidence_is_directed_frozen_and_detached():
+    roster = ["painter", "editor", "visitor"]
+    routes = {"painter": ["editor"]}
+    palette = {"painter": {"colors": ["teal"]}, "visitor": {"draft": "private"}}
+    frozen = sdk.EvidenceSnapshot(roster, palette, audience=routes)
+    palette["painter"]["colors"].clear()
+    routes["painter"].append("visitor")
+    read = frozen.view("editor")
+    assert read == {"painter": {"colors": ["teal"]}}
+    read["painter"]["colors"].append("rust")
+    assert frozen.view("editor") == {"painter": {"colors": ["teal"]}}
+    assert frozen.view("visitor") == {"visitor": {"draft": "private"}}
+    assert frozen.view("painter") == frozen.view("editor")
+    assert sdk.EvidenceSnapshot(roster, palette).view("editor") == {}
+    with pytest.raises(ValueError):
+        frozen.view("guest")
+
+
+@pytest.mark.parametrize("roster, observations, audience", [
+    (["a"], {"b": {}}, "team"), (["a", "a"], {}, "self"), (["a"], {}, {"a": ["b"]}),
+    (["a"], {}, {"a": "a"}), (["a"], {"a": {"bad": float("nan")}}, "team"),
+])
+def test_snapshot_rejects_inconsistent_inputs(roster, observations, audience):
+    with pytest.raises(ValueError):
+        sdk.EvidenceSnapshot(roster, observations, audience=audience)

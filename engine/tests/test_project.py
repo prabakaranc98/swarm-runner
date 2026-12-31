@@ -177,3 +177,101 @@ def test_live_sonnet_assignment():
         revision = json.loads(writes[-1][0])
         assert {"msg-" + key for (key,) in requests} <= set(revision["uses"])
         assert json.loads(revision["args"]["content"])["cost"] == 192
+
+
+@pytest.mark.parametrize("mode", ["self", "team", "neighbors"])
+def test_previous_round_never_sees_current_results_and_grants_are_respected(mode, tmp_path):
+    cfg = settings(context_policy=dict(trial_snapshot=mode))
+    actors = [f"a{i:03d}" for i in range(5)]
+    space = SwarmSpace(tmp_path, actors)
+    project = Project(cfg, Discovery(), actors)
+    board = project.trials
+
+    def visible(grants=("audit_strategy",)):
+        rows = []
+        text = project.notices(space, "a000", set(grants), [], False, trial_rows=rows)
+        return text.get("trials", ""), [who for who, _ in rows]
+
+    board.begin_round(cfg, actors, 1)
+    for who, score in (("a000", 88), ("a001", 55), ("a000", 77)):
+        board.observe(who, "audit_strategy", dict(ok=True, result=dict(a=1, b=2, cost=score, secret=91234)))
+    assert visible() == ("", [])
+    board.begin_round(cfg, actors, 2)
+    text, shown = visible()
+    assert "77" in text and "88" not in text and "91234" not in text
+    assert ("55" in text) == (mode != "self")
+    assert shown == (["a000"] if mode == "self" else ["a000", "a001"])
+    assert visible([]) == ("", [])
+    assert board.stats()["repeated_after_peer"] == 2
+    board.observe("a001", "audit_strategy", dict(ok=True, result=dict(a=1, b=2, cost=44)))
+    assert visible() == (text, shown)
+    board.begin_round(cfg, actors, 3)
+    assert "77" not in visible()[0] and ("44" in visible()[0]) == (mode != "self")
+    with pytest.raises(ValueError, match="consecutive"):
+        board.begin_round(cfg, actors, 3)
+
+
+@pytest.mark.parametrize("topology", ["random_pairs", "ring", "small_world"])
+def test_snapshot_routes_use_the_production_round(topology):
+    from swarm_lab.harness.topologies import neighbor_map
+    cfg = settings(topology=topology, n_agents=7, context_policy=dict(trial_snapshot="neighbors"))
+    graph = neighbor_map(cfg, 1)
+    board = Trials(SUBMISSION, mode="neighbors")
+    board.begin_round(cfg, graph, 1)
+    for i, actor in enumerate(graph):
+        board.observe(actor, "audit_strategy", dict(ok=True, result=dict(a=i, b=1, cost=5)))
+    board.begin_round(cfg, graph, 2)
+    for actor in graph:
+        sources = {source for source, peers in graph.items() if actor in peers} | {actor}
+        assert set(board.frozen.view(actor)) == sources
+        assert {owner for owner, _ in board.render(actor)[1]} <= sources
+
+
+def test_private_route_result_survives_other_writers_and_evictions():
+    from types import SimpleNamespace
+    rule = SimpleNamespace(evidence_tool="route", trial_projection=lambda r: (
+        {"route": r["route"]}, {"delay": r["delay"]}))
+    actors = ["north", "south"]
+    board = Trials(rule, capacity=1, mode="self")
+    board.begin_round(None, actors, 1)
+    for who, route, delay in (("north", "B", 5), ("south", "B", 8), ("south", "C", 7)):
+        board.observe(who, "route", dict(ok=True, result=dict(route=route, delay=delay, note="confidential")))
+    board.begin_round(None, actors, 2)
+    assert board.stats()["evictions"] == 1
+    assert board.frozen.view("north") == {"north": {"params": {"route": "B"}, "metric": {"delay": 5}}}
+    assert "south" not in board.render("north")[0]
+
+
+@pytest.mark.parametrize("options", [
+    dict(rounds=1), dict(topology="ring"), dict(scheduling="independent"),
+    dict(experiment="newsletter"), dict(context_policy=dict(share_trials=True, trial_snapshot="self")),
+    dict(context_policy=dict(trial_snapshot="invalid")),
+])
+def test_trial_snapshot_rejects_invalid_combinations(options):
+    with pytest.raises(ValueError, match="Trial snapshot|Team snapshot|Project policies|immediate trial|trial_snapshot"):
+        settings(**(dict(context_policy=dict(trial_snapshot="team")) | options))
+
+
+def test_bounded_broadcast_projection_prioritizes_owner_and_rotates():
+    actors = [f"a{i:03d}" for i in range(1000)]
+    board = Trials(SUBMISSION, mode="team")
+    board.begin_round(None, actors, 1)
+    for i, actor in enumerate(actors):
+        board.observe(actor, "audit_strategy", dict(ok=True, result=dict(a=1, b=0, cost=i)))
+    board.begin_round(None, actors, 2)
+    exposed = set()
+    for actor in actors:
+        text, rows = board.render(actor)
+        assert len(text) <= 620 and rows[0][0] == actor
+        exposed.update(a for a, _ in rows[1:])
+    assert exposed == set(actors)
+
+
+def test_trial_inputs_count_distinct_exposure_separately_from_prompt_repeats():
+    audit = PromptAudit()
+    for i, rows in enumerate(([], ["owner", "peer"], ["peer"], ["peer"])):
+        audit.event("owner", "prompt", dict(turn_id=f"turn-{i}", round=2 if i < 3 else 3, trial_inputs=rows))
+    counts, _ = audit.report()
+    assert counts["trial_prompts"] == 4
+    assert counts["trial_rows_shown"] == 4 and counts["peer_trial_rows_shown"] == 3
+    assert counts["distinct_peer_trials_shown"] == 2

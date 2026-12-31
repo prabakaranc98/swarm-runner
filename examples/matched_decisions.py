@@ -56,17 +56,21 @@ TASKS = [
 ]
 
 
-def messages(task, who, stage, board, error=None, *, direct=False):
+def messages(task, who, stage, board, error=None, *, direct=False, size=None):
     action = '{"action":"tool","tool":"NAME","args":{}}'
     envelope = action if direct else '{"actions":[' + action + ']}'
-    system = ("You are " + who + " on a five-person team. " + task.goal +
+    population = "five" if size is None else str(size)
+    system = (f"You are {who} on a {population}-person team. " + task.goal +
               " Return exactly one JSON tool action, no surrounding prose. Format " + envelope + ".")
     if stage == 1:
+        disclosure = ("All measured results will be shared before submission." if size is None
+                      else "You will receive evidence before submission.")
         content = (f"Independently propose one candidate. Call {task.rule.evidence_tool} with "
-                   f"{task.arguments}. All measured results will be shared before submission.")
+                   f"{task.arguments}. {disclosure}")
     else:
         path = task.rule.pattern.format(agent=who)
-        content = (f"Compare the team's measured trials. Submit your best candidate. You may revise it. "
+        instruction = "Compare the team's measured trials." if size is None else "Use the available measurements."
+        content = (f"{instruction} Submit your best candidate. You may revise it. "
                    f"Valid parameters are {task.arguments}. Call fs_write once with scope shared, path {path} "
                    f"and content as a JSON object containing exactly {task.content}. "
                    "The validation leader goes to hidden evaluation. Board data follows.\n" +
@@ -158,7 +162,7 @@ def reference_graph(complete, execute, tools, tries):
     return graph.compile()
 
 
-async def turn(task, arm, actor, space, stage, board, meter):
+async def turn(task, arm, actor, space, stage, board, meter, *, build_messages=messages):
     name = task.rule.evidence_tool if stage == 1 else "fs_write"
     tools = frozenset({name})
     agent = AgentHarness(actor, space, kit=kit_for(task.plugin, include_review=False), permissions=tools)
@@ -169,7 +173,7 @@ async def turn(task, arm, actor, space, stage, board, meter):
 
     async def invoke(attempt, error=None, actual=None):
         nonlocal whole
-        prompt = messages(task, actor, stage, board, error, direct=meter.direct)
+        prompt = build_messages(task, actor, stage, board, error, direct=meter.direct)
         if actual is not None and attempt == 1 and actual != prompt:
             raise ValueError("Unmatched prompt")
         reply = await meter.call(f"{key}/{attempt}", actual if actual is not None else prompt)
@@ -212,7 +216,7 @@ async def turn(task, arm, actor, space, stage, board, meter):
                 pass
 
             def build(inputs):
-                return messages(task, actor, stage, board, inputs.last_tool_result, direct=meter.direct)
+                return build_messages(task, actor, stage, board, inputs.last_tool_result, direct=meter.direct)
 
             async def complete(call):
                 if len(replies) >= tries:

@@ -371,7 +371,7 @@ class TeamworkEngine:
                 phase_progress = PhaseProgress.model_validate(saved_phase)
         space = SwarmSpace(self.workspace_root / run_id, [agent.id for agent in agents])
         policy = config.context_policy
-        if policy.project_board or policy.share_trials or policy.peer_critique:
+        if policy.project_board or policy.share_trials or policy.trial_snapshot or policy.peer_critique:
             from swarm_lab.harness.project import Project
             space.project = Project(config, plugin, space.private)
         if config.context_policy.track_changes:
@@ -655,6 +655,8 @@ class TeamworkEngine:
                     stop_reason = budget.reason or "budget exhausted"
                     break
 
+                if space.project and space.project.trials:
+                    space.project.trials.begin_round(config, space.private, round_index)
                 space.expire_unused_claims(round_index)
                 speakers = _speakers(config, agents, round_index)
                 batches = [("", speakers)]
@@ -2214,9 +2216,11 @@ class TeamworkEngine:
                     from swarm_lab.harness.project import recent_updates
                     retained = recent_updates(messages, agent.id)
                 project_notices = {}
+                trial_rows = []
                 if space.project and phase == "main" and not repair_job and not review_stage:
                     project_notices = space.project.notices(
-                        space, agent.id, harness.permissions.difference(omit_tools), ledger, round_index == config.work_rounds)
+                        space, agent.id, harness.permissions.difference(omit_tools), ledger, round_index == config.work_rounds,
+                        trial_rows=trial_rows)
                     if project_notices:
                         harness.review_notice = "\n".join([*project_notices.values(), harness.review_notice])
                 candidate_refs = [claim.get("claim_ref") for claim in space.open_claims()]
@@ -2224,6 +2228,7 @@ class TeamworkEngine:
                 refs = tuple(ref for ref in candidate_refs if ref)
             versions = {r["path"]: r.get("write_id") for r in ledger}
             return ContextSnapshot(heard, listing, notice, refs, versions, project_notices=project_notices,
+                                   trial_rows=tuple(trial_rows),
                                    retained_updates=retained,
                                    direct_updates=(space.changes.context(agent.id)
                                                    if space.changes and contribution and not repair_job else ()),
@@ -2657,10 +2662,11 @@ class TeamworkEngine:
             tool_latency_ms = round((time.perf_counter() - started_tool) * 1000, 2)
             wrote_path = ""
             result = outcome.get("result") if isinstance(outcome.get("result"), dict) else {}
+            repeat = None
             if space.project and space.project.trials and phase == "main" and not repair_job:
                 # Serial on the event loop, after successful tool execution, before the next prompt.
                 repeat = space.project.trials.observe(agent.id, tool, outcome)
-                if repeat:
+                if repeat and not space.project.trials.mode:
                     outcome["team_trial"] = repeat
             work_item = result.get("work_item") if outcome.get("ok") and tool == WORK_UPDATE else None
             waits = bool(outcome.get("ok") and tool == WORK_WAIT)
@@ -2729,7 +2735,7 @@ class TeamworkEngine:
                         "scope": scope,
                         "args": _trim_args(args),
                         **({"research_source": research_source} if research_source else {}),
-                        **({"team_trial": outcome["team_trial"]} if "team_trial" in outcome else {}),
+                        **({"team_trial": repeat} if repeat else {}),
                         "ok": outcome.get("ok"),
                         "error": outcome.get("error"),
                         **({"error_code": outcome["error_code"]} if outcome.get("error_code") else {}),

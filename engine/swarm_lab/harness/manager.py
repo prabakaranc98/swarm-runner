@@ -672,6 +672,7 @@ def _validate_recovery_capabilities(
         for option in ("response_round", "project_board", "share_trials", "peer_critique", "final_check", "retain_updates"):
             saved["context_policy"].setdefault(option, False)
         saved["context_policy"].setdefault("recall_pages", False)
+        saved["context_policy"].setdefault("trial_snapshot", None)
         for key in ("shared_brief", "starting_weights", "trial_skills"):
             saved.setdefault(key, None)
     if saved != config.model_dump(mode="json"):

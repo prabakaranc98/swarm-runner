@@ -27,6 +27,7 @@ class PromptAudit:
         self.review_shown = set()
         self.review_pages = defaultdict(set)
         self.latest_review_versions = {}
+        self.trial_exposures = set()
 
     def event(self, actor, kind, data):
         if kind == "round_started" and "critique_assignments" in data:
@@ -38,6 +39,13 @@ class PromptAudit:
         if not actor or not turn:
             return
         if kind == "prompt":
+            if "trial_inputs" in data:
+                self.totals["trial_prompts"] += 1
+                for source in set(data["trial_inputs"]):
+                    self.totals["trial_rows_shown"] += 1
+                    if source != actor:
+                        self.totals["peer_trial_rows_shown"] += 1
+                        self.trial_exposures.add((data.get("round"), source, actor))
             for name, shown in data.get("project_inputs", {}).items():
                 self.totals["project_sections"] += 1
                 self.totals["project_sections_shown"] += int(shown)
@@ -172,6 +180,10 @@ class PromptAudit:
         if self.totals["project_sections"]:
             for field in ("project_sections", "project_sections_shown"):
                 metrics[field] = self.totals[field]
+        if self.totals["trial_prompts"]:
+            for field in ("trial_prompts", "trial_rows_shown", "peer_trial_rows_shown"):
+                metrics[field] = self.totals[field]
+            metrics["distinct_peer_trials_shown"] = len(self.trial_exposures)
         if self.totals["shared_trials"]:
             for field in ("shared_trials", "shared_repeats", "shared_peer_repeats"):
                 metrics[field] = self.totals[field]

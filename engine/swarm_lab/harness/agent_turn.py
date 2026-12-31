@@ -85,6 +85,7 @@ class ContextSnapshot:
     retained_updates: tuple[tuple[str, str], ...] = ()
     # Ordered queue deliveries use a cumulative cursor, unlike board messages.
     mail: tuple[tuple[int, str], ...] = ()
+    trial_rows: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -928,6 +929,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                     "recall_candidates": len(recalled)} if policy.recall_pages else {}),
                 **({"review_progress": review_inputs} if review_inputs else {}),
                 **({"plan_input": plan_input} if plan_input else {}),
+                **({"trial_inputs": [author for author, row in snapshot.trial_rows if row in user_text]}
+                   if snapshot.trial_rows else {}),
                 **({"project_inputs": {name: text in user_text for name, text in snapshot.project_notices.items()}}
                    if snapshot.project_notices else {}),
                 "context": {"assembled_chars": base_chars + (final_chars - fitted_base) + (len(snapshot.personal_plan[0]) + 1 if snapshot.personal_plan else 0),

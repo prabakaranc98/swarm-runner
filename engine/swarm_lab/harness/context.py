@@ -7,7 +7,7 @@ the goal, the latest change notice, and any explicit error.
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -35,6 +35,7 @@ class ContextPolicy(BaseModel):
     response_round: bool = False
     project_board: bool = False
     share_trials: bool = False
+    trial_snapshot: Literal["self", "neighbors", "team"] | None = None
     peer_critique: bool = False
     final_check: bool = False
     retain_updates: bool = False

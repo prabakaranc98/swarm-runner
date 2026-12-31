@@ -2,6 +2,7 @@
 from collections import OrderedDict, deque
 import json
 
+from swarm_lab.harness.evidence import EvidenceSnapshot
 from swarm_lab.harness.personal_plan import current_write
 from swarm_lab.harness.topologies import neighbors_for_agent
 
@@ -13,7 +14,11 @@ def compact(value):
 class Trials:
     """Repeat counts within a bounded window. The plugin owns equivalence and disclosure."""
 
-    def __init__(self, rule, capacity=1024):
+    def __init__(self, rule, capacity=1024, *, mode=None):
+        self.mode = mode
+        self.pending = {}
+        self.frozen = None
+        self.tick = 0
         self.rule = rule
         self.capacity = capacity
         self.records = OrderedDict()
@@ -34,6 +39,10 @@ class Trials:
         except (KeyError, ValueError, TypeError, OverflowError, RecursionError):
             self.omitted += 1
             return
+        if self.mode:
+            # The global duplicate counter is operator-only for delayed views.
+            # Keep one independent row per author even for identical parameters.
+            self.pending[actor] = {"params": json.loads(key), "metric": json.loads(score)}
         self.count += 1
         previous = self.records.pop(key, None)
         if previous:
@@ -44,6 +53,39 @@ class Trials:
             self.records.popitem(last=False)
             self.evictions += 1
         return {"attempt": self.records[key][2], "previous_actor": previous[0] if previous else None}
+
+    def begin_round(self, config, roster, tick):
+        if not self.mode:
+            return
+        if tick != self.tick + 1:
+            raise ValueError("Trial snapshots require consecutive round boundaries")
+        audience = self.mode
+        if audience == "neighbors":
+            if config.topology in {"fully_connected", "broadcast_board"}:
+                audience = "team"
+            else:
+                # Use the graph at publication, including for rotating pairs.
+                audience = {source: neighbors_for_agent(config, self.tick, source) for source in self.pending}
+        self.frozen = EvidenceSnapshot(roster, self.pending, audience=audience)
+        self.offsets = {who: index + tick - 1 for index, who in enumerate(roster)}
+        self.tick = tick
+        self.pending.clear()
+
+    def render(self, actor):
+        if not self.mode:
+            return self.notice(), ()
+        if self.frozen is None:
+            return "", ()
+        # Apply the audience before fitting. Hidden rows cannot displace visible ones.
+        lines = [f"Measurements from round {self.tick - 1}. Latest per visible author."]
+        included = []
+        for author, data in self.frozen.iter_rows(actor, offset=self.offsets[actor]):
+            line = f"{author} {compact(data)}"
+            if len("\n".join([*lines, line])) > 620:
+                break
+            lines.append(line)
+            included.append((author, line))
+        return ("\n".join(lines) if included else ""), tuple(included)
 
     def stats(self):
         return dict(measured=self.count, repeated=self.repeats, repeated_after_peer=self.cross_agent,
@@ -101,7 +143,8 @@ class Project:
     def __init__(self, config, plugin, roster):
         self.policy = config.context_policy
         rule = getattr(plugin, "contribution_rule", None)
-        self.trials = Trials(rule) if self.policy.share_trials else None
+        self.trials = (Trials(rule, mode=self.policy.trial_snapshot)
+                       if self.policy.share_trials or self.policy.trial_snapshot else None)
         self.paths = dict.fromkeys(plugin.observation.artifact_names)
         if rule:
             self.paths.update(dict.fromkeys(rule.pattern.format(agent=who) for who in roster))
@@ -143,7 +186,7 @@ class Project:
                 **({"reviewable": self.reviewable, "assigned": len(self.assignments)}
                    if self.policy.peer_critique else {})}
 
-    def notices(self, space, actor, grants, ledger, final):
+    def notices(self, space, actor, grants, ledger, final, *, trial_rows=None):
         texts = {}
         opened = self.seen.get(actor, {})
         if (job := self.assignments.get(actor)) and "fs_read" in grants:
@@ -168,7 +211,11 @@ class Project:
         if self.policy.project_board and space.work_board is not None and "work_list" in grants:
             texts["tasks"] = space.work_board.summary(space.shared, can_update="work_update" in grants)
         if self.trials and self.trials.rule.evidence_tool in grants:
-            texts["trials"] = self.trials.notice()
+            notice, rows = self.trials.render(actor)
+            if notice:
+                texts["trials"] = notice
+                if trial_rows is not None:
+                    trial_rows.extend(rows)
         if self.policy.project_board and grants.intersection({"fs_read", "fs_list"}):
             latest = {row["path"]: row for row in ledger if row["path"] in self.paths}
             rows = sorted(latest.values(), key=lambda row: -row.get("round", 0))

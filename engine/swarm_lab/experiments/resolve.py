@@ -178,11 +178,18 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
     plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
     criteria = active_criteria(plugin, staged=merged["staged_review"], panel=merged["panel_source"]) or {}
     policy = ContextPolicy.model_validate(merged["context_policy"])
-    if (policy.project_board or policy.share_trials or policy.peer_critique or policy.retain_updates) and (
+    if (policy.project_board or policy.share_trials or policy.trial_snapshot or policy.peer_critique or policy.retain_updates) and (
         merged["scheduling"] != "rounds" or merged["provider"] == "mock"
         or getattr(plugin, "turn_protocol", "") != "actions" or merged["panel_source"]
     ):
         raise ValueError("Project policies require synchronized live action rounds without panel replay")
+    if policy.trial_snapshot:
+        if policy.share_trials:
+            raise ValueError("Choose immediate trial sharing or a previous-round snapshot")
+        if merged["rounds"] < 2 or not getattr(getattr(plugin, "contribution_rule", None), "trial_projection", None):
+            raise ValueError("Trial snapshots require a public trial projection and at least two rounds")
+        if policy.trial_snapshot == "team" and merged["topology"] not in {"fully_connected", "broadcast_board"}:
+            raise ValueError("Team snapshots require an all-to-all topology. Use neighbors on a sparse graph.")
     if policy.share_trials and (
         merged["topology"] not in {"fully_connected", "broadcast_board"}
         or not getattr(getattr(plugin, "contribution_rule", None), "trial_projection", None)

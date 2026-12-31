@@ -149,6 +149,7 @@ def activity(db, folder, paths, show_board=False):
     progress = exploration.report(files, obs)
     measured = sum(r.get("tests", 0) for r in progress["rounds"])
     return dict(exploration=progress, study=study, share_trials=bool(cfg.get("context_policy", {}).get("share_trials")),
+                trial_snapshot=cfg.get("context_policy", {}).get("trial_snapshot"),
                 coordination=delivery, timeline=timing["timeline"], actions=actions,
                 occupancy=timing["occupancy"], id=run, status=status, stop=reason, tick=tick, rounds=cfg["rounds"], agents=cfg["n_agents"],
                 model=cfg["model"], calls=settled, by_agent=calls, cost=round(spent,6),

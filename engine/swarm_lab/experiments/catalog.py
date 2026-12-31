@@ -398,6 +398,8 @@ def get_experiment(name: str) -> dict[str, Any]:
         if rule := getattr(plugin, "contribution_rule", None):
             spec["contribution_pattern"] = rule.pattern
             spec["supports_trial_sharing"] = bool(getattr(rule, "trial_projection", None))
+            if spec["supports_trial_sharing"]:
+                spec["trial_snapshot_modes"] = ["self", "neighbors", "team"]
             spec["supports_evidence_board"] = bool(getattr(rule, "public_measurement", None))
         spec["supports_token_pacing"] = getattr(plugin, "turn_protocol", "") == "actions"
         spec["supports_change_requests"] = getattr(plugin, "turn_protocol", "") == "actions"

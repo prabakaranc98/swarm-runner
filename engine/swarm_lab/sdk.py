@@ -13,13 +13,14 @@ from swarm_lab.experiments.registry import get_teamwork_plugin, is_teamwork_expe
 from swarm_lab.experiments.resolve import StartRunRequest, resolve_run_config
 from swarm_lab.experiments.swarm_studies import StudySpec, SwarmStudyPlugin
 from swarm_lab.harness.budget import estimate_cost
+from swarm_lab.harness.evidence import EvidenceSnapshot
 from swarm_lab.harness.kit import ToolSpec
 from swarm_lab.harness.manager import RunManager
 from swarm_lab.harness.outputs import collect_outputs
 from swarm_lab.harness.types import RunRecord
 from swarm_lab.providers import ProviderRegistry
 
-__all__ = ["Result", "ToolSpec", "audit_messages", "carry_forward", "preview", "register_document", "register_study", "run"]
+__all__ = ["EvidenceSnapshot", "Result", "ToolSpec", "audit_messages", "carry_forward", "preview", "register_document", "register_study", "run"]
 
 
 @dataclass(frozen=True)
