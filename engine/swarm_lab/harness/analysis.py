@@ -17,6 +17,7 @@ from swarm_lab.schemas import ChatMessage, ProviderName
 JSON_FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
 
 ANALYSIS_SYSTEM = """You analyze how agents behaved in a swarm study lab.
+Legacy influence labels are unverified. Earlier matching stances do not establish persuasion.
 Read the digest of communications, handoffs, interactions, metrics, and any teamwork observation.
 Reply with a single JSON object and no extra text. Keys:
 summary, communication, handoffs, interactions, agent_performance, findings, score,
@@ -49,8 +50,12 @@ def build_digest(
         for entry in interactions
         if entry.payload.get("influenced") or entry.payload.get("kind") == "influence"
     ]
+    changes = [e for e in interactions if e.payload.get("kind") == "stance_change"]
+    matched = sum(bool(e.payload.get("prior_matches")) for e in changes)
     pair_counts: Counter[tuple[str, str]] = Counter()
     for entry in interactions:
+        if entry.payload.get("kind") != "hear":
+            continue
         sender = str(entry.payload.get("sender") or "")
         recipient = str(entry.payload.get("recipient") or "")
         if sender and recipient:
@@ -98,6 +103,8 @@ def build_digest(
         "interaction_summary": {
             "heard": sum(1 for entry in interactions if entry.payload.get("kind") == "hear"),
             "influenced": len(influenced),
+            "stance_changes": len(changes),
+            "with_prior_match": matched,
             "top_pairs": top_pairs,
         },
         "agents": [
@@ -162,16 +169,17 @@ def mock_analyze(digest: dict[str, Any]) -> RunAnalysis:
         )
     else:
         findings.append("The run stored no communications, so the swarm never talked.")
+    summary_counts = digest.get("interaction_summary") or {}
+    changed = summary_counts.get("stance_changes", 0)
+    matched = summary_counts.get("with_prior_match", 0)
+    if changed:
+        findings.append(f"{matched} of {changed} stance changes matched an earlier position in the recent inbox.")
     if influenced:
-        findings.append(
-            f"{influenced} interactions changed a listener's stance after hearing another agent."
-        )
-    else:
-        findings.append("No listener adopted a heard stance, so talk did not move opinions.")
+        findings.append(f"{influenced} legacy influence labels have unverified attribution.")
     if handoffs:
         findings.append(f"The trace recorded {handoffs} handoffs of turns, findings, or stances.")
     else:
-        findings.append("No handoffs were recorded; agents kept their own stance or spoke in parallel.")
+        findings.append("No handoffs were recorded.")
     if consensus_time is not None:
         findings.append(f"Consensus appeared at round {consensus_time}.")
     elif unique_stances:
@@ -187,7 +195,6 @@ def mock_analyze(digest: dict[str, Any]) -> RunAnalysis:
     else:
         findings.append("The swarm did not meet the task success condition.")
 
-    influence_rate = (influenced / interactions) if interactions else 0.0
     summary = (
         f"Mock analysis of a {experiment} run with {n_agents} agents. "
         f"Coordination score {score:.2f}. "
@@ -197,14 +204,10 @@ def mock_analyze(digest: dict[str, Any]) -> RunAnalysis:
         f"Agents sent {comms} messages on the {topology} topology. "
         f"Mean traffic was {(comms / max(rounds_completed, 1)):.1f} messages per completed round."
     )
-    handoff_text = (
-        f"{handoffs} handoffs were stored. "
-        "Turn handoffs appear under round-robin speaking; stance handoffs appear when an agent adopts a heard name or opinion; "
-        "SHARE messages count as finding handoffs."
-    )
+    handoff_text = f"{handoffs} handoff records. Historical stance handoffs are unverified."
     interaction_text = (
-        f"{interactions} hear-or-influence interactions were stored. "
-        f"{influenced} of them changed a stance ({influence_rate:.0%} of interactions)."
+        f"{interactions} interaction records. {changed} new-format stance changes, "
+        f"{matched} with a prior inbox match. Matching positions do not establish persuasion."
     )
     performance = (
         f"Task success: {'yes' if task_success else 'no'}. "

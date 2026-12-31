@@ -216,7 +216,7 @@ class SwarmEngine:
                     round_index=round_index,
                     agents=agents,
                     stances_before=stances_before,
-                    heard=inbox_now,
+                    heard=heard,  # Only the pre-decision snapshot was in the prompt.
                 )
                 for agent in agents:
                     heard_msgs = inbox_now[agent.id]
@@ -351,6 +351,7 @@ class SwarmEngine:
                     payload={
                         "round": round_index,
                         "messages": [item.model_dump() for item in prompt],
+                        "recent_message_ids": [m.id for m in heard[agent_id]],
                     },
                 )
 

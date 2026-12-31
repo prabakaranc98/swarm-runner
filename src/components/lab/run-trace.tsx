@@ -295,10 +295,16 @@ function describeTrace(entry: TraceEntry, showReasoning: boolean): string {
     if (reason === "work_handoff") {
       return `${String(payload.from_agent ?? "?")} handed work to ${String(payload.to_agent ?? "?")}: ${String(payload.text ?? "")}`;
     }
-    return `${String(payload.to_agent ?? "?")} adopted ${String(payload.to_stance ?? "a stance")} from ${String(payload.from_agent ?? "?")}.`;
+    if (reason === "adopted_heard_stance") return "Historical stance attribution · timing unverified";
+    return reason;
+  }
+  if (payload.kind === "stance_change") {
+    const prior = Array.isArray(payload.prior_matches) ? payload.prior_matches : [];
+    const senders = [...new Set(prior.map(m => String(m.sender)))].join(", ");
+    return `${String(payload.recipient)} changed ${String(payload.from_stance)} → ${String(payload.to_stance)}. Earlier inbox matches · ${senders || "none"}`;
   }
   if (payload.kind === "influence" || payload.influenced) {
-    return `${String(payload.recipient ?? "?")} changed ${String(payload.from_stance ?? "?")} → ${String(payload.to_stance ?? "?")} after hearing ${String(payload.sender ?? "?")}.`;
+    return `${String(payload.recipient ?? "?")} changed ${String(payload.from_stance ?? "?")} → ${String(payload.to_stance ?? "?")} · historical attribution to ${String(payload.sender ?? "?")} unverified.`;
   }
   return `${String(payload.recipient ?? "?")} heard ${String(payload.sender ?? "?")}: ${String(payload.text ?? "")}`;
 }

@@ -77,4 +77,4 @@ Compare a solo agent, isolated parallel trials with the same selection rule, com
 - [Cursor's scaling experiments](https://cursor.com/blog/scaling-agents) reported contention under flat locking and explored separate planning and execution roles. Keep critical sections short and test the cost of a coordinator.
 - [Scaling study](https://arxiv.org/abs/2512.08296) and [MAST failure analysis](https://arxiv.org/abs/2503.13657) motivate workload-specific controls and separating infrastructure errors, coordination errors and verification failures. Their results do not establish which policy wins here.
 
-[Campaign evidence](evaluations/production-campaign.md) · [Master checklist](master-checklist.md)
+[Classical swarm criteria and locality audit](evaluations/classical-swarm.md) · [Campaign evidence](evaluations/production-campaign.md) · [Master checklist](master-checklist.md)

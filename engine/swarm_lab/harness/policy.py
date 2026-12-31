@@ -132,13 +132,10 @@ def infer_stance(
     committed = _committed_token(spoken, vocabulary)
     if committed:
         return committed
-    found: list[tuple[int, str]] = []
-    for token in vocabulary:
-        for match in re.finditer(rf"\b{re.escape(token)}\b", spoken, re.IGNORECASE):
-            found.append((match.start(), token))
+    # Without a recognized commitment, ambiguous mentions cannot establish a switch.
+    found = {token for token in vocabulary if re.search(rf"\b{re.escape(token)}\b", spoken, re.IGNORECASE)}
     if found:
-        found.sort()
-        return found[-1][1]
+        return next(iter(found)) if len(found) == 1 else fallback
     if naming:
         words = re.findall(r"\b[a-z][a-z0-9_-]{1,23}\b", spoken.lower())
         if words:

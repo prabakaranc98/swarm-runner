@@ -114,30 +114,6 @@ class TraceLog:
             },
         )
 
-    def influence(
-        self,
-        *,
-        round_index: int,
-        sender: str,
-        recipient: str,
-        from_stance: str,
-        to_stance: str,
-        heard_text: str,
-    ) -> None:
-        self.add(
-            "interaction",
-            {
-                "round": round_index,
-                "kind": "influence",
-                "sender": sender,
-                "recipient": recipient,
-                "from_stance": from_stance,
-                "to_stance": to_stance,
-                "text": heard_text,
-                "influenced": True,
-            },
-        )
-
     def turn_handoff(
         self,
         *,
@@ -152,27 +128,6 @@ class TraceLog:
                 "reason": "speak_turn",
                 "from_agent": from_agent,
                 "to_agent": to_agent,
-            },
-        )
-
-    def stance_handoff(
-        self,
-        *,
-        round_index: int,
-        from_agent: str,
-        to_agent: str,
-        from_stance: str,
-        to_stance: str,
-    ) -> None:
-        self.add(
-            "handoff",
-            {
-                "round": round_index,
-                "reason": "adopted_heard_stance",
-                "from_agent": from_agent,
-                "to_agent": to_agent,
-                "from_stance": from_stance,
-                "to_stance": to_stance,
             },
         )
 
@@ -256,28 +211,14 @@ def record_stance_changes(
         before = stances_before.get(agent.id, agent.stance)
         if before == agent.stance:
             continue
-        source = _source_of_stance(heard.get(agent.id, []), agent.stance)
-        if source is None:
-            continue
-        trace.influence(
-            round_index=round_index,
-            sender=source.sender,
-            recipient=agent.id,
-            from_stance=before,
-            to_stance=agent.stance,
-            heard_text=source.text,
-        )
-        trace.stance_handoff(
-            round_index=round_index,
-            from_agent=source.sender,
-            to_agent=agent.id,
-            from_stance=before,
-            to_stance=agent.stance,
-        )
-
-
-def _source_of_stance(heard: list[SwarmMessage], stance: str) -> SwarmMessage | None:
-    for message in reversed(heard):
-        if message.stance == stance:
-            return message
-    return heard[-1] if heard else None
+        # Multiple peers may have held this position. Do not assign causal credit.
+        matches = [
+            {"sender": m.sender, "message_id": m.id, "round": m.round}
+            for m in heard.get(agent.id, ())
+            if m.round < round_index and agent.id in m.recipients and m.sender != agent.id
+            and m.stance == agent.stance
+        ]
+        trace.add("interaction", {
+            "round": round_index, "kind": "stance_change", "recipient": agent.id,
+            "from_stance": before, "to_stance": agent.stance, "prior_matches": matches,
+        })
