@@ -1,0 +1,362 @@
+{
+  "archive_tests": {
+    "error": 0,
+    "failure": 0,
+    "passed": 115,
+    "skipped": 1
+  },
+  "design_previews": {
+    "rejected": {
+      "Trial sharing requires an all-to-all topology and a public trial projection": 24
+    },
+    "total": 96,
+    "valid": 72
+  },
+  "history": {
+    "configured_provider": {
+      "anthropic": 28,
+      "mistral": 13,
+      "openai": 98
+    },
+    "outcomes": {
+      "budget_exhausted": {
+        "failed": 9,
+        "passed": 2
+      },
+      "completed": {
+        "failed": 8,
+        "passed": 50
+      },
+      "failed": {
+        "failed": 62,
+        "unscored": 8
+      }
+    },
+    "review": {
+      "approved_but_short": 2,
+      "passed": 12,
+      "recorded": 52
+    },
+    "runs": 139,
+    "studies": {
+      "accessibility_walk": {
+        "completed": 0,
+        "passed": 0,
+        "runs": 1,
+        "scored": 1
+      },
+      "calendar_studio": {
+        "completed": 1,
+        "passed": 1,
+        "runs": 17,
+        "scored": 16
+      },
+      "capstone_roundup": {
+        "completed": 1,
+        "passed": 1,
+        "runs": 9,
+        "scored": 9
+      },
+      "curriculum_2027": {
+        "completed": 1,
+        "passed": 1,
+        "runs": 1,
+        "scored": 1
+      },
+      "dispatch_search": {
+        "completed": 24,
+        "passed": 23,
+        "runs": 25,
+        "scored": 24
+      },
+      "fuel_economy": {
+        "completed": 6,
+        "passed": 5,
+        "runs": 12,
+        "scored": 12
+      },
+      "majority": {
+        "completed": 2,
+        "passed": 0,
+        "runs": 2,
+        "scored": 2
+      },
+      "mechanism_vote": {
+        "completed": 1,
+        "passed": 1,
+        "runs": 5,
+        "scored": 5
+      },
+      "naming_game": {
+        "completed": 4,
+        "passed": 1,
+        "runs": 4,
+        "scored": 4
+      },
+      "newsletter": {
+        "completed": 10,
+        "passed": 10,
+        "runs": 31,
+        "scored": 30
+      },
+      "product_3d": {
+        "completed": 1,
+        "passed": 1,
+        "runs": 4,
+        "scored": 4
+      },
+      "response_order": {
+        "completed": 3,
+        "passed": 3,
+        "runs": 3,
+        "scored": 3
+      },
+      "startup_studio": {
+        "completed": 2,
+        "passed": 2,
+        "runs": 8,
+        "scored": 7
+      },
+      "storyboard": {
+        "completed": 0,
+        "passed": 0,
+        "runs": 3,
+        "scored": 3
+      },
+      "supply_harbor": {
+        "completed": 2,
+        "passed": 2,
+        "runs": 8,
+        "scored": 6
+      },
+      "supply_ridge": {
+        "completed": 0,
+        "passed": 1,
+        "runs": 6,
+        "scored": 4
+      }
+    }
+  },
+  "organization_previews": [
+    {
+      "agents": 1,
+      "cap": 1.5,
+      "estimate": 0.14616,
+      "pattern": "solo",
+      "scheduling": "rounds",
+      "writers": 1
+    },
+    {
+      "agents": 1,
+      "cap": 1.5,
+      "estimate": 0.14616,
+      "pattern": "solo",
+      "scheduling": "independent",
+      "writers": 1
+    },
+    {
+      "agents": 5,
+      "cap": 1.5,
+      "estimate": 0.7308,
+      "pattern": "peers",
+      "scheduling": "rounds",
+      "writers": 5
+    },
+    {
+      "agents": 5,
+      "cap": 1.5,
+      "estimate": 0.7308,
+      "pattern": "leader_forum",
+      "scheduling": "rounds",
+      "writers": 5
+    },
+    {
+      "agents": 5,
+      "cap": 1.5,
+      "estimate": 0.7308,
+      "pattern": "publisher_only",
+      "scheduling": "rounds",
+      "writers": 1
+    },
+    {
+      "agents": 5,
+      "cap": 1.5,
+      "estimate": 0.7308,
+      "pattern": "coordinator_publisher",
+      "scheduling": "rounds",
+      "writers": 1
+    },
+    {
+      "agents": 5,
+      "cap": 1.5,
+      "estimate": 0.7308,
+      "pattern": "peers",
+      "scheduling": "independent",
+      "writers": 5
+    },
+    {
+      "agents": 5,
+      "cap": 1.5,
+      "estimate": 0.7308,
+      "pattern": "leader_forum",
+      "scheduling": "independent",
+      "writers": 5
+    },
+    {
+      "agents": 5,
+      "cap": 1.5,
+      "estimate": 0.7308,
+      "pattern": "publisher_only",
+      "scheduling": "independent",
+      "writers": 1
+    },
+    {
+      "agents": 5,
+      "cap": 1.5,
+      "estimate": 0.7308,
+      "pattern": "coordinator_publisher",
+      "scheduling": "independent",
+      "writers": 1
+    },
+    {
+      "agents": 6,
+      "cap": 1.5,
+      "estimate": 0.87696,
+      "pattern": "peers",
+      "scheduling": "rounds",
+      "writers": 6
+    },
+    {
+      "agents": 6,
+      "cap": 1.5,
+      "estimate": 0.87696,
+      "pattern": "leader_forum",
+      "scheduling": "rounds",
+      "writers": 6
+    },
+    {
+      "agents": 6,
+      "cap": 1.5,
+      "estimate": 0.87696,
+      "pattern": "publisher_only",
+      "scheduling": "rounds",
+      "writers": 1
+    },
+    {
+      "agents": 6,
+      "cap": 1.5,
+      "estimate": 0.87696,
+      "pattern": "coordinator_publisher",
+      "scheduling": "rounds",
+      "writers": 1
+    },
+    {
+      "agents": 6,
+      "cap": 1.5,
+      "estimate": 0.87696,
+      "pattern": "peers",
+      "scheduling": "independent",
+      "writers": 6
+    },
+    {
+      "agents": 6,
+      "cap": 1.5,
+      "estimate": 0.87696,
+      "pattern": "leader_forum",
+      "scheduling": "independent",
+      "writers": 6
+    },
+    {
+      "agents": 6,
+      "cap": 1.5,
+      "estimate": 0.87696,
+      "pattern": "publisher_only",
+      "scheduling": "independent",
+      "writers": 1
+    },
+    {
+      "agents": 6,
+      "cap": 1.5,
+      "estimate": 0.87696,
+      "pattern": "coordinator_publisher",
+      "scheduling": "independent",
+      "writers": 1
+    },
+    {
+      "agents": 7,
+      "cap": 1.5,
+      "estimate": 1.02312,
+      "pattern": "peers",
+      "scheduling": "rounds",
+      "writers": 7
+    },
+    {
+      "agents": 7,
+      "cap": 1.5,
+      "estimate": 1.02312,
+      "pattern": "leader_forum",
+      "scheduling": "rounds",
+      "writers": 7
+    },
+    {
+      "agents": 7,
+      "cap": 1.5,
+      "estimate": 1.02312,
+      "pattern": "publisher_only",
+      "scheduling": "rounds",
+      "writers": 1
+    },
+    {
+      "agents": 7,
+      "cap": 1.5,
+      "estimate": 1.02312,
+      "pattern": "coordinator_publisher",
+      "scheduling": "rounds",
+      "writers": 1
+    },
+    {
+      "agents": 7,
+      "cap": 1.5,
+      "estimate": 1.02312,
+      "pattern": "peers",
+      "scheduling": "independent",
+      "writers": 7
+    },
+    {
+      "agents": 7,
+      "cap": 1.5,
+      "estimate": 1.02312,
+      "pattern": "leader_forum",
+      "scheduling": "independent",
+      "writers": 7
+    },
+    {
+      "agents": 7,
+      "cap": 1.5,
+      "estimate": 1.02312,
+      "pattern": "publisher_only",
+      "scheduling": "independent",
+      "writers": 1
+    },
+    {
+      "agents": 7,
+      "cap": 1.5,
+      "estimate": 1.02312,
+      "pattern": "coordinator_publisher",
+      "scheduling": "independent",
+      "writers": 1
+    }
+  ],
+  "revision": "b4ed87b0fa5faa390d2df905a214fdd09fd350d2",
+  "tests": {
+    "error": 0,
+    "failure": 0,
+    "passed": 686,
+    "skipped": 40
+  },
+  "wheel": {
+    "entries": 149,
+    "name": "swarm_lab_engine-0.4.0a7-py3-none-any.whl",
+    "sha256": "246b551412eefeac2e25d2db9275e9b3f85c173d24bbb2f1157d701326b33b90"
+  }
+}

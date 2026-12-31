@@ -1,12 +1,14 @@
 # Agent Swarm Study Lab
 
+[Release plan and 12 epics](docs/release-plan.md) · [Latest checks and study outcomes](docs/evaluations/releases/b4ed87b.md)
+
 [Master checklist and release blockers](docs/master-checklist.md)
 
 [First release guide, primitive inventory, experiments and results](docs/release.md)
 
-A lab for studying how agent swarms communicate, respond to different goals, and produce emergent behavior. Configure a run, watch messages and metrics, replay it, and compare conditions. The teamwork runner accepts up to 1,000 agents in one service.
+A lab for studying how agent swarms communicate, respond to different goals, and produce emergent behavior. Configure a run, watch messages and metrics, replay it, and compare conditions. The teamwork runner accepts configurations of up to 1,000 agents in one service. The latest matched live concurrency study covered five to seven.
 
-This repository holds a custom Python FastAPI engine, mock / OpenAI / Mistral providers, four social experiments, a reusable teamwork runner for independent agents, and a Next.js exploration UI.
+This repository holds a custom Python FastAPI engine, OpenAI, Mistral, Anthropic and mock providers, four social experiments, a reusable teamwork runner for independent agents, and a Next.js exploration UI.
 
 Current implementation guide: [independent-agent architecture](docs/architecture.md).
 Build your own study with the [private Python SDK quickstart](examples/README.md).

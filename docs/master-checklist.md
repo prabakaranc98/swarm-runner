@@ -1,5 +1,7 @@
 # General-purpose swarm runner · master checklist
 
+[Release plan and 12 epics](release-plan.md) · [Latest checks and study outcomes](evaluations/releases/b4ed87b.md)
+
 ## Priorities for a simpler harness
 
 - [x] [Replay the memory and interaction changes](evaluations/harness-reconciliation.md). Check repeated text addressed to separate peers, nested audiences, key replacement, bounded recall and stale summaries.
