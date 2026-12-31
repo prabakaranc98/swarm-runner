@@ -26,11 +26,14 @@ section{padding:0 24px 14px;overflow-wrap:anywhere}section p{margin:8px 0}
 .bar i{background:#15746a;display:block;height:100%}code{font-size:13px}a{color:#14635b}
 @media(max-width:760px){body{padding:18px 12px}.stats{grid-template-columns:1fr 1fr}summary{grid-template-columns:1fr 1fr;padding:14px;gap:10px}
 summary:after{display:none}summary b:before{content:"+ "}details[open] summary b:before{content:"− "}output{margin:0}input{max-width:100%}}
+.decision{display:grid;grid-template-columns:1fr 2fr 2fr;gap:12px;font-size:14px;border-top:1px solid #dee6df;padding:12px 0}
+.decision small{display:block}.condition h3{margin:28px 0 0}
+@media(max-width:760px){.decision{grid-template-columns:1fr}.decision b small{display:inline;margin-left:12px}}
 </style><header><div class="meta">SWARM STUDY LAB &nbsp; / &nbsp; PRIVATE ALPHA &nbsp; / &nbsp; @REV@</div>
 <h1>What did the swarm finish?</h1>
 <p>Historical evidence from local runs across versions and providers. Open any study to inspect the review still needed, the Sonnet results and the cost estimates.</p></header>
 <div class="stats">@STATS@</div>
-<h2>Use cases</h2>
+@LIVE@<h2>Use cases</h2>
 <p>A pass requires a completed run and a successful task check. Files count runs with at least one readable submission. Acceptance requires a recorded approval of the current versions. Some studies have no review gate or no file deliverable.</p>
 <form onsubmit="return false"><label>Search<input type="search" placeholder="Study name" id="query"></label>
 <label>Family<select id="family"><option value="">All families</option>@FAMILIES@</select></label>
@@ -58,7 +61,7 @@ document.querySelector('form').addEventListener('input',filter); filter();
 </script></html>"""
 
 
-def render(record, outputs):
+def render(record, outputs, live=None):
     path = Path(__file__).resolve().parents[1] / "manifest.json"
     if sha256(path.read_bytes()).hexdigest() != record["manifest"]:
         raise ValueError("Use the manifest from the recorded revision")
@@ -113,13 +116,18 @@ def render(record, outputs):
     families = sorted({row["family"] for row in spec["studies"].values()})
     stats = "".join(f"<div><b>{n}</b>{label}</div>" for n, label in zip(totals, (
         "Finished live runs", "Completed passes", "Studies with a pass", "Studies without runs")))
-    return (PAGE.replace("@REV@", escape(record["revision"] + " · " + record["time"][:10]))
+    panel = ""
+    if live:
+        from live_view import live_view
+        panel = live_view(live)
+    return (PAGE.replace("@LIVE@", panel).replace("@REV@", escape(record["revision"] + " · " + record["time"][:10]))
             .replace("@STATS@", stats).replace("@FAMILIES@", "".join(f"<option>{escape(f)}</option>" for f in families))
             .replace("@STUDIES@", "".join(studies)).replace("@CHECKS@", "".join(checks)))
 
 
 if __name__ == "__main__":
-    report, artifacts, output = map(Path, sys.argv[1:])
-    html = render(json.loads(report.read_text()), json.loads(artifacts.read_text()))
+    report, artifacts, output = map(Path, sys.argv[1:4])
+    live = json.loads(Path(sys.argv[4]).read_text()) if len(sys.argv) == 5 else None
+    html = render(json.loads(report.read_text()), json.loads(artifacts.read_text()), live)
     with output.open("x") as stream:
         stream.write(html)

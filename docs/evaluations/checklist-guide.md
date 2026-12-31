@@ -69,3 +69,17 @@ engine/.venv/bin/python docs/evaluations/releases/check_syntax.py
 ```
 
 The syntax check includes the newsletter trial as a fifth source. The regrader targets these four known complete trials. Failed and missing runs belong in the broader inventory. A comparison on another family needs its own safe tools and scoring rules.
+
+## Attach a separate model comparison
+
+The [paired Sonnet example](../../examples/README.md#compare-individual-decisions-with-langgraph) stores a local journal outside the standard swarm databases. Keep these component observations out of historical task totals. With all three journals available, build a second report with the live decision panel.
+
+```sh
+python examples/audit_decisions.py > "$out/live.json"
+python3 "$dir/render_checklist.py" "$dir/$revision-checklist.json" \
+  "$out/artifacts.json" "$out/with-decisions.html" "$out/live.json"
+engine/.venv/bin/python "$dir/check_envelopes.py" engine/data/runs.sqlite \
+  .swarm-lab/*/runs.sqlite .swarm-lab/*/*/runs.sqlite
+```
+
+Only attach comparison data that belongs to the study under review. The compatibility scan measures how the current parser classifies previously admitted replies. It never dispatches their commands.

@@ -1,5 +1,7 @@
 # Release evidence log
 
+[31 December 2026 · 100 fresh Sonnet calls across two execution loops](c156fce.md) · [Agent decisions and delivery](c156fce.html) · [Trial evidence](c156fce-live.json)
+
 [31 December 2026 · primitive checks, Sonnet replays and 23 use cases](dc22e62.md) · [Interactive view](dc22e62.html) · [Reproduce the checklist](../checklist-guide.md)
 
 [31 December 2026 · single-agent execution against LangGraph](970857a.md) · E02, E03, E04

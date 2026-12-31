@@ -1,0 +1,14 @@
+{
+  "counts": {
+    "now_invalid_json": 47,
+    "recorded_action_replies": 13829,
+    "stray_closer": 44,
+    "with_write": 32
+  },
+  "runs": 139,
+  "stray_by_provider": {
+    "anthropic": 1,
+    "mistral": 1,
+    "openai": 42
+  }
+}

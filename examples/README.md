@@ -182,3 +182,20 @@ PYTHONPATH=engine .swarm-lab/lg-check/venv/bin/python examples/langgraph_replay.
 ```
 
 The script accepts one or more matching local scheduling archives with the first two prompts, original provider replies, settled usage and traced tool results. It fails on missing evidence or an unexpected action. Keep the archive inputs private. The comparison emits aggregate counts only. With no private archive, run `cd engine && .venv/bin/python -m pytest -q tests/test_turn_boundaries.py` for the independent software regression checks.
+
+## Compare individual decisions with LangGraph
+
+The [paired example](matched_decisions.py) is a component study. The runtime and LangGraph each use the same isolated agent tools and two-stage protocol. LangGraph stays an optional comparison dependency. See [the measured results](../docs/evaluations/releases/c156fce.md) and [per-agent view](../docs/evaluations/releases/c156fce.html).
+
+Use a separate environment with the engine, LangGraph 1.3.6 and NumPy installed. From the repository root, the following commands preview the campaign or verify an existing one. They contact no provider.
+
+```sh
+python examples/matched_decisions.py
+python examples/matched_decisions.py --redeliver .swarm-lab/matched-decisions --directory .swarm-lab/matched-delivery
+python examples/matched_decisions.py --redeliver .swarm-lab/matched-decisions --direct .swarm-lab/matched-delivery --directory .swarm-lab/matched-direct
+python examples/audit_decisions.py
+```
+
+Add `--live` to each of the first three commands in sequence only for a new paid campaign with a configured Anthropic key. Each subsequent preview requires the previous local journals. A live directory is single-use. The first phase has a $0.40 estimated ceiling. Later phases reduce the ceiling by recorded charges. Unsettled operations block dependent phases. A separate run in a fresh directory has a new budget. Local accounting cannot guarantee an invoice amount.
+
+The example stores provider output privately. Keep the journals under the ignored `.swarm-lab` directory. The last command verifies the default directories and prints only the model, measured parameters, outcomes and aggregate costs. The independent verifier uses source-tree scripts and data, so use a checkout with the matching engine version.

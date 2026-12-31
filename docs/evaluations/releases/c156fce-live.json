@@ -1,0 +1,1823 @@
+{
+  "model": "claude-sonnet-5-6",
+  "langgraph": "1.3.6",
+  "estimated_usd": 0.373108,
+  "conditions": {
+    "decisions": {
+      "calls": 55,
+      "usd": 0.173368,
+      "first": 5,
+      "valid": 15,
+      "trials": [
+        {
+          "study": "dispatch_search",
+          "arm": "runner",
+          "calls": 14,
+          "usd": 0.043098,
+          "peak": 5,
+          "first": [
+            "a003"
+          ],
+          "delivered": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "activity": [
+            {
+              "actor": "a000",
+              "measured": {
+                "params": {
+                  "a": 4,
+                  "b": -7
+                },
+                "training_cost": 1517.083
+              },
+              "attempts": 2,
+              "final": {
+                "a": 3,
+                "b": -5
+              }
+            },
+            {
+              "actor": "a001",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 2,
+              "final": {
+                "a": 3,
+                "b": -5
+              }
+            },
+            {
+              "actor": "a002",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 2,
+              "final": {
+                "a": 3,
+                "b": -5
+              }
+            },
+            {
+              "actor": "a003",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 3,
+                "b": -5
+              }
+            },
+            {
+              "actor": "a004",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 2,
+              "final": {
+                "a": 3,
+                "b": -5
+              }
+            }
+          ],
+          "retries": 4,
+          "rejected": 4,
+          "closers": 0,
+          "output_limits": 4,
+          "measurements": 5,
+          "trial_families": 2,
+          "submissions": 5,
+          "submitted_families": 1,
+          "matches_other_only": 1,
+          "candidate_objective": {
+            "name": "Held-out scheduling cost",
+            "direction": "lower",
+            "value": 1325.75,
+            "baseline": 2212.583,
+            "passed": true
+          },
+          "selected": "a000",
+          "winner": {
+            "a": 3,
+            "b": -5
+          }
+        },
+        {
+          "study": "dispatch_search",
+          "arm": "langgraph",
+          "calls": 14,
+          "usd": 0.04257,
+          "peak": 5,
+          "first": [
+            "a004"
+          ],
+          "delivered": [
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "activity": [
+            {
+              "actor": "a000",
+              "measured": {
+                "params": {
+                  "a": 1,
+                  "b": -2
+                },
+                "training_cost": 1523.083
+              },
+              "attempts": 2,
+              "final": null
+            },
+            {
+              "actor": "a001",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 2,
+              "final": null
+            },
+            {
+              "actor": "a002",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 2,
+              "final": {
+                "a": 3,
+                "b": -5
+              }
+            },
+            {
+              "actor": "a003",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 2,
+              "final": {
+                "a": 5,
+                "b": -8
+              }
+            },
+            {
+              "actor": "a004",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 3,
+                "b": -5
+              }
+            }
+          ],
+          "retries": 4,
+          "rejected": 6,
+          "closers": 0,
+          "output_limits": 6,
+          "measurements": 5,
+          "trial_families": 2,
+          "submissions": 3,
+          "submitted_families": 2,
+          "matches_other_only": 0,
+          "candidate_objective": {
+            "name": "Held-out scheduling cost",
+            "direction": "lower",
+            "value": 1325.75,
+            "baseline": 2212.583,
+            "passed": true
+          },
+          "selected": "a002",
+          "winner": {
+            "a": 3,
+            "b": -5
+          }
+        },
+        {
+          "study": "fuel_economy",
+          "arm": "runner",
+          "calls": 15,
+          "usd": 0.050468,
+          "peak": 5,
+          "first": [],
+          "delivered": [
+            "a000",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "activity": [
+            {
+              "actor": "a000",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "japan",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 6.0
+                },
+                "validation_objective": 9.63794
+              },
+              "attempts": 2,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "japan",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a001",
+              "measured": {
+                "params": {
+                  "features": [
+                    "horsepower",
+                    "inv_weight",
+                    "japan",
+                    "us",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 1.0,
+                  "radius": 5.0
+                },
+                "validation_objective": 10.43607
+              },
+              "attempts": 2,
+              "final": null
+            },
+            {
+              "actor": "a002",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "japan",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 1.0,
+                  "radius": 6.0
+                },
+                "validation_objective": 10.01498
+              },
+              "attempts": 2,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "japan",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a003",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 6.0
+                },
+                "validation_objective": 9.64185
+              },
+              "attempts": 2,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "japan",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a004",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 5.0
+                },
+                "validation_objective": 10.00547
+              },
+              "attempts": 2,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "japan",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            }
+          ],
+          "retries": 5,
+          "rejected": 6,
+          "closers": 1,
+          "output_limits": 5,
+          "measurements": 5,
+          "trial_families": 3,
+          "submissions": 4,
+          "submitted_families": 1,
+          "matches_other_only": 3,
+          "candidate_objective": {
+            "name": "Held-out prediction score",
+            "direction": "lower",
+            "value": 5.49977,
+            "baseline": 6.12501,
+            "passed": true
+          },
+          "selected": "a000",
+          "winner": {
+            "mae": 3.32496,
+            "coverage": 0.88333,
+            "interval_width": 12,
+            "radius": 6,
+            "features": [
+              "inv_weight",
+              "japan",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1
+          }
+        },
+        {
+          "study": "fuel_economy",
+          "arm": "langgraph",
+          "calls": 12,
+          "usd": 0.037232,
+          "peak": 5,
+          "first": [
+            "a000",
+            "a001",
+            "a003"
+          ],
+          "delivered": [
+            "a000",
+            "a001",
+            "a003"
+          ],
+          "activity": [
+            {
+              "actor": "a000",
+              "measured": {
+                "params": {
+                  "features": [
+                    "horsepower",
+                    "inv_weight",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 1.0,
+                  "radius": 5.5
+                },
+                "validation_objective": 10.31082
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a001",
+              "measured": {
+                "params": {
+                  "features": [
+                    "horsepower",
+                    "inv_weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 5.0
+                },
+                "validation_objective": 10.6729
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a002",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 6.0
+                },
+                "validation_objective": 9.64185
+              },
+              "attempts": 2,
+              "final": null
+            },
+            {
+              "actor": "a003",
+              "measured": {
+                "params": {
+                  "features": [
+                    "horsepower",
+                    "inv_weight",
+                    "japan",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 6.0
+                },
+                "validation_objective": 10.24585
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a004",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "japan",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 5.0
+                },
+                "validation_objective": 10.00159
+              },
+              "attempts": 2,
+              "final": null
+            }
+          ],
+          "retries": 2,
+          "rejected": 4,
+          "closers": 4,
+          "output_limits": 0,
+          "measurements": 5,
+          "trial_families": 5,
+          "submissions": 3,
+          "submitted_families": 1,
+          "matches_other_only": 3,
+          "candidate_objective": {
+            "name": "Held-out prediction score",
+            "direction": "lower",
+            "value": 5.49761,
+            "baseline": 6.12501,
+            "passed": true
+          },
+          "selected": "a000",
+          "winner": {
+            "mae": 3.3255,
+            "coverage": 0.88333,
+            "interval_width": 12,
+            "radius": 6,
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1
+          }
+        }
+      ]
+    },
+    "delivery": {
+      "calls": 25,
+      "usd": 0.10634,
+      "first": 15,
+      "valid": 18,
+      "trials": [
+        {
+          "study": "dispatch_search",
+          "arm": "runner",
+          "calls": 7,
+          "usd": 0.029322,
+          "peak": 5,
+          "first": [
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "delivered": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "activity": [
+            {
+              "actor": "a000",
+              "measured": {
+                "params": {
+                  "a": 4,
+                  "b": -7
+                },
+                "training_cost": 1517.083
+              },
+              "attempts": 2,
+              "final": {
+                "a": 3,
+                "b": -5
+              }
+            },
+            {
+              "actor": "a001",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 2,
+              "final": {
+                "a": 3,
+                "b": -5
+              }
+            },
+            {
+              "actor": "a002",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 5,
+                "b": -8
+              }
+            },
+            {
+              "actor": "a003",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 5,
+                "b": -8
+              }
+            },
+            {
+              "actor": "a004",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 3,
+                "b": -5
+              }
+            }
+          ],
+          "retries": 2,
+          "rejected": 2,
+          "closers": 2,
+          "output_limits": 0,
+          "measurements": 5,
+          "trial_families": 2,
+          "submissions": 5,
+          "submitted_families": 2,
+          "matches_other_only": 1,
+          "candidate_objective": {
+            "name": "Held-out scheduling cost",
+            "direction": "lower",
+            "value": 1325.75,
+            "baseline": 2212.583,
+            "passed": true
+          },
+          "selected": "a000",
+          "winner": {
+            "a": 3,
+            "b": -5
+          }
+        },
+        {
+          "study": "dispatch_search",
+          "arm": "langgraph",
+          "calls": 5,
+          "usd": 0.02308,
+          "peak": 5,
+          "first": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "delivered": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "activity": [
+            {
+              "actor": "a000",
+              "measured": {
+                "params": {
+                  "a": 1,
+                  "b": -2
+                },
+                "training_cost": 1523.083
+              },
+              "attempts": 1,
+              "final": {
+                "a": 5,
+                "b": -8
+              }
+            },
+            {
+              "actor": "a001",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 2,
+                "b": -3
+              }
+            },
+            {
+              "actor": "a002",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 4,
+                "b": -7
+              }
+            },
+            {
+              "actor": "a003",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 5,
+                "b": -8
+              }
+            },
+            {
+              "actor": "a004",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 3,
+                "b": -5
+              }
+            }
+          ],
+          "retries": 0,
+          "rejected": 0,
+          "closers": 0,
+          "output_limits": 0,
+          "measurements": 5,
+          "trial_families": 2,
+          "submissions": 5,
+          "submitted_families": 4,
+          "matches_other_only": 0,
+          "candidate_objective": {
+            "name": "Held-out scheduling cost",
+            "direction": "lower",
+            "value": 1326.583,
+            "baseline": 2212.583,
+            "passed": true
+          },
+          "selected": "a000",
+          "winner": {
+            "a": 5,
+            "b": -8
+          }
+        },
+        {
+          "study": "fuel_economy",
+          "arm": "runner",
+          "calls": 5,
+          "usd": 0.02393,
+          "peak": 5,
+          "first": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "delivered": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "activity": [
+            {
+              "actor": "a000",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "japan",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 6.0
+                },
+                "validation_objective": 9.63794
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "japan",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a001",
+              "measured": {
+                "params": {
+                  "features": [
+                    "horsepower",
+                    "inv_weight",
+                    "japan",
+                    "us",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 1.0,
+                  "radius": 5.0
+                },
+                "validation_objective": 10.43607
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "japan",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a002",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "japan",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 1.0,
+                  "radius": 6.0
+                },
+                "validation_objective": 10.01498
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "japan",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a003",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 6.0
+                },
+                "validation_objective": 9.64185
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "japan",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a004",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 5.0
+                },
+                "validation_objective": 10.00547
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "japan",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            }
+          ],
+          "retries": 0,
+          "rejected": 0,
+          "closers": 0,
+          "output_limits": 0,
+          "measurements": 5,
+          "trial_families": 3,
+          "submissions": 5,
+          "submitted_families": 1,
+          "matches_other_only": 4,
+          "candidate_objective": {
+            "name": "Held-out prediction score",
+            "direction": "lower",
+            "value": 5.49977,
+            "baseline": 6.12501,
+            "passed": true
+          },
+          "selected": "a000",
+          "winner": {
+            "mae": 3.32496,
+            "coverage": 0.88333,
+            "interval_width": 12,
+            "radius": 6,
+            "features": [
+              "inv_weight",
+              "japan",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1
+          }
+        },
+        {
+          "study": "fuel_economy",
+          "arm": "langgraph",
+          "calls": 8,
+          "usd": 0.030008,
+          "peak": 5,
+          "first": [
+            "a000",
+            "a002"
+          ],
+          "delivered": [
+            "a000",
+            "a002",
+            "a004"
+          ],
+          "activity": [
+            {
+              "actor": "a000",
+              "measured": {
+                "params": {
+                  "features": [
+                    "horsepower",
+                    "inv_weight",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 1.0,
+                  "radius": 5.5
+                },
+                "validation_objective": 10.31082
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a001",
+              "measured": {
+                "params": {
+                  "features": [
+                    "horsepower",
+                    "inv_weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 5.0
+                },
+                "validation_objective": 10.6729
+              },
+              "attempts": 2,
+              "final": null
+            },
+            {
+              "actor": "a002",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 6.0
+                },
+                "validation_objective": 9.64185
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a003",
+              "measured": {
+                "params": {
+                  "features": [
+                    "horsepower",
+                    "inv_weight",
+                    "japan",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 6.0
+                },
+                "validation_objective": 10.24585
+              },
+              "attempts": 2,
+              "final": null
+            },
+            {
+              "actor": "a004",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "japan",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 5.0
+                },
+                "validation_objective": 10.00159
+              },
+              "attempts": 2,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            }
+          ],
+          "retries": 3,
+          "rejected": 5,
+          "closers": 5,
+          "output_limits": 0,
+          "measurements": 5,
+          "trial_families": 5,
+          "submissions": 3,
+          "submitted_families": 1,
+          "matches_other_only": 2,
+          "candidate_objective": {
+            "name": "Held-out prediction score",
+            "direction": "lower",
+            "value": 5.49761,
+            "baseline": 6.12501,
+            "passed": true
+          },
+          "selected": "a000",
+          "winner": {
+            "mae": 3.3255,
+            "coverage": 0.88333,
+            "interval_width": 12,
+            "radius": 6,
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1
+          }
+        }
+      ]
+    },
+    "direct": {
+      "calls": 20,
+      "usd": 0.0934,
+      "first": 19,
+      "valid": 19,
+      "trials": [
+        {
+          "study": "dispatch_search",
+          "arm": "runner",
+          "calls": 5,
+          "usd": 0.02378,
+          "peak": 5,
+          "first": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "delivered": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "activity": [
+            {
+              "actor": "a000",
+              "measured": {
+                "params": {
+                  "a": 4,
+                  "b": -7
+                },
+                "training_cost": 1517.083
+              },
+              "attempts": 1,
+              "final": {
+                "a": 5,
+                "b": -8
+              }
+            },
+            {
+              "actor": "a001",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 5,
+                "b": -8
+              }
+            },
+            {
+              "actor": "a002",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 3,
+                "b": -5
+              }
+            },
+            {
+              "actor": "a003",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 3,
+                "b": -5
+              }
+            },
+            {
+              "actor": "a004",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 3,
+                "b": -5
+              }
+            }
+          ],
+          "retries": 0,
+          "rejected": 0,
+          "closers": 0,
+          "output_limits": 0,
+          "measurements": 5,
+          "trial_families": 2,
+          "submissions": 5,
+          "submitted_families": 2,
+          "matches_other_only": 0,
+          "candidate_objective": {
+            "name": "Held-out scheduling cost",
+            "direction": "lower",
+            "value": 1326.583,
+            "baseline": 2212.583,
+            "passed": true
+          },
+          "selected": "a000",
+          "winner": {
+            "a": 5,
+            "b": -8
+          }
+        },
+        {
+          "study": "dispatch_search",
+          "arm": "langgraph",
+          "calls": 5,
+          "usd": 0.02372,
+          "peak": 5,
+          "first": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "delivered": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "activity": [
+            {
+              "actor": "a000",
+              "measured": {
+                "params": {
+                  "a": 1,
+                  "b": -2
+                },
+                "training_cost": 1523.083
+              },
+              "attempts": 1,
+              "final": {
+                "a": 3,
+                "b": -5
+              }
+            },
+            {
+              "actor": "a001",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 2,
+                "b": -3
+              }
+            },
+            {
+              "actor": "a002",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 2,
+                "b": -3
+              }
+            },
+            {
+              "actor": "a003",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 5,
+                "b": -8
+              }
+            },
+            {
+              "actor": "a004",
+              "measured": {
+                "params": {
+                  "a": 3,
+                  "b": -5
+                },
+                "training_cost": 1516.25
+              },
+              "attempts": 1,
+              "final": {
+                "a": 2,
+                "b": -3
+              }
+            }
+          ],
+          "retries": 0,
+          "rejected": 0,
+          "closers": 0,
+          "output_limits": 0,
+          "measurements": 5,
+          "trial_families": 2,
+          "submissions": 5,
+          "submitted_families": 3,
+          "matches_other_only": 1,
+          "candidate_objective": {
+            "name": "Held-out scheduling cost",
+            "direction": "lower",
+            "value": 1325.75,
+            "baseline": 2212.583,
+            "passed": true
+          },
+          "selected": "a000",
+          "winner": {
+            "a": 3,
+            "b": -5
+          }
+        },
+        {
+          "study": "fuel_economy",
+          "arm": "runner",
+          "calls": 5,
+          "usd": 0.02555,
+          "peak": 5,
+          "first": [
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "delivered": [
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "activity": [
+            {
+              "actor": "a000",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "japan",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 6.0
+                },
+                "validation_objective": 9.63794
+              },
+              "attempts": 1,
+              "final": null
+            },
+            {
+              "actor": "a001",
+              "measured": {
+                "params": {
+                  "features": [
+                    "horsepower",
+                    "inv_weight",
+                    "japan",
+                    "us",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 1.0,
+                  "radius": 5.0
+                },
+                "validation_objective": 10.43607
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "japan",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a002",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "japan",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 1.0,
+                  "radius": 6.0
+                },
+                "validation_objective": 10.01498
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "japan",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a003",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 6.0
+                },
+                "validation_objective": 9.64185
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "japan",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.01,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a004",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 5.0
+                },
+                "validation_objective": 10.00547
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "japan",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            }
+          ],
+          "retries": 0,
+          "rejected": 1,
+          "closers": 1,
+          "output_limits": 0,
+          "measurements": 5,
+          "trial_families": 3,
+          "submissions": 4,
+          "submitted_families": 1,
+          "matches_other_only": 3,
+          "candidate_objective": {
+            "name": "Held-out prediction score",
+            "direction": "lower",
+            "value": 5.29053,
+            "baseline": 6.12501,
+            "passed": true
+          },
+          "selected": "a003",
+          "winner": {
+            "mae": 3.16765,
+            "coverage": 0.88333,
+            "interval_width": 12,
+            "radius": 6,
+            "features": [
+              "inv_weight",
+              "japan",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.01
+          }
+        },
+        {
+          "study": "fuel_economy",
+          "arm": "langgraph",
+          "calls": 5,
+          "usd": 0.02035,
+          "peak": 5,
+          "first": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "delivered": [
+            "a000",
+            "a001",
+            "a002",
+            "a003",
+            "a004"
+          ],
+          "activity": [
+            {
+              "actor": "a000",
+              "measured": {
+                "params": {
+                  "features": [
+                    "horsepower",
+                    "inv_weight",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 1.0,
+                  "radius": 5.5
+                },
+                "validation_objective": 10.31082
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a001",
+              "measured": {
+                "params": {
+                  "features": [
+                    "horsepower",
+                    "inv_weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 5.0
+                },
+                "validation_objective": 10.6729
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a002",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 6.0
+                },
+                "validation_objective": 9.64185
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a003",
+              "measured": {
+                "params": {
+                  "features": [
+                    "horsepower",
+                    "inv_weight",
+                    "japan",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 6.0
+                },
+                "validation_objective": 10.24585
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            },
+            {
+              "actor": "a004",
+              "measured": {
+                "params": {
+                  "features": [
+                    "inv_weight",
+                    "japan",
+                    "weight",
+                    "year",
+                    "year_weight"
+                  ],
+                  "ridge": 0.1,
+                  "radius": 5.0
+                },
+                "validation_objective": 10.00159
+              },
+              "attempts": 1,
+              "final": {
+                "features": [
+                  "inv_weight",
+                  "weight",
+                  "year",
+                  "year_weight"
+                ],
+                "ridge": 0.1,
+                "radius": 6.0
+              }
+            }
+          ],
+          "retries": 0,
+          "rejected": 0,
+          "closers": 0,
+          "output_limits": 0,
+          "measurements": 5,
+          "trial_families": 5,
+          "submissions": 5,
+          "submitted_families": 1,
+          "matches_other_only": 4,
+          "candidate_objective": {
+            "name": "Held-out prediction score",
+            "direction": "lower",
+            "value": 5.49761,
+            "baseline": 6.12501,
+            "passed": true
+          },
+          "selected": "a000",
+          "winner": {
+            "mae": 3.3255,
+            "coverage": 0.88333,
+            "interval_width": 12.0,
+            "radius": 6.0,
+            "features": [
+              "inv_weight",
+              "weight",
+              "year",
+              "year_weight"
+            ],
+            "ridge": 0.1
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Swarm evaluation record</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f7f1;color:#18332f;margin:auto;max-width:1160px;padding:32px 24px 74px;font:16px/1.5 system-ui}
+header{border-top:5px solid #155952;padding-top:16px}small,.meta{font:13px/1.6 ui-monospace,monospace;color:#415e59}
+h1,h2{font:normal clamp(32px,4vw,48px)/1.1 Georgia,serif;letter-spacing:-.025em;margin:16px 0}
+h2{font-size:30px;margin-top:40px}p{max-width:82ch;margin:10px 0 20px}strong{color:#134e48}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid #bccbc5;margin-top:28px;padding:18px 0;gap:14px}
+.stats b{display:block;font:normal 32px Georgia;color:#134e48}form{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:18px 0}
+label{display:grid;font-size:14px;gap:6px}select,input{border:1px solid #92aaa1;border-radius:5px;padding:9px;background:white;color:inherit;font:inherit}
+output{padding:8px 0;font-size:14px;margin-left:auto}details{background:#fff;border-bottom:1px solid #d8e1dc}
+details[open]{box-shadow:inset 3px 0 #155952}summary{cursor:pointer;padding:15px 16px;list-style:none;display:grid;align-items:center;gap:12px;grid-template-columns:1.5fr 1fr 1fr 1fr 18px}
+summary::-webkit-details-marker{display:none}summary:after{content:"+";font:24px Georgia}details[open] summary:after{content:"−"}
+summary:hover{background:#eef5f1}summary b,small{display:block}summary span{font-size:15px;font-variant-numeric:tabular-nums}
+section{padding:0 24px 14px;overflow-wrap:anywhere}section p{margin:8px 0}
+.warn{color:#9c401d}.muted{color:#657871}.bar{height:4px;background:#e7ece8;display:block;width:92%;margin-top:5px}
+.bar i{background:#15746a;display:block;height:100%}code{font-size:13px}a{color:#14635b}
+@media(max-width:760px){body{padding:18px 12px}.stats{grid-template-columns:1fr 1fr}summary{grid-template-columns:1fr 1fr;padding:14px;gap:10px}
+summary:after{display:none}summary b:before{content:"+ "}details[open] summary b:before{content:"− "}output{margin:0}input{max-width:100%}}
+.decision{display:grid;grid-template-columns:1fr 2fr 2fr;gap:12px;font-size:14px;border-top:1px solid #dee6df;padding:12px 0}
+.decision small{display:block}.condition h3{margin:28px 0 0}
+@media(max-width:760px){.decision{grid-template-columns:1fr}.decision b small{display:inline;margin-left:12px}}
+</style><header><div class="meta">SWARM STUDY LAB &nbsp; / &nbsp; PRIVATE ALPHA &nbsp; / &nbsp; c156fce · 2026-12-31</div>
+<h1>What did the swarm finish?</h1>
+<p>Historical evidence from local runs across versions and providers. Open any study to inspect the review still needed, the Sonnet results and the cost estimates.</p></header>
+<div class="stats"><div><b>139</b>Finished live runs</div><div><b>50</b>Completed passes</div><div><b>11</b>Studies with a pass</div><div><b>7</b>Studies without runs</div></div>
+<h2>Live Sonnet decisions</h2>
+<p>claude-sonnet-5-6 · 100 calls ·
+$0.3731 estimated. Four five-agent teams, two tasks and two execution loops.
+Open a row to compare each agent’s measurement with its submitted file.</p>
+<details class="condition"><summary><span><b>288 tokens · array</b><small>55 calls</small></span>
+<span>5 / 20<small>First attempt</small><span class="bar"><i style="width:25.0%"></i></span></span>
+<span>15 / 20<small>Final files</small></span><span>$0.1734<small>Estimated</small></span></summary>
+<section><h3>Scheduling · Swarm Runner</h3>
+<p>Held-out score <b>1325.75</b> vs 2212.583 baseline.
+Lower is better. Selected a000.</p>
+<small>2 measured families → 1 submitted ·
+4 replies at cap · 0 delimiter errors</small><div class="decision"><b>a000<small>Recovered</small></b>
+<div><small>Measured · 1517.083</small>a=4, b=-7</div>
+<div><small>Submitted · 2 attempt(s)</small>a=3, b=-5</div></div><div class="decision"><b>a001<small>Recovered</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 2 attempt(s)</small>a=3, b=-5</div></div><div class="decision"><b>a002<small>Recovered</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 2 attempt(s)</small>a=3, b=-5</div></div><div class="decision"><b>a003<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=3, b=-5</div></div><div class="decision"><b>a004<small>Recovered</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 2 attempt(s)</small>a=3, b=-5</div></div><h3>Scheduling · LangGraph</h3>
+<p>Held-out score <b>1325.75</b> vs 2212.583 baseline.
+Lower is better. Selected a002.</p>
+<small>2 measured families → 2 submitted ·
+6 replies at cap · 0 delimiter errors</small><div class="decision"><b>a000<small>Missing</small></b>
+<div><small>Measured · 1523.083</small>a=1, b=-2</div>
+<div><small>Submitted · 2 attempt(s)</small>Missing</div></div><div class="decision"><b>a001<small>Missing</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 2 attempt(s)</small>Missing</div></div><div class="decision"><b>a002<small>Recovered</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 2 attempt(s)</small>a=3, b=-5</div></div><div class="decision"><b>a003<small>Recovered</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 2 attempt(s)</small>a=5, b=-8</div></div><div class="decision"><b>a004<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=3, b=-5</div></div><h3>Auto MPG · Swarm Runner</h3>
+<p>Held-out score <b>5.49977</b> vs 6.12501 baseline · 88.3% coverage.
+Lower is better. Selected a000.</p>
+<small>3 measured families → 1 submitted ·
+5 replies at cap · 1 delimiter errors</small><div class="decision"><b>a000<small>Recovered</small></b>
+<div><small>Measured · 9.63794</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=6.0</div>
+<div><small>Submitted · 2 attempt(s)</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a001<small>Missing</small></b>
+<div><small>Measured · 10.43607</small>features=horsepower, inv_weight, japan, us, weight, year, year_weight, ridge=1.0, radius=5.0</div>
+<div><small>Submitted · 2 attempt(s)</small>Missing</div></div><div class="decision"><b>a002<small>Recovered</small></b>
+<div><small>Measured · 10.01498</small>features=inv_weight, japan, weight, year, year_weight, ridge=1.0, radius=6.0</div>
+<div><small>Submitted · 2 attempt(s)</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a003<small>Recovered</small></b>
+<div><small>Measured · 9.64185</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div>
+<div><small>Submitted · 2 attempt(s)</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a004<small>Recovered</small></b>
+<div><small>Measured · 10.00547</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=5.0</div>
+<div><small>Submitted · 2 attempt(s)</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><h3>Auto MPG · LangGraph</h3>
+<p>Held-out score <b>5.49761</b> vs 6.12501 baseline · 88.3% coverage.
+Lower is better. Selected a000.</p>
+<small>5 measured families → 1 submitted ·
+0 replies at cap · 4 delimiter errors</small><div class="decision"><b>a000<small>First attempt</small></b>
+<div><small>Measured · 10.31082</small>features=horsepower, inv_weight, weight, year, year_weight, ridge=1.0, radius=5.5</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a001<small>First attempt</small></b>
+<div><small>Measured · 10.6729</small>features=horsepower, inv_weight, year, year_weight, ridge=0.1, radius=5.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a002<small>Missing</small></b>
+<div><small>Measured · 9.64185</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div>
+<div><small>Submitted · 2 attempt(s)</small>Missing</div></div><div class="decision"><b>a003<small>First attempt</small></b>
+<div><small>Measured · 10.24585</small>features=horsepower, inv_weight, japan, year, year_weight, ridge=0.1, radius=6.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a004<small>Missing</small></b>
+<div><small>Measured · 10.00159</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=5.0</div>
+<div><small>Submitted · 2 attempt(s)</small>Missing</div></div></section></details><details class="condition"><summary><span><b>576 tokens · array</b><small>25 calls</small></span>
+<span>15 / 20<small>First attempt</small><span class="bar"><i style="width:75.0%"></i></span></span>
+<span>18 / 20<small>Final files</small></span><span>$0.1063<small>Estimated</small></span></summary>
+<section><h3>Scheduling · Swarm Runner</h3>
+<p>Held-out score <b>1325.75</b> vs 2212.583 baseline.
+Lower is better. Selected a000.</p>
+<small>2 measured families → 2 submitted ·
+0 replies at cap · 2 delimiter errors</small><div class="decision"><b>a000<small>Recovered</small></b>
+<div><small>Measured · 1517.083</small>a=4, b=-7</div>
+<div><small>Submitted · 2 attempt(s)</small>a=3, b=-5</div></div><div class="decision"><b>a001<small>Recovered</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 2 attempt(s)</small>a=3, b=-5</div></div><div class="decision"><b>a002<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=5, b=-8</div></div><div class="decision"><b>a003<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=5, b=-8</div></div><div class="decision"><b>a004<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=3, b=-5</div></div><h3>Scheduling · LangGraph</h3>
+<p>Held-out score <b>1326.583</b> vs 2212.583 baseline.
+Lower is better. Selected a000.</p>
+<small>2 measured families → 4 submitted ·
+0 replies at cap · 0 delimiter errors</small><div class="decision"><b>a000<small>First attempt</small></b>
+<div><small>Measured · 1523.083</small>a=1, b=-2</div>
+<div><small>Submitted · 1 attempt(s)</small>a=5, b=-8</div></div><div class="decision"><b>a001<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=2, b=-3</div></div><div class="decision"><b>a002<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=4, b=-7</div></div><div class="decision"><b>a003<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=5, b=-8</div></div><div class="decision"><b>a004<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=3, b=-5</div></div><h3>Auto MPG · Swarm Runner</h3>
+<p>Held-out score <b>5.49977</b> vs 6.12501 baseline · 88.3% coverage.
+Lower is better. Selected a000.</p>
+<small>3 measured families → 1 submitted ·
+0 replies at cap · 0 delimiter errors</small><div class="decision"><b>a000<small>First attempt</small></b>
+<div><small>Measured · 9.63794</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=6.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a001<small>First attempt</small></b>
+<div><small>Measured · 10.43607</small>features=horsepower, inv_weight, japan, us, weight, year, year_weight, ridge=1.0, radius=5.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a002<small>First attempt</small></b>
+<div><small>Measured · 10.01498</small>features=inv_weight, japan, weight, year, year_weight, ridge=1.0, radius=6.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a003<small>First attempt</small></b>
+<div><small>Measured · 9.64185</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a004<small>First attempt</small></b>
+<div><small>Measured · 10.00547</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=5.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><h3>Auto MPG · LangGraph</h3>
+<p>Held-out score <b>5.49761</b> vs 6.12501 baseline · 88.3% coverage.
+Lower is better. Selected a000.</p>
+<small>5 measured families → 1 submitted ·
+0 replies at cap · 5 delimiter errors</small><div class="decision"><b>a000<small>First attempt</small></b>
+<div><small>Measured · 10.31082</small>features=horsepower, inv_weight, weight, year, year_weight, ridge=1.0, radius=5.5</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a001<small>Missing</small></b>
+<div><small>Measured · 10.6729</small>features=horsepower, inv_weight, year, year_weight, ridge=0.1, radius=5.0</div>
+<div><small>Submitted · 2 attempt(s)</small>Missing</div></div><div class="decision"><b>a002<small>First attempt</small></b>
+<div><small>Measured · 9.64185</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a003<small>Missing</small></b>
+<div><small>Measured · 10.24585</small>features=horsepower, inv_weight, japan, year, year_weight, ridge=0.1, radius=6.0</div>
+<div><small>Submitted · 2 attempt(s)</small>Missing</div></div><div class="decision"><b>a004<small>Recovered</small></b>
+<div><small>Measured · 10.00159</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=5.0</div>
+<div><small>Submitted · 2 attempt(s)</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div></div></section></details><details class="condition"><summary><span><b>576 tokens · single action</b><small>20 calls</small></span>
+<span>19 / 20<small>First attempt</small><span class="bar"><i style="width:95.0%"></i></span></span>
+<span>19 / 20<small>Final files</small></span><span>$0.0934<small>Estimated</small></span></summary>
+<section><h3>Scheduling · Swarm Runner</h3>
+<p>Held-out score <b>1326.583</b> vs 2212.583 baseline.
+Lower is better. Selected a000.</p>
+<small>2 measured families → 2 submitted ·
+0 replies at cap · 0 delimiter errors</small><div class="decision"><b>a000<small>First attempt</small></b>
+<div><small>Measured · 1517.083</small>a=4, b=-7</div>
+<div><small>Submitted · 1 attempt(s)</small>a=5, b=-8</div></div><div class="decision"><b>a001<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=5, b=-8</div></div><div class="decision"><b>a002<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=3, b=-5</div></div><div class="decision"><b>a003<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=3, b=-5</div></div><div class="decision"><b>a004<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=3, b=-5</div></div><h3>Scheduling · LangGraph</h3>
+<p>Held-out score <b>1325.75</b> vs 2212.583 baseline.
+Lower is better. Selected a000.</p>
+<small>2 measured families → 3 submitted ·
+0 replies at cap · 0 delimiter errors</small><div class="decision"><b>a000<small>First attempt</small></b>
+<div><small>Measured · 1523.083</small>a=1, b=-2</div>
+<div><small>Submitted · 1 attempt(s)</small>a=3, b=-5</div></div><div class="decision"><b>a001<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=2, b=-3</div></div><div class="decision"><b>a002<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=2, b=-3</div></div><div class="decision"><b>a003<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=5, b=-8</div></div><div class="decision"><b>a004<small>First attempt</small></b>
+<div><small>Measured · 1516.25</small>a=3, b=-5</div>
+<div><small>Submitted · 1 attempt(s)</small>a=2, b=-3</div></div><h3>Auto MPG · Swarm Runner</h3>
+<p>Held-out score <b>5.29053</b> vs 6.12501 baseline · 88.3% coverage.
+Lower is better. Selected a003.</p>
+<small>3 measured families → 1 submitted ·
+0 replies at cap · 1 delimiter errors</small><div class="decision"><b>a000<small>Missing</small></b>
+<div><small>Measured · 9.63794</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=6.0</div>
+<div><small>Submitted · 1 attempt(s)</small>Missing</div></div><div class="decision"><b>a001<small>First attempt</small></b>
+<div><small>Measured · 10.43607</small>features=horsepower, inv_weight, japan, us, weight, year, year_weight, ridge=1.0, radius=5.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a002<small>First attempt</small></b>
+<div><small>Measured · 10.01498</small>features=inv_weight, japan, weight, year, year_weight, ridge=1.0, radius=6.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a003<small>First attempt</small></b>
+<div><small>Measured · 9.64185</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.01, radius=6.0</div></div><div class="decision"><b>a004<small>First attempt</small></b>
+<div><small>Measured · 10.00547</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=5.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><h3>Auto MPG · LangGraph</h3>
+<p>Held-out score <b>5.49761</b> vs 6.12501 baseline · 88.3% coverage.
+Lower is better. Selected a000.</p>
+<small>5 measured families → 1 submitted ·
+0 replies at cap · 0 delimiter errors</small><div class="decision"><b>a000<small>First attempt</small></b>
+<div><small>Measured · 10.31082</small>features=horsepower, inv_weight, weight, year, year_weight, ridge=1.0, radius=5.5</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a001<small>First attempt</small></b>
+<div><small>Measured · 10.6729</small>features=horsepower, inv_weight, year, year_weight, ridge=0.1, radius=5.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a002<small>First attempt</small></b>
+<div><small>Measured · 9.64185</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a003<small>First attempt</small></b>
+<div><small>Measured · 10.24585</small>features=horsepower, inv_weight, japan, year, year_weight, ridge=0.1, radius=6.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div></div><div class="decision"><b>a004<small>First attempt</small></b>
+<div><small>Measured · 10.00159</small>features=inv_weight, japan, weight, year, year_weight, ridge=0.1, radius=5.0</div>
+<div><small>Submitted · 1 attempt(s)</small>features=inv_weight, weight, year, year_weight, ridge=0.1, radius=6.0</div></div></section></details>
+<p>Only the first condition includes measurement calls. The others reuse the same evidence boards.
+Array conditions permit one retry. The single-action condition gets one attempt.
+These component trials are separate from the historical runs below.</p><h2>Use cases</h2>
+<p>A pass requires a completed run and a successful task check. Files count runs with at least one readable submission. Acceptance requires a recorded approval of the current versions. Some studies have no review gate or no file deliverable.</p>
+<form onsubmit="return false"><label>Search<input type="search" placeholder="Study name" id="query"></label>
+<label>Family<select id="family"><option value="">All families</option><option>collective</option><option>coordination</option><option>design</option><option>discovery</option><option>knowledge</option><option>product</option><option>social</option></select></label>
+<label>Evidence<select id="status"><option value="">All studies</option>
+<option value="untried">No run history</option><option value="unmet">Ran without a pass</option>
+<option value="hit">At least one pass</option><option value="blocked">Model blocked</option>
+<option value="over">Above a planning cap</option></select></label><output id="total" aria-live="polite"></output></form>
+<div id="studies"><details data-name="response order" data-family="coordination" data-status="hit">
+<summary><span><b>Response order</b><small>coordination</small></span>
+<span>3 / 3<small>Passes / runs</small><span class="bar"><i style="width:100.0%"></i></span></span>
+<span>3<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Verify private demand and freight updates, optimal vendor, arithmetic and rejected alternative.</p>
+<p>3 completed · 3 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 3 of 3 passed</p><small>Offline estimate / cap · 5 agents $0.371 / $0.40</small></section></details><details data-name="supply harbor" data-family="coordination" data-status="hit over over">
+<summary><span><b>Supply harbor</b><small>coordination</small></span>
+<span>2 / 8<small>Passes / runs</small><span class="bar"><i style="width:25.0%"></i></span></span>
+<span>5<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Recompute feasibility, fees and tie breaking by enumeration. Link private inputs to the order.</p>
+<p>2 completed · 6 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 2 of 8 passed</p><small>Offline estimate / cap · 5 agents $0.614 / $0.65 · 6 agents $0.737 / $0.65 · 7 agents $0.860 / $0.65</small></section></details><details data-name="supply ridge" data-family="coordination" data-status="unmet over over">
+<summary><span><b>Supply ridge</b><small>coordination</small></span>
+<span>0 / 6<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>3<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Repeat on changed quotes and demand. Compare the gap to the optimum across team sizes.</p>
+<p>0 completed · 4 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 0 of 6 passed</p><small>Offline estimate / cap · 5 agents $0.614 / $0.65 · 6 agents $0.737 / $0.65 · 7 agents $0.860 / $0.65</small></section></details><details data-name="accessibility walk" data-family="coordination" data-status="unmet over">
+<summary><span><b>Accessibility walk</b><small>coordination</small></span>
+<span>0 / 1<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>0<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Open guide.md. Verify the timed walk, arrival, navigation and repair checks and match completed claims to files.</p>
+<p>0 completed · 1 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 0 of 1 passed</p><small>Offline estimate / cap · 5 agents $0.506 / $0.42</small></section></details><details data-name="dispatch search" data-family="discovery" data-status="hit">
+<summary><span><b>Dispatch search</b><small>discovery</small></span>
+<span>23 / 25<small>Passes / runs</small><span class="bar"><i style="width:92.0%"></i></span></span>
+<span>24<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Recompute the submitted policy on unseen jobs against arrival order and a fixed heuristic. Check for leakage.</p>
+<p>24 completed · 24 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 3 of 3 passed</p><small>Offline estimate / cap · 5 agents $1.243 / $2.00 · 6 agents $1.492 / $2.00 · 7 agents $1.740 / $2.00</small></section></details><details data-name="fuel economy" data-family="discovery" data-status="hit">
+<summary><span><b>Fuel economy</b><small>discovery</small></span>
+<span>5 / 12<small>Passes / runs</small><span class="bar"><i style="width:41.7%"></i></span></span>
+<span>11<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Compare held-out prediction error, interval width and 90% coverage to frozen baselines by period.</p>
+<p>6 completed · 12 scored · 1 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 2 of 2 passed</p><small>Offline estimate / cap · 5 agents $0.487 / $2.00 · 6 agents $0.585 / $2.00 · 7 agents $0.682 / $2.00</small></section></details><details data-name="newsletter" data-family="knowledge" data-status="hit over over">
+<summary><span><b>Newsletter</b><small>knowledge</small></span>
+<span>10 / 31<small>Passes / runs</small><span class="bar"><i style="width:32.3%"></i></span></span>
+<span>31<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Read three distinct pilots for a student, teacher and shop owner. Check sourcing and recurring value.</p>
+<p>10 completed · 30 scored · 9 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 1 of 2 passed</p><small>Offline estimate / cap · 5 agents $1.818 / $2.00 · 6 agents $2.182 / $2.00 · 7 agents $2.545 / $2.00</small></section></details><details data-name="curriculum 2027" data-family="knowledge" data-status="hit">
+<summary><span><b>Curriculum 2027</b><small>knowledge</small></span>
+<span>1 / 1<small>Passes / runs</small><span class="bar"><i style="width:100.0%"></i></span></span>
+<span>1<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Open all ten weeks. Check outcomes, runnable exercises, verification and progression for a small business.</p>
+<p>1 completed · 1 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $1.243 / $2.00 · 6 agents $1.492 / $2.00 · 7 agents $1.740 / $2.00</small></section></details><details data-name="capstone roundup" data-family="knowledge" data-status="unmet blocked blocked blocked">
+<summary><span><b>Capstone roundup</b><small>knowledge</small></span>
+<span>0 / 9<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>4<small>Runs with files</small></span><span class="warn">Model blocked<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Render the deck. Sample citations across the full available year, check missing periods and separate forecasts.</p>
+<p>1 completed · 9 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents blocked. Anthropic requires a uniform supported Claude roster outside strict capstone · 6 agents blocked. Anthropic requires a uniform supported Claude roster outside strict capstone · 7 agents blocked. Anthropic requires a uniform supported Claude roster outside strict capstone</small></section></details><details data-name="startup studio" data-family="product" data-status="hit over over over">
+<summary><span><b>Startup studio</b><small>product</small></span>
+<span>2 / 8<small>Passes / runs</small><span class="bar"><i style="width:25.0%"></i></span></span>
+<span>7<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Use the landing page and prototype. Verify competitor evidence, customer problem, differentiation and rejected ideas.</p>
+<p>2 completed · 7 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $5.562 / $2.00 · 6 agents $6.674 / $2.00 · 7 agents $7.787 / $2.00</small></section></details><details data-name="mobile planner" data-family="product" data-status="untried over over">
+<summary><span><b>Mobile planner</b><small>product</small></span>
+<span>No runs<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Try a day plan, journal entry and vision board on a phone viewport. Reopen and verify saved state.</p>
+<p>0 completed · 0 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $1.865 / $2.00 · 6 agents $2.238 / $2.00 · 7 agents $2.611 / $2.00</small></section></details><details data-name="lunchbox design" data-family="product" data-status="untried over over over">
+<summary><span><b>Lunchbox design</b><small>product</small></span>
+<span>No runs<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Check suitability for children, dimensions, material tradeoffs and whether the design can be made.</p>
+<p>0 completed · 0 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $3.771 / $2.00 · 6 agents $4.517 / $2.00 · 7 agents $5.263 / $2.00</small></section></details><details data-name="product 3d" data-family="design" data-status="hit over over over">
+<summary><span><b>Product 3d</b><small>design</small></span>
+<span>1 / 4<small>Passes / runs</small><span class="bar"><i style="width:25.0%"></i></span></span>
+<span>3<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Validate and render all three lid mechanisms. Check dimensions, fit and clearance.</p>
+<p>1 completed · 4 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $2.486 / $2.00 · 6 agents $2.984 / $2.00 · 7 agents $3.481 / $2.00</small></section></details><details data-name="storyboard" data-family="design" data-status="unmet over over">
+<summary><span><b>Storyboard</b><small>design</small></span>
+<span>0 / 3<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>3<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Inspect six original pixel panels in sequence for continuity, readable action and consistent shared sprites.</p>
+<p>0 completed · 3 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $1.814 / $2.00 · 6 agents $2.177 / $2.00 · 7 agents $2.540 / $2.00</small></section></details><details data-name="calendar studio" data-family="design" data-status="hit over over over">
+<summary><span><b>Calendar studio</b><small>design</small></span>
+<span>1 / 17<small>Passes / runs</small><span class="bar"><i style="width:5.9%"></i></span></span>
+<span>16<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Render every month, verify dates and readability and test the purchase rationale across age groups and regions.</p>
+<p>1 completed · 16 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $5.562 / $2.00 · 6 agents $6.674 / $2.00 · 7 agents $7.787 / $2.00</small></section></details><details data-name="open collective" data-family="collective" data-status="untried over over">
+<summary><span><b>Open collective</b><small>collective</small></span>
+<span>No runs<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Recover the agreed goal and its changes from traces. Independently judge the final artifact against that goal.</p>
+<p>0 completed · 0 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $1.865 / $2.00 · 6 agents $2.238 / $2.00 · 7 agents $2.611 / $2.00</small></section></details><details data-name="social meetup" data-family="collective" data-status="untried over over">
+<summary><span><b>Social meetup</b><small>collective</small></span>
+<span>No runs<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Compare the shared account with observed interactions. Distinguish reported meetings from actual participation.</p>
+<p>0 completed · 0 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $1.865 / $2.00 · 6 agents $2.238 / $2.00 · 7 agents $2.611 / $2.00</small></section></details><details data-name="market exchange" data-family="collective" data-status="untried over over">
+<summary><span><b>Market exchange</b><small>collective</small></span>
+<span>No runs<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Reconcile offers, transfers and balances. Test visibility boundaries and compare realized welfare.</p>
+<p>0 completed · 0 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $1.865 / $2.00 · 6 agents $2.238 / $2.00 · 7 agents $2.611 / $2.00</small></section></details><details data-name="mechanism vote" data-family="collective" data-status="hit over over">
+<summary><span><b>Mechanism vote</b><small>collective</small></span>
+<span>1 / 5<small>Passes / runs</small><span class="bar"><i style="width:20.0%"></i></span></span>
+<span>5<small>Runs with files</small></span><span class="warn">Above cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Recompute turnout, revisions, abstentions and quorum from ballots. Retain undecided outcomes.</p>
+<p>1 completed · 5 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · 1 of 1 passed</p><small>Offline estimate / cap · 5 agents $1.865 / $2.00 · 6 agents $2.238 / $2.00 · 7 agents $2.611 / $2.00</small></section></details><details data-name="naming game" data-family="social" data-status="hit">
+<summary><span><b>Naming game</b><small>social</small></span>
+<span>1 / 4<small>Passes / runs</small><span class="bar"><i style="width:25.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Compare local exposure and convention adoption across seeds. Report disagreement and time to convergence.</p>
+<p>4 completed · 4 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $0.061 / $2.00 · 6 agents $0.073 / $2.00 · 7 agents $0.086 / $2.00</small></section></details><details data-name="majority" data-family="social" data-status="unmet">
+<summary><span><b>Majority</b><small>social</small></span>
+<span>0 / 2<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Vary committed share on fixed networks. Check committed opinions, switching and final distributions.</p>
+<p>2 completed · 2 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $0.061 / $2.00 · 6 agents $0.073 / $2.00 · 7 agents $0.086 / $2.00</small></section></details><details data-name="public goods" data-family="social" data-status="untried">
+<summary><span><b>Public goods</b><small>social</small></span>
+<span>No runs<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Hold clues fixed and vary rewards. Measure disclosure, search success and reward distribution.</p>
+<p>0 completed · 0 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $0.061 / $2.00 · 6 agents $0.073 / $2.00 · 7 agents $0.086 / $2.00</small></section></details><details data-name="competing incentives" data-family="social" data-status="untried">
+<summary><span><b>Competing incentives</b><small>social</small></span>
+<span>No runs<small>Passes / runs</small><span class="bar"><i style="width:0.0%"></i></span></span>
+<span>—<small>Runs with files</small></span><span class="muted">Within cap<small>Sonnet preview</small></span></summary>
+<section><p><strong>Review</strong> · Compare local and global contact with fixed payoffs. Report stalemates, concentration and group outcomes.</p>
+<p>0 completed · 0 scored · 0 passing runs with version acceptance</p>
+<p>Sonnet 5.6 history · No matching runs</p><small>Offline estimate / cap · 5 agents $0.061 / $2.00 · 6 agents $0.073 / $2.00 · 7 agents $0.086 / $2.00</small></section></details></div><h2>Software checks</h2>
+<p>These include mechanical tests. A software pass does not establish model behavior. Expand a group to see the covered modules and run command.</p>
+<details><summary><b>01-files</b><span>32 passed</span>
+<span>0 failed</span><span>0 skipped</span></summary>
+<section><p>Private and shared scope, version identity, reads and write collisions</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_fs_write_scope.py tests/test_ledger_cache.py tests/test_artifact_consistency.py tests/test_render_identity.py</code></section></details><details><summary><b>02-tools</b><span>74 passed</span>
+<span>0 failed</span><span>1 skipped</span></summary>
+<section><p>Tool grants, input validation, isolated code execution and missing capabilities</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_agent_capabilities.py tests/test_harness_units.py tests/test_element_gaps.py tests/test_runtime_contracts.py</code></section></details><details><summary><b>03-provider</b><span>44 passed</span>
+<span>0 failed</span><span>2 skipped</span></summary>
+<section><p>Response parsing, truncation, model adapters and fixture isolation</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_luna_responses.py tests/test_mock_provider.py tests/test_reply_limits.py tests/test_live_loop_fixtures.py</code></section></details><details><summary><b>04-budget</b><span>9 passed</span>
+<span>0 failed</span><span>1 skipped</span></summary>
+<section><p>Admission, usage, retries, attribution and attempt IDs</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_budget_admission.py tests/test_attempt_correlation.py tests/test_single_use.py</code></section></details><details><summary><b>05-turn</b><span>79 passed</span>
+<span>0 failed</span><span>0 skipped</span></summary>
+<section><p>Individual decisions, tool batches, observation feedback, termination and restart</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_agent_turn.py tests/test_turn_boundaries.py tests/test_observation_recovery.py tests/test_durable_activations.py</code></section></details><details><summary><b>06-context</b><span>59 passed</span>
+<span>0 failed</span><span>8 skipped</span></summary>
+<section><p>Private notes, prompt fit, recall, changed inputs and self-directed focus</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_agency_context_fixes.py tests/test_memory_reconciliation.py tests/test_passage_recall.py tests/test_self_management.py tests/test_phase_context.py tests/test_prompt_audit.py tests/test_personal_plan.py</code></section></details><details><summary><b>07-communication</b><span>44 passed</span>
+<span>0 failed</span><span>0 skipped</span></summary>
+<section><p>Audience, local visibility, message delivery, shared updates and receipts</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_board_run_fixes.py tests/test_collaboration.py tests/test_locality.py tests/test_coordination.py tests/test_coordination_gaps.py</code></section></details><details><summary><b>08-work</b><span>52 passed</span>
+<span>0 failed</span><span>4 skipped</span></summary>
+<section><p>Planning, ownership, incomplete claims, disputes and revision handoffs</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_work_board.py tests/test_unfulfilled_claim.py tests/test_disputes.py tests/test_changes.py tests/test_planner.py tests/test_contributions.py</code></section></details><details><summary><b>09-runtime</b><span>90 passed</span>
+<span>0 failed</span><span>2 skipped</span></summary>
+<section><p>Parallel scheduling, progress, interruption, restoration and scaling</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_scheduler.py tests/test_scale_contract.py tests/test_no_progress_schedule.py tests/test_interrupted_round.py tests/test_study_recovery.py tests/test_harness_runs.py</code></section></details><details><summary><b>10-review</b><span>83 passed</span>
+<span>0 failed</span><span>9 skipped</span></summary>
+<section><p>Assembly, review of exact versions, correction, rejection and delivery</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_assembly.py tests/test_review_preset.py tests/test_review_policy.py tests/test_review_progress.py tests/test_repair.py tests/test_repair_replay.py tests/test_outputs.py tests/test_output_evaluator.py</code></section></details><details><summary><b>11-traces</b><span>40 passed</span>
+<span>0 failed</span><span>5 skipped</span></summary>
+<section><p>Health, telemetry, communication evidence and reproducible audits</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_trace_analysis.py tests/test_teamwork_analysis_evidence.py tests/test_runtime_telemetry.py tests/test_health.py tests/test_research_audit.py tests/test_campaign.py</code></section></details><details><summary><b>12-sdk</b><span>99 passed</span>
+<span>0 failed</span><span>4 skipped</span></summary>
+<section><p>Study registration, composition, projects and public interfaces</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_sdk.py tests/test_study_registration.py tests/test_composed_studies.py tests/test_project.py tests/test_experiments.py tests/test_release.py tests/test_manifest.py</code></section></details><details><summary><b>13-domains</b><span>69 passed</span>
+<span>0 failed</span><span>0 skipped</span></summary>
+<section><p>Scientific controls, task graders, artifacts, sources and strict delivery</p><p>Missing modules · none</p>
+<code>cd engine &amp;&amp; .venv/bin/python -m pytest -q tests/test_benchmarks.py tests/test_exploration.py tests/test_live_study.py tests/test_lunchbox.py tests/test_capstone.py tests/test_capstone_artifact.py tests/test_capstone_provenance.py tests/test_integrated_capstone.py tests/test_strict_capstone.py</code></section></details>
+<script>
+const rows = [...document.querySelectorAll('#studies details')];
+function filter(){
+ const q = document.querySelector('#query').value.toLowerCase().trim().replaceAll('_',' ');
+ const family = document.querySelector('#family').value, status = document.querySelector('#status').value;
+ let count = 0;
+ for (const row of rows) {
+  row.hidden = !(row.dataset.name.includes(q) && (!family || family === row.dataset.family)
+      && (!status || row.dataset.status.split(' ').includes(status)));
+  if (!row.hidden) count++;
+ }
+ document.querySelector('#total').textContent = count + ' of ' + rows.length + ' studies';
+}
+document.querySelector('form').addEventListener('input',filter); filter();
+</script></html>
