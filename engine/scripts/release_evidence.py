@@ -15,6 +15,7 @@ from swarm_lab.harness.parallel import measure
 def inventory(paths):
     seen = set()
     studies = defaultdict(Counter)
+    outcomes = defaultdict(Counter)
     stops, providers, actions, deliveries, peaks = (Counter() for _ in range(5))
     review = Counter()
     for path in paths:
@@ -29,6 +30,8 @@ def inventory(paths):
                 outcome = json.loads(metrics or "{}").get("task_success")
                 studies[config["experiment"]].update(runs=1, completed=int(status == "completed"),
                     scored=int(outcome is not None), passed=int(outcome is True))
+                result = "passed" if outcome is True else "failed" if outcome is False else "unscored"
+                outcomes[status][result] += 1
                 stops[reason or "unknown"] += 1
                 providers[config["provider"]] += 1
                 timing = measure(db, key)
@@ -44,7 +47,7 @@ def inventory(paths):
                     review["passed"] += int(gate["accepted"])
                     if gate.get("checks") and all(c["state"] == "approved" for c in gate["checks"]):
                         review["approved_but_short"] += int(len(gate["reviewers"]) < gate.get("required_reviewers",0))
-    return dict(runs=len(seen), studies=studies, configured_provider=providers, stops=stops,
+    return dict(runs=len(seen), studies=studies, outcomes=outcomes, configured_provider=providers, stops=stops,
                 successful_tool_calls=actions, communication=deliveries, review=review, peak_invocations=peaks)
 
 

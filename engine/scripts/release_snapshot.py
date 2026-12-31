@@ -59,7 +59,7 @@ def snapshot(args):
                 design_previews=dict(total=len(grid), valid=sum(bool(r["valid"]) for r in grid),
                                      rejected=Counter(r["reason"] for r in grid if not r["valid"])),
                 history=None if history is None else {k: history[k] for k in
-                    ("runs", "studies", "configured_provider", "review")})
+                    ("runs", "studies", "outcomes", "configured_provider", "review")})
 
 
 def main():
