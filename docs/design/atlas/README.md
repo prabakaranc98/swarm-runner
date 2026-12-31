@@ -21,6 +21,8 @@ These are logical boundaries. The current turn loop also assembles prompts. The 
 
 ## Who can see what?
 
+[Coordination audit and scheduler options](coordination-validation.md) · [Visibility research](coordination-research.md) · [LangGraph and Agno integration checks](interop-research.md)
+
 Choose the audience of a message separately from the visibility of the work it refers to. For example, A can ask B alone to review a shared draft. C can still read the draft if C has access. Alternatively, A can hand B a copy of a private draft and publish only the final result.
 
 | Mechanism | What crosses the boundary |

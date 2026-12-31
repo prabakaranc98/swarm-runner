@@ -415,26 +415,27 @@ def observe_coordination(traces: list[TraceEntry], space: SwarmSpace | None = No
 
 
 def file_writers(workspace: Workspace, space: SwarmSpace | None = None) -> list[dict[str, Any]]:
-    latest: dict[str, dict[str, Any]] = {}
-    counts: dict[str, Counter[str]] = defaultdict(Counter)
+    latest: dict[tuple[str | None, str], dict[str, Any]] = {}
+    counts: dict[tuple[str | None, str], Counter[str]] = defaultdict(Counter)
     rows = space.all_ledgers() if space is not None else workspace.ledger()
     for row in rows:
         path = str(row.get("path") or "")
         if row.get("scope") == "private" and row.get("owner"):
             path = f"agents/{row['owner']}/{path}"
-        elif row.get("scope") == "shared":
-            path = path
-        agent_id = str(row.get("agent_id") or "")
-        counts[path][agent_id] += 1
-        latest[path] = row
+        # A shared path can legitimately have the same display name as a private path.
+        key = (row.get("scope"), path)
+        counts[key][str(row.get("agent_id") or "")] += 1
+        latest[key] = row
     writers = []
-    for path, row in latest.items():
+    for key, row in latest.items():
+        scope, path = key
         writers.append(
             {
                 "path": path,
                 "last_writer": row.get("agent_id"),
-                "writes": dict(counts[path]),
-                "revisions": max(0, sum(counts[path].values()) - 1) if len(counts[path]) == 1 else 0,
+                "scope": scope,
+                "writes": dict(counts[key]),
+                "revisions": max(0, sum(counts[key].values()) - 1) if len(counts[key]) == 1 else 0,
             }
         )
     return writers
@@ -559,7 +560,6 @@ def score_artifact(
     if spec.artifact_kind == "view":
         return _score_view(spec, deck, revisions, traces, messages)
     slides = split_slides(deck)
-    lower = deck.lower()
     structure = 0.0
     if is_marp_markdown(deck):
         structure += 0.35

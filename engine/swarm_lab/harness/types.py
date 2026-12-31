@@ -18,6 +18,7 @@ ExperimentName = Annotated[str, Field(min_length=1, max_length=80, pattern=r"^[a
 PromptCondition = Literal["implicit", "explicit"]
 LabPurpose = Literal["work", "experiment"]
 SchedulingMode = Literal["rounds", "independent"]
+TurnLead = Annotated[int, Field(strict=True, ge=1, le=200)]
 ScalePreset = Literal[3, 8, 20, 50, 100]
 SCALE_PRESETS: tuple[int, ...] = (3, 8, 20, 50, 100)
 SpeakPolicy = Literal["all", "round_robin", "random_subset"]
@@ -109,6 +110,7 @@ class RunConfig(BaseModel):
     memory_limit: int = Field(default=12, ge=1, le=80)
     concurrency: int = Field(default=8, ge=1, le=32)
     scheduling: SchedulingMode = "rounds"
+    max_turn_lead: TurnLead | None = None
     budget_tokens: int = Field(default=200_000, ge=1)
     budget_usd: float = Field(default=2.0, ge=0)
     speak_policy: SpeakPolicy = "all"

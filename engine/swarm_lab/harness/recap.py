@@ -1,8 +1,23 @@
 from __future__ import annotations
 
+from collections import Counter
 from typing import Any
 
 from swarm_lab.harness.types import SwarmMessage, TraceEntry
+
+
+def shared_activity(observation: dict[str, Any]) -> dict[str, Any]:
+    """Allow only activity summaries into follow-up policies, including after resume."""
+    fields = ("agent_id", "inferred_role", "files_written", "messages")
+    return {"work_split": [
+        {key: row[key] for key in fields if key in row}
+        for row in observation.get("work_split") or []
+    ]}
+
+
+def _shared_writers(observation: dict[str, Any]) -> list[dict[str, Any]]:
+    # An unscoped historical path cannot prove publication. Never infer scope from its name.
+    return [row for row in observation.get("writers") or [] if row.get("scope") == "shared"]
 
 
 def build_run_recap(
@@ -14,47 +29,23 @@ def build_run_recap(
 ) -> str:
     """Short factual recap the blog phase can read. No invented events."""
     lines = ["What the traces show so far:"]
-    work = observation.get("work_split") or []
+    work = shared_activity(observation)["work_split"]
     if work:
         lines.append("Observed work:")
         for row in work:
-            role = row.get("inferred_role") or "teammate"
+            role = row.get("inferred_role") or "agent"
             lines.append(
                 f"- {row.get('agent_id')}: {role}, "
                 f"{row.get('files_written') or 0} files, "
                 f"{row.get('messages') or 0} messages"
             )
-    writers = observation.get("writers") or []
+    writers = _shared_writers(observation)
     if writers:
         lines.append("Who wrote which file:")
         for row in writers[:24]:
             lines.append(f"- {row.get('path')}: last writer {row.get('last_writer')}")
-    meetings = [entry.payload for entry in traces if entry.kind == "meeting"]
-    if meetings:
-        lines.append("Meetings:")
-        for item in meetings[:8]:
-            attendees = ", ".join(item.get("attendees") or [])
-            lines.append(f"- {item.get('caller')} met {attendees}: {item.get('text')}")
-    else:
-        lines.append("Meetings: none recorded.")
-    handoffs = [entry.payload for entry in traces if entry.kind == "handoff"]
-    if handoffs:
-        lines.append("Handoffs:")
-        for item in handoffs[:12]:
-            lines.append(
-                f"- {item.get('from_agent')} -> {item.get('to_agent')}: {item.get('text')}"
-            )
-    else:
-        lines.append("Handoffs: none recorded.")
-    subgoals = observation.get("subgoals") or []
-    appeared = [item for item in subgoals if not item.get("missing")]
-    if appeared:
-        lines.append("Subgoals that appeared:")
-        for item in appeared:
-            lines.append(
-                f"- {item.get('subgoal')} first in round {item.get('first_round')} "
-                f"via {item.get('started_by')}"
-            )
+    counts = Counter(entry.kind for entry in traces)
+    lines.append(f"Meeting invitations: {counts['meeting']}. Handoffs: {counts['handoff']}.")
     if observation.get("deck_produced"):
         lines.append("A presentation was produced.")
     else:
@@ -64,11 +55,6 @@ def build_run_recap(
     if observation.get("free_riders"):
         lines.append("Low activity: " + ", ".join(observation["free_riders"]))
     lines.append(f"Messages stored: {len(messages)}. Agents: {len(agents)}.")
-    disagreements = [entry.payload for entry in traces if entry.kind == "interaction" and entry.payload.get("kind") == "disagreement"]
-    if disagreements:
-        lines.append("Legacy keyword matches, unverified:")
-        for item in disagreements[:8]:
-            lines.append(f"- round {item.get('round')}: {item.get('text')}")
     return "\n".join(lines)
 
 
@@ -80,17 +66,10 @@ def trace_recap_markdown(
     agents: list[Any],
     prompt_condition: str,
 ) -> str:
-    """Generate an observer recap from recorded events, separate from the team's blog."""
-    work = observation.get("work_split") or []
-    writers = observation.get("writers") or []
-    meetings = [entry.payload for entry in traces if entry.kind == "meeting"]
-    handoffs = [entry.payload for entry in traces if entry.kind == "handoff"]
-    disagreements = [
-        entry.payload
-        for entry in traces
-        if entry.kind == "interaction" and entry.payload.get("kind") == "disagreement"
-    ]
-    subgoals = [item for item in observation.get("subgoals") or [] if not item.get("missing")]
+    """Generate an observer recap from recorded events, separate from the agent-authored blog."""
+    work = shared_activity(observation)["work_split"]
+    writers = _shared_writers(observation)
+    counts = Counter(entry.kind for entry in traces)
     lines = [
         "# Generated trace recap",
         "",
@@ -107,7 +86,7 @@ def trace_recap_markdown(
         row = by_id.get(agent.id) or {}
         files = int(row.get("files_written") or 0)
         talks = talks_by_id.get(agent.id, int(row.get("messages") or 0))
-        role = row.get("inferred_role") or "teammate"
+        role = row.get("inferred_role") or "agent"
         lines.append(
             f"- {agent.id} was observed as {role}, wrote {files} files, and sent {talks} messages."
         )
@@ -118,43 +97,18 @@ def trace_recap_markdown(
         )
     else:
         lines.append(
-            "The prompt only hinted that a finished team result was useful."
+            "The prompt only hinted that a finished shared result was useful."
         )
-    if meetings:
-        for item in meetings[:6]:
-            attendees = ", ".join(item.get("attendees") or [])
-            lines.append(
-                f"- Round {item.get('round')}: {item.get('caller')} met {attendees}."
-            )
-    else:
-        lines.append("No meeting was recorded.")
+    lines.append(f"Recorded {counts['meeting']} meeting invitations.")
     lines.extend(["", "## How work was distributed", ""])
     if writers:
         for row in writers[:16]:
             lines.append(f"- {row.get('path')} last written by {row.get('last_writer')}")
     else:
-        lines.append("No file writes were recorded.")
+        lines.append("No shared file writes were recorded.")
     lines.extend(["", "## How we managed handoffs", ""])
-    if handoffs:
-        for item in handoffs[:12]:
-            lines.append(
-                f"- {item.get('from_agent')} handed work to {item.get('to_agent')}: {item.get('text')}"
-            )
-    else:
-        lines.append("No handoff was recorded.")
+    lines.append(f"Recorded {counts['handoff']} handoffs. Acceptance requires separate evidence.")
     lines.extend(["", "## What emerged", ""])
-    if subgoals:
-        for item in subgoals:
-            lines.append(
-                f"- {item.get('subgoal')} first appeared in round {item.get('first_round')} "
-                f"via {item.get('started_by')}."
-            )
-    else:
-        lines.append("No named subgoal was recorded from the traces.")
-    if disagreements:
-        lines.append("Legacy keyword matches, unverified:")
-        for item in disagreements[:6]:
-            lines.append(f"- Round {item.get('round')}: {item.get('text')}")
     if observation.get("deck_produced"):
         lines.append("A presentation was produced from the shared slides.")
     else:

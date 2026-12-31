@@ -1,4 +1,5 @@
 """Prompt visibility and handoff evidence. No claims about comprehension or intent."""
+from bisect import bisect_left
 from collections import defaultdict
 import json
 
@@ -8,6 +9,25 @@ DELIVERY = ("addressed", "prompt_matches", "no_later_prompt", "tagged_deliveries
             "single_tagged", "single_full", "single_no_later_prompt", "repeat_board_inputs")
 HANDOFF = ("handoffs_in", "acknowledged", "handoffs_read", "verified_handoffs",
            "handoffs_accepted", "handoffs_cited")
+TIMING = ("tagged_late_after_main", "tagged_late_during_main", "tagged_late_unknown")
+
+
+def _late_timing(history, sent_at):
+    """Locate a tagged delivery without a later prompt in the recipient's main-turn history.
+
+    A finish is the last observed main transition, not proof of budget or schedule exhaustion.
+    Only a matching pair of transitions establishes that a turn was active at send time.
+    """
+    index = bisect_left(history, (sent_at,))
+    if index:
+        _, stage, assignment = history[index - 1]
+        if index == len(history) and stage == "finished":
+            return "tagged_late_after_main"
+        if index < len(history) and stage in ("started", "resumed") and assignment is not None:
+            _, end, other = history[index]
+            if other == assignment and end in ("finished", "cancelled", "failed"):
+                return "tagged_late_during_main"
+    return "tagged_late_unknown"
 
 
 def communication_audit(db, run_id, *, routes=None, legacy_review=False):
@@ -17,7 +37,9 @@ def communication_audit(db, run_id, *, routes=None, legacy_review=False):
     if not legacy_review:
         visible.update(("request", "direct_recall", "retained"))
     changes = ChangeAudit() if routes is not None else None
-    by_agent = defaultdict(lambda: dict.fromkeys(DELIVERY + HANDOFF, 0))
+    delivery = DELIVERY if legacy_review else DELIVERY + TIMING
+    by_agent = defaultdict(lambda: dict.fromkeys(delivery + HANDOFF, 0))
+    main_turns = defaultdict(list)
     pending = defaultdict(lambda: defaultdict(list))
     last_prompt, sent, turns = {}, {}, {}
     channels = defaultdict(set)
@@ -26,7 +48,7 @@ def communication_audit(db, run_id, *, routes=None, legacy_review=False):
     messages = single = 0
     for seq, actor, kind, payload in db.execute(
         """SELECT seq,agent_id,kind,payload_json FROM events WHERE run_id=?
-        AND kind IN ('message','prompt','reply') ORDER BY seq""", (run_id,),
+        AND kind IN ('message','prompt','reply',?) ORDER BY seq""", (run_id, None if legacy_review else "agent_turn"),
     ):
         if kind == "reply" and not turns:
             continue
@@ -35,6 +57,11 @@ def communication_audit(db, run_id, *, routes=None, legacy_review=False):
             if not pending.get(actor) and not sent:
                 continue
         data = json.loads(payload)
+        if kind == "agent_turn":
+            if actor and data.get("phase") == "main":
+                assignment = data.get("assignment_id") or data.get("round")
+                main_turns[actor].append((seq, data.get("stage"), assignment))
+            continue
         turn = (actor, data.get("turn_id"))
         if kind == "message":
             if not legacy_review and data.get("kind") == "disagreement" and not data.get("message_id"):
@@ -134,15 +161,17 @@ def communication_audit(db, run_id, *, routes=None, legacy_review=False):
         for field in facts:
             by_agent[actor][field] += 1
     for key, (seq, recipients) in sent.items():
-        route = dict.fromkeys(DELIVERY, 0)
+        route = dict.fromkeys(delivery, 0)
         for actor in recipients:
             pair = (key, actor)
             by_agent[actor]["repeat_board_inputs"] += repeated.get(pair, 0)
             route["repeat_board_inputs"] += repeated.get(pair, 0)
             shown = channels.get(pair)
             fields = ["addressed", "tagged_deliveries"]
-            if last_prompt.get(actor, 0) < seq:
+            if last_prompt.get(actor, 0 if legacy_review else -1) < seq:
                 fields.append("no_later_prompt")
+                if not legacy_review:
+                    fields.append(_late_timing(main_turns[actor], seq))
             if len(recipients) == 1:
                 fields.append("single_tagged")
                 if shown and shown != {"excerpt"}:
@@ -165,7 +194,7 @@ def communication_audit(db, run_id, *, routes=None, legacy_review=False):
         if routes is not None:
             changes.attach(key, route)
             routes[key] = route
-    totals = {key: sum(row[key] for row in by_agent.values()) for key in DELIVERY + HANDOFF}
+    totals = {key: sum(row[key] for row in by_agent.values()) for key in delivery + HANDOFF}
     return {"messages": messages, "single_recipient": single, **totals}, dict(by_agent)
 
 

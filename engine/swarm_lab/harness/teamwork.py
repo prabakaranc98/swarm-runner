@@ -82,7 +82,7 @@ from swarm_lab.harness.context import (
     latest_teammate_updates,
     summarize_memory,
 )
-from swarm_lab.harness.recap import build_run_recap, trace_recap_markdown
+from swarm_lab.harness.recap import build_run_recap, shared_activity, trace_recap_markdown
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.study_scheduler import (
     BETWEEN_PHASES,
@@ -640,7 +640,7 @@ class TeamworkEngine:
                 durable = IndependentStudyScheduler(
                     activation_store, run_id, concurrency=config.concurrency, ticks=config.rounds,
                     dispatch=dispatch, participation=participation,
-                    final_barrier=config.context_policy.final_barrier,
+                    final_barrier=config.context_policy.final_barrier, max_turn_lead=config.max_turn_lead,
                     should_stop=stop_scheduling, record=record_schedule, on_progress=progress, snapshot=snapshot,
                     save_turn_cursors=lambda: config.provider != "mock" and plugin.turn_protocol == "actions" and not budget.exhausted,
                     stop_event=stop_event,
@@ -913,8 +913,9 @@ class TeamworkEngine:
                 blog_rounds = phase_rounds(config, plugin)[0]
                 completed_blog = phase_progress.blog_rounds_completed if phase_progress else 0
                 if completed_blog:
-                    recap_text = phase_progress.recap_text
-                    recap_payload = phase_progress.recap_payload
+                    # Older checkpoints may embed directed content in the original observer recap.
+                    recap_text = ""
+                    recap_payload = shared_activity(phase_progress.recap_payload) if config.provider == "mock" else {}
                 else:
                     # Preparing the follow-up can render files and append events.
                     fence_phase()
@@ -937,10 +938,7 @@ class TeamworkEngine:
                     )
                     recap_text = bound_text(recap_full, RECAP_CHARS, durable="run traces")
                     # Only scripted follow-up policies receive the structured recap.
-                    recap_payload = {
-                        **deck_observation,
-                        "meetings": deck_observation.get("meetings") or [],
-                    } if config.provider == "mock" else {}
+                    recap_payload = shared_activity(deck_observation) if config.provider == "mock" else {}
                     seq = self._event(
                         run_id,
                         seq,
@@ -962,6 +960,10 @@ class TeamworkEngine:
                         stop_reason = budget.reason or "budget exhausted"
                         break
                     fence_phase()
+                    if completed_blog and follow_round == completed_blog + 1 and config.provider != "mock":
+                        recap_text = self._fresh_recap(
+                            run_id=run_id, plugin=plugin, space=space, messages=messages, agents=agents,
+                        )
                     round_index = config.rounds + follow_round
                     space.expire_unused_claims(round_index)
                     seq = self._event(

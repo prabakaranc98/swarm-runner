@@ -20,7 +20,6 @@ from swarm_lab.harness.policy import complete_admitted
 from swarm_lab.harness.recap import build_run_recap
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.teamwork import TeamworkEngine
-from swarm_lab.harness.tools import run_agent_tool
 from swarm_lab.harness.types import AgentState, RunRecord
 from swarm_lab.harness.workspace import SwarmSpace
 from swarm_lab.providers import luna_responses
@@ -217,6 +216,15 @@ def test_private_say_meet_handoff_and_search_share(tmp_path, monkeypatch) -> Non
     )
     assert any("Handed to you" in text and "notes/token.md" in text for text in a001)
     assert all("Handed to you" not in text for text in a002)
+    # Scope must survive follow-up recaps, including system text and shared output.
+    assert any("Blog round" in text for text in a002)
+    restricted = (TOKEN, "Check the token.", "Token file.", "notes/token.md")
+    public = (tmp_path / "ws" / "r" / "shared" / "trace-recap.md").read_text()
+    for value in restricted:
+        assert all(value not in call[field] for call in provider.calls
+                   if call["agent"] == "a002" for field in ("system", "user"))
+        assert value not in public
+    assert "slides.md" in public
     a000_later = [call["user"] for call in provider.calls if call["agent"] == "a000"]
     assert any("https://example.com/ai-2026" in text for text in a000_later)
     private = tmp_path / "ws" / "r" / "agents" / "a000" / "search" / "last.md"
@@ -273,7 +281,7 @@ def test_recap_builder_counts_blog_writes() -> None:
                 {"agent_id": "a000", "inferred_role": "writing", "files_written": 1, "messages": 0},
                 {"agent_id": "a001", "inferred_role": "idle", "files_written": 0, "messages": 0},
             ],
-            "writers": [{"path": "blog.md", "last_writer": "a000"}],
+            "writers": [{"path": "blog.md", "last_writer": "a000", "scope": "shared"}],
             "deck_produced": True,
         },
         traces=[],
@@ -390,3 +398,27 @@ async def test_luna_timeout_records_failed_turn_and_mentor_still_starts(monkeypa
     assert "mentor_critique" in kinds
     assert status == "completed"
     assert creates["n"] > 2
+
+
+def test_shared_recaps_require_public_scope_even_when_display_paths_collide(tmp_path):
+    from types import SimpleNamespace
+    from swarm_lab.harness.observe import file_writers
+    from swarm_lab.harness.recap import shared_activity, trace_recap_markdown
+
+    space = SwarmSpace(tmp_path, ["author", "reader"])
+    space.shared.write("agents/reader/report", "public", agent_id="author", round_index=1)
+    space.agent("reader").write("report", "restricted-body", agent_id="reader", round_index=1)
+    space.agent("reader").write("restricted-name", "draft", agent_id="reader", round_index=1)
+    writers = file_writers(space.shared, space)
+    shared, = [row for row in writers if row["scope"] == "shared"]
+    assert shared["writes"] == {"author": 1}
+    observation = dict(writers=[*writers, {"path": "restricted-legacy", "last_writer": "reader"}],
+                       work_split=[{"agent_id": "reader", "private": "restricted-observation"}],
+                       meetings=[{"text": "restricted-note"}])
+    traces = [SimpleNamespace(kind=kind, payload={"kind": "disagreement", "text": "restricted-note"})
+              for kind in ("meeting", "handoff", "interaction")]
+    args = dict(observation=observation, traces=traces, messages=[], agents=[_agent("reader")])
+    for text in (build_run_recap(**args), trace_recap_markdown(**args, prompt_condition="implicit")):
+        assert "restricted" not in text and text.count("agents/reader/report") == 1
+        assert "author" in text
+    assert shared_activity(observation) == {"work_split": [{"agent_id": "reader"}]}

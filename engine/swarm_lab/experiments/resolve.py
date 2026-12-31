@@ -26,6 +26,7 @@ from swarm_lab.harness.types import (
     PromptCondition,
     SpeakPolicy,
     SchedulingMode,
+    TurnLead,
     TopologyName,
 )
 from swarm_lab.harness.context import ContextPolicy
@@ -59,6 +60,7 @@ class StartRunRequest(BaseModel):
     memory_limit: int | None = Field(default=None, ge=1, le=80)
     concurrency: int | None = Field(default=None, ge=1, le=32)
     scheduling: SchedulingMode | None = None
+    max_turn_lead: TurnLead | None = None
     budget_tokens: int | None = Field(default=None, ge=1)
     budget_usd: float | None = Field(default=None, ge=0)
     speak_policy: SpeakPolicy | None = None
@@ -190,6 +192,8 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         raise ValueError("Turn limits and final barriers require live action agents")
     if merged["dispute_panel_size"] and policy.calls_per_turn == 1:
         raise ValueError("A dispute panel needs at least two replies to read evidence and then vote")
+    if merged.get("max_turn_lead") is not None and merged["scheduling"] != "independent":
+        raise ValueError("max_turn_lead applies only to independent scheduling")
     if policy.final_barrier and (
         merged["scheduling"] != "independent" or merged["rounds"] < 2
         or merged["speak_policy"] != "all" or n_agents < 2

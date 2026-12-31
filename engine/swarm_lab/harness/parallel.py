@@ -70,6 +70,7 @@ def measure(db, run):
                 occupancy=round(sum(k*v for k,v in seconds.items())/(slots*total), 4) if total and slots else None,
                 seconds_by_active_calls={k: round(v, 2) for k,v in call_seconds.items()},
                 seconds_by_active_turns={k: round(v, 2) for k,v in seconds.items()},
+                max_turn_lead=config.get("max_turn_lead"),
                 queue_includes_barrier=bool(config.get("context_policy", {}).get("final_barrier")),
                 median_queue_ms=round(median(waits), 2) if waits else None, max_queue_ms=max(waits, default=0),
                 same_agent_overlaps=overlaps, turns_completed=len(closed), turns_open=len(active),

@@ -290,3 +290,18 @@ def test_author_profile_changes_only_explicit_settings(study, monkeypatch):
         with pytest.raises(ValueError):
             configure(host, json.dumps(forbidden))
     assert host == original
+
+
+def test_optional_turn_window_preserves_budget_and_planned_calls(study):
+    cfg = dict(options(study), scheduling="independent", rounds=5, n_agents=5)
+    original = sdk.preview(**cfg)
+    assert original["config"]["max_turn_lead"] is None
+    bounded = sdk.preview(**cfg, max_turn_lead=2)
+    assert bounded["config"]["max_turn_lead"] == 2
+    assert bounded["budget_usd"] == original["budget_usd"]
+    assert bounded["estimate"]["estimated_calls"] == original["estimate"]["estimated_calls"]
+    for invalid in [True, 0, -1, "2", 1.5]:
+        with pytest.raises(ValueError):
+            sdk.preview(**cfg, max_turn_lead=invalid)
+    with pytest.raises(ValueError, match="independent"):
+        sdk.preview(**options(study), scheduling="rounds", max_turn_lead=2)

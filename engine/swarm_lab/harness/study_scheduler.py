@@ -98,6 +98,7 @@ class IndependentStudyScheduler:
         save_turn_cursors: Callable[[], bool] = lambda: False,
         stop_event: asyncio.Event | None = None,
         final_barrier: bool = False,
+        max_turn_lead: int | None = None,
     ) -> None:
         self.store = store
         self.run_id = run_id
@@ -112,6 +113,9 @@ class IndependentStudyScheduler:
         self.save_turn_cursors = save_turn_cursors
         self.stop_event = stop_event
         self.final_barrier = final_barrier
+        if max_turn_lead is not None and (type(max_turn_lead) is not int or max_turn_lead < 1):
+            raise ValueError("max_turn_lead must be a positive integer")
+        self.max_turn_lead = max_turn_lead
         self._scheduler: DurableScheduler | None = None
 
     def signal(self, topic: str, revision: int) -> None:
@@ -217,6 +221,9 @@ class IndependentStudyScheduler:
             if isinstance(outcome, Wait):
                 if not has_next_turn or self.should_stop():
                     return TurnCommit({"tick": tick}, "wait_requested", finished=True)
+                # A required signal may come from a future tick outside the admitted window.
+                if self.max_turn_lead is not None and outcome.deadline is None:
+                    raise ValueError("A bounded turn window requires a wait deadline")
                 return TurnCommit({"tick": tick}, "wait_requested", wait=outcome)
             return TurnCommit({"tick": tick}, outcome, finished=not has_next_turn)
 
@@ -237,19 +244,23 @@ class IndependentStudyScheduler:
             if sparse else self.ticks - tick
             for identity, tick in positions.items()
         )
+
         def deferred_agents() -> list[str]:
-            # Recompute from committed positions, including after a restart. A wait for
-            # board activity still has its own wake condition in the durable queue.
-            pending = {actor: next_tick(actor, tick) for actor, tick in positions.items()}
-            if any(tick is not None and tick < self.ticks for tick in pending.values()):
-                return [actor for actor, tick in pending.items() if tick == self.ticks]
-            return []
+            # A running turn still counts as pending until its effects commit. Rebuild
+            # the window on resume and skip absent ticks in sparse participation plans.
+            pending = {actor: tick for actor, position in positions.items()
+                       if (tick := next_tick(actor, position)) is not None}
+            first = min(pending.values(), default=self.ticks)
+            ceiling = self.ticks - int(self.final_barrier and first < self.ticks)
+            if self.max_turn_lead is not None:
+                ceiling = min(ceiling, first + self.max_turn_lead - 1)
+            return [actor for actor, tick in pending.items() if tick > ceiling]
 
         if remaining:
             scheduler = DurableScheduler(
                 self.store, handle, concurrency=self.concurrency, on_settled=settled, fail_fast=True,
                 defer_start=True,
-                deferred_agents=deferred_agents if self.final_barrier else None,
+                deferred_agents=deferred_agents if self.final_barrier or self.max_turn_lead is not None else None,
             )
             self._scheduler = scheduler
             try:

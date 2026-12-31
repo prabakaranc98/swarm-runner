@@ -236,3 +236,144 @@ async def test_barrier_restores_from_positions_and_preserves_board_wake(tmp_path
         assert seen == [("editor", 2), ("artist", 3), ("editor", 3)]
     finally:
         store.close()
+
+
+@pytest.mark.parametrize("size,slots,lead,barrier", [
+    (5, 2, 2, False), (6, 6, 2, True), (7, 3, 3, False), (5, 1, 1, True),
+])
+async def test_independent_turn_window_bounds_skew_without_extra_work(tmp_path, size, slots, lead, barrier):
+    names = [f"peer-{i}" for i in range(size)]
+    schedule = dict.fromkeys(names, range(1, 6))
+    finished = dict.fromkeys(names, 0)
+    release = asyncio.Event()
+    seen = []
+
+    async def dispatch(item):
+        actor, tick = item.agent_id, item.tick
+        assert tick == finished[actor] + 1
+        assert tick <= min(finished.values()) + lead
+        if barrier and tick == 5:
+            assert min(finished.values()) == 4
+        if actor == names[0] and tick == 1 and slots > 1:
+            # Prove another agent can advance all the way to the permitted limit.
+            await release.wait()
+        seen.append((actor, tick))
+        finished[actor] = tick
+        if actor != names[0] and tick == lead:
+            release.set()
+        return "acted"
+
+    store = ActivationStore(tmp_path / "window.sqlite")
+    try:
+        scheduler = IndependentStudyScheduler(
+            store, "run", concurrency=slots, ticks=5, dispatch=dispatch, participation=schedule,
+            final_barrier=barrier, max_turn_lead=lead, should_stop=lambda: False,
+            record=lambda _: None, on_progress=lambda *_: None, snapshot=lambda _: {},
+        )
+        result = await asyncio.wait_for(scheduler.run(dict.fromkeys(names, 0)), 4)
+        assert result == dict.fromkeys(names, 5)
+        assert len(seen) == len(set(seen)) == 5 * size
+    finally:
+        store.close()
+
+
+async def test_sparse_window_restores_and_skips_ticks_with_no_work(tmp_path):
+    from swarm_lab.harness.activations import TurnCommit
+    store = ActivationStore(tmp_path / "sparse.sqlite")
+    positions = {"first": 1, "second": 0, "observer": 0}
+    seen = []
+
+    async def dispatch(item):
+        seen.append((item.agent_id, item.tick))
+        return "acted"
+
+    try:
+        store.enroll("run", {who: {"tick": 0} for who in positions}, finished={"observer"})
+        first, = store.claim_ready("run", limit=1, lease_seconds=10)
+        assert first.agent_id == "first"
+        store.settle(first, TurnCommit({"tick": 1}, "acted"))
+        saved = {"positions": positions, "sparse_participation": True}
+        assert store.seal_checkpoint("run", "main", saved)
+        scheduler = IndependentStudyScheduler(
+            store, "run", concurrency=1, ticks=10, dispatch=dispatch, max_turn_lead=2,
+            participation={"first": [1, 3], "second": [8, 10], "observer": []},
+            should_stop=lambda: False, record=lambda _: None,
+            on_progress=lambda *_: None, snapshot=lambda _: {},
+        )
+        result = await asyncio.wait_for(scheduler.run(
+            positions, resume_checkpoint=store.sealed_checkpoint("run", "main")), 3)
+        assert seen == [("first", 3), ("second", 8), ("second", 10)]
+        assert result == {"first": 3, "second": 10, "observer": 0}
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize("timed", [False, True])
+async def test_window_does_not_wait_forever_for_a_deferred_producer(tmp_path, timed):
+    import time
+    from swarm_lab.harness.activations import Wait
+
+    seen = []
+
+    async def dispatch(item):
+        seen.append(item.tick)
+        if item.tick == 1:
+            return Wait(topic="work:9", signal_after=1, messages=False,
+                        deadline=time.time() + 0.02 if timed else None)
+        if item.tick == 2:
+            assert item.context["work_wake"]["revision"] is None
+        return "acted"
+
+    store = ActivationStore(tmp_path / "wait.sqlite")
+    try:
+        scheduler = IndependentStudyScheduler(
+            store, "run", concurrency=1, ticks=3, dispatch=dispatch, max_turn_lead=1,
+            participation={"archivist": [1, 2], "curator": [3]},
+            should_stop=lambda: False, record=lambda _: None,
+            on_progress=lambda *_: None, snapshot=lambda _: {},
+        )
+        run = scheduler.run({"archivist": 0, "curator": 0})
+        if timed:
+            await asyncio.wait_for(run, 2)
+            assert seen == [1, 2, 3]
+        else:
+            with pytest.raises(ValueError, match="wait deadline"):
+                await asyncio.wait_for(run, 2)
+    finally:
+        store.close()
+
+
+async def test_window_stop_releases_deferred_agents_without_an_extra_turn(tmp_path):
+    store = ActivationStore(tmp_path / "stop.sqlite")
+    stopped = asyncio.Event()
+    seen = []
+
+    async def dispatch(item):
+        seen.append(item.tick)
+        stopped.set()
+        return "acted"
+
+    try:
+        scheduler = IndependentStudyScheduler(
+            store, "run", concurrency=1, ticks=4, dispatch=dispatch, max_turn_lead=1,
+            participation={"a": [1, 3], "b": [2, 4]}, stop_event=stopped,
+            should_stop=stopped.is_set, record=lambda _: None,
+            on_progress=lambda *_: None, snapshot=lambda _: {},
+        )
+        positions = await asyncio.wait_for(scheduler.run({"a": 0, "b": 0}), 2)
+        assert positions == {"a": 1, "b": 0} and seen == [1]
+    finally:
+        store.close()
+
+
+def test_legacy_checkpoint_has_no_lead_limit_and_cannot_change_policy():
+    from swarm_lab.harness.manager import _validate_recovery_capabilities
+    from swarm_lab.harness.study_scheduler import StudyRecoveryError
+    from swarm_lab.harness.types import RunConfig
+
+    config = RunConfig(scheduling="independent")
+    previous = config.model_dump(mode="json")
+    previous.pop("max_turn_lead")
+    _validate_recovery_capabilities(config, {"config": previous.copy()})
+    with pytest.raises(StudyRecoveryError, match="configuration"):
+        _validate_recovery_capabilities(config.model_copy(update={"max_turn_lead": 2}), {"config": previous})

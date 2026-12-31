@@ -2,7 +2,20 @@
 
 [Proposed architecture](design/atlas/target-design.pdf) · [Current implementation and trace](design/atlas/README.md) · [How teams use evidence](evaluations/teamwork.md) · [Explore 27 recorded teams](evaluations/teamwork.html)
 
-## Team goals and evidence · current priority
+## Swarm coordination and visibility · current priority
+
+[Architecture and twelve-run audit](design/atlas/coordination-validation.md) · [Visibility research](design/atlas/coordination-research.md) · [Framework preflight](design/atlas/interop-research.md)
+
+- [x] P0 Check full follow-up prompts and generated summaries for directed text and private paths. Keep same-name public files visible and preserve operator traces.
+- [x] P0 Distinguish missing prompt opportunities after a recipient finishes from messages sent while a turn is active. Replay twelve five-agent runs.
+- [x] P0 Add an optional limit on how far ahead independent agents can run. Test five to seven agents, sparse participation, waits, interruption and recovery.
+- [ ] P0 Audit automatic publication through search, activity summaries, tasks and shared files before claiming a purely local interaction network.
+- [ ] P0 Test the turn window against unrestricted execution, a final barrier and synchronized rounds on unseen inputs. Grade revisions, held-out quality, cost and elapsed time.
+- [x] P1 Verify that LangGraph and Agno can call SDK preflight with a narrow result and propagate validation failures.
+- [ ] P1 Add durable request identity and versioned result references before enabling paid workflow retries.
+- [ ] P2 Evaluate worker-level adapters after whole-study recovery, isolation and spending limits hold across hosts.
+
+## Shared goals and evidence
 
 - [x] Trace shared goals, individual plans, task changes, private observations, peer inputs and exact output versions across recorded work.
 - [x] Reproduce a correct calculation lost before revision. Fit bounded historical results using only spare space in later prompts.

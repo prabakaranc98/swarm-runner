@@ -658,6 +658,7 @@ def _validate_recovery_capabilities(
         saved.setdefault("output_constraints", [])
         saved.setdefault("file_leads", {})
         saved.setdefault("final_writer", None)
+        saved.setdefault("max_turn_lead", None)
         saved.setdefault("min_contributors", None)
         saved.setdefault("agent_max_tokens", {})
         saved.setdefault("staged_review", False)

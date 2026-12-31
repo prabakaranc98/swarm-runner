@@ -7,7 +7,7 @@
     {"id":"04-budget", "check":"Admission, usage, retries, attribution and attempt IDs", "tests":["budget_admission","attempt_correlation","single_use"]},
     {"id":"05-turn", "check":"Individual decisions, tool batches, observation feedback, termination and restart", "tests":["agent_turn","turn_boundaries","observation_recovery","durable_activations"]},
     {"id":"06-context", "check":"Private notes, prompt fit, recall, changed inputs and self-directed focus", "tests":["agency_context_fixes","memory_reconciliation","passage_recall","self_management","phase_context","prompt_audit","personal_plan"]},
-    {"id":"07-communication", "check":"Audience, local visibility, message delivery, shared updates and receipts", "tests":["board_run_fixes","collaboration","locality","coordination","coordination_gaps"]},
+    {"id":"07-communication", "check":"Audience, local visibility, message delivery, shared updates and receipts", "tests":["board_run_fixes","collaboration","delivery_timing","locality","coordination","coordination_gaps"]},
     {"id":"08-work", "check":"Planning, ownership, incomplete claims, disputes and revision handoffs", "tests":["work_board","unfulfilled_claim","disputes","changes","planner","contributions"]},
     {"id":"09-runtime", "check":"Parallel scheduling, progress, interruption, restoration and scaling", "tests":["scheduler","scale_contract","no_progress_schedule","interrupted_round","study_recovery","harness_runs"]},
     {"id":"10-review", "check":"Assembly, review of exact versions, correction, rejection and delivery", "tests":["assembly","review_preset","review_policy","review_progress","repair","repair_replay","outputs","output_evaluator"]},
