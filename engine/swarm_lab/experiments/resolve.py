@@ -395,6 +395,8 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
                 policy_for(plugin).check_team(plugin.criteria, scheduled, kit)
 
     config = RunConfig.model_validate(merged)
+    if config.provider != "mock" and (validate := getattr(plugin, "validate_participation", None)):
+        validate(config)
     if config.provider == "anthropic":
         from swarm_lab.providers.anthropic_provider import SUPPORTED
         if (config.model and config.model not in SUPPORTED) or config.model_mix or config.agent_models or experiment == "capstone_roundup":

@@ -7,6 +7,7 @@ import sqlite3
 import threading
 import time
 from collections.abc import Callable, Collection
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +31,27 @@ def wait_from_outcome(outcome: dict[str, Any]) -> Wait | None:
     result = outcome["result"]
     return Wait(topic=work_topic(result["id"]), signal_after=result["after_revision"],
                 deadline=result["deadline"], messages=False)
+
+
+def _completed_version(db, path, write_id, author):
+    return db.execute("""
+        SELECT 1 FROM work_items WHERE state='done' AND owner=?
+        AND json_extract(artifact,'$.path')=? AND json_extract(artifact,'$.write_id')=? LIMIT 1
+    """, (author, path, write_id)).fetchone() is not None
+
+
+def has_completion(space, path: str, write_id: str, author: str) -> bool:
+    """Refresh a detached workspace without creating, migrating or mutating a work board."""
+    if space.work_board is not None:
+        return space.work_board.completed_version(path, write_id, author)
+    board = space.root / "work-board.sqlite"
+    if not board.is_file() or board.is_symlink():
+        return False
+    try:
+        with closing(sqlite3.connect(board.as_uri() + "?mode=ro", uri=True)) as db:
+            return _completed_version(db, path, write_id, author)
+    except sqlite3.Error:
+        return False
 
 
 class WorkBoard:
@@ -143,10 +165,7 @@ class WorkBoard:
     def completed_version(self, path: str, write_id: str, author: str) -> bool:
         """Only a previously claimed item completed by the publisher can match."""
         with self._lock:
-            return self._db.execute("""
-                SELECT 1 FROM work_items WHERE state='done' AND owner=?
-                AND json_extract(artifact,'$.path')=? AND json_extract(artifact,'$.write_id')=? LIMIT 1
-            """, (author, path, write_id)).fetchone() is not None
+            return _completed_version(self._db, path, write_id, author)
 
     def summary(self, shared, *, can_update):
         """Closing an item is historical. Flag a changed deliverable without rewriting history."""

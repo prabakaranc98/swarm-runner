@@ -41,7 +41,7 @@ def social_options():
 def market_plan():
     return dict(social_options(), experiment="market_exchange", budget_usd=1.25,
         budget_tokens=450000, max_tokens=1600, tool_permissions={
-            f"a{i:03d}": ["fs_list", "fs_read", "fs_write", "memory_read", "memory_write", "inbox_read"]
+            f"a{i:03d}": ["fs_list", "fs_read", "fs_write", "memory_read", "memory_write", "inbox_read", "confirm_exchange"]
             for i in range(5)})
 
 

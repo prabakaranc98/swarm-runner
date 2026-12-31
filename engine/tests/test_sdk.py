@@ -217,8 +217,12 @@ def test_version_bound_task_receipt_does_not_survive_revision(tmp_path):
     from swarm_lab.harness.work_board import WorkBoard
     from swarm_lab.experiments.plugin import artifact_status
     key = "museum_catalog"
-    space = SwarmSpace(tmp_path, ["a000"])
-    space.work_board = board = WorkBoard(tmp_path / "tasks.sqlite", space.private)
+    from swarm_lab.harness.manager import RunManager
+    from swarm_lab.harness.types import RunRecord
+    from swarm_lab.experiments.resolve import resolve_run_config
+    manager = RunManager(tmp_path / "runs.sqlite", None)
+    space = SwarmSpace(manager.workspace_root / "museum", ["a000", "a001", "a002"])
+    space.work_board = board = WorkBoard(space.root / "work-board.sqlite", space.private)
     try:
         sdk.register_document(key, goal="Catalog the museum", output="index.txt", require_task_receipt=True)
         cfg = dict(options(key), n_agents=3, speak_policy="all")
@@ -238,9 +242,18 @@ def test_version_bound_task_receipt_does_not_survive_revision(tmp_path):
         assert not plugin.required_artifact_report(space)["ok"]
         change("complete", id=1, revision=2, path="index.txt")
         assert plugin.required_artifact_report(space)["ok"]
+        config = resolve_run_config(cfg)
+        manager.store.create_run(RunRecord(id="museum", status="completed", config=config, created_at="t"))
+        manager.store.save_snapshot("museum", 1, plugin.build_agents(config))
+        manager.store.save_teamwork("museum", {"deliverable": {"state": "present"}})
+        assert manager._teamwork_view("museum")["current"]["deliverable"]["state"] == "present"
         space.shared.write("index.txt", "Object 1", agent_id="a000", round_index=2)
+        view = manager._teamwork_view("museum")
+        assert view["current"]["deliverable"]["state"] == "invalid"
+        assert view["finalized"]["deliverable"]["state"] == "present"
         assert plugin.required_artifact_report(space)["reason"] == "task_receipt"
     finally:
+        manager.close()
         board.close()
         REGISTERED_STUDIES.pop(key, None)
         TEAMWORK_PLUGINS.pop(key, None)

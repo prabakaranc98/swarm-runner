@@ -265,6 +265,25 @@ class CollectiveStudy(SwarmStudyPlugin):
 
 
 class MarketExchange(CollectiveStudy):
+    def validate_participation(self, config):
+        from swarm_lab.harness.team_speakers import main_participation
+        from swarm_lab.harness.topologies import neighbors_for_agent
+        schedule = main_participation(config, self.build_agents(config))
+        grants = config.tool_permissions or {}
+        eligible = {who for who, ticks in schedule.items()
+                    if ticks and (who not in grants or RECEIPT.name in grants[who])}
+        if len(eligible) >= 2 and config.topology in {"broadcast_board", "fully_connected"}:
+            return
+        sent = set()
+        for who in eligible:
+            for tick in schedule[who]:
+                for peer in neighbors_for_agent(config, tick, who):
+                    if peer in eligible and peer != who:
+                        if (peer, who) in sent:
+                            return
+                        sent.add((who, peer))
+        raise ValueError("Market settlement requires two reachable scheduled peers with confirm_exchange")
+
     def extra_tools(self):
         return (RECEIPT, EXCHANGE_STATUS)
 

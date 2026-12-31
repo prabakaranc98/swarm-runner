@@ -9,7 +9,8 @@ from swarm_lab.sdk import preview
 
 
 def pair():
-    common = plan()["library"]
+    # Preserve the original delivery check for comparison with the archived controls.
+    common = plan(require_task_receipt=False)["library"]
     # Both sides can read and update tasks. Neither gets the round-only project summary.
     return {mode: dict(common, scheduling=mode, max_tokens=2200, budget_tokens=600000,
                        budget_usd=.64, context_policy=dict(fresh_board=True))

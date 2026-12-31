@@ -645,3 +645,16 @@ def test_shared_receipt_view_excludes_message_text_tool_args_and_other_tools(tmp
         assert exchange_status(space=space, args={"offset":1})["ledger_lines"] == []
     finally:
         store.close()
+
+
+def test_market_preflight_requires_two_reachable_attestors():
+    from swarm_lab.experiments.resolve import resolve_run_config
+    config = dict(experiment="market_exchange", provider="anthropic", model="claude-sonnet-5-6",
+                  n_agents=5, topology="ring", speak_policy="all")
+    grants = {f"a{i:03d}": ["fs_write"] for i in range(5)}
+    for actor in ("a000", "a002"):
+        grants[actor].append("confirm_exchange")
+        with pytest.raises(ValueError, match="reachable scheduled"):
+            resolve_run_config(dict(config, tool_permissions=grants))
+    grants["a001"].append("confirm_exchange")
+    assert resolve_run_config(dict(config, tool_permissions=grants))

@@ -6,8 +6,9 @@ from scaling import launch, MODEL
 from swarm_lab.sdk import register_document, preview
 
 
-def plan():
+def plan(*, require_task_receipt=True):
     study = register_document("accessibility_walk", output="guide.md",
+        require_task_receipt=require_task_receipt, version="2" if require_task_receipt else "1",
         goal="As a team, create guide.md, a concise 30-minute accessibility walk for a public library. "
              "Include an arrival test, navigation test, and a way to record problems and verify repairs. "
              "Use original hypothetical examples, avoid legal claims. The handover must include a shared "

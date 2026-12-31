@@ -121,9 +121,10 @@ def register_document(
             if problem is not None and (not isinstance(problem, str) or not problem.strip()):
                 raise ValueError("The document check must return None or a nonempty issue")
             if problem is None and require_task_receipt:
+                from swarm_lab.harness.work_board import has_completion
                 row = space.shared.last_write(output)
-                if (space.work_board is None or row.get("write_id") != version["write_id"]
-                        or not space.work_board.completed_version(output, version["write_id"], row["agent_id"])):
+                if (row.get("write_id") != version["write_id"]
+                        or not has_completion(space, output, version["write_id"], row["agent_id"])):
                     return dict(ok=False, path=output, reason="task_receipt", needs_task=True,
                                 detail=f"The current author {row.get('agent_id')} must complete a claimed task "
                                        f"linked to {output}. Preserve the current file if correct.")

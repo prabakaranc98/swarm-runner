@@ -10,7 +10,6 @@ from swarm_lab.sdk import preview
 def plan(*, visible=False):
     cfg = dict(market_plan(), budget_usd=1.05, topology="broadcast_board")
     for permissions in cfg["tool_permissions"].values():
-        permissions.append("confirm_exchange")
         if visible:
             permissions.append("exchange_status")
     if visible:
