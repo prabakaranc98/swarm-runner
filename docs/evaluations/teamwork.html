@@ -1,0 +1,473 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1"><title>Teamwork audit</title>
+    <style>body{background:#f4f5f0;color:#143638;max-width:1120px;margin:auto;padding:3%;font:16px/1.55 system-ui}
+    h1{font:clamp(30px,5vw,52px) Georgia;margin:0}h2{font-size:21px;margin:24px 0 8px}
+    header{background:#103b3b;color:#fcfff9;padding:3%;border-radius:14px}p{max-width:90ch}
+    article{display:flex;gap:18px;flex-wrap:wrap}article div{flex:1;min-width:100px;font-size:14px}
+    strong{font-size:30px;display:block;color:#b1edcc}details{background:white;border:1px solid #d2dfd7;
+    border-radius:10px;margin:7px 0}summary{padding:13px;cursor:pointer}summary b{display:inline-block;width:31%}
+    summary span{color:#275782}section{padding:0 2%}section div{overflow:auto}table{width:100%;
+    border-collapse:collapse;font-size:14px;text-align:left}td,th{padding:6px;border-top:1px solid #dce7df}
+    th{white-space:nowrap}td:last-child{min-width:200px;color:#365b55}li{margin:10px 0;font-size:14px}
+    @media(max-width:680px){summary b{width:90%}}</style><header>
+    <h1>From shared goals to delivered work</h1>
+    <p>Expand a run to see what each agent received, which tools it called and what reached the latest output.</p>
+    <article><div><strong>27</strong>Runs</div><div><strong>147</strong>Agent slots</div><div><strong>458</strong>Posts</div><div><strong>30/40</strong>Outputs written</div><div><strong>6</strong>Rewritten</div></article></header>
+    <p>Peer prompts count prompts with at least one identified peer message, including excerpts. Plans count saved private plans. A dash means no explicit grant and a question mark means unknown. Writes cover listed targets only.</p>
+    <p>Run status and the original task grade are separate. Reading a version does not prove a review. A citation records declared use. Task receipts are optional in some studies.</p><h2>Supply harbor</h2><details><summary><b>board-0</b>
+    <span>completed · passed</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>6 / 8</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>1</td><td>0</td><td>fs_list × 1 · fs_read × 2 · fs_write × 2 · inbox_read × 2 · python × 1</td></tr><tr><th>a001</th><td>11 / 16</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>0</td><td>context_read × 4 · fs_list × 2 · fs_read × 1 · inbox_read × 7 · memory_write × 1</td></tr><tr><th>a002</th><td>7 / 9</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>0</td><td>0</td><td>context_read × 1 · fs_read × 2 · inbox_read × 3 · memory_write × 1</td></tr><tr><th>a003</th><td>4 / 9</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>0</td><td>context_read × 2 · fs_read × 2</td></tr><tr><th>a004</th><td>13 / 15</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>0</td><td>context_read × 1 · fs_list × 2 · fs_read × 1 · inbox_read × 8 · memory_write × 1</td></tr></tbody></table></div>
+    <ul><li><b>order.json</b> · a000 in round 2 · 1 writes · 4 peer readers · matched archived version · no matching task receipt<br>Latest write cites a001 via board, a001 via board, a003 via board, a002 via board, a004 via board</li></ul></section></details><details><summary><b>board-1</b>
+    <span>completed · passed</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>10 / 11</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>1</td><td>0</td><td>fs_list × 1 · fs_read × 2 · fs_write × 2 · memory_write × 2 · python × 2</td></tr><tr><th>a001</th><td>5 / 8</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>0</td><td>context_read × 2 · fs_read × 1</td></tr><tr><th>a002</th><td>7 / 10</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>0</td><td>context_read × 4 · fs_read × 2</td></tr><tr><th>a003</th><td>10 / 13</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>0</td><td>context_read × 5 · fs_read × 4</td></tr><tr><th>a004</th><td>5 / 7</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>0</td><td>0</td><td>context_read × 1 · fs_read × 1 · memory_write × 1</td></tr></tbody></table></div>
+    <ul><li><b>order.json</b> · a000 in round 1 · 1 writes · 4 peer readers · matched archived version · no matching task receipt<br>Latest write cites a002 via retained, a001 via retained, a003 via retained, a004 via board</li></ul></section></details><details><summary><b>harbor-5-1</b>
+    <span>failed · ungraded</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · unavailable &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>6 / 9</td>
+    <td>—</td><td>0</td><td>1</td>
+    <td>1</td><td>0</td><td>fs_list × 1 · fs_read × 2 · fs_write × 2 · inbox_read × 2 · python × 2</td></tr><tr><th>a001</th><td>9 / 13</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>0</td><td>0</td><td>context_read × 3 · fs_read × 4 · inbox_read × 1</td></tr><tr><th>a002</th><td>8 / 11</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>0</td><td>context_read × 3 · fs_read × 3</td></tr><tr><th>a003</th><td>5 / 7</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>0</td><td>0</td><td>context_read × 1 · fs_read × 1</td></tr><tr><th>a004</th><td>3 / 5</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>0</td><td>context_read × 1</td></tr></tbody></table></div>
+    <ul><li><b>order.json</b> · a000 in round 2 · 1 writes · 3 peer readers · no archived version check · no matching task receipt<br>Latest write cites a003 via board</li></ul></section></details><details><summary><b>harbor-5-0</b>
+    <span>failed · missed</span> · 0/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>14 / 18</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>0</td><td>0</td><td>fs_read × 4 · fs_write × 3 · inbox_read × 13 · python × 2</td></tr><tr><th>a001</th><td>13 / 19</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>0</td><td>0</td><td>context_read × 7 · fs_list × 2 · inbox_read × 7</td></tr><tr><th>a002</th><td>4 / 6</td>
+    <td>—</td><td>0</td><td>1</td>
+    <td>0</td><td>0</td><td>context_read × 1</td></tr><tr><th>a003</th><td>6 / 10</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>0</td><td>0</td><td>context_read × 3 · fs_list × 1 · inbox_read × 2</td></tr><tr><th>a004</th><td>10 / 12</td>
+    <td>—</td><td>0</td><td>6</td>
+    <td>0</td><td>0</td><td>context_read × 4 · fs_list × 2 · inbox_read × 6</td></tr></tbody></table></div>
+    <ul><li><b>order.json</b> · No versioned shared write recorded</li></ul></section></details><details><summary><b>harbor-6-0</b>
+    <span>failed · missed</span> · 0/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 6/6 &nbsp; / &nbsp; 6 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>10 / 21</td>
+    <td>—</td><td>0</td><td>1</td>
+    <td>0</td><td>0</td><td>fs_list × 1 · fs_read × 7 · fs_write × 2 · inbox_read × 7 · python × 7</td></tr><tr><th>a001</th><td>10 / 16</td>
+    <td>—</td><td>0</td><td>6</td>
+    <td>0</td><td>0</td><td>context_read × 6 · fs_list × 1 · inbox_read × 5</td></tr><tr><th>a002</th><td>6 / 11</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>0</td><td>context_read × 4 · fs_list × 3 · inbox_read × 2</td></tr><tr><th>a003</th><td>10 / 16</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>0</td><td>context_read × 6 · fs_list × 2 · inbox_read × 5</td></tr><tr><th>a004</th><td>6 / 10</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>0</td><td>0</td><td>context_read × 3 · fs_list × 1 · inbox_read × 2</td></tr><tr><th>a005</th><td>13 / 17</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>1</td><td>fs_list × 2 · fs_read × 1 · inbox_read × 12</td></tr></tbody></table></div>
+    <ul><li><b>order.json</b> · No versioned shared write recorded</li></ul></section></details><details><summary><b>harbor-6-1</b>
+    <span>failed · missed</span> · 0/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 6/6 &nbsp; / &nbsp; 6 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>24 / 26</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>0</td><td>fs_list × 1 · fs_read × 3 · inbox_read × 20</td></tr><tr><th>a001</th><td>10 / 15</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>0</td><td>1</td><td>context_read × 5 · fs_list × 2 · fs_read × 1 · inbox_read × 7</td></tr><tr><th>a002</th><td>3 / 5</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>0</td><td>context_read × 1</td></tr><tr><th>a003</th><td>10 / 12</td>
+    <td>—</td><td>0</td><td>6</td>
+    <td>0</td><td>0</td><td>context_read × 4 · fs_list × 2 · inbox_read × 5</td></tr><tr><th>a004</th><td>3 / 5</td>
+    <td>—</td><td>0</td><td>1</td>
+    <td>0</td><td>0</td><td>context_read × 1</td></tr><tr><th>a005</th><td>5 / 6</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>0</td><td>0</td><td>fs_list × 1 · inbox_read × 1</td></tr></tbody></table></div>
+    <ul><li><b>order.json</b> · No versioned shared write recorded</li></ul></section></details><details><summary><b>harbor-7-1</b>
+    <span>failed · ungraded</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · unavailable &nbsp; / &nbsp; 7 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>19 / 21</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>1</td><td>0</td><td>fs_list × 1 · fs_read × 3 · fs_write × 3 · inbox_read × 14 · python × 3</td></tr><tr><th>a001</th><td>11 / 16</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>1</td><td>context_read × 4 · fs_read × 2 · inbox_read × 7</td></tr><tr><th>a002</th><td>4 / 6</td>
+    <td>—</td><td>0</td><td>1</td>
+    <td>0</td><td>0</td><td>context_read × 1</td></tr><tr><th>a003</th><td>11 / 14</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>0</td><td>0</td><td>context_read × 4 · fs_list × 2 · inbox_read × 7</td></tr><tr><th>a004</th><td>3 / 5</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>0</td><td>context_read × 1</td></tr><tr><th>a005</th><td>10 / 12</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>0</td><td>fs_list × 2 · inbox_read × 9</td></tr><tr><th>a006</th><td>13 / 14</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>0</td><td>fs_list × 1 · inbox_read × 11</td></tr></tbody></table></div>
+    <ul><li><b>order.json</b> · a000 in round 3 · 1 writes · 0 peer readers · no archived version check · no matching task receipt<br>Latest write cites a001 via board, a005 via board, a003 via board, a004 via direct_recall</li></ul></section></details><details><summary><b>harbor-7-0</b>
+    <span>budget_exhausted · missed</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 7/7 &nbsp; / &nbsp; 7 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>8 / 17</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>1</td><td>0</td><td>fs_list × 1 · fs_read × 6 · fs_write × 4 · inbox_read × 10 · python × 3</td></tr><tr><th>a001</th><td>10 / 13</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>0</td><td>0</td><td>context_read × 4 · fs_read × 4 · inbox_read × 4</td></tr><tr><th>a002</th><td>12 / 15</td>
+    <td>—</td><td>0</td><td>6</td>
+    <td>0</td><td>0</td><td>context_read × 6 · fs_read × 6</td></tr><tr><th>a003</th><td>5 / 8</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>0</td><td>0</td><td>context_read × 2 · fs_read × 2</td></tr><tr><th>a004</th><td>8 / 14</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>0</td><td>context_read × 6 · fs_read × 4 · inbox_read × 2</td></tr><tr><th>a005</th><td>9 / 11</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>0</td><td>0</td><td>fs_read × 4 · inbox_read × 3</td></tr><tr><th>a006</th><td>8 / 9</td>
+    <td>—</td><td>0</td><td>1</td>
+    <td>0</td><td>0</td><td>fs_read × 4 · inbox_read × 2</td></tr></tbody></table></div>
+    <ul><li><b>order.json</b> · a000 in round 1 · 1 writes · 6 peer readers · no archived version check · no matching task receipt<br>Latest write cites a002 via inbox, a001 via board, a003 via board</li></ul></section></details><h2>Supply ridge</h2><details><summary><b>ridge-5-0</b>
+    <span>failed · ungraded</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · unavailable &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>11 / 15</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>1</td><td>1</td><td>fs_list × 1 · fs_read × 7 · fs_write × 2 · inbox_read × 7 · python × 3</td></tr><tr><th>a001</th><td>9 / 20</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>0</td><td>0</td><td>context_read × 6 · fs_read × 6 · inbox_read × 1</td></tr><tr><th>a002</th><td>10 / 14</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>0</td><td>0</td><td>context_read × 5 · fs_list × 1 · fs_read × 4 · inbox_read × 2</td></tr><tr><th>a003</th><td>11 / 18</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>0</td><td>context_read × 6 · fs_read × 7</td></tr><tr><th>a004</th><td>6 / 8</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>0</td><td>context_read × 2 · fs_read × 2</td></tr></tbody></table></div>
+    <ul><li><b>order.json</b> · a000 in round 2 · 1 writes · 4 peer readers · no archived version check · no matching task receipt<br>Latest write cites a002 via board</li></ul></section></details><details><summary><b>ridge-5-1</b>
+    <span>failed · missed</span> · 0/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>10 / 20</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>0</td><td>fs_list × 1 · fs_read × 6 · fs_write × 2 · inbox_read × 10 · python × 6</td></tr><tr><th>a001</th><td>11 / 17</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>0</td><td>0</td><td>context_read × 6 · inbox_read × 9</td></tr><tr><th>a002</th><td>5 / 8</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>0</td><td>context_read × 2 · inbox_read × 1</td></tr><tr><th>a003</th><td>8 / 10</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>0</td><td>0</td><td>context_read × 3 · fs_list × 2 · inbox_read × 3</td></tr><tr><th>a004</th><td>11 / 14</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>1</td><td>context_read × 6 · fs_list × 1 · fs_read × 1 · inbox_read × 5</td></tr></tbody></table></div>
+    <ul><li><b>order.json</b> · No versioned shared write recorded</li></ul></section></details><details><summary><b>ridge-6-1</b>
+    <span>budget_exhausted · passed</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 6/6 &nbsp; / &nbsp; 6 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>12 / 15</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>1</td><td>0</td><td>fs_list × 2 · fs_read × 5 · fs_write × 4 · inbox_read × 4 · python × 3</td></tr><tr><th>a001</th><td>15 / 18</td>
+    <td>—</td><td>0</td><td>6</td>
+    <td>0</td><td>0</td><td>context_read × 7 · fs_read × 5 · inbox_read × 6</td></tr><tr><th>a002</th><td>6 / 8</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>0</td><td>context_read × 2 · fs_read × 1</td></tr><tr><th>a003</th><td>13 / 17</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>0</td><td>0</td><td>context_read × 6 · fs_read × 6 · inbox_read × 5</td></tr><tr><th>a004</th><td>15 / 21</td>
+    <td>—</td><td>0</td><td>7</td>
+    <td>0</td><td>0</td><td>context_read × 9 · fs_read × 8 · inbox_read × 8</td></tr><tr><th>a005</th><td>13 / 14</td>
+    <td>—</td><td>0</td><td>1</td>
+    <td>0</td><td>0</td><td>fs_read × 6 · inbox_read × 7</td></tr></tbody></table></div>
+    <ul><li><b>order.json</b> · a000 in round 2 · 1 writes · 5 peer readers · matched archived version · no matching task receipt<br>Latest write cites a004 via board, a001 via board, a003 via board</li></ul></section></details><details><summary><b>ridge-6-0</b>
+    <span>failed · ungraded</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · unavailable &nbsp; / &nbsp; 6 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>16 / 20</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>2</td><td>0</td><td>fs_list × 1 · fs_read × 6 · fs_write × 3 · inbox_read × 11 · python × 2</td></tr><tr><th>a001</th><td>9 / 14</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>0</td><td>context_read × 5 · fs_read × 4 · inbox_read × 4</td></tr><tr><th>a002</th><td>10 / 13</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>0</td><td>context_read × 4 · fs_read × 4 · inbox_read × 2</td></tr><tr><th>a003</th><td>10 / 12</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>0</td><td>0</td><td>context_read × 4 · fs_read × 4 · inbox_read × 5</td></tr><tr><th>a004</th><td>8 / 12</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>0</td><td>context_read × 5 · fs_read × 3 · inbox_read × 1</td></tr><tr><th>a005</th><td>7 / 8</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>0</td><td>0</td><td>fs_read × 2 · inbox_read × 2</td></tr></tbody></table></div>
+    <ul><li><b>order.json</b> · a000 in round 3 · 2 writes · 3 peer readers · no archived version check · no matching task receipt<br>Latest write cites a002 via direct_recall, a001 via board, a003 via inbox, a004 via board, a003 via direct_recall</li></ul></section></details><details><summary><b>ridge-7-0</b>
+    <span>budget_exhausted · missed</span> · 0/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 7/7 &nbsp; / &nbsp; 7 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>15 / 17</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>0</td><td>fs_list × 1 · fs_read × 5 · fs_write × 1 · inbox_read × 8 · python × 6</td></tr><tr><th>a001</th><td>13 / 17</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>0</td><td>0</td><td>context_read × 4 · fs_list × 1 · inbox_read × 9</td></tr><tr><th>a002</th><td>8 / 12</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>0</td><td>0</td><td>context_read × 3 · fs_list × 2 · inbox_read × 5</td></tr><tr><th>a003</th><td>4 / 6</td>
+    <td>—</td><td>0</td><td>1</td>
+    <td>0</td><td>0</td><td>context_read × 1</td></tr><tr><th>a004</th><td>13 / 16</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>0</td><td>0</td><td>context_read × 6 · inbox_read × 8</td></tr><tr><th>a005</th><td>17 / 20</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>0</td><td>0</td><td>fs_list × 4 · inbox_read × 17</td></tr><tr><th>a006</th><td>7 / 9</td>
+    <td>—</td><td>0</td><td>0</td>
+    <td>0</td><td>0</td><td>fs_list × 3 · inbox_read × 4</td></tr></tbody></table></div>
+    <ul><li><b>order.json</b> · No versioned shared write recorded</li></ul></section></details><details><summary><b>ridge-7-1</b>
+    <span>budget_exhausted · missed</span> · 0/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 7/7 &nbsp; / &nbsp; 7 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>17 / 18</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>0</td><td>fs_read × 5 · fs_write × 1 · inbox_read × 10 · python × 4</td></tr><tr><th>a001</th><td>14 / 17</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>0</td><td>0</td><td>context_read × 5 · fs_list × 2 · inbox_read × 9</td></tr><tr><th>a002</th><td>11 / 14</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>0</td><td>context_read × 5 · fs_read × 1 · inbox_read × 5</td></tr><tr><th>a003</th><td>8 / 11</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>0</td><td>context_read × 3 · inbox_read × 4</td></tr><tr><th>a004</th><td>9 / 11</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>1</td><td>context_read × 3 · fs_read × 2 · inbox_read × 5</td></tr><tr><th>a005</th><td>13 / 14</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>0</td><td>fs_list × 2 · fs_read × 1 · inbox_read × 8</td></tr><tr><th>a006</th><td>10 / 12</td>
+    <td>—</td><td>0</td><td>1</td>
+    <td>0</td><td>0</td><td>fs_list × 3 · fs_read × 1 · inbox_read × 8</td></tr></tbody></table></div>
+    <ul><li><b>order.json</b> · No versioned shared write recorded</li></ul></section></details><h2>Accessibility walk</h2><details><summary><b>control-72</b>
+    <span>completed · passed</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>4 / 8</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>0</td><td>3</td><td>fs_list × 1 · fs_read × 3 · work_list × 1 · work_update × 3</td></tr><tr><th>a001</th><td>5 / 9</td>
+    <td>—</td><td>3</td><td>2</td>
+    <td>1</td><td>0</td><td>fs_list × 1 · fs_read × 2 · fs_write × 1 · work_list × 1 · work_update × 3</td></tr><tr><th>a002</th><td>4 / 11</td>
+    <td>—</td><td>3</td><td>2</td>
+    <td>0</td><td>3</td><td>fs_read × 1 · fs_write × 2 · work_list × 2 · work_update × 7</td></tr><tr><th>a003</th><td>6 / 10</td>
+    <td>—</td><td>3</td><td>2</td>
+    <td>0</td><td>0</td><td>fs_list × 1 · fs_write × 1 · work_list × 1 · work_update × 4</td></tr><tr><th>a004</th><td>6 / 18</td>
+    <td>—</td><td>3</td><td>2</td>
+    <td>0</td><td>2</td><td>fs_read × 7 · fs_write × 3 · work_list × 4 · work_update × 5</td></tr></tbody></table></div>
+    <ul><li><b>guide.md</b> · a001 in round 1 · 1 writes · 1 peer readers · matched archived version · task receipt<br>Latest write cites no linked inputs</li></ul></section></details><details><summary><b>control-73</b>
+    <span>budget_exhausted · missed</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>5 / 9</td>
+    <td>—</td><td>3</td><td>4</td>
+    <td>1</td><td>0</td><td>fs_list × 1 · fs_read × 4 · fs_write × 1 · work_list × 1 · work_update × 4</td></tr><tr><th>a001</th><td>8 / 19</td>
+    <td>—</td><td>3</td><td>7</td>
+    <td>0</td><td>2</td><td>fs_list × 1 · fs_read × 7 · fs_write × 1 · work_list × 4 · work_update × 6</td></tr><tr><th>a002</th><td>13 / 22</td>
+    <td>—</td><td>2</td><td>2</td>
+    <td>0</td><td>5</td><td>fs_read × 9 · fs_write × 1 · work_list × 4 · work_update × 8</td></tr><tr><th>a003</th><td>9 / 17</td>
+    <td>—</td><td>4</td><td>3</td>
+    <td>0</td><td>2</td><td>fs_read × 2 · fs_write × 2 · work_list × 4 · work_update × 7</td></tr><tr><th>a004</th><td>7 / 13</td>
+    <td>—</td><td>4</td><td>4</td>
+    <td>0</td><td>3</td><td>fs_read × 3 · fs_write × 2 · work_list × 2 · work_update × 6</td></tr></tbody></table></div>
+    <ul><li><b>guide.md</b> · a000 in round 3 · 1 writes · 4 peer readers · matched archived version · task receipt<br>Latest write cites fs_read #265, fs_read #268</li></ul></section></details><details><summary><b>control-74</b>
+    <span>completed · passed</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>5 / 11</td>
+    <td>—</td><td>3</td><td>0</td>
+    <td>0</td><td>1</td><td>fs_read × 1 · fs_write × 1 · work_list × 2 · work_update × 5</td></tr><tr><th>a001</th><td>7 / 15</td>
+    <td>—</td><td>5</td><td>3</td>
+    <td>1</td><td>1</td><td>fs_read × 4 · fs_write × 1 · work_list × 4 · work_update × 6</td></tr><tr><th>a002</th><td>6 / 12</td>
+    <td>—</td><td>3</td><td>1</td>
+    <td>0</td><td>1</td><td>fs_read × 1 · fs_write × 1 · work_list × 3 · work_update × 5</td></tr><tr><th>a003</th><td>7 / 15</td>
+    <td>—</td><td>6</td><td>4</td>
+    <td>0</td><td>0</td><td>fs_read × 3 · fs_write × 1 · work_list × 4 · work_update × 6</td></tr><tr><th>a004</th><td>3 / 10</td>
+    <td>—</td><td>4</td><td>3</td>
+    <td>0</td><td>2</td><td>fs_read × 1 · fs_write × 1 · work_list × 2 · work_update × 6</td></tr></tbody></table></div>
+    <ul><li><b>guide.md</b> · a001 in round 1 · 1 writes · 4 peer readers · matched archived version · task receipt<br>Latest write cites no linked inputs</li></ul></section></details><details><summary><b>window-72</b>
+    <span>completed · passed</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>5 / 10</td>
+    <td>—</td><td>0</td><td>4</td>
+    <td>1</td><td>1</td><td>fs_read × 6 · fs_write × 1 · work_list × 2 · work_update × 2</td></tr><tr><th>a001</th><td>5 / 11</td>
+    <td>—</td><td>3</td><td>4</td>
+    <td>0</td><td>1</td><td>fs_list × 1 · fs_read × 6 · fs_write × 2 · work_list × 1 · work_update × 4</td></tr><tr><th>a002</th><td>6 / 12</td>
+    <td>—</td><td>2</td><td>3</td>
+    <td>0</td><td>6</td><td>fs_read × 7 · fs_write × 2 · work_list × 2 · work_update × 7</td></tr><tr><th>a003</th><td>3 / 8</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>1</td><td>fs_read × 5 · fs_write × 1 · work_list × 2 · work_update × 1</td></tr><tr><th>a004</th><td>5 / 9</td>
+    <td>—</td><td>6</td><td>1</td>
+    <td>0</td><td>1</td><td>fs_read × 2 · fs_write × 1 · work_list × 2 · work_update × 8</td></tr></tbody></table></div>
+    <ul><li><b>guide.md</b> · a000 in round 1 · 1 writes · 4 peer readers · matched archived version · no matching task receipt<br>Latest write cites no linked inputs</li></ul></section></details><details><summary><b>window-73</b>
+    <span>completed · passed</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>2 / 11</td>
+    <td>—</td><td>0</td><td>1</td>
+    <td>0</td><td>2</td><td>fs_read × 5 · fs_write × 1 · work_list × 3 · work_update × 2</td></tr><tr><th>a001</th><td>4 / 7</td>
+    <td>—</td><td>2</td><td>1</td>
+    <td>1</td><td>0</td><td>fs_read × 2 · fs_write × 1 · work_list × 1 · work_update × 2</td></tr><tr><th>a002</th><td>3 / 9</td>
+    <td>—</td><td>4</td><td>1</td>
+    <td>0</td><td>1</td><td>fs_read × 2 · fs_write × 2 · work_list × 3 · work_update × 4</td></tr><tr><th>a003</th><td>3 / 8</td>
+    <td>—</td><td>2</td><td>4</td>
+    <td>0</td><td>0</td><td>fs_read × 4 · work_list × 1 · work_update × 4</td></tr><tr><th>a004</th><td>3 / 8</td>
+    <td>—</td><td>0</td><td>3</td>
+    <td>0</td><td>0</td><td>fs_read × 3 · work_list × 2 · work_update × 1</td></tr></tbody></table></div>
+    <ul><li><b>guide.md</b> · a001 in round 1 · 1 writes · 4 peer readers · matched archived version · task receipt<br>Latest write cites no linked inputs</li></ul></section></details><details><summary><b>window-74</b>
+    <span>completed · passed</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>5 / 12</td>
+    <td>—</td><td>2</td><td>2</td>
+    <td>0</td><td>4</td><td>fs_read × 5 · fs_write × 1 · work_update × 7</td></tr><tr><th>a001</th><td>4 / 11</td>
+    <td>—</td><td>3</td><td>3</td>
+    <td>1</td><td>2</td><td>fs_read × 3 · fs_write × 1 · work_list × 3 · work_update × 5</td></tr><tr><th>a002</th><td>2 / 9</td>
+    <td>—</td><td>0</td><td>2</td>
+    <td>0</td><td>4</td><td>fs_read × 3 · fs_write × 1 · work_list × 2 · work_update × 3</td></tr><tr><th>a003</th><td>2 / 10</td>
+    <td>—</td><td>1</td><td>3</td>
+    <td>0</td><td>3</td><td>fs_read × 4 · fs_write × 1 · work_list × 2 · work_update × 3</td></tr><tr><th>a004</th><td>4 / 10</td>
+    <td>—</td><td>3</td><td>2</td>
+    <td>0</td><td>2</td><td>fs_read × 3 · fs_write × 2 · work_list × 2 · work_update × 5</td></tr></tbody></table></div>
+    <ul><li><b>guide.md</b> · a001 in round 1 · 1 writes · 4 peer readers · matched archived version · task receipt<br>Latest write cites no linked inputs</li></ul></section></details><h2>Fuel economy</h2><details><summary><b>immediate</b>
+    <span>failed · missed</span> · 4/6 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>6 / 10</td>
+    <td>0</td><td>0</td><td>0</td>
+    <td>1</td><td>0</td><td>fit_mpg × 5 · fs_write × 1 · mpg_data × 1</td></tr><tr><th>a001</th><td>0 / 5</td>
+    <td>0</td><td>0</td><td>2</td>
+    <td>1</td><td>0</td><td>fit_mpg × 2 · fs_write × 1 · mpg_data × 1</td></tr><tr><th>a002</th><td>0 / 14</td>
+    <td>0</td><td>0</td><td>2</td>
+    <td>2</td><td>1</td><td>fit_mpg × 5 · fs_write × 3 · mpg_data × 1 · python × 3</td></tr><tr><th>a003</th><td>0 / 7</td>
+    <td>0</td><td>0</td><td>0</td>
+    <td>0</td><td>0</td><td>fit_mpg × 4 · mpg_data × 1</td></tr><tr><th>a004</th><td>0 / 19</td>
+    <td>0</td><td>0</td><td>2</td>
+    <td>1</td><td>0</td><td>bash × 4 · fit_mpg × 3 · fs_read × 1 · fs_write × 2 · memory_read × 1 · mpg_data × 1 · python × 5</td></tr></tbody></table></div>
+    <ul><li><b>report.md</b> · No versioned shared write recorded</li><li><b>models/a000.json</b> · a000 in round 1 · 1 writes · 0 peer readers · no archived version check · no matching task receipt<br>Latest write cites a001 via board</li><li><b>models/a001.json</b> · a001 in round 1 · 1 writes · 0 peer readers · no archived version check · no matching task receipt<br>Latest write cites no linked inputs</li><li><b>models/a002.json</b> · a002 in round 2 · 2 writes · 0 peer readers · no archived version check · no matching task receipt<br>Latest write cites no linked inputs</li><li><b>models/a003.json</b> · No versioned shared write recorded</li><li><b>models/a004.json</b> · a004 in round 1 · 1 writes · 0 peer readers · no archived version check · no matching task receipt<br>Latest write cites no linked inputs</li></ul></section></details><details><summary><b>prior</b>
+    <span>budget_exhausted · missed</span> · 5/6 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>5 / 15</td>
+    <td>0</td><td>0</td><td>1</td>
+    <td>1</td><td>0</td><td>fit_mpg × 3 · fs_read × 6 · fs_write × 1 · memory_read × 1 · mpg_data × 1</td></tr><tr><th>a001</th><td>2 / 11</td>
+    <td>0</td><td>0</td><td>1</td>
+    <td>1</td><td>0</td><td>fit_mpg × 3 · fs_read × 3 · fs_write × 1 · memory_read × 1</td></tr><tr><th>a002</th><td>2 / 13</td>
+    <td>0</td><td>0</td><td>1</td>
+    <td>2</td><td>0</td><td>fit_mpg × 3 · fs_read × 4 · fs_write × 3 · mpg_data × 1 · python × 1</td></tr><tr><th>a003</th><td>2 / 18</td>
+    <td>0</td><td>0</td><td>1</td>
+    <td>1</td><td>0</td><td>bash × 2 · fit_mpg × 7 · fs_read × 3 · fs_write × 1 · memory_read × 1 · mpg_data × 1</td></tr><tr><th>a004</th><td>2 / 17</td>
+    <td>0</td><td>0</td><td>0</td>
+    <td>1</td><td>0</td><td>bash × 6 · fit_mpg × 5 · fs_read × 2 · fs_write × 1 · mpg_data × 1</td></tr></tbody></table></div>
+    <ul><li><b>report.md</b> · No versioned shared write recorded</li><li><b>models/a000.json</b> · a000 in round 1 · 1 writes · 2 peer readers · no archived version check · no matching task receipt<br>Latest write cites a001 via board</li><li><b>models/a001.json</b> · a001 in round 1 · 1 writes · 0 peer readers · no archived version check · no matching task receipt<br>Latest write cites fs_read #199</li><li><b>models/a002.json</b> · a002 in round 2 · 2 writes · 0 peer readers · no archived version check · no matching task receipt<br>Latest write cites no linked inputs</li><li><b>models/a003.json</b> · a003 in round 1 · 1 writes · 1 peer readers · no archived version check · no matching task receipt<br>Latest write cites no linked inputs</li><li><b>models/a004.json</b> · a004 in round 1 · 1 writes · 0 peer readers · no archived version check · no matching task receipt<br>Latest write cites no linked inputs</li></ul></section></details><h2>Newsletter</h2><details><summary><b>newsletter-retry</b>
+    <span>completed · passed</span> · 4/4 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>2 / 11</td>
+    <td>0</td><td>0</td><td>0</td>
+    <td>1</td><td>2</td><td>fs_read × 7 · fs_write × 1 · peer_check × 4</td></tr><tr><th>a001</th><td>2 / 13</td>
+    <td>0</td><td>0</td><td>1</td>
+    <td>3</td><td>0</td><td>fs_read × 5 · fs_write × 3 · inbox_read × 1 · peer_check × 2</td></tr><tr><th>a002</th><td>0 / 12</td>
+    <td>0</td><td>0</td><td>1</td>
+    <td>4</td><td>0</td><td>fs_read × 5 · fs_write × 4</td></tr><tr><th>a003</th><td>2 / 21</td>
+    <td>0</td><td>0</td><td>0</td>
+    <td>4</td><td>1</td><td>fs_read × 10 · fs_write × 4 · peer_check × 4</td></tr><tr><th>a004</th><td>2 / 22</td>
+    <td>0</td><td>0</td><td>1</td>
+    <td>0</td><td>0</td><td>fs_read × 12 · peer_check × 4</td></tr></tbody></table></div>
+    <ul><li><b>pitch.md</b> · a000 in round 1 · 1 writes · 4 peer readers · matched archived version · no matching task receipt<br>Latest write cites no linked inputs</li><li><b>student.md</b> · a001 in round 1 · 3 writes · 3 peer readers · matched archived version · no matching task receipt<br>Latest write cites fs_read #135 of student.md by a001 (write #126), fs_read #138 of pitch.md by a000 (write #86)</li><li><b>owner.md</b> · a002 in round 3 · 4 writes · 1 peer readers · matched archived version · no matching task receipt<br>Latest write cites fs_read #548 of owner.md by a002 (write #539)</li><li><b>teacher.md</b> · a003 in round 4 · 4 writes · 1 peer readers · matched archived version · no matching task receipt<br>Latest write cites fs_read #600 of teacher.md by a003 (write #407)</li></ul></section></details><h2>Session selection</h2><details><summary><b>self</b>
+    <span>completed · passed</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>2 / 6</td>
+    <td>—</td><td>0</td><td>0</td>
+    <td>0</td><td>1</td><td>fs_read × 1 · fs_write × 1 · score_sessions × 2</td></tr><tr><th>a001</th><td>3 / 8</td>
+    <td>—</td><td>0</td><td>0</td>
+    <td>0</td><td>0</td><td>fs_read × 2 · score_sessions × 3</td></tr><tr><th>a002</th><td>0 / 6</td>
+    <td>—</td><td>0</td><td>1</td>
+    <td>0</td><td>1</td><td>fs_read × 1 · fs_write × 1 · score_sessions × 2</td></tr><tr><th>a003</th><td>3 / 8</td>
+    <td>—</td><td>0</td><td>0</td>
+    <td>1</td><td>0</td><td>fs_list × 1 · fs_read × 2 · fs_write × 1 · score_sessions × 2</td></tr><tr><th>a004</th><td>3 / 7</td>
+    <td>—</td><td>0</td><td>0</td>
+    <td>0</td><td>1</td><td>fs_list × 1 · fs_read × 1 · fs_write × 1 · score_sessions × 2</td></tr></tbody></table></div>
+    <ul><li><b>programme.json</b> · a003 in round 1 · 1 writes · 4 peer readers · matched archived version · no matching task receipt<br>Latest write cites no linked inputs</li></ul></section></details><details><summary><b>team</b>
+    <span>completed · passed</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>2 / 6</td>
+    <td>—</td><td>0</td><td>1</td>
+    <td>1</td><td>0</td><td>fs_read × 1 · fs_write × 1 · score_sessions × 2</td></tr><tr><th>a001</th><td>2 / 6</td>
+    <td>—</td><td>0</td><td>1</td>
+    <td>0</td><td>1</td><td>fs_read × 1 · fs_write × 1 · score_sessions × 2</td></tr><tr><th>a002</th><td>2 / 6</td>
+    <td>—</td><td>0</td><td>1</td>
+    <td>0</td><td>0</td><td>fs_read × 1 · score_sessions × 2</td></tr><tr><th>a003</th><td>2 / 5</td>
+    <td>—</td><td>0</td><td>0</td>
+    <td>0</td><td>0</td><td>score_sessions × 2</td></tr><tr><th>a004</th><td>3 / 8</td>
+    <td>—</td><td>0</td><td>0</td>
+    <td>0</td><td>0</td><td>fs_read × 2 · score_sessions × 3</td></tr></tbody></table></div>
+    <ul><li><b>programme.json</b> · a000 in round 1 · 1 writes · 3 peer readers · matched archived version · no matching task receipt<br>Latest write cites no linked inputs</li></ul></section></details><h2>Market exchange</h2><details><summary><b>receipts</b>
+    <span>completed · missed</span> · 1/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>22 / 24</td>
+    <td>—</td><td>0</td><td>9</td>
+    <td>0</td><td>0</td><td>confirm_exchange × 11 · fs_read × 8 · inbox_read × 17 · memory_read × 6 · memory_write × 1</td></tr><tr><th>a001</th><td>20 / 22</td>
+    <td>—</td><td>0</td><td>12</td>
+    <td>1</td><td>0</td><td>confirm_exchange × 8 · fs_read × 11 · fs_write × 1 · inbox_read × 16 · memory_read × 3 · memory_write × 1</td></tr><tr><th>a002</th><td>11 / 12</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>0</td><td>0</td><td>confirm_exchange × 9 · fs_read × 7 · inbox_read × 8 · memory_read × 1 · memory_write × 1</td></tr><tr><th>a003</th><td>13 / 16</td>
+    <td>—</td><td>0</td><td>13</td>
+    <td>0</td><td>0</td><td>confirm_exchange × 9 · fs_read × 7 · inbox_read × 8 · memory_read × 3</td></tr><tr><th>a004</th><td>22 / 25</td>
+    <td>—</td><td>0</td><td>9</td>
+    <td>0</td><td>0</td><td>confirm_exchange × 11 · fs_list × 1 · fs_read × 6 · inbox_read × 18 · memory_read × 4 · memory_write × 1</td></tr></tbody></table></div>
+    <ul><li><b>ledger.md</b> · a001 in round 1 · 1 writes · 4 peer readers · matched archived version · no matching task receipt<br>Latest write cites no linked inputs</li></ul></section></details><details><summary><b>visible</b>
+    <span>failed · missed</span> · 0/1 outputs written</summary>
+    <section><p>Exact goal in first answered system prompt · 5/5 &nbsp; / &nbsp; 5 agents</p>
+    <div><table><thead><tr><th>Agent</th><th>Peer prompts</th><th>Plans</th><th>Task edits</th>
+    <th>Posts</th><th>Writes</th><th>Tool errors</th><th>Tool calls</th></tr></thead>
+    <tbody><tr><th>a000</th><td>12 / 14</td>
+    <td>—</td><td>0</td><td>9</td>
+    <td>0</td><td>0</td><td>confirm_exchange × 2 · exchange_status × 6 · fs_list × 2 · inbox_read × 9 · memory_read × 2 · memory_write × 1</td></tr><tr><th>a001</th><td>12 / 15</td>
+    <td>—</td><td>0</td><td>8</td>
+    <td>0</td><td>0</td><td>confirm_exchange × 4 · exchange_status × 9 · fs_list × 2 · fs_read × 1 · inbox_read × 8 · memory_write × 1</td></tr><tr><th>a002</th><td>10 / 11</td>
+    <td>—</td><td>0</td><td>5</td>
+    <td>0</td><td>0</td><td>confirm_exchange × 2 · exchange_status × 4 · fs_list × 1 · inbox_read × 7 · memory_read × 3</td></tr><tr><th>a003</th><td>14 / 18</td>
+    <td>—</td><td>0</td><td>8</td>
+    <td>0</td><td>0</td><td>confirm_exchange × 4 · exchange_status × 9 · fs_list × 3 · fs_read × 1 · inbox_read × 7 · memory_read × 2</td></tr><tr><th>a004</th><td>14 / 15</td>
+    <td>—</td><td>0</td><td>9</td>
+    <td>0</td><td>0</td><td>confirm_exchange × 6 · exchange_status × 10 · fs_list × 1 · inbox_read × 7 · memory_read × 2 · memory_write × 1</td></tr></tbody></table></div>
+    <ul><li><b>ledger.md</b> · No versioned shared write recorded</li></ul></section></details></html>

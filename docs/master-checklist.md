@@ -1,5 +1,16 @@
 # General-purpose swarm runner · master checklist
 
+[How teams use evidence](evaluations/teamwork.md) · [Explore 27 recorded teams](evaluations/teamwork.html)
+
+## Team goals and evidence · current priority
+
+- [x] Trace shared goals, individual plans, task changes, private observations, peer inputs and exact output versions across recorded work.
+- [x] Reproduce a correct calculation lost before revision. Fit bounded historical results using only spare space in later prompts.
+- [x] Add a five-agent SDK assignment with distributed knowledge, open coordination and independently graded alternatives.
+- [ ] P0 Test the new policy with live matched teams on changed inputs. Check completion, answer quality, revisions and total spend against a solo baseline.
+- [ ] P0 Test whether an agent revises a plan and output after a decisive new peer observation. Show how verification happened.
+- [ ] P1 Expand external tools and connectors after the team delivery checks.
+
 [Four-framework comparison](evaluations/frameworks/README.md) · [Explore 56 live teams](evaluations/frameworks/teams.html)
 
 ## Five-agent execution study · 31 December 2026

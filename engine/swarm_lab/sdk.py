@@ -20,7 +20,7 @@ from swarm_lab.harness.outputs import collect_outputs
 from swarm_lab.harness.types import RunRecord
 from swarm_lab.providers import ProviderRegistry
 
-__all__ = ["EvidenceSnapshot", "Result", "ToolSpec", "audit_messages", "carry_forward", "preview", "register_document", "register_study", "run"]
+__all__ = ["EvidenceSnapshot", "Result", "ToolSpec", "audit_messages", "audit_teamwork", "carry_forward", "preview", "register_document", "register_study", "run"]
 
 
 @dataclass(frozen=True)
@@ -216,6 +216,20 @@ def audit_messages(run_id: str, *, directory: str | Path | None = None) -> dict:
         routes = {}
         totals, agents = communication_audit(connection, run_id, routes=routes)
     return {"totals": totals, "agents": agents, "messages": routes}
+
+
+def audit_teamwork(run_id: str, *, directory: str | Path | None = None, paths: list[str] | None = None) -> dict:
+    """Audit recorded goal visibility, planning, evidence and output versions. No provider or plugin calls.
+
+    Supply expected paths to expose missing outputs. By default inspect archived artifact versions only.
+    """
+    from swarm_lab.harness.team_audit import team_audit
+    if paths is not None and (not isinstance(paths, list) or not all(isinstance(p, str) and p for p in paths)):
+        raise ValueError("Use a list of nonempty output paths")
+    db = Path(directory) / "runs.sqlite" if directory is not None else Path(get_settings().swarm_db_path)
+    with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as connection:
+        connection.execute("BEGIN")
+        return team_audit(connection, run_id, paths)
 
 
 async def run(*, directory: str | Path | None = None, **options) -> Result:

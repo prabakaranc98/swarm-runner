@@ -32,7 +32,7 @@ from swarm_lab.harness.context import (
 )
 from swarm_lab.schemas import ChatMessage, CompletionResult, ProviderName
 from swarm_lab.harness.interactions import ACTION_FIELDS, ACTION_KINDS, INTERACTIONS, normalize_interaction
-from swarm_lab.harness.recall import recall_pages
+from swarm_lab.harness.recall import prior_results, recall_pages
 from swarm_lab.harness.research_audit import source_for
 
 CallKind = Literal["turn", "length_recovery"]
@@ -890,6 +890,15 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 if included:
                     messages[-1] = messages[-1].model_copy(update={"content": messages[-1].content + cue})
                     inputs.update(dict.fromkeys(included, "retained"))
+            retained_results = []
+            if (policy.retain_results and not delivery_only and not profile.review_context
+                    and messages and messages[-1].role == "user"):
+                cue, retained_results = prior_results(
+                    receipts, policy.retain_results, allowed=tools, latest=user_text,
+                    available=min(policy.evidence_chars, limit - prompt_chars(messages)),
+                )
+                if cue:
+                    messages[-1] = messages[-1].model_copy(update={"content": messages[-1].content + cue})
             partial_updates = sum(state == "excerpt" for state in inputs.values())
             pressure_shown = False
             if policy.runtime_guide and messages and messages[-1].role == "user":
@@ -906,6 +915,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                         pressure_shown = True
             final_chars = prompt_chars(messages)
             input_refs = visible_refs(snapshot.displayed_refs, user_text, raw_result, recalled=recalled)
+            input_refs.extend(row["read_ref"] for row in retained_results
+                              if "read_ref" in row and row["read_ref"] not in input_refs)
             input_refs.extend(f"msg-{item}" for item in inputs)
             visible_mail = []
             for seq, line in page:
@@ -924,6 +935,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             await ports.observe("prompt", {
                 "round": request.round_index, "turn_id": turn_id, "input_refs": input_refs, "message_inputs": inputs,
                 "memory_inputs": memory_inputs(memory_notes, user_text),
+                **({"retained_results": retained_results} if retained_results else {}),
                 **({"replies_left": policy.calls_per_turn - measured_calls} if policy.calls_per_turn else {}),
                 **({"mail_presented": visible_mail, "mail_pending": len(snapshot.mail) - len(presented_mail)
                     - len(visible_mail)} if snapshot.mail else {}),

@@ -41,6 +41,8 @@ class ContextPolicy(BaseModel):
     peer_critique: bool = False
     final_check: bool = False
     retain_updates: bool = False
+    # Tool name to an already visible private result field. Disabled by default.
+    retain_results: dict[str, str] = Field(default_factory=dict, max_length=8)
     evidence_board: bool = False
     runtime_guide: bool = False
     recall_pages: bool = False

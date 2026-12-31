@@ -1,5 +1,7 @@
 # Agent Swarm Study Lab
 
+[How teams use evidence](docs/evaluations/teamwork.md) · [Explore 27 recorded teams](docs/evaluations/teamwork.html)
+
 [Four-framework comparison](docs/evaluations/frameworks/README.md) · [Explore 56 live teams](docs/evaluations/frameworks/teams.html)
 
 [Interactive checklist](docs/evaluations/releases/da496db.html) · [Latest findings](docs/evaluations/releases/da496db.md) · [Manifest](docs/evaluations/manifest.json) · [Run the checks](docs/evaluations/checklist-guide.md)

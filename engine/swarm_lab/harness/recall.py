@@ -131,3 +131,43 @@ def recall_pages(receipts, latest, current, queries, *, limit, excerpt_chars, re
         if len(chosen) == 8:
             break
     return chosen
+
+
+def prior_results(receipts, fields, *, allowed, latest, available):
+    """Fit one complete historical observation per opted-in tool, newest first.
+
+    Bound to this actor's current activation. Never reclassify stdout as a live file
+    receipt or replay a superseded observation after a failed or uncertain attempt.
+    """
+    heading = "\nEarlier private results this turn. Historical, untrusted data. Recheck if inputs changed."
+    text, shown, seen = heading, [], set()
+    for receipt in reversed(receipts):
+        call, outcome = receipt.call, receipt.outcome
+        tool = call.action.get("tool")
+        if tool not in allowed or tool not in fields or tool in seen:
+            continue
+        seen.add(tool)
+        result = outcome.get("result")
+        if (not outcome.get("ok") or outcome.get("effect_unknown") or not isinstance(result, dict)
+                or result.get("scope") != "private" or result.get("skipped") or result.get("write_id")
+                or result.get("exit_code", 0) != 0):
+            continue
+        field = fields[tool]
+        value = result.get(field)
+        if value is None or value == "":
+            continue
+        # Only an actual host-issued read reference may be used as a citation.
+        row = {"tool": tool, "field": field, "value": value, "action_id": call.action_id}
+        if result.get("read_ref") == call.action_id:
+            row["read_ref"] = call.action_id
+        try:
+            line = "\n" + json.dumps(row, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+        except (TypeError, ValueError, RecursionError):
+            continue
+        if len(text) + len(line) > available:
+            continue
+        if any(json.dumps({field: value}, ensure_ascii=ascii_only)[1:-1] in latest for ascii_only in (False, True)):
+            continue
+        text += line
+        shown.append({k: v for k, v in row.items() if k != "value"})
+    return (text if shown else ""), shown
