@@ -149,3 +149,21 @@ For a common deliverable, grant work_list and work_update and include target_pat
 ## Compare exploration policies
 
 From the current checkout, run `PYTHONPATH=engine engine/.venv/bin/python examples/pattern_matrix.py` to validate the design without provider calls. The [comparison guide](../docs/design/exploration/README.md) explains the axes, restrictions, evidence and replay commands.
+
+## Compare how teams organize
+
+Run `PYTHONPATH=engine engine/.venv/bin/python examples/organization.py` from the repository root. This checks 26 SDK configurations offline. See [the comparison plan](../docs/release-plan.md#organization-is-an-experiment) for controls, limits and measures. A valid configuration shows that the SDK accepted the options. To observe leadership or quality you need an actual run.
+
+With the SDK installed and the examples directory on the import path, adapt a single configuration as follows.
+
+```python
+from organization import options, register
+from swarm_lab.sdk import preview
+
+study = register()
+team = options(study, 6, "independent", coordinator="a003")
+plan = preview(**team)
+print(plan["config"]["shared_brief"], plan["estimate"])
+```
+
+Omit `coordinator` for peers with identical instructions. Set `publisher="a002"` to restrict shared writing separately. The common task, exact score and custom tool live in [programme.py](programme.py). The rationale check covers length only. Use blinded review for explanation quality. No example result is substituted for a model response.
