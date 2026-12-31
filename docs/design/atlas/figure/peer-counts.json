@@ -52,5 +52,17 @@
       "A2",
       "A3"
     ]
-  ]
+  ],
+  "visibility": {
+    "direct": {
+      "addressed": 11,
+      "in_prompt": 9,
+      "no_later_prompt": 2
+    },
+    "group": {
+      "addressed": 20,
+      "in_prompt": 9,
+      "no_later_prompt": 11
+    }
+  }
 }

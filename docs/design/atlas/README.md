@@ -15,11 +15,22 @@ A **runtime** carries out operations, enforces resource limits and records what 
 | One agent | The [turn loop and ports](../../../engine/swarm_lab/harness/agent_turn.py) call the provider, execute permitted actions and return feedback. | [AgentHarness](../../../engine/swarm_lab/harness/agent_harness.py) binds context, permissions, memory and skills to an identity. The model proposes actions. |
 | One swarm | The [swarm engine](../../../engine/swarm_lab/harness/teamwork.py) and [round](../../../engine/swarm_lab/harness/scheduler.py) or [independent scheduler](../../../engine/swarm_lab/harness/study_scheduler.py) run the roster, bound concurrency and account for shared budgets. | [SwarmHarness](../../../engine/swarm_lab/harness/swarm_harness.py), study rules and [routing](../../../engine/swarm_lab/harness/collaboration.py) determine the shared brief, access, communication and handoffs. |
 
-**Shared state** holds records that persist across turns. The message board records communication, the [task board](../../../engine/swarm_lab/harness/work_board.py) records ownership, and the [workspace](../../../engine/swarm_lab/harness/workspace.py) stores file versions. A runtime can deliver a message while its recipient is deciding. The harness determines whether the next prompt includes it. The model decides what to do with it.
-
 **The swarm** consists of agents interacting under a common objective. Scheduling several isolated workers provides concurrency. A coordination mechanism lets one worker’s action change another’s next choice. A lead is optional. A swarm can also coordinate through local exchanges without every member reading a global board.
 
 These are logical boundaries. The current turn loop also assembles prompts. The swarm engine hosts a fixed roster and implements some coordination rules. The two runtime roles can share a process. No separate supervisory model is required.
+
+## Who can see what?
+
+Choose the audience of a message separately from the visibility of the work it refers to. For example, A can ask B alone to review a shared draft. C can still read the draft if C has access. Alternatively, A can hand B a copy of a private draft and publish only the final result.
+
+| Mechanism | What crosses the boundary |
+| --- | --- |
+| Direct message or handoff | One reachable peer receives a message. A file handoff also copies the selected version into the recipient’s private [workspace](../../../engine/swarm_lab/harness/workspace.py). The sender keeps its copy, memory and control. Task ownership changes separately. |
+| Broadcast | The [routing policy](../../../engine/swarm_lab/harness/collaboration.py) delivers a message to the selected audience. That can be the sender’s neighbors or all other agents. |
+| Shared records | Agents with access can revisit a common record. A message board holds discussion, a [task board](../../../engine/swarm_lab/harness/work_board.py) tracks ownership and progress, and shared files hold versioned work. |
+| Dependency workflow | An edge sets a prerequisite. A [stage](../../../engine/swarm_lab/workflow.py) receives only the inputs selected from successful parents, such as a brief, documents or starting weights. |
+
+The host keeps run state for scheduling, budgets and auditing. An entry in the run log does not automatically become context for other agents. The current implementation can use one message service for both broadcasts and addressed messages. It maintains separate inboxes even with a broadcast board. Direct routing alone cannot enforce isolation if the same information is also published to a shared workspace.
 
 ## What Swarm Runner supports
 
@@ -59,7 +70,16 @@ Only the peer network uses measured traffic. The [independent study](../../../ex
 
 Each edge sums unique, single-recipient message IDs between two agents in both directions. Line width scales linearly with the count. Five broadcasts are excluded. A2 received eight direct messages and sent two. The A2–A3 link includes two messages each way. Placement is fixed for readability. Message volume alone establishes neither leadership nor influence. The observed connections represent choices inside a shared board topology. The runtime still mediated delivery.
 
-The [route extractor](figure/peer_counts.py) reads only run and message routing metadata. The [diagram generator](figure/schematic.py) uses the checked-in routes and a Figtree variable font to produce portable outlined lettering. The original standalone agent PDF remains unchanged.
+**What reached a prompt?** The [route extractor](figure/peer_counts.py) matches message IDs and recipients to [prompt receipts](../../../engine/swarm_lab/harness/agent_turn.py), counting each pair once across rereads. It reads metadata only. A receipt establishes prompt inclusion. Understanding, acceptance and use require further evidence.
+
+| Traffic | Messages sent | Intended deliveries | Appeared in a prompt | Recipient had no later prompt |
+| --- | ---: | ---: | ---: | ---: |
+| Direct | 11 | 11 | 9 | 2 |
+| Broadcast to four peers | 5 | 20 | 9 | 11 |
+
+All 13 missing receipts occurred after the respective recipient’s final prompt. This run had no explicit handoff actions. For a critical handoff, check whether the recipient gets a subsequent turn and acknowledges the transferred version before treating the work as accepted.
+
+The [diagram generator](figure/schematic.py) uses the checked-in routes and a Figtree variable font to produce portable outlined lettering. The original standalone agent PDF remains unchanged.
 
 ## Design references
 

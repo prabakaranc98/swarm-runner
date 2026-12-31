@@ -80,9 +80,9 @@ class Schematic:
         self.arrow(493, 123, 587, 123, 10)
         self.arrow(587, 149, 493, 149, 10)
         self.box(588, 76, 449, 119)
-        self.label(812, 112, "Shared state", 24, 700, FOREST)
-        self.label(812, 146, "Message board, task board, decisions", 19, 500, GRAY)
-        self.label(812, 172, "and versioned files", 19, 500, GRAY)
+        self.label(812, 112, "Coordination channels", 24, 700, FOREST)
+        self.label(812, 146, "Direct messages, handoffs or broadcasts", 19, 500, GRAY)
+        self.label(812, 172, "Optional shared boards and files", 19, 500, GRAY)
         self.box(43, 213, 994, 76)
         self.label(540, 243, "Swarm runtime", 24, 700, FOREST)
         self.label(540, 272, "Schedules turns, keeps private state separate and enforces token and spending limits", 20, 500, GRAY)
@@ -146,15 +146,18 @@ class Schematic:
     def peer_history(self, data):
         self.box(20, 16, 1040, 400, 12, FIELD)
         self.label(540, 60, "Peer-to-peer communication", 29, 700, FOREST)
-        self.label(540, 95, "Line width shows the number of direct messages in either direction.", 21, 500, GRAY)
+        self.label(540, 95, "Line width counts direct messages sent in either direction.", 21, 500, GRAY)
         total = len(data["direct_routes"])
         for i, stop in enumerate([total//3, 2*total//3, total]):
             x = 205+i*335
             self.box(x-155, 121, 310, 262)
             self.label(x, 157, f"After {stop} direct messages", 21, 650)
             self.peer_graph(x, 271, data, stop, large=True)
-        self.label(540, 458, f"Five agents, no assigned lead. Counts are cumulative and exclude "
-                   f"{data['group_messages']} group messages.", 20, 500, GRAY)
+        shown = data["visibility"]["direct"].get("in_prompt", 0)
+        self.label(540, 448, f"{shown} of {total} direct messages appeared in the intended recipient’s prompt.",
+                   20, 600, FOREST)
+        self.label(540, 476, f"Five agents, no assigned lead. Cumulative counts exclude "
+                   f"{data['group_messages']} group messages.", 18, 500, GRAY)
 
     def patterns(self, y, data):
         self.body.append(f'<g id="patterns" transform="translate(0 {y})">')
@@ -162,8 +165,8 @@ class Schematic:
         self.heading(4, 57, "Coordination patterns")
         panels = [
             (160, "Orchestrator–worker", "A lead delegates work"),
-            (413, "Shared blackboard", "Peers update a board"),
-            (666, "Dependency workflow", "Tasks wait for inputs"),
+            (413, "Shared blackboard", "Peers read and write"),
+            (666, "Dependency workflow", "Stages pass selected inputs"),
             (919, "Open peer-to-peer", "Direct messages per pair"),
         ]
         for x, title, note in panels:
@@ -181,7 +184,7 @@ class Schematic:
             self.arrow(160+(x-160)*.30, 172, x, 221, 8, both=True)
             member(x+253, 153, f"A{i}")
             self.arrow(x+253, 172, x+253, 221, 8, both=True)
-        member(413, 240, "Shared state", 196)
+        member(413, 240, "Shared records", 196)
         for i, (x, top) in enumerate([(582, 197), (666, 153), (666, 240), (750, 197)], 1):
             member(x, top, f"T{i}")
         for sign in (-1, 1):
@@ -244,8 +247,9 @@ if __name__ == "__main__":
     cli.add_argument("--out", type=Path, default=Path(__file__).resolve().parent)
     args = cli.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    summary = ("Each agent has its own model, harness and memory. The swarm harness routes interactions "
-               "and controls visibility. The runtimes execute local calls and schedule the swarm.")
+    summary = ("Each agent has its own model, harness and memory. The swarm harness configures who "
+               "can exchange direct messages, one-to-one handoffs or broadcasts. Agents can also "
+               "coordinate through shared boards and files. The runtimes execute local calls and schedule the swarm.")
     data = json.loads(Path(__file__).with_name("peer-counts.json").read_text())
     diagram = Schematic(args.figtree, 862, summary)
     diagram.swarm()
@@ -255,7 +259,7 @@ if __name__ == "__main__":
     diagram.arrow(540, 371, 540, 332, 10)
     diagram.patterns(0, data)
     diagram.export(args.out / "swarm-schematic")
-    history = Schematic(args.figtree, 486, "Cumulative direct messages in event order. " +
+    history = Schematic(args.figtree, 486, "Cumulative direct messages sent in event order. " +
                         ", ".join(f"{a} to {b}" for a, b in data["direct_routes"]) + ".")
     history.peer_history(data)
     history.export(args.out / "peer-interactions")
