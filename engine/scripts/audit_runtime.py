@@ -48,7 +48,7 @@ def audit(db, key):
         if kind == "agent_turn":
             turn = (who, item.get("assignment_id") or (item.get("phase"), item.get("round")))
             stage = item["stage"]
-            allowed = {None: {"queued"}, "queued": {"started", "cancelled"},
+            allowed = {None: {"queued"}, "queued": {"started", "cancelled", "skipped"},
                        "started": {"finished", "cancelled", "failed"}}
             check(stage in allowed.get(turns.get(turn), set()), "turn lifecycle")
             turns[turn] = stage
@@ -91,7 +91,7 @@ def audit(db, key):
             writes[item["path"]] = item.get("write_id"), item.get("sha256")
     if not turns or not attempts:
         unknown.add("missing turn or attempt traces")
-    check(all(x in {"finished", "cancelled", "failed"} for x in turns.values()), "unclosed turn")
+    check(all(x in {"finished", "cancelled", "failed", "skipped"} for x in turns.values()), "unclosed turn")
     check(not calls and settled == len(attempts), "unsettled calls")
     check(not budget.get("tokens_reserved") and not budget.get("cost_reserved"), "reservation leak")
     if not budget or not metrics or budget.get("unknown_attempts"):
@@ -111,6 +111,8 @@ def audit(db, key):
             for ref in item.get("message_inputs", {}):
                 check(ref in events and actor in events[ref][1], "message exposure without prior route")
         elif kind == "message":
+            if item.get("kind") == "disagreement" and not item.get("message_id"):
+                continue
             mid = item.get("message_id")
             check(mid not in events, "duplicate message event")
             events[mid] = (item.get("sender"), sorted(item.get("recipients", [])), item.get("text"))

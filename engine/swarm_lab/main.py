@@ -430,3 +430,12 @@ async def save_run_notes(run_id: str, payload: NotesRequest, request: Request) -
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return record.model_dump()
+
+
+@app.get("/campaigns")
+def sdk_campaigns(request: Request) -> list:
+    """Read only local reports explicitly enabled in campaign-index.json."""
+    _refuse_cross_site(request)
+    from pathlib import Path
+    from swarm_lab.harness.campaign import campaigns
+    return campaigns(Path.cwd() / ".swarm-lab")

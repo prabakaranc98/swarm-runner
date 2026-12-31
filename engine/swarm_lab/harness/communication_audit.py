@@ -33,6 +33,8 @@ def communication_audit(db, run_id, *, routes=None):
         data = json.loads(payload)
         turn = (actor, data.get("turn_id"))
         if kind == "message":
+            if data.get("kind") == "disagreement" and not data.get("message_id"):
+                continue
             recipients = frozenset(data.get("recipients", []))
             messages += 1
             single += len(recipients) == 1
@@ -55,7 +57,7 @@ def communication_audit(db, run_id, *, routes=None):
             if changes:
                 changes.prompt(actor, data)
             for key, channel in data.get("message_inputs", {}).items():
-                if key in sent and actor in sent[key][1] and channel in ("excerpt", "board", "inbox", "request", "direct_recall"):
+                if key in sent and actor in sent[key][1] and channel in ("excerpt", "board", "inbox", "request", "direct_recall", "retained"):
                     if channel == "board" and "board" in channels[key, actor]:
                         repeated[key, actor] += 1
                     channels[key, actor].add(channel)

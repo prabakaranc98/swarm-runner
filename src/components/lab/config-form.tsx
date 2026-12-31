@@ -72,6 +72,8 @@ type FormState = {
   trackChanges: boolean;
   responseRound: boolean;
   peerCritique: boolean;
+  finalCheck: boolean;
+  retainUpdates: boolean;
   projectBoard: boolean;
   shareTrials: boolean;
   evidenceBoard: boolean;
@@ -153,6 +155,8 @@ function defaultsFor(
     trackChanges: false,
     responseRound: false,
     peerCritique: false,
+    finalCheck: false,
+    retainUpdates: false,
     projectBoard: false,
     shareTrials: false,
     evidenceBoard: false,
@@ -246,6 +250,7 @@ export function ConfigForm({
   const canShareTrials = canProject && !!spec?.supports_trial_sharing
     && (form.topology === "broadcast_board" || form.topology === "fully_connected");
   const canCritique = canRespond && form.responseRound && form.rounds >= 3;
+  const canCheck = canCritique && form.peerCritique && !!spec?.supports_final_check && !form.mentorEnabled && form.rounds >= 4;
   const payload: StartRunPayload = useMemo(
     () => ({
       experiment: form.experiment,
@@ -264,13 +269,15 @@ export function ConfigForm({
       file_leads: canFocus && Object.keys(form.fileLeads).length
         ? Object.fromEntries(Object.entries(form.fileLeads).filter(([,id]) => agentInTeam(id, form.nAgents))) : undefined,
       final_writer: canFinish && form.finalWriter && agentInTeam(form.finalWriter, form.nAgents) ? form.finalWriter : undefined,
-      context_policy: (canProject && form.projectBoard) || (canShareTrials && form.shareTrials)
+      context_policy: (canProject && (form.projectBoard || form.retainUpdates)) || (canShareTrials && form.shareTrials)
         || (canShareEvidence && form.evidenceBoard) || (canPace && form.paceTokens) || (canTrack && (form.trackChanges || form.freshBoard || form.runtimeGuide)) || (canFocus && (form.focusWork || form.recallPages))
         ? {pace_tokens:canPace && form.paceTokens, focus_work:canFocus && form.focusWork,
            fresh_board:canTrack && form.freshBoard, track_changes:canTrack && form.trackChanges,
            evidence_board:canShareEvidence && form.evidenceBoard,
            response_round:canRespond && form.responseRound,
            peer_critique:canCritique && form.peerCritique,
+           final_check:canCheck && form.finalCheck,
+           retain_updates:canProject && form.retainUpdates,
            project_board:canProject && form.projectBoard,
            share_trials:canShareTrials && form.shareTrials,
            runtime_guide:canTrack && form.runtimeGuide,
@@ -309,7 +316,7 @@ export function ConfigForm({
         id, title: title.trim(), content, agents: recipients.trim() ? documentAudience(recipients) : undefined,
       })) : undefined,
     }),
-    [form, teamwork, strictCapstone, hasDocuments, canStage, canPace, canPanel, canFocus, canTrack, canShareEvidence, canFinish, canRespond, canCritique, canProject, canShareTrials, reviewEnabled, canRequireContributions],
+    [form, teamwork, strictCapstone, hasDocuments, canStage, canPace, canPanel, canFocus, canTrack, canShareEvidence, canFinish, canRespond, canCritique, canCheck, canProject, canShareTrials, reviewEnabled, canRequireContributions],
   );
 
   const estimate = quote?.payload === payload ? quote.result : null;
@@ -873,6 +880,11 @@ export function ConfigForm({
                   onChange={e => setForm(current => ({...current, projectBoard: e.target.checked}))}/>
                 <span>Show project progress to agents<br/><span className="text-xs text-muted-foreground">Include recent shared outputs, authors, rounds and open claim counts in prompts for agents with file access.</span></span>
               </label>}
+              {canProject && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={form.retainUpdates}
+                  onChange={e => setForm(current => ({...current, retainUpdates: e.target.checked}))}/>
+                <span>Retain addressed updates<br/><span className="text-xs text-muted-foreground">Use spare prompt space for earlier messages across senders. Requires inbox_read. Original dates and citation IDs stay visible.</span></span>
+              </label>}
               {canProject && spec?.supports_trial_sharing && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
                 <input type="checkbox" className="mt-1" disabled={!canShareTrials} checked={canShareTrials && form.shareTrials}
                   onChange={e => setForm(current => ({...current, shareTrials: e.target.checked}))}/>
@@ -907,6 +919,11 @@ export function ConfigForm({
                   {canCritique ? "Reserve the last two rounds for critique and response. Reviewers can challenge a draft or pass. Rechecks depend on when revisions arrive."
                     : "Requires at least three rounds for drafting, critique and response."}
                 </span></span>
+              </label>}
+              {canCritique && form.peerCritique && spec?.supports_final_check && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input type="checkbox" className="mt-1" disabled={!canCheck} checked={canCheck && form.finalCheck}
+                  onChange={e => setForm(current => ({...current, finalCheck: e.target.checked}))}/>
+                <span>Reserve a read-only final check<br/><span className="text-xs text-muted-foreground">Requires four rounds and no mentor. Critique and response move one round earlier. Reviewers receive current files after all writes stop. The verdict is separate from the task score.</span></span>
               </label>}
               {canTrack && <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
                 <input type="checkbox" className="mt-1" checked={form.freshBoard}
@@ -1129,7 +1146,7 @@ export function ConfigForm({
             <>
               <Metric label="Run token limit" value={estimate.config.budget_tokens.toLocaleString()} />
               {estimate.config.context_policy?.recall_pages && <Metric label="Passage recall" value="Enabled" />}
-              {estimate.config.context_policy?.response_round && <Metric label="Last round" value="Authors first" />}
+              {estimate.config.context_policy?.response_round && <Metric label="Last round" value={estimate.config.context_policy?.final_check ? "Read-only check" : "Authors first"} />}
               {estimate.config.context_policy?.peer_critique && <Metric label="Draft checks" value="Peer review" />}
               {estimate.config.context_policy?.share_trials && <Metric label="Trial visibility" value="Shared" />}
               {estimate.config.context_policy?.project_board && <Metric label="Project progress" value="In prompts" />}

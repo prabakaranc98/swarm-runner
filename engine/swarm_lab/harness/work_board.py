@@ -62,6 +62,12 @@ class WorkBoard:
                     result TEXT NOT NULL
                 );
             """)
+            with self._db:
+                self._db.execute("BEGIN IMMEDIATE")
+                if "target_path" not in {r["name"] for r in self._db.execute("PRAGMA table_info(work_items)")}:
+                    self._db.execute("ALTER TABLE work_items ADD COLUMN target_path TEXT")
+                self._db.execute("CREATE UNIQUE INDEX IF NOT EXISTS active_work_target ON work_items(target_path) "
+                                 "WHERE state IN ('open', 'claimed') AND target_path IS NOT NULL")
         except BaseException:
             self._db.close()
             raise
@@ -82,7 +88,9 @@ class WorkBoard:
             ToolSpec(WORK_LIST, list_work, "shared",
                      'List shared work. Optional id, state (open/claimed/done), or after cursor.', effect="local_read"),
             ToolSpec(WORK_UPDATE, update_work, "shared",
-                     'post: title, optional details and suggested_peer. claim/release/complete: id and revision. '
+                     'post: title, optional details and suggested_peer. Include target_path for a shared output. '
+                     'An active task for that path returns existing. Check its owner. '
+                     'claim/release/complete: id and revision. '
                      'Complete also takes path to your published result. Pass the verb as operation.', effect="board"),
         )
         if not enable_wait:
@@ -134,6 +142,23 @@ class WorkBoard:
         return {"items": [_item_dict(row) for row in rows[:PAGE_SIZE]],
                 "next_after": rows[PAGE_SIZE - 1]["id"] if len(rows) > PAGE_SIZE else None}
 
+    def summary(self, shared, *, can_update):
+        """Closing an item is historical. Flag a changed deliverable without rewriting history."""
+        with self._lock:
+            counts = dict(self._db.execute("SELECT state, count(*) FROM work_items GROUP BY state"))
+            done = self._db.execute("SELECT id, owner, artifact FROM work_items WHERE state='done' "
+                                    "ORDER BY id DESC LIMIT 3").fetchall()
+        lines = ["Tasks · " + " · ".join(f"{counts.get(s, 0)} {s}" for s in ("open", "claimed", "done"))]
+        if can_update:
+            lines.append("Messages alone do not assign tasks. Use work_update for commitments, work_list for details.")
+        from swarm_lab.harness.personal_plan import current_write
+        for row in done:
+            artifact = json.loads(row["artifact"])
+            path = artifact["path"]
+            state = "current" if current_write(shared, path) == artifact["write_id"] else "changed since completion"
+            lines.append(f'#{row["id"]} by {row["owner"]} · {state} · {json.dumps(path)[:96]}')
+        return "\n".join(lines)
+
     def preview(self, agent_id: str) -> str:
         queries = (
             ("state = 'claimed' AND owner = ?", (agent_id,)),
@@ -144,7 +169,7 @@ class WorkBoard:
         with self._lock:
             for condition, args in queries:
                 rows = self._db.execute(
-                    "SELECT id, title, state, owner, suggested_peer, revision FROM work_items "
+                    "SELECT id, title, state, owner, suggested_peer, revision, target_path FROM work_items "
                     f"WHERE {condition} ORDER BY id DESC LIMIT 4", args,
                 )
                 for row in rows:
@@ -160,6 +185,8 @@ class WorkBoard:
                 label += f" by {row['owner']}"
             elif row["suggested_peer"]:
                 label += f" for {row['suggested_peer']} to consider"
+            if row["target_path"]:
+                label += " → " + json.dumps(row["target_path"])[:96]
             lines.append(f"- #{row['id']} v{row['revision']} · {label} · {row['title']}")
         return "\n".join(lines)
 
@@ -179,7 +206,7 @@ class WorkBoard:
                 return json.loads(prior["result"])
             operation = args.get("operation")
             if operation == "post":
-                item_id = self._post(agent_id, args)
+                item_id, operation = self._post(agent_id, shared, args)
             elif operation in ("claim", "release", "complete"):
                 item_id = self._transition(agent_id, shared, operation, args)
             else:
@@ -196,17 +223,25 @@ class WorkBoard:
             raise ValueError(f"Work item {item_id} was not found")
         return row
 
-    def _post(self, agent_id: str, args: dict[str, Any]) -> int:
+    def _post(self, agent_id: str, shared: Workspace, args: dict[str, Any]) -> tuple[int, str]:
         title = " ".join(_text(args.get("title"), "title", 120).split())
         details = _text(args.get("details", ""), "details", 500, required=False)
         suggested = args.get("suggested_peer")
         if suggested is not None and (not isinstance(suggested, str) or suggested not in self.agents or suggested == agent_id):
             raise ValueError("suggested_peer must name a registered teammate")
+        target = None
+        if "target_path" in args:
+            target = _target(shared, args["target_path"])
+            prior = self._db.execute(
+                "SELECT id FROM work_items WHERE target_path=? AND state IN ('open', 'claimed')", (target,),
+            ).fetchone()
+            if prior:
+                return prior["id"], "existing"
         cursor = self._db.execute(
-            "INSERT INTO work_items(title, details, creator, suggested_peer) VALUES (?, ?, ?, ?)",
-            (title, details, agent_id, suggested),
+            "INSERT INTO work_items(title, details, creator, suggested_peer, target_path) VALUES (?, ?, ?, ?, ?)",
+            (title, details, agent_id, suggested, target),
         )
-        return cursor.lastrowid
+        return cursor.lastrowid, "post"
 
     def _transition(self, agent_id: str, shared: Workspace, operation: str, args: dict[str, Any]) -> int:
         item_id = _number(args.get("id"), "id")
@@ -225,6 +260,8 @@ class WorkBoard:
             state, owner = "open", None
             if operation == "complete":
                 path = _text(args.get("path"), "path", 280)
+                if row["target_path"] and _target(shared, path) != row["target_path"]:
+                    raise ValueError("Complete with the declared target_path")
                 try:
                     _, version = shared.read_version(path)
                 except FileNotFoundError as exc:
@@ -241,8 +278,17 @@ class WorkBoard:
         return item_id
 
 
+def _target(shared: Workspace, value: Any) -> str:
+    candidate = shared.resolve(_text(value, "target_path", 280))
+    if candidate.is_dir():
+        raise ValueError("target_path must name a file")
+    return candidate.relative_to(shared.root).as_posix()
+
+
 def _item_dict(row: sqlite3.Row) -> dict[str, Any]:
     item = dict(row)
+    if item["target_path"] is None:
+        del item["target_path"]
     if item["artifact"] is not None:
         item["artifact"] = json.loads(item["artifact"])
     return item

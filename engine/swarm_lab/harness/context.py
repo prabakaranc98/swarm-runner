@@ -35,6 +35,8 @@ class ContextPolicy(BaseModel):
     project_board: bool = False
     share_trials: bool = False
     peer_critique: bool = False
+    final_check: bool = False
+    retain_updates: bool = False
     evidence_board: bool = False
     runtime_guide: bool = False
     recall_pages: bool = False

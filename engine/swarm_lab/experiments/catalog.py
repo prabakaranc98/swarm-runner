@@ -401,6 +401,8 @@ def get_experiment(name: str) -> dict[str, Any]:
             spec["supports_evidence_board"] = bool(getattr(rule, "public_measurement", None))
         spec["supports_token_pacing"] = getattr(plugin, "turn_protocol", "") == "actions"
         spec["supports_change_requests"] = getattr(plugin, "turn_protocol", "") == "actions"
+        spec["supports_final_check"] = bool(spec["supports_change_requests"] and plugin.observation.artifact_names
+                                            and not getattr(plugin, "follow_up", None))
         spec["skills"] = [
             {"name": skill.name, "version": skill.version, "description": skill.description}
             for skill in study_skills(plugin).values()

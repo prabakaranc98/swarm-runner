@@ -1,5 +1,13 @@
 # General-purpose swarm runner · master checklist
 
+[Meta-harness and roster lifecycle](meta-harness.md) · [Production campaign and failure audit](evaluations/production-campaign.md)
+
+- [x] Replay agent turns, task revisions, shared writes, truncated replies and final checks in one campaign view.
+- [x] Test concurrent posts to a single output and scoped transfer of a verified prior file between studies.
+- [ ] P0 Compare assembly, reply limits and target-based ownership separately. Protect budget for publication and independent evaluation.
+- [ ] P0 Test a persistent project with explicit admission, exit, revocation and crash recovery before enabling dynamic workers.
+- [ ] P1 Compare isolated search, peer-led, fixed lead and changing-team designs across tasks at matched cost.
+
 [Project awareness, reviewer exposure and trial repetition](evaluations/project-review.md)
 
 - [x] Trace a five-agent Sonnet draft through two cited peer requests, a revised decision and a reviewer opening that revision.

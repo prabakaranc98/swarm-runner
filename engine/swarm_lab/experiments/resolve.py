@@ -178,7 +178,7 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
     plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
     criteria = active_criteria(plugin, staged=merged["staged_review"], panel=merged["panel_source"]) or {}
     policy = ContextPolicy.model_validate(merged["context_policy"])
-    if (policy.project_board or policy.share_trials or policy.peer_critique) and (
+    if (policy.project_board or policy.share_trials or policy.peer_critique or policy.retain_updates) and (
         merged["scheduling"] != "rounds" or merged["provider"] == "mock"
         or getattr(plugin, "turn_protocol", "") != "actions" or merged["panel_source"]
     ):
@@ -188,6 +188,11 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         or not getattr(getattr(plugin, "contribution_rule", None), "trial_projection", None)
     ):
         raise ValueError("Trial sharing requires an all-to-all topology and a public trial projection")
+    if policy.final_check and (
+        not policy.peer_critique or merged["rounds"] < 4 or merged.get("mentor_enabled")
+        or getattr(plugin, "follow_up", None) or not getattr(getattr(plugin, "observation", None), "artifact_names", ())
+    ):
+        raise ValueError("Final check requires peer critique, a declared file, four rounds and no follow-up or mentor")
     if policy.peer_critique and (not policy.response_round or merged["rounds"] < 3):
         raise ValueError("Peer critique requires a response round and at least three rounds")
     if policy.response_round and (
@@ -306,7 +311,7 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
                       and getattr(plugin, "review_policy", None) is not None)
         producers = getattr(plugin, "required_writer_tools", ()) if merged["purpose"] == "work" else ()
         if (producers or selections or grants or request.context_documents or profile_ids or trials or request.file_leads
-                or check_team or merged["min_contributors"] or merged["final_writer"]):
+                or check_team or policy.final_check or merged["min_contributors"] or merged["final_writer"]):
             config = RunConfig.model_validate(merged)
             roster = plugin.build_agents(config)
             identities = {agent.id for agent in roster}
@@ -328,6 +333,14 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
             )
             tool_names = set(kit.names())
             from swarm_lab.harness.kit import permissions_for
+            if policy.final_check:
+                from swarm_lab.harness.topologies import neighbors_for_agent
+                permissions = {who: permissions_for(config, who, kit) for who in identities}
+                publish = getattr(plugin, "required_writer_tools", ()) or ("fs_write", "publish")
+                publishers = {who for who, tools in permissions.items() if tools.intersection(publish)}
+                if not any("fs_read" in tools and publishers.intersection(neighbors_for_agent(config, config.rounds, who))
+                           for who, tools in permissions.items()):
+                    raise ValueError("Final check needs a writer and a reachable independent reader with fs_read")
             if config.final_writer:
                 from swarm_lab.harness.team_speakers import speakers
                 if (config.final_writer not in speakers(config, roster, config.rounds)

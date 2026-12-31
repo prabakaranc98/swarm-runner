@@ -35,7 +35,7 @@ class ChangeAudit:
         turn = data.get("turn_id")
         for key, source in data.get("message_inputs", {}).items():
             item = self.changes.get(key)
-            if turn and item and actor == item["owner"] and source in ("board", "inbox", "request", "direct_recall"):
+            if turn and item and actor == item["owner"] and source in ("board", "inbox", "request", "direct_recall", "retained"):
                 item.setdefault("first_full_prompt", turn)
                 self.displayed[actor, turn].append(key)
         for field, metric in (("change_requests", "reminder_prompts"), ("deferred_requests", "deferred_prompts")):

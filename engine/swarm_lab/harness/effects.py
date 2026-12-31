@@ -53,7 +53,7 @@ async def record_action_effect(
     }
     if work_item := delivered.get("work_item"):
         receipt["work_item"] = {
-            key: work_item[key] for key in ("id", "title", "creator", "suggested_peer", "state", "revision", "owner", "artifact")
+            key: work_item[key] for key in ("id", "title", "creator", "suggested_peer", "state", "revision", "owner", "artifact", "target_path") if key in work_item
         }
     if outcome.get("yield_turn"):
         receipt["work_wait"] = {key: result[key] for key in ("id", "after_revision", "deadline")}

@@ -60,6 +60,20 @@ class Trials:
         return "\n".join(lines)
 
 
+def recent_updates(messages, actor):
+    """Bound the scan and preserve sender diversity. Never promote a suggestion into a task."""
+    latest, earlier = {}, {}
+    for m in reversed(messages[-96:]):
+        if actor not in m.recipients or m.sender == actor:
+            continue
+        if m.sender not in latest:
+            latest[m.sender] = m
+        else:
+            earlier[m.sender] = m
+    return tuple((m.id, compact(dict(ref="msg-"+m.id, sender=m.sender, step=m.round, text=m.text)))
+                 for m in (*latest.values(), *earlier.values()))[:20]
+
+
 def match_readers(eligible):
     """Assign at most one path per reader. Reroute existing matches to cover scarce paths."""
     assigned = {}
@@ -93,6 +107,9 @@ class Project:
             self.paths.update(dict.fromkeys(rule.pattern.format(agent=who) for who in roster))
         self.assignments = {}
         self.reviewable = 0
+        if self.policy.final_check:
+            from swarm_lab.harness.final_check import FinalChecks
+            self.final = FinalChecks()
         self.seen = {}
 
     def observed(self, actor, pages):
@@ -103,7 +120,7 @@ class Project:
                     shown[page["path"]] = page["write_id"]
 
     def assign(self, config, shared, speakers, grants):
-        tick = config.rounds - 1
+        tick = config.work_rounds - 1
         readers = [who for who in speakers if "fs_read" in grants[who]]
         dense = config.topology in {"fully_connected", "broadcast_board"}
         outgoing = {} if dense else {r: set(neighbors_for_agent(config, tick, r)) for r in readers}
@@ -148,6 +165,8 @@ class Project:
                 deadline = "Formal requests are closed." if final else "There is still time to alert the author."
                 texts["recheck"] = (f"Shared {compact(path)} changed. Reopen with fs_read and test the revision. "
                                     f"Report any unresolved issue. {deadline}")
+        if self.policy.project_board and space.work_board is not None and "work_list" in grants:
+            texts["tasks"] = space.work_board.summary(space.shared, can_update="work_update" in grants)
         if self.trials and self.trials.rule.evidence_tool in grants:
             texts["trials"] = self.trials.notice()
         if self.policy.project_board and grants.intersection({"fs_read", "fs_list"}):

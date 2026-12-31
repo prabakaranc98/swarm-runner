@@ -19,7 +19,7 @@ from swarm_lab.harness.outputs import collect_outputs
 from swarm_lab.harness.types import RunRecord
 from swarm_lab.providers import ProviderRegistry
 
-__all__ = ["Result", "ToolSpec", "audit_messages", "preview", "register_document", "register_study", "run"]
+__all__ = ["Result", "ToolSpec", "audit_messages", "carry_forward", "preview", "register_document", "register_study", "run"]
 
 
 @dataclass(frozen=True)
@@ -125,6 +125,43 @@ def preview(**options) -> dict:
             "notice": "Planning estimate only. Tool loops, context and retries can increase usage. "
                       "The run budget uses local estimates and is not a provider billing guarantee.",
             "estimate": estimate_cost(config, config.model).model_dump(mode="json")}
+
+
+def carry_forward(*, directory: str | Path, run_id: str, path: str, recipients: list[str],
+                  document_id: str = "prior_output") -> dict:
+    """Export a pinned shared result to named readers of another study. No provider calls."""
+    import json
+    import re
+    from swarm_lab.harness.campaign import shared_files
+    from swarm_lab.harness.context_documents import ContextDocument
+
+    if (not isinstance(recipients, list) or not recipients or not all(isinstance(a, str) and a for a in recipients)
+            or not re.fullmatch("[a-f0-9]{32}", run_id)):
+        raise ValueError("Specify a run ID and explicit recipients")
+    base = Path(directory).resolve()
+    root = base / "workspaces" / run_id
+    if root.resolve() != root:
+        raise ValueError("Invalid run workspace")
+    with closing(sqlite3.connect((base / "runs.sqlite").as_uri() + "?mode=ro", uri=True)) as db:
+        row = db.execute("""SELECT metrics_json,payload_json FROM runs JOIN teamwork_artifacts ON id=run_id
+                            WHERE id=? AND status='completed'""", (run_id,)).fetchone()
+    if not row or json.loads(row[0] or "{}").get("task_success") is not True:
+        raise ValueError("Choose a completed run that passed task checks")
+    obs = json.loads(row[1])
+    if "final_checks" in obs and not obs["final_checks"].get("approved"):
+        raise ValueError("Final check did not approve this run")
+    files = shared_files(root, [path])
+    versions = obs.get("artifact_versions", [])
+    if not files or not any(item["path"] == path and item.get("write_id") == files[0]["write_id"]
+                            for item in versions):
+        raise ValueError("Choose a current version of a declared shared output")
+    file = files[0]
+    body = json.dumps(dict(source_run=run_id, path=path, write_id=file["write_id"],
+                           author=file["author"], text=file["text"]), ensure_ascii=False)
+    if len(body) > 4000:
+        raise ValueError("Carry forward a shorter artifact. No content was truncated.")
+    return ContextDocument(id=document_id, title=("Prior evidence · " + path)[:100],
+                           agents=recipients, content=body).model_dump()
 
 
 def audit_messages(run_id: str, *, directory: str | Path | None = None) -> dict:

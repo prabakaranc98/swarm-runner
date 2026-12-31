@@ -662,10 +662,15 @@ class TeamworkEngine:
                 review_round = config.rounds - config.repair_rounds
                 cycle = None
                 response_batches = {}
-                if config.context_policy.peer_critique and round_index == config.rounds - 1:
+                if config.context_policy.peer_critique and round_index == config.work_rounds - 1:
                     grants = {who: swarm.harness(who).permissions for who in speakers}
                     space.project.assign(config, space.shared, speakers, grants)
-                if config.context_policy.response_round and round_index == config.rounds:
+                if config.context_policy.final_check and round_index == config.rounds:
+                    grants = {who: swarm.harness(who).permissions for who in speakers}
+                    space.project.final.freeze(config, space.project, space.shared, grants, required_artifact_report(plugin, space))
+                    speakers = list(space.project.final.jobs)
+                    batches = [("final_check", speakers)] if speakers else []
+                elif config.context_policy.response_round and round_index == config.work_rounds:
                     owners, others = space.changes.response_batches(speakers, space.shared)
                     response_batches = {"authors": owners, "remaining": others}
                     batches = [("", batch) for batch in (owners, others) if batch]
@@ -709,8 +714,10 @@ class TeamworkEngine:
                         "speakers": speakers,
                         "review_batches": dict(batches) if len(batches) > 1 and not cycle and not config.final_writer and not response_batches else {},
                         **({"response_batches": response_batches} if response_batches else {}),
+                        **({"final_checks": space.project.final.report(space.shared)}
+                           if config.context_policy.final_check and round_index == config.rounds else {}),
                         **({"critique_assignments": space.project.assignments}
-                           if config.context_policy.peer_critique and round_index == config.rounds - 1 else {}),
+                           if config.context_policy.peer_critique and round_index == config.work_rounds - 1 else {}),
                         **({"final_batches": dict(batches)} if config.final_writer and round_index == config.rounds else {}),
                         **({"repair_cycle": cycle} if cycle else {}),
                         "parallel": True,
@@ -807,6 +814,8 @@ class TeamworkEngine:
                         **submission_progress(),
                         "budget": budget.snapshot().model_dump(),
                         **({"project": space.project.stats()} if space.project else {}),
+                        **({"final_checks": space.project.final.report(space.shared, closed=True)}
+                           if config.context_policy.final_check and round_index == config.rounds else {}),
                         **({"repair_result": {"after": repair.summary(review_state()), "blocked": blocked}}
                            if cycle else {}),
                     },
@@ -1191,6 +1200,8 @@ class TeamworkEngine:
             artifact_markdown=_canonical_artifact_text(plugin, space),
         )
         annotate_observation(plugin, space, observation, traces)
+        if config.context_policy.final_check:
+            observation["final_checks"] = space.project.final.report(space.shared, closed=True)
         if config.require_roundup_evidence:
             from swarm_lab.experiments.capstone.evidence import evidence_gate
             gaps = evidence_gate(space, plugin, traces)
@@ -1383,6 +1394,8 @@ class TeamworkEngine:
             cost_usd=budget.cost_usd,
             rounds_completed=rounds_completed,
         )
+        if status != "completed":
+            metrics = metrics.model_copy(update={"task_success": False})
         snapshot = budget.snapshot()
         finished_at = utc_now()
         self.store.update_run(
@@ -2078,7 +2091,7 @@ class TeamworkEngine:
         # The checklist contains the actual structural and version checks. A second
         # imperative "fix everything" notice misdirects reviewers and other authors.
         show_deliverable = bool(artifact_names) and phase in {"main", "mentor_revision"} and not focus_work
-        last_main_turn = phase == "main" and (round_index >= config.rounds or not has_next_turn)
+        last_main_turn = phase == "main" and (round_index >= config.work_rounds or not has_next_turn)
         assessed_writes: tuple[tuple[str, str], ...] | None = None
         deliverable = ""
         review_draft = getattr(plugin, "review_draft", None)
@@ -2207,10 +2220,15 @@ class TeamworkEngine:
                     notice = f"{wake_notice}\n{notice}"
                 if deliverable:
                     listing = f"{deliverable}\n{listing}"
+                retained = ()
+                if (config.context_policy.retain_updates and phase == "main" and not repair_job and not review_stage
+                        and "inbox_read" in harness.permissions.difference(omit_tools)):
+                    from swarm_lab.harness.project import recent_updates
+                    retained = recent_updates(messages, agent.id)
                 project_notices = {}
                 if space.project and phase == "main" and not repair_job and not review_stage:
                     project_notices = space.project.notices(
-                        space, agent.id, harness.permissions.difference(omit_tools), ledger, round_index == config.rounds)
+                        space, agent.id, harness.permissions.difference(omit_tools), ledger, round_index == config.work_rounds)
                     if project_notices:
                         harness.review_notice = "\n".join([*project_notices.values(), harness.review_notice])
                 candidate_refs = [claim.get("claim_ref") for claim in space.open_claims()]
@@ -2218,6 +2236,7 @@ class TeamworkEngine:
                 refs = tuple(ref for ref in candidate_refs if ref)
             versions = {r["path"]: r.get("write_id") for r in ledger}
             return ContextSnapshot(heard, listing, notice, refs, versions, project_notices=project_notices,
+                                   retained_updates=retained,
                                    direct_updates=(space.changes.context(agent.id)
                                                    if space.changes and contribution and not repair_job else ()),
                                    change_requests=(space.changes.reminders(agent.id, space.shared)
@@ -2352,6 +2371,9 @@ class TeamworkEngine:
         async def observe(kind: EventKind, payload: dict[str, Any]) -> None:
             async with locks["seq"]:
                 seq_box["seq"] = self._event(run_id, seq_box["seq"], kind, agent_id=agent.id, payload=payload)
+                if review_stage == "final_check":
+                    # Evaluation has no inbox or action tools. Keep it out of the normal message lifecycle.
+                    return
                 if (space.changes or space.project) and not repair_job and phase == "main":
                     if kind == "prompt":
                         pending_pages[payload["turn_id"]] = payload.get("shared_pages", []), payload.get("change_requests", [])
@@ -2374,6 +2396,8 @@ class TeamworkEngine:
                 return "stopped"
             return "denied" if budget.exhausted else None
 
+        if review_stage == "final_check":
+            return await space.project.final.review(agent.id, space.shared, config, plugin.common_goal, complete, observe)
         omit_tools = () if _can_wait_for_work(config, phase, round_index, has_next_turn) else (WORK_WAIT,)
         restricted = ()
         assignment = None
@@ -2413,8 +2437,8 @@ class TeamworkEngine:
                         fresh_board=config.context_policy.fresh_board,
                         runtime_guide=config.context_policy.runtime_guide,
                         track_changes=bool(space.changes and not repair_job and phase == "main"),
-                        response_deadline=(config.rounds if config.context_policy.response_round and phase == "main" else None),
-                        responding=config.context_policy.response_round and phase == "main" and round_index == config.rounds,
+                        response_deadline=(config.work_rounds if config.context_policy.response_round and phase == "main" else None),
+                        responding=config.context_policy.response_round and phase == "main" and round_index == config.work_rounds,
                     ), supplement=recap_text,
                     supplement_chars=CRITIQUE_CHARS if revision else RECAP_CHARS,
                     supplement_source=f"mentor_critique event {critique_round}" if revision else "run traces",
@@ -2904,7 +2928,7 @@ class TeamworkEngine:
                     raise ValueError("Versioned requests require tracking and a named peer in the main phase.")
                 if len(" ".join(message_text.split())) > min(640, config.max_message_chars):
                     raise ValueError(f"Shorten the change message to {min(640, config.max_message_chars)} characters.")
-                if config.context_policy.response_round and round_index >= config.rounds and "change_path" in action:
+                if config.context_policy.response_round and round_index >= config.work_rounds and "change_path" in action:
                     raise ValueError("New change requests closed before this round. Report the unresolved issue via say.")
                 change = space.changes.prepare(space.shared, agent.id, target, action, link.get("uses", ()))
             except (ValueError, OSError) as exc:
@@ -3451,8 +3475,8 @@ class TeamworkEngine:
                 "agent_id": item.sender,
                 "text": item.text,
             }
-            trace.add("interaction", payload)
-            seq = self._event(run_id, seq, "message", agent_id=item.sender, payload=payload)
+            # A derived signal belongs in the trace. It is not another delivery.
+            trace.add("interaction", {**payload, "message_id": item.id})
         return seq
 
 def _initial_for(

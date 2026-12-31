@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/compare", label: "Compare" },
   { href: "/primitives", label: "Primitives" },
   { href: "/evaluations", label: "Evaluations" },
+  { href: "/campaigns", label: "Campaigns" },
 ];
 
 export function LabHeader({

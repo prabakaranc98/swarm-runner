@@ -150,6 +150,10 @@ class RunConfig(BaseModel):
     tool_permissions: dict[str, list[str]] | None = None
     agent_skills: dict[str, list[str]] | None = None
 
+    @property
+    def work_rounds(self) -> int:
+        return self.rounds - int(self.context_policy.final_check)
+
     def reply_limit(self, actor: str) -> int:
         return self.agent_max_tokens.get(actor, self.max_tokens)
 

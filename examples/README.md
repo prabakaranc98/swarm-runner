@@ -123,3 +123,23 @@ Three optional context_policy fields apply to synchronized live action studies. 
 - `share_trials=True` explicitly discloses selected private measurements before submission. Use a broadcast board or fully connected team. Only peers with the measurement tool see the notice. The study supplies a trusted `ContributionRule.trial_projection` mapping a successful tool result to two small JSON dictionaries of canonical parameters and public metrics. Whitelist fields and exclude private data and held-out scores. The run keeps the last 1,024 distinct choices and shows up to five recent choices within a character limit. Repeats remain allowed. Dispatch and fuel economy include projectors.
 
 Grant `context_focus` separately to agents that should maintain private summaries. A valid example after seeing a shared file is `{"summary":"Recheck the capacity estimate","recent":1,"sources":["route.csv"]}`. Up to four paths can be linked. Replacing an explicit note, adding a new one or changing a linked version retires the summary on its next use. Routine activity does not retire it. The agent can reset the projection with `{"reset":true}`. This mechanism cannot infer dependencies omitted by the agent.
+
+## Inspect a live campaign without spending
+
+Run scaling.py, field_trials.py, board_trial.py, editorial_retry.py or delegation.py with the installed SDK. Each previews by default. Adding --live spends provider credits in fresh run folders. Start with one study and inspect its per-run cap before launching a batch. A preview is an estimate.
+
+Run index_campaigns.py once from the project root after collecting runs. Review the selected paths and show_board flags in .swarm-lab/campaign-index.json before serving the dashboard locally. Use one run per indexed folder. The campaigns view exposes the listed shared files and eligible broadcasts to local viewers. Keep the manifest and databases private. Run campaign_audit.py for aggregate JSON with no message bodies. The trace viewer limits its action list to the first 500 actions.
+
+For continuity across studies the SDK can grant a previously verified output to a specific reader. Pass the returned document in context_documents, grant the reader context_read, and tell it where to look. The next run can have a different team. Use the actual prior ID and directory.
+
+```python
+from swarm_lab.sdk import carry_forward
+
+prior = carry_forward(directory=previous_directory, run_id=previous_id,
+                      path="pitch.md", recipients=["a002"])
+# Include context_documents=[prior] in preview or run.
+```
+
+The prior file must match its recorded output version. The entire document with provenance must fit 4,000 characters. No automatic transfer of private memory or permissions occurs. A recipient can still choose to share information through granted channels. Use separate runs for separate trust boundaries.
+
+For a common deliverable, grant work_list and work_update and include target_path in a post. Two posts to the same active target return the same item. Inspect the returned owner and revision before claiming. For large documents, grant fs_write, assemble_private and publish so an agent can prepare several private parts. A final_check requires synchronized action rounds with track_changes, response_round and peer_critique, at least four rounds and no mentor or follow-up. The read-only check is diagnostic and consumes the run budget.
