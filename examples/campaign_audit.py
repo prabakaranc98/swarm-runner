@@ -43,6 +43,9 @@ def audit(root):
             base.update({k:row[k] for k in ("cost","reserved","pending","peak","overlap","goal","calls",
                          "messages","measured","repeated","objective")})
             base.update({k:delivery[k] for k in ("addressed","shown","cited","late","handoffs")})
+            progress = row["exploration"]
+            base["exploration"] = {k:progress[k] for k in (
+                "rounds","agents","settings","families","family_label","distinct_submissions","omitted")}
             base["truncated"] = sum(n for key,n in row["failures"].items() if key.endswith("reply truncated"))
             base.update(tasks=len(delivery["tasks"]), inbox=row["tools"].get("inbox_read", 0),
                         reviews=[j["verdict"] for j in (row["review"] or {}).get("items",[])],

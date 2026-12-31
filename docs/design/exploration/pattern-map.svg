@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-labelledby="title desc"><title id="title">Patterns can combine at each stage</title><desc id="desc">Choose one or more mechanisms per stage. The same team can change how it works as the task progresses.</desc><defs>
+<marker id="m0" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#455F70" stroke-width="2.4"/></marker>
+<marker id="m1" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#007565" stroke-width="2.4"/></marker>
+<marker id="m2" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#225BB0" stroke-width="2.4"/></marker>
+<marker id="m3" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#754592" stroke-width="2.4"/></marker>
+<marker id="m4" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#AE452B" stroke-width="2.4"/></marker>
+<marker id="m5" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#8BA3AE" stroke-width="2.4"/></marker>
+<marker id="m6" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#132D42" stroke-width="2.4"/></marker>
+<marker id="m7" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#FFFFFF" stroke-width="2.4"/></marker>
+</defs>
+<rect x="0" y="0" width="1600" height="1000" rx="0" fill="#F4F7F7" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<circle cx="57" cy="42" r="5" fill="#007565" stroke="none" stroke-width="1.8"/>
+<circle cx="70" cy="42" r="5" fill="#225BB0" stroke="none" stroke-width="1.8"/>
+<circle cx="83" cy="42" r="5" fill="#754592" stroke="none" stroke-width="1.8"/>
+<text x="106" y="48" font-size="17" fill="#455F70" text-anchor="start" font-family="Menlo, monospace" font-weight="700">SWARM RUNNER    /    EXPLORATION</text>
+<text x="1546" y="48" font-size="18" fill="#455F70" text-anchor="end" font-family="Menlo, monospace" font-weight="700">01   /   02</text>
+<text x="52" y="111" font-size="48" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Patterns can combine at each stage</text>
+<text x="54" y="152" font-size="23" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Choose one or more mechanisms per stage. The same team can change how it works as the task progresses.</text>
+<rect x="54" y="196" width="284" height="447" rx="14" fill="#FFFFFF" stroke="#CDDADD" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="73" y="236" font-size="17" fill="#455F70" text-anchor="start" font-family="Menlo, monospace" font-weight="700">01</text>
+<text x="73" y="282" font-size="31" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Explore</text>
+<text x="73" y="316" font-size="18" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Generate alternatives</text>
+<rect x="69" y="347" width="254" height="56" rx="9" fill="#E1F4ED" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="84" y="382" font-size="20" fill="#007565" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Parallel trials</text>
+<rect x="69" y="418" width="254" height="56" rx="9" fill="#E1F4ED" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="84" y="453" font-size="20" fill="#007565" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Assigned specialties</text>
+<rect x="69" y="489" width="254" height="56" rx="9" fill="#E7EFFC" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="84" y="524" font-size="20" fill="#225BB0" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Competing hypotheses</text>
+<rect x="69" y="560" width="254" height="56" rx="9" fill="#F3EBF9" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="84" y="595" font-size="20" fill="#754592" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Recursive search</text>
+<path d="M316 230L353 230" stroke="#455F70" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m0)"/>
+<rect x="356" y="196" width="284" height="447" rx="14" fill="#FFFFFF" stroke="#CDDADD" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="375" y="236" font-size="17" fill="#455F70" text-anchor="start" font-family="Menlo, monospace" font-weight="700">02</text>
+<text x="375" y="282" font-size="31" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Exchange</text>
+<text x="375" y="316" font-size="18" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Control exposure</text>
+<rect x="371" y="347" width="254" height="56" rx="9" fill="#E1F4ED" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="386" y="382" font-size="20" fill="#007565" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Peer messages</text>
+<rect x="371" y="418" width="254" height="56" rx="9" fill="#E1F4ED" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="386" y="453" font-size="20" fill="#007565" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Shared task board</text>
+<rect x="371" y="489" width="254" height="56" rx="9" fill="#E1F4ED" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="386" y="524" font-size="20" fill="#007565" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Early trial disclosure</text>
+<rect x="371" y="560" width="254" height="56" rx="9" fill="#F3EBF9" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="386" y="595" font-size="20" fill="#754592" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Sealed first drafts</text>
+<path d="M618 230L655 230" stroke="#455F70" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m0)"/>
+<rect x="658" y="196" width="284" height="447" rx="14" fill="#FFFFFF" stroke="#CDDADD" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="677" y="236" font-size="17" fill="#455F70" text-anchor="start" font-family="Menlo, monospace" font-weight="700">03</text>
+<text x="677" y="282" font-size="31" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Challenge</text>
+<text x="677" y="316" font-size="18" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Test assumptions</text>
+<rect x="673" y="347" width="254" height="56" rx="9" fill="#E1F4ED" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="688" y="382" font-size="20" fill="#007565" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Versioned critique</text>
+<rect x="673" y="418" width="254" height="56" rx="9" fill="#E7EFFC" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="688" y="453" font-size="20" fill="#225BB0" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Adversarial review</text>
+<rect x="673" y="489" width="254" height="56" rx="9" fill="#E7EFFC" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="688" y="524" font-size="20" fill="#225BB0" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Independent retest</text>
+<rect x="673" y="560" width="254" height="56" rx="9" fill="#F3EBF9" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="688" y="595" font-size="20" fill="#754592" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Blind comparison</text>
+<path d="M920 230L957 230" stroke="#455F70" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m0)"/>
+<rect x="960" y="196" width="284" height="447" rx="14" fill="#FFFFFF" stroke="#CDDADD" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="979" y="236" font-size="17" fill="#455F70" text-anchor="start" font-family="Menlo, monospace" font-weight="700">04</text>
+<text x="979" y="282" font-size="31" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Select</text>
+<text x="979" y="316" font-size="18" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Decide what survives</text>
+<rect x="975" y="347" width="254" height="56" rx="9" fill="#E1F4ED" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="990" y="382" font-size="20" fill="#007565" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Validation ranking</text>
+<rect x="975" y="418" width="254" height="56" rx="9" fill="#E1F4ED" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="990" y="453" font-size="20" fill="#007565" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Majority voting</text>
+<rect x="975" y="489" width="254" height="56" rx="9" fill="#E1F4ED" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="990" y="524" font-size="20" fill="#007565" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Named final writer</text>
+<rect x="975" y="560" width="254" height="56" rx="9" fill="#F3EBF9" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="990" y="595" font-size="20" fill="#754592" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Diversity archive</text>
+<path d="M1222 230L1259 230" stroke="#455F70" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m0)"/>
+<rect x="1262" y="196" width="284" height="447" rx="14" fill="#FFFFFF" stroke="#CDDADD" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="1281" y="236" font-size="17" fill="#455F70" text-anchor="start" font-family="Menlo, monospace" font-weight="700">05</text>
+<text x="1281" y="282" font-size="31" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Continue</text>
+<text x="1281" y="316" font-size="18" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Reuse what worked</text>
+<rect x="1277" y="347" width="254" height="56" rx="9" fill="#E1F4ED" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="1292" y="382" font-size="20" fill="#007565" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Revise and recheck</text>
+<rect x="1277" y="418" width="254" height="56" rx="9" fill="#E1F4ED" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="1292" y="453" font-size="20" fill="#007565" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Pass verified output</text>
+<rect x="1277" y="489" width="254" height="56" rx="9" fill="#E1F4ED" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="1292" y="524" font-size="20" fill="#007565" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Inherit parameters</text>
+<rect x="1277" y="560" width="254" height="56" rx="9" fill="#F3EBF9" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="1292" y="595" font-size="20" fill="#754592" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Recruit new workers</text>
+<circle cx="64" cy="680" r="7" fill="#007565" stroke="none" stroke-width="1.8"/>
+<text x="83" y="688" font-size="21" fill="#007565" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Implemented in some studies</text>
+<circle cx="565" cy="680" r="7" fill="#225BB0" stroke="none" stroke-width="1.8"/>
+<text x="584" y="688" font-size="21" fill="#225BB0" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Can be requested by brief</text>
+<circle cx="1066" cy="680" r="7" fill="#754592" stroke="none" stroke-width="1.8"/>
+<text x="1085" y="688" font-size="21" fill="#754592" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Requires engineering</text>
+<rect x="54" y="732" width="1492" height="184" rx="14" fill="#132D42" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="84" y="774" font-size="17" fill="#FFFFFF" text-anchor="start" font-family="Menlo, monospace" font-weight="700">NEXT CONTROLLED COMPARISON</text>
+<text x="84" y="819" font-size="27" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Vary when peers see trial results. Hold goals, model, budget and evaluator constant.</text>
+<text x="84" y="868" font-size="23" fill="#DCEBF2" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Compare immediate disclosure, disclosure after submission and fully isolated search.</text>
+<text x="84" y="897" font-size="20" fill="#DCEBF2" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">The isolated condition still needs controls over every shared channel.</text>
+<path d="M54 936H1546" stroke="#CDDADD" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="54" y="971" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">This is a design space. The SDK validates specific configurations and rejects incompatible combinations.</text>
+<text x="1546" y="971" font-size="16" fill="#455F70" text-anchor="end" font-family="Menlo, monospace" font-weight="700">SWARM LAB     •     0.4 ALPHA</text>
+</svg>

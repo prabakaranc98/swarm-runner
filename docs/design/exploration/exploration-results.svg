@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-labelledby="title desc"><title id="title">Where did the alternatives go?</title><desc id="desc">Four live five-agent studies with Sonnet 5.6. The only change within each pair was early disclosure of trial results.</desc><defs>
+<marker id="m0" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#455F70" stroke-width="2.4"/></marker>
+<marker id="m1" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#007565" stroke-width="2.4"/></marker>
+<marker id="m2" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#225BB0" stroke-width="2.4"/></marker>
+<marker id="m3" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#754592" stroke-width="2.4"/></marker>
+<marker id="m4" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#AE452B" stroke-width="2.4"/></marker>
+<marker id="m5" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#8BA3AE" stroke-width="2.4"/></marker>
+<marker id="m6" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#132D42" stroke-width="2.4"/></marker>
+<marker id="m7" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#FFFFFF" stroke-width="2.4"/></marker>
+</defs>
+<rect x="0" y="0" width="1600" height="1000" rx="0" fill="#F4F7F7" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<circle cx="57" cy="42" r="5" fill="#007565" stroke="none" stroke-width="1.8"/>
+<circle cx="70" cy="42" r="5" fill="#225BB0" stroke="none" stroke-width="1.8"/>
+<circle cx="83" cy="42" r="5" fill="#754592" stroke="none" stroke-width="1.8"/>
+<text x="106" y="48" font-size="17" fill="#455F70" text-anchor="start" font-family="Menlo, monospace" font-weight="700">SWARM RUNNER    /    EXPLORATION</text>
+<text x="1546" y="48" font-size="18" fill="#455F70" text-anchor="end" font-family="Menlo, monospace" font-weight="700">02   /   02</text>
+<text x="52" y="111" font-size="48" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Where did the alternatives go?</text>
+<text x="54" y="152" font-size="23" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Four live five-agent studies with Sonnet 5.6. The only change within each pair was early disclosure of trial results.</text>
+<rect x="54" y="190" width="736" height="596" rx="14" fill="#FFFFFF" stroke="#CDDADD" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="81" y="238" font-size="30" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Scheduling policies</text>
+<circle cx="86" cy="276" r="7" fill="#007565" stroke="none" stroke-width="1.8"/>
+<text x="102" y="283" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">New setting</text>
+<circle cx="281" cy="276" r="7" fill="#225BB0" stroke="none" stroke-width="1.8"/>
+<text x="297" y="283" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Tested by peer first</text>
+<circle cx="556" cy="276" r="7" fill="#8BA3AE" stroke="none" stroke-width="1.8"/>
+<text x="572" y="283" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Own repeat</text>
+<text x="81" y="332" font-size="17" fill="#007565" text-anchor="start" font-family="Menlo, monospace" font-weight="700">EARLY SHARING OFF</text>
+<text x="760" y="332" font-size="20" fill="#142D40" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">86 tests</text>
+<text x="81" y="376" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">R1</text>
+<rect x="134" y="353" width="172.32558139534885" height="31" rx="0" fill="#007565" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="220.16279069767444" y="375" font-size="17" fill="#FFFFFF" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">13</text>
+<rect x="306.3255813953489" y="353" width="212.09302325581396" height="31" rx="0" fill="#225BB0" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="412.37209302325584" y="375" font-size="17" fill="#FFFFFF" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">16</text>
+<rect x="518.4186046511628" y="353" width="185.58139534883722" height="31" rx="0" fill="#8BA3AE" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="611.2093023255815" y="375" font-size="17" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">14</text>
+<text x="759" y="376" font-size="19" fill="#142D40" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">43</text>
+<text x="81" y="418" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">R2</text>
+<rect x="134" y="395" width="92.79069767441861" height="31" rx="0" fill="#007565" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="180.3953488372093" y="417" font-size="17" fill="#FFFFFF" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">7</text>
+<rect x="226.7906976744186" y="395" width="132.5581395348837" height="31" rx="0" fill="#225BB0" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="293.06976744186045" y="417" font-size="17" fill="#FFFFFF" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">10</text>
+<rect x="359.3488372093023" y="395" width="344.6511627906977" height="31" rx="0" fill="#8BA3AE" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="531.6744186046511" y="417" font-size="17" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">26</text>
+<text x="759" y="418" font-size="19" fill="#142D40" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">43</text>
+<text x="81" y="471" font-size="21" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">20 settings   /   17 weight ratios   /   Distinct final settings   1</text>
+<text x="81" y="509" font-size="20" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Held-out score     1325.75     ·     lower is better</text>
+<path d="M81 529h681" stroke="#CDDADD" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="81" y="554" font-size="17" fill="#007565" text-anchor="start" font-family="Menlo, monospace" font-weight="700">EARLY SHARING ON</text>
+<text x="760" y="554" font-size="20" fill="#142D40" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">63 tests</text>
+<text x="81" y="598" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">R1</text>
+<rect x="134" y="575" width="145.8139534883721" height="31" rx="0" fill="#007565" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="206.90697674418607" y="597" font-size="17" fill="#FFFFFF" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">11</text>
+<rect x="279.81395348837214" y="575" width="198.8372093023256" height="31" rx="0" fill="#225BB0" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="379.23255813953494" y="597" font-size="17" fill="#FFFFFF" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">15</text>
+<rect x="478.65116279069775" y="575" width="66.27906976744185" height="31" rx="0" fill="#8BA3AE" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="511.79069767441865" y="597" font-size="17" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">5</text>
+<text x="759" y="598" font-size="19" fill="#142D40" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">31</text>
+<text x="81" y="640" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">R2</text>
+<rect x="134" y="617" width="79.53488372093024" height="31" rx="0" fill="#007565" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="173.7674418604651" y="639" font-size="17" fill="#FFFFFF" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">6</text>
+<rect x="213.53488372093022" y="617" width="119.30232558139535" height="31" rx="0" fill="#225BB0" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="273.1860465116279" y="639" font-size="17" fill="#FFFFFF" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">9</text>
+<rect x="332.83720930232556" y="617" width="225.34883720930233" height="31" rx="0" fill="#8BA3AE" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="445.51162790697674" y="639" font-size="17" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">17</text>
+<text x="759" y="640" font-size="19" fill="#142D40" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">32</text>
+<text x="81" y="693" font-size="21" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">17 settings   /   14 weight ratios   /   Distinct final settings   1</text>
+<text x="81" y="731" font-size="20" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Held-out score     1325.75     ·     lower is better</text>
+<rect x="810" y="190" width="736" height="596" rx="14" fill="#FFFFFF" stroke="#CDDADD" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="837" y="238" font-size="30" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Fuel economy prediction</text>
+<circle cx="842" cy="276" r="7" fill="#007565" stroke="none" stroke-width="1.8"/>
+<text x="858" y="283" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">New setting</text>
+<circle cx="1037" cy="276" r="7" fill="#225BB0" stroke="none" stroke-width="1.8"/>
+<text x="1053" y="283" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Tested by peer first</text>
+<circle cx="1312" cy="276" r="7" fill="#8BA3AE" stroke="none" stroke-width="1.8"/>
+<text x="1328" y="283" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Own repeat</text>
+<text x="837" y="332" font-size="17" fill="#007565" text-anchor="start" font-family="Menlo, monospace" font-weight="700">EARLY SHARING OFF</text>
+<text x="1516" y="332" font-size="20" fill="#142D40" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">20 tests</text>
+<text x="837" y="376" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">R1</text>
+<rect x="890" y="353" width="475.0" height="31" rx="0" fill="#007565" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="1127.5" y="375" font-size="17" fill="#FFFFFF" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">15</text>
+<rect x="1365.0" y="353" width="63.333333333333336" height="31" rx="0" fill="#225BB0" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="1396.6666666666667" y="375" font-size="17" fill="#FFFFFF" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">2</text>
+<rect x="1428.3333333333333" y="353" width="31.666666666666668" height="31" rx="0" fill="#8BA3AE" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="1444.1666666666665" y="375" font-size="17" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">1</text>
+<text x="1515" y="376" font-size="19" fill="#142D40" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">18</text>
+<text x="837" y="418" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">R2</text>
+<rect x="890" y="395" width="63.333333333333336" height="31" rx="0" fill="#007565" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="921.6666666666666" y="417" font-size="17" fill="#FFFFFF" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">2</text>
+<text x="1515" y="418" font-size="19" fill="#142D40" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">2</text>
+<text x="837" y="471" font-size="21" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">17 settings   /   11 feature sets   /   Distinct final settings   5</text>
+<text x="837" y="509" font-size="20" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Held-out score     5.36602     ·     lower is better</text>
+<path d="M837 529h681" stroke="#CDDADD" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="837" y="554" font-size="17" fill="#007565" text-anchor="start" font-family="Menlo, monospace" font-weight="700">EARLY SHARING ON</text>
+<text x="1516" y="554" font-size="20" fill="#142D40" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">23 tests</text>
+<text x="837" y="598" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">R1</text>
+<rect x="890" y="575" width="380.0" height="31" rx="0" fill="#007565" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="1080.0" y="597" font-size="17" fill="#FFFFFF" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">12</text>
+<rect x="1270.0" y="575" width="95.0" height="31" rx="0" fill="#225BB0" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="1317.5" y="597" font-size="17" fill="#FFFFFF" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">3</text>
+<text x="1515" y="598" font-size="19" fill="#142D40" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">15</text>
+<text x="837" y="640" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">R2</text>
+<rect x="890" y="617" width="158.33333333333334" height="31" rx="0" fill="#007565" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="969.1666666666666" y="639" font-size="17" fill="#FFFFFF" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">5</text>
+<rect x="1048.3333333333333" y="617" width="31.666666666666668" height="31" rx="0" fill="#225BB0" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="1064.1666666666665" y="639" font-size="17" fill="#FFFFFF" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">1</text>
+<rect x="1080.0" y="617" width="63.333333333333336" height="31" rx="0" fill="#8BA3AE" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="1111.6666666666667" y="639" font-size="17" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">2</text>
+<text x="1515" y="640" font-size="19" fill="#142D40" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">8</text>
+<text x="837" y="693" font-size="21" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">17 settings   /   8 feature sets   /   Distinct final settings   2</text>
+<text x="837" y="731" font-size="20" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Held-out score     5.63634     ·     lower is better</text>
+<rect x="54" y="810" width="1492" height="106" rx="14" fill="#132D42" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="82" y="855" font-size="26" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Equal breadth by one measure, different breadth by another</text>
+<text x="82" y="892" font-size="20" fill="#DCEBF2" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Both prediction teams tested 17 settings. One explored 11 feature sets and submitted 5 distinct models. The other explored 8 and submitted 2.</text>
+<path d="M54 936H1546" stroke="#CDDADD" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="54" y="971" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Only successful study-tool measurements count. Scales are shared within each task. One pair per task cannot establish causality.</text>
+<text x="1546" y="971" font-size="16" fill="#455F70" text-anchor="end" font-family="Menlo, monospace" font-weight="700">SWARM LAB     •     0.4 ALPHA</text>
+</svg>

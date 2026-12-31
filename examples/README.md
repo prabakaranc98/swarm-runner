@@ -143,3 +143,7 @@ prior = carry_forward(directory=previous_directory, run_id=previous_id,
 The prior file must match its recorded output version. The entire document with provenance must fit 4,000 characters. No automatic transfer of private memory or permissions occurs. A recipient can still choose to share information through granted channels. Use separate runs for separate trust boundaries.
 
 For a common deliverable, grant work_list and work_update and include target_path in a post. Two posts to the same active target return the same item. Inspect the returned owner and revision before claiming. For large documents, grant fs_write, assemble_private and publish so an agent can prepare several private parts. A final_check requires synchronized action rounds with track_changes, response_round and peer_critique, at least four rounds and no mentor or follow-up. The read-only check is diagnostic and consumes the run budget.
+
+## Compare exploration policies
+
+From the current checkout, run `PYTHONPATH=engine engine/.venv/bin/python examples/pattern_matrix.py` to validate the design without provider calls. The [comparison guide](../docs/design/exploration/README.md) explains the axes, restrictions, evidence and replay commands.

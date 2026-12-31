@@ -14,6 +14,12 @@ class ContributionRule:
     # Trusted plugin projection of an individual successful measurement to public parameters and score.
     trial_projection: Callable[[dict], tuple[dict, dict]] | None = None
 
+    # Optional offline comparisons. Families are study-defined equivalence classes.
+    family_label: str | None = None
+    family: Callable[[dict], Any] | None = None
+    proposal: Callable[[Any], tuple[dict, str]] | None = None
+    selected_actor: Callable[[dict], str | None] | None = None
+
     def target(self, actor):
         from swarm_lab.harness.agent_turn import Contribution
         return Contribution(self.pattern.format(agent=actor), self.evidence_tool, self.instruction)

@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CompareExploration, Collaboration, type Evidence } from "./exploration";
 import { LabHeader } from "@/components/lab/lab-header";
 
 type Row = {
   name: string; id?: string; model: string; tick: number; rounds: number; agents: number;
   status: string; stop?: string; goal?: boolean; peak: number; calls: number; messages:number;
   cost: number; pending:number; reserved:number; seconds:number;
+  study?:string; share_trials?:boolean; exploration?:Evidence;
   timeline:Record<string,{round:number;start:number;end?:number}[]>;
   actions:{seq:number;actor:string;tick:number;label:string}[];
   occupancy?:number;
@@ -76,6 +78,7 @@ function Case({row:r}:{row:Row}) {
       <p>{r.stop?.replaceAll("_"," ") || r.status} · {r.agents} agents · {r.peak} simultaneous calls at peak · {r.messages} messages · {r.seconds.toFixed(1)} seconds</p>
       {r.pending>0 && <p className="text-amber-700">{r.pending} calls without settled usage · {usd(r.reserved)} reserved</p>}
       <Replay row={r}/>
+      {r.exploration && <Collaboration data={r.exploration}/>}
       <p>Calls by agent · {labels(r.by_agent)}</p>
       <p>Tools · {labels(r.tools)}</p>
       <div className="grid gap-3 md:grid-cols-2">
@@ -146,6 +149,7 @@ export default function Campaigns() {
       </div>
       <p className="mt-3 border-t pt-3">The runtime schedules each agent, enforces permissions, meters spend and records the trace. The team can still leave work unclaimed or duplicate it. Check the action log against the task owners and the saved files.</p>
     </details>
+    <CompareExploration runs={runs}/>
     {groups.map(g=><section className="min-w-0 overflow-hidden rounded-xl border" key={g.name}>
       <h2 className="p-4 font-semibold">{g.name}</h2>
       {g.rows.map(r=><Case row={r} key={r.name}/>)}

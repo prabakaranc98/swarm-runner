@@ -81,16 +81,22 @@ def activity(db, folder, paths, show_board=False):
                 status = "interrupted"
         except (FileNotFoundError, StudyAlreadyOwned):
             pass
+    from swarm_lab.experiments.registry import get_teamwork_plugin, is_teamwork_experiment
+    from swarm_lab.harness.exploration import Exploration
     cfg = json.loads(raw)
+    study = cfg["experiment"]
+    rule = getattr(get_teamwork_plugin(study), "contribution_rule", None) if is_teamwork_experiment(study) else None
+    exploration = Exploration(rule, paths)
     timing = measure(db, run)
     pending, spent, settled, turns = {}, 0., 0, Counter()
     tools, failures = Counter(), Counter()
-    tick = repeated = measured = 0
+    tick = 0
     actions = []
     for seq, kind, data in db.execute("""SELECT seq,kind,payload_json FROM traces WHERE run_id=?
                       AND kind IN ('model_attempt','tool_call','agent_turn','communication','file_write') ORDER BY seq""", (run,)):
         e = json.loads(data)
         tick = max(tick, e.get("round",0))
+        exploration.observe(kind, e)
         actor = e.get("agent_id") or e.get("sender")
         label = None
         if kind == "communication":
@@ -107,9 +113,6 @@ def activity(db, folder, paths, show_board=False):
                 label += " failed"
             tools[e["tool"]] += 1
             failures[e["tool"]] += int(not e.get("ok"))
-            if (trial := e.get("team_trial")):
-                measured += 1
-                repeated += trial["attempt"] > 1
         elif kind == "model_attempt":
             key = actor, e.get("attempt_id")
             if e["state"] == "dispatch":
@@ -143,13 +146,16 @@ def activity(db, folder, paths, show_board=False):
                 job["verdict"] = "unverified"
                 review["approved"] = False
     delivery = coordination(db, run, cfg, show_board)
-    return dict(coordination=delivery, timeline=timing["timeline"], actions=actions,
+    progress = exploration.report(files, obs)
+    measured = sum(r.get("tests", 0) for r in progress["rounds"])
+    return dict(exploration=progress, study=study, share_trials=bool(cfg.get("context_policy", {}).get("share_trials")),
+                coordination=delivery, timeline=timing["timeline"], actions=actions,
                 occupancy=timing["occupancy"], id=run, status=status, stop=reason, tick=tick, rounds=cfg["rounds"], agents=cfg["n_agents"],
                 model=cfg["model"], calls=settled, by_agent=calls, cost=round(spent,6),
                 pending=len(pending), reserved=round(sum(pending.values()),6),
                 peak=timing["peak_calls"], overlap=timing["same_agent_overlaps"], seconds=timing["seconds"],
                 tools=tools, failures=+failures, messages=delivery["messages"],
-                measured=measured, repeated=repeated, objective=obs.get("objective_result"),
+                measured=measured, repeated=measured-progress["settings"], objective=obs.get("objective_result"),
                 goal=json.loads(metrics or "{}").get("task_success") if status == "completed" else None, review=review,
                 separate_review=bool(review and recovery.exists()), files=files)
 

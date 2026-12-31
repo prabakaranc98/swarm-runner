@@ -1,6 +1,6 @@
 # The swarm meta-harness
 
-[Architecture diagrams in SVG and PNG](design/atlas/README.md)
+[Architecture diagrams in SVG and PNG](design/atlas/README.md) · [20 coordination patterns and live exploration evidence](design/exploration/README.md)
 
 A team member should be able to answer six questions from a bounded, permission-filtered view. What outcome are we pursuing? Who is here and what can they do? Which part do I own? What changed since I acted? Who needs my result or can challenge it? How much time and budget remain for delivery and review?
 

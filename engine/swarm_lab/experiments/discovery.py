@@ -2,6 +2,7 @@
 
 import json
 import random
+from math import gcd
 from dataclasses import replace
 from functools import lru_cache
 from statistics import mean
@@ -57,11 +58,21 @@ def parse_policy(raw):
     return a, b, data["lesson"]
 
 
+def weight_ratio(params):
+    # Multiplying both weights by the same positive factor preserves the ordering and ties.
+    a, b = weights(params)
+    factor = gcd(a, b) or 1
+    return [a // factor, b // factor]
+
+
 SUBMISSION = ContributionRule(
     "strategies/{agent}.json", "audit_strategy",
     "Use fs_write in shared scope with your measured a, b and lesson. Explain the evidence. "
     "Compare alternatives after publishing.",
     parse_policy,
+    family_label="weight ratios", family=weight_ratio,
+    proposal=lambda data: (dict(a=data[0], b=data[1]), data[2]),
+    selected_actor=lambda obs: (obs.get("policy_trial") or {}).get("agent"),
     trial_projection=lambda r: (dict(a=r["a"], b=r["b"]), dict(training_cost=r["cost"])),
     public_measurement=lambda p: f"a={p[0]} b={p[1]} training cost={score(p[0], p[1], 'train')}",
 )

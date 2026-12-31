@@ -175,6 +175,9 @@ SUBMISSION = ContributionRule(
     "If the fit is valid, use fs_write in shared scope now with your measured features, ridge, radius "
     "and reason. Negative findings count. You can revise after comparing evidence.",
     parse_model,
+    family_label="feature sets", family=lambda params: params["features"],
+    proposal=lambda data: (dict(features=sorted(data[0]), ridge=float(data[1]), radius=float(data[2])), data[3]),
+    selected_actor=lambda obs: (obs.get("regression_test") or {}).get("agent"),
     trial_projection=lambda r: (
         dict(features=sorted(r["features"]), ridge=float(r["ridge"]), radius=float(r["radius"])),
         dict(validation_objective=r["validation"]["objective"]),
