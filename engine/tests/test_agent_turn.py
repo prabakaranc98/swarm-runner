@@ -401,3 +401,22 @@ async def test_context_pressure_distinguishes_budget_loss_from_appended_guidance
         assert ctx["assembled_chars"] == ctx["fitted_chars"]
         assert "Final decision." in event["messages"][-1]["content"]
         assert ctx["pressure_shown"] is bool(tool_size and guide)
+
+
+@pytest.mark.parametrize("payload, expected", [
+    (r'{"actions":[{"action":"tool","args":{"x":"escaped \" [ { secret"}}}]}', "]"),
+    (r'{"actions":[{"action":"say","text":"secret [}]"]}]}', "}"),
+])
+def test_wrong_delimiter_reports_current_container_without_repair(payload, expected):
+    from swarm_lab.harness.agent_turn import parse_actions
+    parsed = parse_actions(payload)
+    assert parsed["reason"] == "invalid_json" and not parsed["actions"]
+    assert f"open container closes with {expected}" in parsed["error"]
+    assert "secret" not in parsed["error"]
+
+
+def test_truncated_value_never_suggests_a_closing_delimiter():
+    from swarm_lab.harness.agent_turn import parse_actions
+    parsed = parse_actions('{"actions":[{"action":"say","text":"secret')
+    assert parsed["reason"] == "invalid_json" and not parsed["actions"]
+    assert "open container" not in parsed["error"] and "secret" not in parsed["error"]

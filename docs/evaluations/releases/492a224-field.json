@@ -1,0 +1,50 @@
+[
+  {
+    "study": "dispatch_search",
+    "sharing": false,
+    "status": "completed",
+    "task_success": true,
+    "missing_submissions": 0,
+    "ratio_rule": 1298.25,
+    "verified_submissions": 5,
+    "held_out": 1325.75,
+    "baseline": 2212.583
+  },
+  {
+    "study": "dispatch_search",
+    "sharing": true,
+    "status": "completed",
+    "task_success": true,
+    "missing_submissions": 0,
+    "ratio_rule": 1298.25,
+    "verified_submissions": 5,
+    "held_out": 1325.75,
+    "baseline": 2212.583
+  },
+  {
+    "study": "fuel_economy",
+    "sharing": false,
+    "status": "completed",
+    "task_success": true,
+    "missing_submissions": 0,
+    "mae": 3.03519,
+    "coverage": 0.96667,
+    "interval_width": 19.0,
+    "verified_submissions": 5,
+    "held_out": 5.36602,
+    "baseline": 6.12501
+  },
+  {
+    "study": "fuel_economy",
+    "sharing": true,
+    "status": "completed",
+    "task_success": true,
+    "missing_submissions": 1,
+    "mae": 3.16764,
+    "coverage": 0.96667,
+    "interval_width": 20,
+    "verified_submissions": 4,
+    "held_out": 5.63634,
+    "baseline": 6.12501
+  }
+]

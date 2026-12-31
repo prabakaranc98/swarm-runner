@@ -1295,6 +1295,25 @@ def parse_actions(text: str, *, tools: frozenset[str] = KIT_TOOL_NAMES, shorthan
     return {"actions": actions or [{"action": "pass"}], **({"shorthand": aliases} if aliases else {})}
 
 
+def _expected_closer(text: str, index: int, stop: int) -> str | None:
+    """Report only structural syntax at the decoder error. Never reconstruct a command."""
+    stack = []
+    while index < stop:
+        char = text[index]
+        index += 1
+        if char == '"':
+            try:
+                _, index = json.decoder.scanstring(text, index)
+            except ValueError:
+                return None
+        elif char in "[{":
+            stack.append("]" if char == "[" else "}")
+        elif char in "]}":
+            if not stack or stack.pop() != char:
+                return None
+    return stack[-1] if stack and index == stop else None
+
+
 def json_feedback(text: str, start: int) -> str:
     """Locate malformed syntax without quoting generated content or repairing a command."""
     detail = ""
@@ -1306,7 +1325,12 @@ def json_feedback(text: str, start: int) -> str:
             detail = f" Line {exc.lineno}, column {exc.colno}. {exc.msg}."
             symbol = text[exc.pos:exc.pos+1]
             if symbol in ("}", "]") and exc.msg == "Expecting ',' delimiter":
-                detail += f" Unexpected closing {symbol}. Check for an extra closing delimiter."
+                detail += f" Unexpected closing {symbol}."
+                expected = _expected_closer(text, index, exc.pos)
+                if expected and expected != symbol:
+                    detail += f" The innermost open container closes with {expected}."
+                else:
+                    detail += " Check for an extra closing delimiter."
     return ("Invalid JSON. Nothing executed." + detail +
             " Retry one action alone. Omit any trailing pass and wait for the result.")
 
