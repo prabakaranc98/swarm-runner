@@ -12,7 +12,8 @@ def index(root):
                             ("field-trials", "Field tests · trial sharing off (0) and on (1)"),
                             ("scaling", "Interrupted procurement attempts"),
                             ("release-trials", "Library and interrupted scheduling"),
-                            ("release-followup", "Coordination and evidence sharing")):
+                            ("release-followup", "Coordination and evidence sharing"),
+                            ("scheduler-pair", "Independent and synchronized schedules")):
         path = root / directory / "plan.json"
         if not path.is_file():
             continue

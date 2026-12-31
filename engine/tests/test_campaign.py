@@ -88,7 +88,10 @@ def test_final_check_requires_time_for_response():
 
 @pytest.mark.skipif("SWARM_CAMPAIGN_ROOT" not in os.environ, reason="needs local live Sonnet campaign records")
 def test_saved_campaigns():
-    groups = campaigns(Path(os.environ["SWARM_CAMPAIGN_ROOT"]))
+    # Select the original cohorts by directory. Different campaigns may reuse run labels.
+    original = {"board-trial", "delegation", "scaling-comparison", "editorial-retry", "scaling"}
+    groups = [g for g in campaigns(Path(os.environ["SWARM_CAMPAIGN_ROOT"])) if g["directory"] in original]
+    assert {g["directory"] for g in groups} == original
     rows = {r["name"]:r for g in groups for r in g["rows"] if r["status"] != "interrupted"}
     for name in ("board-0", "board-1"):
         row = rows[name]

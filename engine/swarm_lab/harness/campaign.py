@@ -168,7 +168,7 @@ def campaigns(root: Path):
         return []
     result = []
     for spec in json.loads(index.read_text()):
-        group = {"name":spec["name"],"rows":[]}
+        group = {"name":spec["name"],"directory":spec["directory"],"rows":[]}
         for key, paths in spec["runs"].items():
             folder = root / spec["directory"] / key
             path = folder / "runs.sqlite"
