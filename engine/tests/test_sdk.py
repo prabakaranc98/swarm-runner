@@ -257,3 +257,36 @@ def test_version_bound_task_receipt_does_not_survive_revision(tmp_path):
         board.close()
         REGISTERED_STUDIES.pop(key, None)
         TEAMWORK_PLUGINS.pop(key, None)
+
+
+def test_author_profile_changes_only_explicit_settings(study, monkeypatch):
+    from copy import deepcopy
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples"))
+    from harness_profile import configure
+
+    host = dict(options(study), n_agents=3, concurrency=2, context_policy={"memory_entries": 4},
+                tool_permissions={f"a{i:03}": ["fs_read", "fs_write"] for i in range(3)},
+                shared_brief="Original", agent_behavior={"a001": "Keep citations."})
+    original = deepcopy(host)
+    assert configure(host, "{}") == original
+    tuned = configure(host, json.dumps({
+        "agents": {"a001": {"tools": [], "guidance": "Check dates."}},
+        "memory_entries": 2, "coordination": "Choose a reviewer.",
+    }))
+    cfg = sdk.preview(**tuned)["config"]
+    assert cfg["tool_permissions"]["a001"] == []
+    assert cfg["tool_permissions"]["a000"] == ["fs_read", "fs_write"]
+    assert cfg["agent_behavior"]["a001"] == "Keep citations.\nCheck dates."
+    assert cfg["shared_brief"] == "Original\nChoose a reviewer."
+    assert cfg["context_policy"]["memory_entries"] == 2
+    for key in ("budget_usd", "model", "provider", "concurrency", "experiment"):
+        assert cfg[key] == original[key]
+    for forbidden in (
+        {"budget_usd": 15}, {"concurrency": 5}, {"memory_entries": 5}, {"memory_entries": True},
+        {"agents": {"a001": {"tools": ["bash"]}}}, {"agents": {"a099": {}}},
+        {"agents": {"a001": {"handler": "custom"}}}, {"context_policy": {"calls_per_turn": 30}},
+    ):
+        with pytest.raises(ValueError):
+            configure(host, json.dumps(forbidden))
+    assert host == original

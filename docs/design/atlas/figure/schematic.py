@@ -1,12 +1,14 @@
-"""Compose the agent PDF and a matching swarm diagram. Requires Poppler,
-rsvg-convert, and fonttools[woff]. Pass the agent PDF and Figtree variable font.
+"""Draw the swarm hierarchy in the agent schematic style. Requires
+rsvg-convert and fonttools[woff]. Pass the Figtree variable font.
 """
 import argparse
+import json
+from collections import Counter
 from functools import lru_cache
 from html import escape
 from math import atan2, cos, sin
 from pathlib import Path
-from subprocess import check_output, run
+from subprocess import run
 
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
@@ -58,60 +60,163 @@ class Schematic:
             self.body.append(f'<path fill="{INK}" d="M{a} {b}l{-dx+side*dy} {-dy-side*dx}'
                              f'l{-2*side*dy} {2*side*dx}Z"/>')
 
-    def agent(self, pdf):
-        # Reuse the original vector paths, including the original outlined type.
-        source = check_output(["pdftocairo", "-svg", str(pdf), "-"], text=True)
-        if 'viewBox="0 0 810 210"' not in source:
-            raise ValueError("Expected the horizontal 810 x 210 pt agent schematic")
-        paths = source[source.index("<path "):source.rindex("</svg>")]
-        self.body.append('<g id="agent" transform="scale(1.3333333333)" '
-                         'aria-label="Model and harness exchange proposed actions and context. '
-                         'The harness acts on the environment and receives observations.">'
-                         + paths + "</g>")
+    def rule(self, x, y, u, v, color=FOREST, width=1.4):
+        self.body.append(f'<path stroke="{color}" stroke-width="{width}" d="M{x} {y}L{u} {v}"/>')
+
+    def heading(self, number, y, title):
+        self.label(540, y, f"{number}. {title}", 28, 700, FOREST)
 
     def swarm(self, y=0):
+        """Read the logical composition from the execution layer up, not as event order."""
         self.body.append(f'<g id="swarm" transform="translate(0 {y})">')
-        self.box(20, 20, 636, 240, 12, FIELD)
-        self.label(338, 66, "Swarm", 29, 700, FOREST)
-        for x, w, name in [(51, 152, "Agents"), (456, 165, "Runtime"), (855, 205, "Shared state")]:
-            self.box(x, 102, w, 116)
-            self.label(x+w/2, 169, name, 25, 650)
-        for left, right, action, response in [
-            (204, 455, "Proposed actions", "Turns and context"),
-            (622, 854, "Updates", "Observations"),
-        ]:
-            self.arrow(left, 136, right, 136)
-            self.arrow(right, 184, left, 184)
-            self.label((left+right)/2, 120, action, 22, 500, GRAY)
-            self.label((left+right)/2, 216, response, 22, 500, GRAY)
+        self.box(20, 15, 1040, 295, 12, FIELD)
+        self.heading(3, 55, "Swarm")
+        self.box(43, 76, 449, 119)
+        self.label(267, 112, "Swarm harness", 24, 700, FOREST)
+        self.label(267, 146, "Gives agents the common goal and sets", 19, 500, GRAY)
+        self.label(267, 172, "rules for visibility, routing and handoffs", 19, 500, GRAY)
+        self.arrow(493, 123, 587, 123, 10)
+        self.arrow(587, 149, 493, 149, 10)
+        self.box(588, 76, 449, 119)
+        self.label(812, 112, "Shared state", 24, 700, FOREST)
+        self.label(812, 146, "Message board, task board, decisions", 19, 500, GRAY)
+        self.label(812, 172, "and versioned files", 19, 500, GRAY)
+        self.box(43, 213, 994, 76)
+        self.label(540, 243, "Swarm runtime", 24, 700, FOREST)
+        self.label(540, 272, "Hosts the agents, schedules concurrent turns and enforces the team budget", 20, 500, GRAY)
+
+        self.box(20, 353, 1040, 253, 12, FIELD)
+        self.heading(2, 394, "Running agents")
+        self.label(540, 427, "The model proposes actions. Each agent harness builds context and checks permissions.",
+                   19, 500, GRAY)
+        for x, name in [(200, "Agent 1"), (540, "Agent 2"), (880, "Agent n")]:
+            self.arrow(x, 351, x, 312, 10)
+            self.box(x-157, 447, 314, 137)
+            self.label(x, 477, name, 23, 700, FOREST)
+            self.box(x-142, 491, 85, 46, 5)
+            self.box(x-6, 491, 148, 46, 5)
+            self.label(x-100, 521, "Model", 20, 650)
+            self.label(x+68, 521, "Agent harness", 19.5, 650)
+            self.arrow(x-56, 506, x-7, 506, 9)
+            self.arrow(x-7, 523, x-56, 523, 9)
+            self.label(x, 567, "Private memory, skills and tools", 17.5, 500, GRAY)
+            self.arrow(x, 647, x, 608, 10)
+
+        self.box(20, 649, 1040, 198, 12, FIELD)
+        self.heading(1, 690, "Agent runtime")
+        for x, w, label in [(43, 190, "Start turn"), (283, 191, "Call model"),
+                            (524, 273, "Run permitted action"), (847, 190, "Return result")]:
+            self.box(x, 712, w, 63)
+            self.label(x+w/2, 751, label, 20.5, 650)
+            if x != 847:
+                self.arrow(x+w+1, 743, x+w+49, 743, 10)
+        self.rule(942, 776, 942, 812, INK, 1.8)
+        self.rule(942, 812, 775, 812, INK, 1.8)
+        self.label(660, 818, "Repeat if needed", 18, 500, GRAY)
+        self.rule(545, 812, 378, 812, INK, 1.8)
+        self.arrow(378, 812, 378, 776, 10)
         self.body.append("</g>")
 
-    def patterns(self, y):
+    def peer_graph(self, x, y, data, stop=None, large=False):
+        """Keep positions fixed across snapshots. Width counts messages in either direction."""
+        agents = data["agents"]
+        if len(agents) != 5:
+            raise ValueError("This peer panel requires a five-member trace")
+        counts = Counter(tuple(sorted(pair)) for pair in data["direct_routes"][:stop])
+        # Keep the same visual identities and positions for the entire trace.
+        offsets = [(-83, -52), (0, 0), (83, -52), (83, 52), (-83, 52)]
+        scale = 1.32 if large else 1
+        locations = {agent: (x+scale*dx, y+scale*dy) for agent, (dx, dy) in zip(agents, offsets)}
+        for (a, b), n in counts.items():
+            u, v = locations[a]
+            r, s = locations[b]
+            self.rule(u, v, r, s, FOREST, n*1.8*scale)
+        for (a, b), n in counts.items():
+            u, v = locations[a]
+            r, s = locations[b]
+            mx, my = (u+r)/2, (v+s)/2
+            self.body.append(f'<circle cx="{mx}" cy="{my}" r="{10*scale}" fill="{PAPER}"/>')
+            self.label(mx, my+5.5*scale, str(n), 16*scale, 650, FOREST)
+        for a, (u, v) in locations.items():
+            self.box(u-20*scale, v-16*scale, 40*scale, 32*scale, 5, FIELD)
+            self.label(u, v+6*scale, a, 16*scale, 650)
+
+    def peer_history(self, data):
+        self.box(20, 16, 1040, 400, 12, FIELD)
+        self.label(540, 60, "Peer-to-peer communication", 29, 700, FOREST)
+        self.label(540, 95, "Line width shows the number of direct messages in either direction.", 21, 500, GRAY)
+        total = len(data["direct_routes"])
+        for i, stop in enumerate([total//3, 2*total//3, total]):
+            x = 205+i*335
+            self.box(x-155, 121, 310, 262)
+            self.label(x, 157, f"After {stop} direct messages", 21, 650)
+            self.peer_graph(x, 271, data, stop, large=True)
+        self.label(540, 458, f"Five agents, no assigned lead. Counts are cumulative and exclude "
+                   f"{data['group_messages']} group messages.", 20, 500, GRAY)
+
+    def patterns(self, y, data):
         self.body.append(f'<g id="patterns" transform="translate(0 {y})">')
-        self.box(20, 20, 1040, 293, 12, FIELD)
-        self.label(540, 66, "Coordination patterns", 29, 700, FOREST)
-        for center, title in [(205, "Orchestrator–worker"), (540, "Shared blackboard"),
-                              (875, "Dependency workflow")]:
-            self.box(center-155, 93, 310, 195)
-            self.label(center, 130, title, 22)
+        self.box(20, 16, 1040, 314, 12, FIELD)
+        self.heading(4, 57, "Coordination patterns")
+        panels = [
+            (160, "Orchestrator–worker", "A lead delegates work"),
+            (413, "Shared blackboard", "Peers update a board"),
+            (666, "Dependency workflow", "Tasks wait for inputs"),
+            (919, "Open peer-to-peer", "Direct messages per pair"),
+        ]
+        for x, title, note in panels:
+            self.box(x-118, 80, 236, 228)
+            self.label(x, 113, title, 19.5, 700)
+            self.label(x, 288, note, 16.5, 500, GRAY)
 
-        def member(x, y, name, w=54):
-            self.box(x-w/2, y-19, w, 38, 5, FIELD)
-            self.label(x, y+7, name, 19, 650)
+        def member(x, y, name, w=44):
+            self.box(x-w/2, y-17, w, 34, 5, FIELD)
+            self.label(x, y+6, name, 17, 650)
 
-        member(205, 166, "Lead", 76)
-        for i, x in enumerate([103, 205, 307], 1):
-            member(x, 248, f"A{i}")
-            self.arrow(205+(x-205)*.24, 187, x, 227, 9, both=True)
-            member(x+335, 166, f"A{i}")
-            self.arrow(x+335, 187, x+335, 227, 9, both=True)
-        member(540, 248, "Shared state", 258)
-        for i, (x, top) in enumerate([(768, 207), (875, 166), (875, 248), (982, 207)], 1):
+        member(160, 153, "Lead", 72)
+        for i, x in enumerate([84, 160, 236], 1):
+            member(x, 240, f"A{i}")
+            self.arrow(160+(x-160)*.30, 172, x, 221, 8, both=True)
+            member(x+253, 153, f"A{i}")
+            self.arrow(x+253, 172, x+253, 221, 8, both=True)
+        member(413, 240, "Shared state", 196)
+        for i, (x, top) in enumerate([(582, 197), (666, 153), (666, 240), (750, 197)], 1):
             member(x, top, f"T{i}")
         for sign in (-1, 1):
-            self.arrow(797, 207+sign*10, 846, 207+sign*33, 9)
-            self.arrow(904, 207+sign*33, 953, 207+sign*10, 9)
+            self.arrow(605, 197+sign*10, 643, 197+sign*34, 8)
+            self.arrow(689, 197+sign*34, 727, 197+sign*10, 8)
+        self.peer_graph(919, 197, data)
         self.body.append("</g>")
+
+    def boundary(self):
+        """A design contract, distinct from the implementation diagram."""
+        self.box(20, 18, 1040, 201, 12, FIELD)
+        self.label(540, 61, "Proposed harness interface", 29, 700, FOREST)
+        self.box(20, 374, 1040, 201, 12, FIELD)
+        self.label(540, 419, "Host runtime", 29, 700, FOREST)
+        for y, left, right in [
+            (83, ("Agent harness", "Instructions, memory window", "and a subset of permitted tools"),
+             ("Swarm harness", "Coordination guidance, handoff rules", "and allowed communication patterns")),
+            (440, ("Agent execution", "Checks each request, calls the model", "and runs permitted tools"),
+             ("Team execution", "Schedules workers, isolates state", "and enforces budgets and routing")),
+        ]:
+            for x, (title, first, second) in [(289, left), (791, right)]:
+                self.box(x-244, y, 488, 113)
+                self.label(x, y+34, title, 24, 650)
+                self.label(x, y+67, first, 20, 500, GRAY)
+                self.label(x, y+93, second, 20, 500, GRAY)
+
+        for x, title, first, second in [
+            (289, "Requests and settings", "Validate configuration.", "Check permissions and limits."),
+            (791, "Observations and receipts", "Return only the state and results", "this agent may observe."),
+        ]:
+            self.box(x-195, 249, 390, 95)
+            self.label(x, 278, title, 21, 700, FOREST)
+            self.label(x, 305, first, 18, 500, GRAY)
+            self.label(x, 328, second, 18, 500, GRAY)
+        for upper, lower in [(220, 248), (345, 373)]:
+            self.arrow(289, upper, 289, lower, 9)
+            self.arrow(791, lower, 791, upper, 9)
 
     def export(self, target):
         svg = target.with_suffix(".svg")
@@ -123,17 +228,25 @@ class Schematic:
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("agent_pdf", type=Path)
     cli.add_argument("figtree", type=Path)
     cli.add_argument("--out", type=Path, default=Path(__file__).resolve().parent)
     args = cli.parse_args()
-    summary = "Agents propose actions. The swarm runtime schedules turns, supplies context and mediates shared state."
-    diagram = Schematic(args.figtree, 280, summary)
+    summary = ("Each agent has its own model, harness and memory. The swarm harness routes interactions "
+               "and controls visibility. The runtimes execute local calls and schedule the team.")
+    data = json.loads(Path(__file__).with_name("peer-counts.json").read_text())
+    diagram = Schematic(args.figtree, 862, summary)
     diagram.swarm()
     diagram.export(args.out / "swarm-runtime")
-    diagram = Schematic(args.figtree, 893, summary + " The first row shows one agent. "
-                        "The last row compares a lead, a shared blackboard and a workflow with dependent stages.")
-    diagram.agent(args.agent_pdf)
-    diagram.swarm(280)
-    diagram.patterns(560)
+    diagram = Schematic(args.figtree, 1220, summary + " The peer graph labels direct message counts per pair.")
+    diagram.swarm(358)
+    diagram.arrow(540, 371, 540, 332, 10)
+    diagram.patterns(0, data)
     diagram.export(args.out / "swarm-schematic")
+    history = Schematic(args.figtree, 486, "Cumulative direct messages in event order. " +
+                        ", ".join(f"{a} to {b}" for a, b in data["direct_routes"]) + ".")
+    history.peer_history(data)
+    history.export(args.out / "peer-interactions")
+    boundary = Schematic(args.figtree, 593, "Proposed interface between author-configured harnesses "
+                         "and runtime services controlled by the host.")
+    boundary.boundary()
+    boundary.export(args.out / "harness-contract")

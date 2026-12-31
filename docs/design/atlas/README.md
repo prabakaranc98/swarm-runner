@@ -1,12 +1,63 @@
 # Swarm runner architecture
 
-[Agent and swarm (PDF)](figure/swarm-schematic.pdf) · [SVG](figure/swarm-schematic.svg) · [PNG](figure/swarm-schematic.png) · [Swarm runtime only](figure/swarm-runtime.pdf)
+[Three-page guide (PDF)](figure/swarm-design.pdf) · [Bottom-up schematic (PDF)](figure/swarm-schematic.pdf) · [SVG](figure/swarm-schematic.svg) · [PNG](figure/swarm-schematic.png) · [Core layers](figure/swarm-runtime.pdf) · [Harness contract](figure/harness-contract.pdf) · [Peer network](figure/peer-interactions.pdf)
 
-![An agent in its environment, a swarm connected by shared state and three coordination patterns](figure/swarm-schematic.png)
+![Bottom-up composition of agent execution, individual agents, team services and coordination patterns](figure/swarm-schematic.png)
 
-The first row reproduces the original agent schematic. The second shows how the runtime schedules agents and mediates their access to messages, tasks and file versions. In the bottom row, A1–A3 are agents and T1–T4 are workflow stages. A stage can use either of the other patterns.
+**Read from the bottom up.** Vertical arrows show how capabilities compose. The bottom row shows execution order. A running agent is a model and harness with an identity and private state, executing on a runtime. Multiple agents can share a model service and process. Each retains its own context, history and permissions.
 
-The [figure generator](figure/schematic.py) takes the original horizontal agent PDF and the Figtree variable font as inputs. The exported diagrams use vector outlines so they can be shared without installing the font.
+## Execution and policy
+
+A **runtime** carries out operations, enforces resource limits and records what happened. A **harness** shapes what an agent can observe and do. The distinction applies at both scales.
+
+| Scope | Runtime | Harness |
+| --- | --- | --- |
+| One agent | The [turn loop and ports](../../../engine/swarm_lab/harness/agent_turn.py) call the provider, execute permitted actions and return feedback. | [AgentHarness](../../../engine/swarm_lab/harness/agent_harness.py) binds context, permissions, memory and skills to an identity. The model proposes actions. |
+| One team | The [teamwork engine](../../../engine/swarm_lab/harness/teamwork.py) and [round](../../../engine/swarm_lab/harness/scheduler.py) or [independent scheduler](../../../engine/swarm_lab/harness/study_scheduler.py) run the roster, bound concurrency and account for shared budgets. | [SwarmHarness](../../../engine/swarm_lab/harness/swarm_harness.py), study rules and [routing](../../../engine/swarm_lab/harness/collaboration.py) determine the shared brief, access, communication and handoffs. |
+
+**Shared state** holds records that persist across turns. The message board records communication, the [task board](../../../engine/swarm_lab/harness/work_board.py) records ownership, and the [workspace](../../../engine/swarm_lab/harness/workspace.py) stores file versions. A runtime can deliver a message while its recipient is deciding. The harness determines whether the next prompt includes it. The model decides what to do with it.
+
+**The swarm** is the interacting team under a common objective. Scheduling several isolated workers provides concurrency. A coordination mechanism lets one worker’s action change another’s next choice. A lead is optional. A team can also coordinate through local exchanges without every member reading a global board.
+
+These are logical boundaries. The current turn loop also assembles prompts. The teamwork engine hosts a fixed roster and implements some coordination rules. The two runtime roles can share a process. No separate supervisory model is required.
+
+## Proposed interface for harness authors
+
+![Proposed interface with configurable harnesses above host-controlled execution](figure/harness-contract.png)
+
+**The host owns the execution contract.** The operator installs and versions the engine, trusted tools, routing policies and evaluators. Experiment authors submit data. The host validates that data against an explicit schema and the operator’s limits, then resolves it to a plan. The runtime checks each operation again at execution time. A requested setting can narrow the host’s grant. It cannot expand it.
+
+**Example.** An author can ask an agent to independently check dates, reduce the number of recalled notes, or remove file writing from its tools. The same input cannot install a Python callback or raise the cost ceiling. A text instruction about permissions conveys intent. Actual enforcement belongs at the execution boundary.
+
+The [offline profile example](../../../examples/harness_profile.py) implements the configuration step on the existing SDK. It accepts per-agent guidance and tool subsets, a team coordination note and a bounded memory window. Run it from the repository root with the following command.
+
+~~~sh
+PYTHONPATH=engine engine/.venv/bin/python examples/harness_profile.py
+~~~
+
+The [SDK tests](../../../engine/tests/test_sdk.py) cover omitted settings, explicit empty grants, invalid agent IDs, attempts to add tools and forbidden runtime overrides. Additional routing and handoff policies in the drawing are design targets. Expose those as host-approved choices with explicit versions.
+
+**Current limit.** This profile is an example entry point. The full [Python SDK](../../../engine/swarm_lab/sdk.py) accepts trusted in-process code, including tool implementations and graders. A person who can edit the host or run arbitrary Python in that process can bypass the example. A hosted product needs a separate operator-controlled service that accepts only the author profile and returns only authorized outputs. It should record the runtime version, resolved profile, effective grants and limits for replay.
+
+## Four composable patterns
+
+An orchestrator delegates and integrates. A blackboard lets peers coordinate through shared records. A dependency graph defines when work is ready. Open peer communication lets agents choose whom to approach within the allowed network. These choices can coexist. For example, a stage may host peers who use both direct messages and a task board. The [workflow executor](../../../engine/swarm_lab/workflow.py) runs stages in dependency order, sequentially. Agent turns inside a stage can overlap.
+
+## Observed peer network
+
+[PDF](figure/peer-interactions.pdf) · [SVG](figure/peer-interactions.svg) · [Anonymous routes](figure/peer-counts.json)
+
+![Cumulative counts after three, seven and eleven direct messages in a five-agent team](figure/peer-interactions.png)
+
+Only the peer network uses measured traffic. The [independent study](../../../examples/coordination_recheck.py) with seed 74 used five Claude Sonnet 5.6 agents with no assigned leader and equal grants. The archive is <code>coordination-recheck/independent-74</code>. Labels A1–A5 correspond to a000–a004. Snapshots follow event sequence because agents have independent clocks.
+
+Each edge sums unique, single-recipient message IDs between two agents in both directions. Line width scales linearly with the count. Five broadcasts are excluded. A2 received eight direct messages and sent two. The A2–A3 link includes two messages each way. Placement is fixed for readability. Message volume alone establishes neither leadership nor influence. The observed connections represent choices inside a shared board topology. The runtime still mediated delivery.
+
+The [route extractor](figure/peer_counts.py) reads only run and message routing metadata. The [diagram generator](figure/schematic.py) uses the checked-in routes and a Figtree variable font to produce portable outlined lettering. The original standalone agent PDF remains unchanged.
+
+## Design references
+
+[LangChain distinguishes runtime services from harness capabilities](https://docs.langchain.com/oss/python/concepts/products). [Deep Agents](https://docs.langchain.com/oss/python/deepagents/overview) illustrates a harness using an underlying runtime. [AutoGen’s runtime architecture](https://microsoft.github.io/autogen/stable/user-guide/core-user-guide/core-concepts/architecture.html) assigns identity, lifecycle and communication to the host. [OpenAI’s multi-agent patterns](https://openai.github.io/openai-agents-python/agents/#multi-agent-system-design-patterns) distinguish central delegation from passing control between peers. Our direct messages can exchange evidence without transferring control.
 
 ## TikZ variant
 
