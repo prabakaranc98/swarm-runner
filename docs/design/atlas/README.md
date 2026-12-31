@@ -1,5 +1,15 @@
 # Swarm runner architecture
 
+[Agent and swarm (PDF)](figure/swarm-schematic.pdf) · [SVG](figure/swarm-schematic.svg) · [PNG](figure/swarm-schematic.png) · [Swarm runtime only](figure/swarm-runtime.pdf)
+
+![An agent in its environment, a swarm connected by shared state and three coordination patterns](figure/swarm-schematic.png)
+
+The first row reproduces the original agent schematic. The second shows how the runtime schedules agents and mediates their access to messages, tasks and file versions. In the bottom row, A1–A3 are agents and T1–T4 are workflow stages. A stage can use either of the other patterns.
+
+The [figure generator](figure/schematic.py) takes the original horizontal agent PDF and the Figtree variable font as inputs. The exported diagrams use vector outlines so they can be shared without installing the font.
+
+## TikZ variant
+
 [Coordination patterns (PDF)](figure/swarm.pdf) · [SVG](figure/swarm.svg) · [Core only](figure/core.pdf) · [TikZ source](figure/swarm.tex)
 
 ![Swarm runtime, an individual agent and three coordination patterns](figure/swarm.png)
