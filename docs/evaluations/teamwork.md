@@ -1,6 +1,6 @@
 # Can a team turn its knowledge into a verified result?
 
-[Explore 27 recorded teams](teamwork.html) · [Evaluation checklist](../master-checklist.md) · [Native five-agent trial](../../examples/team_assignment.py)
+[Illustrated trace](../design/atlas/07-trace.svg) · [Explore 27 recorded teams](teamwork.html) · [Evaluation checklist](../master-checklist.md) · [Native five-agent trial](../../examples/team_assignment.py)
 
 **The biggest observed gap is between finding an answer and updating the deliverable.** Test that transition before expanding the tool catalog. These findings come from read-only replay of existing Anthropic runs on different engine revisions. No new model decisions were generated for this report.
 
@@ -44,7 +44,24 @@ The selected runs cover 147 agent slots, 458 posts, and 40 tracked output paths,
 - The optional `retain_results` setting takes a mapping from a granted tool name to one result field. During the current activation it fits up to one complete private observation per configured tool in remaining prompt space. A later failure supersedes an earlier result. Shared or versioned records remain under the existing version checks. Historical results can be wrong or outdated. They cannot authorize an action. The setting defaults to empty.
 - The SDK and HTML report keep agent text private. The audit describes recorded versions. It does not check current disk contents or replace the task's grader.
 
-Replay of 16 procurement and forecasting runs found room for a retained Python result in 74 of 126 later same-activation prompts following Python calls. The extra text totalled 30,981 characters across the 74 prompts. In the seven-agent case it adds 303 characters each time. These are fixed-history fit checks. Later choices, costs and completion rates under this change are unmeasured.
+Replay of 16 procurement and forecasting runs confirmed room for an additional complete Python result in **65 of 126** later prompts within the same activation. The additions totalled 22,233 characters. The other prompts include 52 with no additional placement and nine with insufficient evidence to tell. The seven-agent example still has six placements at 303 characters each. These are fixed-history fit checks. Later choices, costs and completion rates under this change are unmeasured.
+
+**Correction.** The initial count of 74 included nine prompts from a single forecasting run. Its archived output was cut at 800 characters. Using that prefix underestimated the space required by the actual result. The replay now marks those prompts unknown and suppresses superseded values.
+
+## What changed after the design review
+
+The engineering checks below exercise the turn loop and stored observations offline. The archived procurement run predates these changes. Its writer had no need to hand off its own calculation, so the separate handoff defect cannot explain that run.
+
+| Reproduced failure | Correction and check |
+| --- | --- |
+| A final communication slot could lose an earlier result after a different tool ran. | Keep eligible results within the same activation. A message can cite a shown read. An extra tool request still fails. |
+| Enabling review removed recall even during ordinary drafting. | Reuse the remaining evidence allowance after earlier reads and draft recovery. Keep isolated dispute panels on their own evidence rules. |
+| A field with value 70 suppressed an unrelated observation of 7. | Compare the complete, displayed feedback record. Another tool returning the same value cannot stand in for the original receipt. |
+| Historical recall could reintroduce a field filtered from normal feedback. | Apply the same field filter to both paths. A retired private summary stays out of the prompt. |
+| A complete document already included for review could displace a different result. | Reuse an identical, fully displayed excerpt from the same read. A partial excerpt still qualifies for full recall if it fits. |
+| Checkpoints from before the option existed failed recovery. | An absent setting restores the original empty mapping. Changing the policy during recovery is still rejected. |
+
+See the [turn tests](../../engine/tests/test_agent_turn.py) and [receipt and recovery tests](../../engine/tests/test_team_audit.py). The replay uses the recorded prompt and evidence limits. New traces include the space left after earlier evidence. For older traces with review or a final writer, missing allowances are marked unknown. Replay estimates capacity only. It does not authorize access or simulate future decisions.
 
 ## Next live evaluation
 

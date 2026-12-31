@@ -1,11 +1,12 @@
 # General-purpose swarm runner · master checklist
 
-[How teams use evidence](evaluations/teamwork.md) · [Explore 27 recorded teams](evaluations/teamwork.html)
+[Proposed architecture](design/atlas/target-design.pdf) · [Current implementation and trace](design/atlas/README.md) · [How teams use evidence](evaluations/teamwork.md) · [Explore 27 recorded teams](evaluations/teamwork.html)
 
 ## Team goals and evidence · current priority
 
 - [x] Trace shared goals, individual plans, task changes, private observations, peer inputs and exact output versions across recorded work.
 - [x] Reproduce a correct calculation lost before revision. Fit bounded historical results using only spare space in later prompts.
+- [x] Preserve opted-in evidence during drafting and final communication without expanding tool permissions. Verify citations, duplicate detection, prompt limits and legacy checkpoint recovery.
 - [x] Add a five-agent SDK assignment with distributed knowledge, open coordination and independently graded alternatives.
 - [ ] P0 Test the new policy with live matched teams on changed inputs. Check completion, answer quality, revisions and total spend against a solo baseline.
 - [ ] P0 Test whether an agent revises a plan and output after a decisive new peer observation. Show how verification happened.

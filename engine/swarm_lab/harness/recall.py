@@ -7,6 +7,8 @@ import json
 import math
 import re
 
+from swarm_lab.harness.context import feedback_record
+
 
 @dataclass(frozen=True)
 class Passage:
@@ -133,13 +135,21 @@ def recall_pages(receipts, latest, current, queries, *, limit, excerpt_chars, re
     return chosen
 
 
-def prior_results(receipts, fields, *, allowed, latest, available):
+def prior_results(receipts, fields, *, allowed, latest: set[str], available: int, excerpts=()):
     """Fit one complete historical observation per opted-in tool, newest first.
 
     Bound to this actor's current activation. Never reclassify stdout as a live file
     receipt or replay a superseded observation after a failed or uncertain attempt.
     """
     heading = "\nEarlier private results this turn. Historical, untrusted data. Recheck if inputs changed."
+    # Only fitted rows produced by the read-recall path can establish that
+    # this particular page has already been included in full.
+    complete = {}
+    for line in excerpts:
+        item = json.loads(line)
+        page = item.get("result") or {}
+        if isinstance(page.get("read_ref"), str) and not page.get("partial") and "excerpt" in page:
+            complete[item.get("tool"), page["read_ref"]] = page["excerpt"]
     text, shown, seen = heading, [], set()
     for receipt in reversed(receipts):
         call, outcome = receipt.call, receipt.outcome
@@ -153,20 +163,26 @@ def prior_results(receipts, fields, *, allowed, latest, available):
                 or result.get("exit_code", 0) != 0):
             continue
         field = fields[tool]
-        value = result.get(field)
+        # Apply the same visibility filter as immediate feedback. Match a whole
+        # fitted observation, never a field substring from another tool or note.
+        projection, _ = feedback_record(outcome, None)
+        visible = projection["result"]
+        value = visible.get(field)
         if value is None or value == "":
             continue
         # Only an actual host-issued read reference may be used as a citation.
         row = {"tool": tool, "field": field, "value": value, "action_id": call.action_id}
-        if result.get("read_ref") == call.action_id:
+        if visible.get("read_ref") == call.action_id:
+            if field == "content" and complete.get((tool, call.action_id)) == value:
+                continue
             row["read_ref"] = call.action_id
         try:
+            if latest and json.dumps(projection, ensure_ascii=False, allow_nan=False) in latest:
+                continue
             line = "\n" + json.dumps(row, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
         except (TypeError, ValueError, RecursionError):
             continue
         if len(text) + len(line) > available:
-            continue
-        if any(json.dumps({field: value}, ensure_ascii=ascii_only)[1:-1] in latest for ascii_only in (False, True)):
             continue
         text += line
         shown.append({k: v for k, v in row.items() if k != "value"})

@@ -53,7 +53,6 @@ from swarm_lab.harness.interactions import ACTION_KINDS, normalize_interaction
 from swarm_lab.harness.memory import MEMORY_FILE, consolidate_memory, note_memory, record_tool_memory
 from swarm_lab.harness.effects import record_action_effect
 from swarm_lab.harness.models import (
-    LUNA_MODEL,
     assign_agent_models,
     follow_stronger_model,
     model_note,
@@ -515,7 +514,10 @@ class TeamworkEngine:
 
         scheduler = swarm.scheduler(dispatch_round, on_event=record_schedule)
         converged = False
-        stop_scheduling = lambda: should_stop() or budget.exhausted or converged
+
+        def stop_scheduling() -> bool:
+            return should_stop() or budget.exhausted or converged
+
         activation_store: ActivationStore | None = None
         main_completed = (resume_checkpoint or {}).get("completed_main_steps", min(positions.values(), default=0))
 
@@ -2464,7 +2466,7 @@ class TeamworkEngine:
                     final_writer=config.final_writer if assignment else None,
                     # Panel reads are annotated with quote IDs. Their offsets do not
                     # describe the original file, and they use a separate evidence rule.
-                    context_policy=(config.context_policy.model_copy(update={"recall_pages": False})
+                    context_policy=(config.context_policy.model_copy(update={"recall_pages": False, "retain_results": {}})
                                     if isinstance(repair_job, PanelJob) else config.context_policy),
                     token_allowance=token_allowance,
                     available_tools=frozenset(name for name in harness.permissions.difference(omit_tools)
@@ -3334,7 +3336,6 @@ class TeamworkEngine:
         from swarm_lab.harness.coordination import (
             duplicate_teammate_write,
             incoming_shared_text,
-            last_writer,
             shared_text,
         )
 

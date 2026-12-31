@@ -13,7 +13,10 @@ from swarm_lab.harness.recall import prior_results
 
 
 def replay(db, run, fields):
-    history = defaultdict(list)
+    config = json.loads(db.execute("SELECT config_json FROM runs WHERE id=?", (run,)).fetchone()[0])
+    allowance = (config.get("context_policy") or {}).get("evidence_chars", 2200)
+    history = defaultdict(dict)
+    uncertain = set()
     observed = {}
     for seq, raw in db.execute(
         "SELECT seq,payload_json FROM traces WHERE run_id=? AND kind='tool_call' ORDER BY seq", (run,)
@@ -24,7 +27,19 @@ def replay(db, run, fields):
         call = ActionCall(
             dict(tool=p["tool"]), p["turn_id"], p["action_id"], p["provider"], p["uses"], 0, 0, 0
         )
-        observed[p["agent_id"], p["action_id"]] = (ActionReceipt(call, p), seq)
+        # Reconstruct the feedback envelope without trace-only metadata.
+        outcome = dict(ok=p["ok"], result=p.get("result"), tool=p["tool"])
+        if p.get("outcome_unknown") or p.get("effect_unknown"):
+            outcome["effect_unknown"] = True
+        # Older traces trim large fields without an explicit truncation flag.
+        # Never credit a prefix as a complete historical observation.
+        field = fields[p["tool"]]
+        result = p.get("result")
+        value = result.get(field) if isinstance(result, dict) else None
+        if (p.get("ok") and isinstance(value, str) and len(value) == 800
+                and (field == "memory" or (field in {"content", "stdout"} and value.endswith("...")))):
+            uncertain.add((p["agent_id"], p["action_id"]))
+        observed[p["agent_id"], p["action_id"]] = (ActionReceipt(call, outcome), seq)
     totals = Counter()
     placements = []
     for seq, who, kind, raw in db.execute(
@@ -36,21 +51,35 @@ def replay(db, run, fields):
         if kind == "action":
             key = who, p.get("action_id")
             if key in observed:
-                items.append(observed[key][0])
+                item = observed[key][0]
+                tool = item.call.action["tool"]
+                items.pop(tool, None)
+                items[tool] = item
             continue
-        if not items or p.get("delivery_only"):
+        if not items:
             continue
         messages = p["messages"]
         if not messages or messages[-1]["role"] != "user":
             continue
         size = sum(len(m["content"]) for m in messages)
-        latest = "\n".join(m["content"] for m in messages if m["role"] == "user")
+        latest = {line for m in messages if m["role"] == "user" for line in m["content"].split("\n")}
+        context = p.get("context") or {}
+        limit = context.get("limit_chars", PROMPT_CHARS)
+        remaining = context.get("evidence_chars_before_recall", allowance)
         totals["later_prompts"] += 1
+        if remaining <= 0 or size >= limit:
+            continue
+        if any((who, item.call.action_id) in uncertain for item in items.values()):
+            totals["unknown_truncated"] += 1
+            continue
+        if "evidence_chars_before_recall" not in context and (config.get("final_writer") or limit > PROMPT_CHARS):
+            totals["unknown_allowance"] += 1
+            continue
         cue, added = prior_results(
-            items, fields, allowed=set(fields), latest=latest, available=min(PROMPT_CHARS - size, 2200)
+            items.values(), fields, allowed=set(fields), latest=latest, available=min(limit - size, remaining)
         )
         if added:
-            assert size + len(cue) <= PROMPT_CHARS
+            assert size + len(cue) <= limit
             placements.append(
                 dict(
                     actor=who,

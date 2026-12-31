@@ -16,8 +16,8 @@ def observation(value="green", action="r", **fields):
     return ActionReceipt(call, dict(ok=True, result=result))
 
 
-def recall(*items, space=400, allowed=("measure",), latest=""):
-    return prior_results(items, {"measure": "score"}, allowed=allowed, latest=latest, available=space)
+def recall(*items, space=400, allowed=("measure",), latest=None):
+    return prior_results(items, {"measure": "score"}, allowed=allowed, latest=latest or set(), available=space)
 
 
 def test_private_result_whole_or_absent():
@@ -29,7 +29,7 @@ def test_private_result_whole_or_absent():
     assert recall(item, space=len(cue)) == (cue, meta)
     assert recall(item, space=len(cue) - 1) == ("", [])
     assert recall(item, allowed=()) == ("", [])
-    assert recall(item, latest=json.dumps(item.outcome)) == ("", [])
+    assert recall(item, latest={json.dumps(item.outcome, ensure_ascii=False)}) == ("", [])
     assert recall(observation("old"), item) == (cue, meta)
     assert recall(observation(read_ref="forged"))[1][0].get("read_ref") is None
 
@@ -188,3 +188,93 @@ def test_peer_file_source_requires_exact_link(tmp_path):
         db.execute("""UPDATE traces SET payload_json=json_set(payload_json,'$.result.sha256','different')
              WHERE seq=10""")
     assert not audit_teamwork("s", directory=tmp_path)["outputs"][0]["peer_readers"]
+
+
+def test_recall_does_not_confuse_equal_fields_or_numeric_prefixes():
+    first = observation(7, action="measure-1")
+    for other in (7, 70):
+        other_result = {"ok": True, "result": {"scope": "private", "score": other}, "tool": "distance"}
+        text, shown = recall(first, latest={json.dumps(other_result)})
+        assert shown and shown[0]["read_ref"] == "measure-1"
+        assert json.loads(text.splitlines()[-1])["value"] == 7
+
+
+def test_retention_uses_only_the_tool_projection():
+    action = ActionCall({"action": "tool", "tool": "context_focus"}, "turn", "a", "anthropic", [], 0, 0, 0)
+    receipt = ActionReceipt(action, {"tried": action.action, "ok": True,
+                                     "result": {"scope": "private", "summary": "retired note"}})
+    assert prior_results([receipt], {"context_focus": "summary"}, allowed={"context_focus"},
+                         latest=set(), available=600) == ("", [])
+
+
+def test_legacy_recovery_preserves_disabled_recall():
+    from swarm_lab.harness.manager import StudyRecoveryError, _validate_recovery_capabilities
+    from swarm_lab.harness.types import RunConfig
+
+    config = RunConfig(scheduling="independent")
+
+    def legacy():
+        old = config.model_dump(mode="json")
+        old["context_policy"].pop("retain_results")
+        return {"config": old}
+
+    _validate_recovery_capabilities(config, legacy())
+    active = RunConfig(scheduling="independent", context_policy={"retain_results": {"measure": "score"}})
+    with pytest.raises(StudyRecoveryError, match="different run configuration"):
+        _validate_recovery_capabilities(active, legacy())
+    with pytest.raises(StudyRecoveryError, match="different run configuration"):
+        _validate_recovery_capabilities(config, {"config": active.model_dump(mode="json")})
+
+
+def test_fitted_full_read_leaves_space_for_a_different_observation():
+    from swarm_lab.harness.agent_turn import recent_evidence
+
+    def item(tool, ref, **data):
+        action = ActionCall({"tool": tool, "args": {}}, "t", ref, "anthropic", [], 0, 0, 0)
+        return ActionReceipt(action, dict(ok=True, result=dict(scope="private", **data)))
+
+    doc = item("context_read", "r", content="x" * 200, read_ref="r")
+    metric = item("measure", "m", score="y" * 1650)
+    fields = {"measure": "score", "context_read": "content"}
+
+    def fit(line):
+        return prior_results([metric, doc], fields, allowed=set(fields), latest=set(),
+                             available=2200-len(line), excerpts=[line])[1]
+
+    full = recent_evidence([doc], "", excerpt_chars=300)
+    assert [row["action_id"] for row in fit(full)] == ["m"]
+    assert fit(recent_evidence([doc], "", excerpt_chars=50))[0]["action_id"] == "r"
+    assert fit(full.replace('"r"', '"other"'))[0]["action_id"] == "r"
+
+
+def test_replay_never_treats_an_archive_excerpt_as_a_complete_result(monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples"))
+    from replay_results import replay
+
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.executescript("""
+            CREATE TABLE runs(id, config_json);
+            CREATE TABLE traces(run_id, seq, kind, payload_json);
+            CREATE TABLE events(run_id, seq, agent_id, kind, payload_json);
+            INSERT INTO runs VALUES ('r', '{}');
+        """)
+
+        def event(seq, kind, **payload):
+            db.execute("INSERT INTO events VALUES ('r', ?, 'member', ?, ?)",
+                       (seq, kind, json.dumps(dict(round=1, **payload))))
+
+        for seq, stdout in [(1, "earlier"), (3, "x" * 797 + "..."), (5, "later")]:
+            receipt = dict(tool="compute", agent_id="member", action_id=str(seq), turn_id="t",
+                           provider="anthropic", uses=[], ok=True, result=dict(scope="private", stdout=stdout))
+            db.execute("INSERT INTO traces VALUES ('r', ?, 'tool_call', ?)", (seq, json.dumps(receipt)))
+            event(seq, "action", action_id=str(seq))
+            event(seq+1, "prompt", messages=[dict(role="user", content="check")])
+
+        summary = replay(db, "r", {"compute": "stdout"})
+        assert summary["totals"]["unknown_truncated"] == 1
+        assert [item["source_traces"] for item in summary["placements"]] == [[1], [5]]
+        config = json.dumps({"context_policy": {"evidence_chars": 0}})
+        db.execute("UPDATE runs SET config_json=?", (config,))
+        assert not replay(db, "r", {"compute": "stdout"})["placements"]

@@ -469,3 +469,60 @@ def test_quoted_braces_and_complete_arrays_are_not_extra_closers():
     item = {"action": "say", "text": "literal }] in a message"}
     for text in (json.dumps(item), json.dumps([item]), json.dumps({"actions": [item]})):
         assert parse_actions(text)["actions"] == [item]
+
+
+@pytest.mark.parametrize("review,writer,enabled,send", [
+    (False, "editor", True, False), (True, "editor", True, False), (True, None, True, False),
+    (False, "editor", False, False), (True, "editor", True, True), (False, "editor", False, True),
+])
+async def test_evidence_survives_intervening_action_without_extending_grants(tmp_path, review, writer, enabled, send):
+    from swarm_lab.harness.context import ContextPolicy
+
+    host = SoloHost(tmp_path)
+    policy = ContextPolicy(retain_results={"duration": "minutes"} if enabled else {})
+    profile = TurnProfile(inventory_prompt, available_tools=frozenset({"duration", "directory"}),
+                          context_policy=policy, review_context=review, final_writer=writer)
+    request = TurnRequest("analyst", 1, "Check a transfer", 512, profile, max_work_steps=2 if writer else 3)
+    executed = []
+
+    async def tool(call):
+        name = call.action["tool"]
+        executed.append(name)
+        result = {"minutes": 37, "read_ref": call.action_id} if name == "duration" else {"paths": []}
+        return dict(tried=call.action, ok=True, result={"scope": "private", **result})
+
+    async def complete(call):
+        step = int(call.turn_id.split(".")[-1])
+        prompt = call.messages[-1].content
+        if step == 2:
+            assert '"minutes": 37' in prompt and "Earlier private results" not in prompt
+        if step == 3:
+            assert ('"value":37' in prompt) == enabled
+            assert ("No further research" in prompt or "No tools remain" in prompt) == bool(writer)
+            if not writer:
+                return answer("pass")
+            if send:
+                return answer(json.dumps({"action": "say", "to": writer, "text": "Check the transfer",
+                                          "uses": ["1.analyst.1.1", "missing"]}))
+        # An additional tool request in the communication slot must never execute.
+        name = "directory" if step == 2 else "duration"
+        return answer(json.dumps({"action": "tool", "tool": name, "args": {}}))
+
+    async def interact(call):
+        assert send and call.action["to"] == writer
+        assert call.uses == (["1.analyst.1.1"] if enabled else [])
+        return dict(ok=True, tried=call.action, delivered_to=[writer])
+
+    result = await run_turn(request, replace(host.ports(complete), tool=tool, interact=interact))
+    prompts = [p for kind, p in host.events if kind == "prompt"]
+    assert len(prompts) == 3
+    assert executed == ["duration", "directory"]
+    last = prompts[-1]
+    assert bool(last.get("delivery_only")) == bool(writer)
+    assert ("1.analyst.1.1" in last["input_refs"]) == enabled
+    assert bool(last.get("retained_results")) == enabled
+    assert last["context"]["fitted_chars"] <= last["context"]["limit_chars"]
+    if send:
+        assert result.receipts[-1].outcome["delivered_to"] == [writer]
+    elif writer:
+        assert result.status == "step_limit"

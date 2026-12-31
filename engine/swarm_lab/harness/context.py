@@ -79,6 +79,13 @@ def project_result(raw: str, current: dict[str, str] | None) -> tuple[str, bool]
         return raw, False
     if not isinstance(row, dict) or "ok" not in row:
         return raw, False
+    visible, stale = feedback_record(row, current)
+    return json.dumps(visible, ensure_ascii=stale), stale
+
+
+def feedback_record(outcome: dict, current: dict[str, str] | None) -> tuple[dict, bool]:
+    """Apply the same redactions to fresh feedback and historical observations."""
+    row = outcome.copy()
     tried = row.pop("tried", None)
     if isinstance(tried, dict):
         row["tool"] = tried.get("tool") or tried.get("action")
@@ -95,8 +102,8 @@ def project_result(raw: str, current: dict[str, str] | None) -> tuple[str, bool]
     if isinstance(result, dict) and row.get("tool") == "fs_write" and isinstance(result.get("wrote"), dict):
         result = result["wrote"]
     if isinstance(result, dict) and stale_result(result, current):
-        return json.dumps({"tool": row.get("tool"), "ok": True, "path": result["path"],
-                           "note": "Newer shared version available. Read it before using this file."}), True
+        return {"tool": row.get("tool"), "ok": True, "path": result["path"],
+                "note": "Newer shared version available. Read it before using this file."}, True
     if row.get("ok") and isinstance(result, dict) and row.get("tool") in ("peer_check", "fs_write"):
         # The actor knows its own submission. Keep the receipt, not the repeated
         # evidence, hashes and old byte counts. The full result stays in the trace.
@@ -104,7 +111,7 @@ def project_result(raw: str, current: dict[str, str] | None) -> tuple[str, bool]
                                                      "bytes", "verdict") if key in result}
     if row.get("ok") and row.get("public_message"):
         row["public_message"] = "Sent"
-    return json.dumps({k: v for k, v in row.items() if v is not None}, ensure_ascii=False), False
+    return {k: v for k, v in row.items() if v is not None}, False
 
 
 KEEP_PREFIXES = (
