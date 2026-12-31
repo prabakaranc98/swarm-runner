@@ -4,6 +4,8 @@
 
 ## Swarm coordination and visibility · current priority
 
+[31 December 2026 · Visibility, scheduling and 25 use cases](evaluations/releases/07c0f04-checklist.md)
+
 [Architecture and twelve-run audit](design/atlas/coordination-validation.md) · [Visibility research](design/atlas/coordination-research.md) · [Framework preflight](design/atlas/interop-research.md)
 
 - [x] P0 Check full follow-up prompts and generated summaries for directed text and private paths. Keep same-name public files visible and preserve operator traces.

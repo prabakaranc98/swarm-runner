@@ -1,0 +1,628 @@
+{
+  "schema": 1,
+  "revision": "07c0f04",
+  "time": "2026-12-31T12:25:04+00:00",
+  "manifest": "4d416a6f13586fd8930887dad8268a93ed3dcddd604c2f0141ed51e59b6ba24b",
+  "model": "claude-sonnet-5-6",
+  "checks": {
+    "01-files": {
+      "passed": 32,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "02-tools": {
+      "passed": 75,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "03-provider": {
+      "passed": 44,
+      "skipped": 1,
+      "failed": 0,
+      "absent": []
+    },
+    "04-budget": {
+      "passed": 10,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "05-turn": {
+      "passed": 89,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "06-context": {
+      "passed": 59,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "07-communication": {
+      "passed": 55,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "08-work": {
+      "passed": 57,
+      "skipped": 1,
+      "failed": 0,
+      "absent": []
+    },
+    "09-runtime": {
+      "passed": 102,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "10-review": {
+      "passed": 83,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "11-traces": {
+      "passed": 69,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "12-sdk": {
+      "passed": 134,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "13-domains": {
+      "passed": 70,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    }
+  },
+  "studies": {
+    "crew_team": {
+      "preview": {
+        "5": {
+          "usd": 1.8744,
+          "cap": 1.04
+        }
+      },
+      "history": {}
+    },
+    "response_order": {
+      "preview": {
+        "5": {
+          "usd": 0.3708,
+          "cap": 0.4
+        }
+      },
+      "history": {
+        "runs": 3,
+        "completed": 3,
+        "scored": 3,
+        "passed": 3,
+        "completed_passes": 3,
+        "model_runs": 3,
+        "model_hits": 3
+      }
+    },
+    "supply_harbor": {
+      "preview": {
+        "5": {
+          "usd": 0.6144,
+          "cap": 0.65
+        },
+        "6": {
+          "usd": 0.73728,
+          "cap": 0.65
+        },
+        "7": {
+          "usd": 0.86016,
+          "cap": 0.65
+        }
+      },
+      "history": {
+        "runs": 8,
+        "completed": 2,
+        "scored": 6,
+        "passed": 2,
+        "completed_passes": 2,
+        "model_runs": 8,
+        "model_hits": 2
+      }
+    },
+    "supply_ridge": {
+      "preview": {
+        "5": {
+          "usd": 0.6144,
+          "cap": 0.65
+        },
+        "6": {
+          "usd": 0.73728,
+          "cap": 0.65
+        },
+        "7": {
+          "usd": 0.86016,
+          "cap": 0.65
+        }
+      },
+      "history": {
+        "runs": 6,
+        "completed": 0,
+        "scored": 4,
+        "passed": 1,
+        "completed_passes": 0,
+        "model_runs": 6,
+        "model_hits": 0
+      }
+    },
+    "session_selection": {
+      "preview": {
+        "5": {
+          "usd": 0.7308,
+          "cap": 0.95
+        }
+      },
+      "history": {
+        "runs": 2,
+        "completed": 2,
+        "scored": 2,
+        "passed": 2,
+        "completed_passes": 2,
+        "model_runs": 2,
+        "model_hits": 2
+      }
+    },
+    "accessibility_walk": {
+      "preview": {
+        "5": {
+          "usd": 0.5058,
+          "cap": 0.42
+        }
+      },
+      "history": {
+        "runs": 14,
+        "completed": 11,
+        "scored": 14,
+        "passed": 11,
+        "completed_passes": 11,
+        "model_runs": 14,
+        "model_hits": 11
+      }
+    },
+    "dispatch_search": {
+      "preview": {
+        "5": {
+          "usd": 1.2432,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 1.49184,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 1.74048,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 26,
+        "completed": 25,
+        "scored": 25,
+        "passed": 24,
+        "completed_passes": 24,
+        "model_runs": 4,
+        "model_hits": 4
+      }
+    },
+    "fuel_economy": {
+      "preview": {
+        "5": {
+          "usd": 0.4872,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 0.58464,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 0.68208,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 15,
+        "completed": 7,
+        "scored": 15,
+        "passed": 6,
+        "completed_passes": 6,
+        "model_runs": 5,
+        "model_hits": 3
+      }
+    },
+    "newsletter": {
+      "preview": {
+        "5": {
+          "usd": 1.818,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.1816,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 2.5452,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 32,
+        "completed": 11,
+        "scored": 31,
+        "passed": 11,
+        "completed_passes": 11,
+        "model_runs": 3,
+        "model_hits": 2
+      }
+    },
+    "curriculum_2027": {
+      "preview": {
+        "5": {
+          "usd": 1.2432,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 1.49184,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 1.74048,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 1,
+        "completed": 1,
+        "scored": 1,
+        "passed": 1,
+        "completed_passes": 1
+      }
+    },
+    "capstone_roundup": {
+      "preview": {
+        "5": {
+          "blocked": "Anthropic requires a uniform supported Claude roster outside strict capstone"
+        },
+        "6": {
+          "blocked": "Anthropic requires a uniform supported Claude roster outside strict capstone"
+        },
+        "7": {
+          "blocked": "Anthropic requires a uniform supported Claude roster outside strict capstone"
+        }
+      },
+      "history": {
+        "runs": 9,
+        "completed": 1,
+        "scored": 9,
+        "passed": 1,
+        "completed_passes": 0
+      }
+    },
+    "startup_studio": {
+      "preview": {
+        "5": {
+          "usd": 5.562,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 6.6744,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 7.7868,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 8,
+        "completed": 2,
+        "scored": 7,
+        "passed": 2,
+        "completed_passes": 2
+      }
+    },
+    "mobile_planner": {
+      "preview": {
+        "5": {
+          "usd": 1.8648,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.23776,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 2.61072,
+          "cap": 2.0
+        }
+      },
+      "history": {}
+    },
+    "lunchbox_design": {
+      "preview": {
+        "5": {
+          "usd": 3.77104,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 4.51696,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 5.26288,
+          "cap": 2.0
+        }
+      },
+      "history": {}
+    },
+    "product_3d": {
+      "preview": {
+        "5": {
+          "usd": 2.4864,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.98368,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 3.48096,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 4,
+        "completed": 1,
+        "scored": 4,
+        "passed": 1,
+        "completed_passes": 1
+      }
+    },
+    "storyboard": {
+      "preview": {
+        "5": {
+          "usd": 1.8144,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.17728,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 2.54016,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 3,
+        "completed": 0,
+        "scored": 3,
+        "passed": 0,
+        "completed_passes": 0
+      }
+    },
+    "calendar_studio": {
+      "preview": {
+        "5": {
+          "usd": 5.562,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 6.6744,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 7.7868,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 17,
+        "completed": 1,
+        "scored": 16,
+        "passed": 1,
+        "completed_passes": 1
+      }
+    },
+    "open_collective": {
+      "preview": {
+        "5": {
+          "usd": 1.8648,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.23776,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 2.61072,
+          "cap": 2.0
+        }
+      },
+      "history": {}
+    },
+    "social_meetup": {
+      "preview": {
+        "5": {
+          "usd": 1.8648,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.23776,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 2.61072,
+          "cap": 2.0
+        }
+      },
+      "history": {}
+    },
+    "market_exchange": {
+      "preview": {
+        "5": {
+          "usd": 1.8648,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.23776,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 2.61072,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 6,
+        "completed": 4,
+        "scored": 5,
+        "passed": 3,
+        "completed_passes": 3,
+        "model_runs": 6,
+        "model_hits": 3
+      }
+    },
+    "mechanism_vote": {
+      "preview": {
+        "5": {
+          "usd": 1.8648,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.23776,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 2.61072,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 5,
+        "completed": 1,
+        "scored": 5,
+        "passed": 1,
+        "completed_passes": 1,
+        "model_runs": 1,
+        "model_hits": 1
+      }
+    },
+    "naming_game": {
+      "preview": {
+        "5": {
+          "usd": 0.0612,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 0.07344,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 0.08568,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 4,
+        "completed": 4,
+        "scored": 4,
+        "passed": 1,
+        "completed_passes": 1
+      }
+    },
+    "majority": {
+      "preview": {
+        "5": {
+          "usd": 0.0612,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 0.07344,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 0.08568,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 2,
+        "completed": 2,
+        "scored": 2,
+        "passed": 0,
+        "completed_passes": 0
+      }
+    },
+    "public_goods": {
+      "preview": {
+        "5": {
+          "usd": 0.0612,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 0.07344,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 0.08568,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 1,
+        "completed": 1,
+        "scored": 1,
+        "passed": 0,
+        "completed_passes": 0,
+        "model_runs": 1,
+        "model_hits": 0
+      }
+    },
+    "competing_incentives": {
+      "preview": {
+        "5": {
+          "usd": 0.0612,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 0.07344,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 0.08568,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 1,
+        "completed": 1,
+        "scored": 1,
+        "passed": 0,
+        "completed_passes": 0,
+        "model_runs": 1,
+        "model_hits": 0
+      }
+    }
+  },
+  "junit_sha256": [
+    "6264da4dcd3ab9f1ca9e4fac62bdd63e568e6e7d1543945e0053cd5cbc839531",
+    "eacdbd0cffe02f3d9b7a85aa8bdab9df05d31f820b302fd3f5b3ea120b3cedf8",
+    "975c89e73ac800e861801705e2583daff279ce6e8a50526beb4a7fb1a9e16456"
+  ]
+}

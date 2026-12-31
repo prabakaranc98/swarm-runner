@@ -1,5 +1,7 @@
 # Release evidence log
 
+[31 December 2026 · Visibility, scheduling and 25 use cases](07c0f04-checklist.md)
+
 [Four-framework comparison](../frameworks/README.md) · [Explore 56 live teams](../frameworks/teams.html)
 
 [31 December 2026 · final turns, reciprocal receipts and held-out prediction](da496db.md) · [Interactive checklist](da496db.html) · [Ten live studies](da496db-live.json)
