@@ -11,7 +11,7 @@ from swarm_lab.experiments.mpg import FuelEconomy, candidates
 from swarm_lab.experiments.resolve import resolve_run_config
 from swarm_lab.harness.acceptance import evaluate
 from swarm_lab.harness.capabilities import resolve_capabilities
-from swarm_lab.harness.output_evaluator import evidence, validate_review
+from swarm_lab.harness.output_evaluator import LEGACY_VERSION, VERSION, evidence, validate_review
 from swarm_lab.harness.repair import plan_corrections
 from swarm_lab.harness.store import RunStore
 from swarm_lab.harness.teamwork import teamwork_metrics
@@ -119,6 +119,16 @@ def test_replay_measured_submissions_and_model_quotes(run):
         payload = db.execute("""SELECT payload_json FROM output_reviews WHERE run_id=? AND snapshot=?
             AND payload_json IS NOT NULL ORDER BY id DESC LIMIT 1""", (run,meta["snapshot"])).fetchone()
         recorded = json.loads(payload[0])
+        assert meta["version"] == VERSION
+        assert "pressure_measured" in json.loads(sources["process"])
+        if recorded["version"] == LEGACY_VERSION:
+            _, original_sources, original = evidence(db, run, root / "workspaces", version=LEGACY_VERSION)
+            assert original["version"] == LEGACY_VERSION
+            assert original["snapshot"] == meta["snapshot"]
+            assert original["evidence_hash"] == recorded["evidence_hash"]
+            assert "pressure_measured" not in json.loads(original_sources["process"])
+            validate_review(json.dumps({k: recorded[k] for k in ("verdict", "summary", "next_test", "findings")}),
+                            original_sources)
         if recorded["version"] == meta["version"]:
             assert recorded["evidence_hash"] == meta["evidence_hash"]
         fields = {key:recorded[key] for key in ("verdict","summary","next_test","findings")}
@@ -153,3 +163,26 @@ def test_legacy_reply_without_prompt_ids_is_unscored(run):
         audit = goal_audit(db, run, {}, "unavailable")
         assert audit["agents_with_answered_prompt"] is None
         assert audit["first_answered_system_prompt"] is None
+
+
+def test_unsupported_review_format_fails_before_loading_evidence():
+    with pytest.raises(ValueError, match="Unsupported output review"):
+        evidence(None, "study", None, version="future")
+
+
+def test_replay_message_counts_are_isolated_from_current_audit():
+    from swarm_lab.harness.communication_audit import communication_audit
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("CREATE TABLE events (run_id,seq,agent_id,kind,payload_json)")
+        db.execute("CREATE TABLE traces (run_id,seq,kind,payload_json)")
+        events = [
+            ("sender", "message", {"kind": "disagreement"}),
+            ("sender", "message", {"message_id": "m", "recipients": ["reader"], "tagged": True}),
+            ("reader", "prompt", {"message_inputs": {"m": "retained"}, "turn_id": "t"}),
+        ]
+        db.executemany("INSERT INTO events VALUES ('study',?,?,?,?)",
+                       [(i, a, k, json.dumps(data)) for i, (a, k, data) in enumerate(events)])
+        old, _ = communication_audit(db, "study", legacy_review=True)
+        current, _ = communication_audit(db, "study")
+        assert (old["messages"], old["prompt_ids"]) == (2, 0)
+        assert (current["messages"], current["prompt_ids"]) == (1, 1)

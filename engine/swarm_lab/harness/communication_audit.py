@@ -10,8 +10,12 @@ HANDOFF = ("handoffs_in", "acknowledged", "handoffs_read", "verified_handoffs",
            "handoffs_accepted", "handoffs_cited")
 
 
-def communication_audit(db, run_id, *, routes=None):
+def communication_audit(db, run_id, *, routes=None, legacy_review=False):
     from swarm_lab.harness.change_audit import ChangeAudit
+    # V3 evaluations counted unaddressed disagreement events and used three channels.
+    visible = {"excerpt", "board", "inbox"}
+    if not legacy_review:
+        visible.update(("request", "direct_recall", "retained"))
     changes = ChangeAudit() if routes is not None else None
     by_agent = defaultdict(lambda: dict.fromkeys(DELIVERY + HANDOFF, 0))
     pending = defaultdict(lambda: defaultdict(list))
@@ -33,7 +37,7 @@ def communication_audit(db, run_id, *, routes=None):
         data = json.loads(payload)
         turn = (actor, data.get("turn_id"))
         if kind == "message":
-            if data.get("kind") == "disagreement" and not data.get("message_id"):
+            if not legacy_review and data.get("kind") == "disagreement" and not data.get("message_id"):
                 continue
             recipients = frozenset(data.get("recipients", []))
             messages += 1
@@ -57,7 +61,7 @@ def communication_audit(db, run_id, *, routes=None):
             if changes:
                 changes.prompt(actor, data)
             for key, channel in data.get("message_inputs", {}).items():
-                if key in sent and actor in sent[key][1] and channel in ("excerpt", "board", "inbox", "request", "direct_recall", "retained"):
+                if key in sent and actor in sent[key][1] and channel in visible:
                     if channel == "board" and "board" in channels[key, actor]:
                         repeated[key, actor] += 1
                     channels[key, actor].add(channel)
