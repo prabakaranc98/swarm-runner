@@ -2,6 +2,7 @@
 set -eu
 cd engine
 export SWARM_LIVE_DEADLINE_PROBE=0
+export SWARM_CHANGED_DB=../.swarm-lab/field-trials/dispatch_search-0/runs.sqlite
 export SWARM_CAMPAIGN_ROOT=../.swarm-lab
 export SWARM_ATTRIBUTION_IDS="69a1badc3cee4ac991d6efb43e847074"
 export SWARM_EVALUATOR_IDS="0b143dd8fb8b4feebbc72b0520352b29 6e69750229a7497aaae402891f0c2dda 8e072b129135448bb29682a3d0a0d7ab 42e32e39b9a541d8b847b400f072810e f1b9be181237453e9ebbecd4f96dcc4f"
@@ -25,4 +26,4 @@ export SWARM_TARGET_CASE="f1b9be181237453e9ebbecd4f96dcc4f"
 export SWARM_UNLINKED_IDS="8e774fca1d0b49af83f09b6489ab6bb6 c9583a8b033e428e95ebff2d742256f1"
 export SWARM_UNSTARTED_ID="0b143dd8fb8b4feebbc72b0520352b29"
 export SWARM_WRITER_CASE="491d831f7f884c23841eee3ac29a5acb"
-.venv/bin/python -m pytest -q --tb=short tests/test_campaign.py tests/test_exploration.py tests/test_prompt_audit.py tests/test_repair_replay.py tests/test_review_policy.py tests/test_review_progress.py tests/test_passage_recall.py tests/test_output_evaluator.py tests/test_interrupted_round.py tests/test_reply_limits.py tests/test_personal_plan.py "$@"
+.venv/bin/python -m pytest -q --tb=short tests/test_campaign.py tests/test_exploration.py tests/test_prompt_audit.py tests/test_repair_replay.py tests/test_review_policy.py tests/test_review_progress.py tests/test_passage_recall.py tests/test_output_evaluator.py tests/test_interrupted_round.py tests/test_reply_limits.py tests/test_personal_plan.py tests/test_observation_recovery.py "$@"

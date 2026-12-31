@@ -401,7 +401,7 @@ def recent_measurements(evidence, limit=640):
     return "\n".join(rows)
 
 
-def contribution_hint(target, receipts, remaining, tools):
+def contribution_hint(target, receipts, remaining, tools, *, current=None):
     if not target or remaining <= 0:
         return None
     if not target.evidence_tool:
@@ -409,7 +409,7 @@ def contribution_hint(target, receipts, remaining, tools):
                 f"{target.instruction} Announcing a draft cannot create it. "
                 "If inputs disagree, verify the underlying facts and recompute. State assumptions in the draft.")
     evidence = [item for item in receipts if item.call.action.get("tool") == target.evidence_tool
-                and item.outcome.get("ok")]
+                and item.outcome.get("ok") and not stale_result(item.outcome.get("result") or {}, current)]
     if not evidence:
         if target.evidence_tool not in tools:
             return f"Your contribution {target.path} needs a tool you lack. Report the blocker or request a handoff."
@@ -603,6 +603,12 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
     work_used = resumed.work_used if resumed is not None else 0
     invalid_replies = 0
     checkpointable = persistence is not None
+    # Unknown effects cannot be checkpointed. Keep a turn-local index so a
+    # duplicate in the same batch or a later reply cannot reissue the call.
+    unresolved: dict[tuple[str, str], str] = {}
+
+    def operation(action):
+        return action["tool"], json.dumps(action.get("args", {}), sort_keys=True, separators=(",", ":"))
 
     def finish(status: TurnStatus) -> TurnResult:
         return TurnResult(status, tuple(receipts), tuple(accepted), tuple(presented_mail))
@@ -809,7 +815,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             contribution = None
             if snapshot.contribution and "fs_write" in tools and not ports.review_hint and not delivery_only:
                 left = request.max_work_steps - work_used
-                cue = contribution_hint(snapshot.contribution, receipts, left, tools)
+                cue = contribution_hint(snapshot.contribution, receipts, left, tools,
+                                        current=snapshot.shared_versions)
                 if (cue and messages and messages[-1].role == "user"
                         and prompt_chars(messages) + len(cue) + 1 + reserved_chars <= limit):
                     messages[-1] = messages[-1].model_copy(update={"content": messages[-1].content + "\n" + cue})
@@ -1026,7 +1033,8 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                     "ok": False, "error_code": "step_limit", "error": "Remaining batch skipped at tool limit.",
                 })
                 return finish("step_limit")
-            if persistence is not None and not ports.replay_before_projection(call):
+            replayable = persistence is not None and ports.replay_before_projection(call)
+            if persistence is not None and not replayable:
                 persistence.invalidate()
             action = call.action
             kind = action["action"]
@@ -1043,6 +1051,9 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                     else:
                         outcome = {"tried": action, "tool": name, "ok": False, "error_code": "turn_restriction",
                                    "error": "Tool unavailable this turn. Choose a listed tool or pass."}
+                elif unresolved and (prior := unresolved.get(operation(action))):
+                    outcome = {"tried": action, "tool": name, "ok": False, "error_code": "unresolved_effect",
+                               "error": f"Outcome of {prior} is unknown. Reconcile it before retrying."}
                 else:
                     outcome = await ports.tool(call)
                 if (action.get("tool") == "fs_read" and not profile.review_context
@@ -1053,10 +1064,16 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 outcome = await ports.interact(call)
             receipts.append(ActionReceipt(call, outcome))
             if outcome.get("effect_unknown"):
+                if checkpointable and replayable:
+                    # Even a normally replayable port may have lost its receipt.
+                    persistence.invalidate()
                 checkpointable = False
+                if kind == "tool":
+                    unresolved[operation(action)] = call.action_id
             await ports.observe("action", {
                 "round": request.round_index, **call.trace_link(), "tried": outcome.get("tried"),
                 "ok": outcome.get("ok"), "error": outcome.get("error"), "error_code": outcome.get("error_code"),
+                **({"effect_unknown": True} if outcome.get("effect_unknown") else {}),
             })
             feedback.append(json.dumps(outcome, ensure_ascii=True))
             if kind == "tool":

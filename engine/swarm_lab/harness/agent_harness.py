@@ -343,17 +343,23 @@ class AgentHarness:
         self._prior_reads = {}
         tools = {name for name in self.permissions.intersection(request.profile.available_tools or ())
                  if (spec := self.kit.get(name)) and spec.prior_reads}
-        if not tools and "handoff_ack" not in (request.profile.available_tools or ()):
-            return ports
-        from swarm_lab.harness.personal_plan import project_plan
+        track_pages = bool(tools or "handoff_ack" in (request.profile.available_tools or ()))
 
         async def context():
             snapshot = await ports.context()
+            # The study host supplies a consistent snapshot. A standalone harness
+            # also has a ledger, even when its caller only supplies prompt text.
+            if snapshot.shared_versions is None:
+                versions = await asyncio.to_thread(self.space.shared.latest_versions)
+                snapshot = replace(snapshot, shared_versions=versions)
+            if not track_pages:
+                return snapshot
             # Freeze prior receipts before dispatch. A read in the same reply cannot
             # retroactively supply evidence for a decision the model already made.
             self._prior_reads = dict(self.space.shared_reads.get(self.agent_id, {}))
             if "plan_update" not in tools:
                 return snapshot
+            from swarm_lab.harness.personal_plan import project_plan
             tick = request.round_index if request.profile.context_policy.focus_work else None
             plan = await asyncio.to_thread(lambda: project_plan(self.store.plan(), self.space.shared, current_round=tick))
             return replace(snapshot, personal_plan=plan)
@@ -378,6 +384,9 @@ class AgentHarness:
             if call.action.get("tool") == "fs_read" and outcome.get("ok") and outcome.get("result"):
                 outcome["result"]["read_ref"] = call.action_id
             return outcome
+
+        if not track_pages:
+            return replace(ports, context=context, tool=tool)
 
         persistence = ports.persistence
         if persistence is not None:

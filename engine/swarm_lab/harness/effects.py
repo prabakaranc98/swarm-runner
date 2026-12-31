@@ -57,7 +57,9 @@ async def record_action_effect(
         }
     if outcome.get("yield_turn"):
         receipt["work_wait"] = {key: result[key] for key in ("id", "after_revision", "deadline")}
-    state = "unknown" if delivered.get("outcome_unknown") else "returned"
+    # Direct toolkit calls report uncertainty at the top level. The team adapter
+    # carries it in its private effect receipt until this point.
+    state = "unknown" if outcome.get("effect_unknown") or delivered.get("outcome_unknown") else "returned"
     trace.add("effect", {**identity, "state": state, "receipt": receipt})
     if state == "unknown":
         outcome["effect_unknown"] = True

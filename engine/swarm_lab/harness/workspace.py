@@ -191,6 +191,12 @@ class Workspace:
             provenance.update({key: row[key] for key in ("write_id", "handoff_id") if key in row})
         return data.decode("utf-8"), provenance
 
+    def latest_versions(self) -> dict[str, str]:
+        """Snapshot the current recorded write per path without copying the full history."""
+        with self._ledger_lock:
+            self._ledger_locked()
+            return {path: row["write_id"] for path, row in self._latest_writes.items() if row.get("write_id")}
+
     def ledger(self) -> list[dict]:
         with self._ledger_lock:
             return [dict(row) for row in self._ledger_locked()]
