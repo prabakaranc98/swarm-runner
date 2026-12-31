@@ -91,9 +91,11 @@ def summarize(checks, paths):
 def example_plans():
     # Only load these trusted in-tree examples. Manifest contents are never executed.
     sys.path.insert(0, str(ROOT / "examples"))
+    import programme_pair
     import delegation
     import response_trial
     import scaling
+    yield programme_pair.plans()["team"]
     yield delegation.plan()["library"]
     yield response_trial.options(response_trial.register(), True)
     for case in scaling.CASES:

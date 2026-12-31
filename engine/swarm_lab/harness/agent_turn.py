@@ -54,6 +54,12 @@ _SECRET_TEXT = re.compile(
 MAX_INVALID_REPLIES = 2
 
 
+def step_limit_event(round_index: int, action: dict, link: dict) -> dict:
+    """An unexecuted request belongs in the action event stream, never the effect log."""
+    return {"round": round_index, **link, "tried": action, "ok": False,
+            "error_code": "step_limit", "error": "Remaining batch skipped at tool limit."}
+
+
 @dataclass(frozen=True)
 class Contribution:
     """An outstanding public submission, defined by the study that validates it."""
@@ -907,8 +913,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
                 if policy.replay_updates:
                     replay = [line for line in bounded_heard if (tag := MESSAGE_TAG.match(line))
                               and tag[1] in inputs][-policy.replay_updates:]
-                prior_heard = {k: line for k, line in prior_heard.items()
-                               if not (match := MESSAGE_TAG.match(line)) or line not in heard or match[1] in inputs}
+                prior_heard = delivered_cursor(prior_heard, heard, inputs)
             turn_id = f"{request.round_index}.{request.agent_id}.{step}"
             await ports.observe("prompt", {
                 "round": request.round_index, "turn_id": turn_id, "input_refs": input_refs, "message_inputs": inputs,
@@ -1034,10 +1039,7 @@ async def run_turn(request: TurnRequest, ports: TurnPorts) -> TurnResult:
             call = calls[index]
             if (work_used >= request.max_work_steps and call.action["action"] == "tool"
                     and call.action.get("tool") not in MEMORY_TOOLS):
-                await ports.observe("action", {
-                    "round": request.round_index, **call.trace_link(), "tried": call.action,
-                    "ok": False, "error_code": "step_limit", "error": "Remaining batch skipped at tool limit.",
-                })
+                await ports.observe("action", step_limit_event(request.round_index, call.action, call.trace_link()))
                 return finish("step_limit")
             replayable = persistence is not None and ports.replay_before_projection(call)
             if persistence is not None and not replayable:
@@ -1168,6 +1170,13 @@ def memory_inputs(notes: list[str], prompt: str) -> list[str]:
             and (match := re.search(r" \[memory:([a-z0-9.]+)\]$", note))]
 
 
+def delivered_cursor(current: dict[str, str], pending: list[str], inputs: dict[str, str]) -> dict[str, str]:
+    """Retry addressed entries dropped during context fitting on the next available step."""
+    waiting = set(pending)
+    return {k: line for k, line in current.items()
+            if not (match := MESSAGE_TAG.match(line)) or line not in waiting or match[1] in inputs}
+
+
 def message_inputs(heard: list[str], prompt: str, raw: str | None) -> dict[str, str]:
     """Record only trusted, addressed updates that survived final prompt fitting.
 
@@ -1186,7 +1195,11 @@ def message_inputs(heard: list[str], prompt: str, raw: str | None) -> dict[str, 
             row = json.loads(line)
         except ValueError:
             continue
-        if not isinstance(row, dict) or not row.get("ok") or row.get("tool") != "inbox_read":
+        if not isinstance(row, dict) or not row.get("ok"):
+            continue
+        tried = row.get("tried")
+        tool = row.get("tool") or (tried.get("tool") if isinstance(tried, dict) else None)
+        if tool != "inbox_read":
             continue
         result = row.get("result")
         if not isinstance(result, dict) or not isinstance(result.get("messages"), list):

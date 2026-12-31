@@ -35,6 +35,11 @@ from swarm_lab.harness.agent_turn import (
     TurnProfile,
     TurnRequest,
     TurnResult,
+    supplied_refs,
+    visible_refs,
+    delivered_cursor,
+    message_inputs,
+    step_limit_event,
     extract_action_objects,
     parse_actions,
 )
@@ -398,7 +403,7 @@ class TeamworkEngine:
         channel = LocalMessageBoard(
             [agent.id for agent in agents], run_id=run_id, history_limit=config.history_limit,
             record=self.store.append_message,
-            tag_messages=config.provider != "mock" and plugin.turn_protocol == "actions",
+            tag_messages=config.provider != "mock",
         )
         if resume_checkpoint is not None:
             channel.restore(resume_checkpoint["inboxes"])
@@ -1749,7 +1754,9 @@ class TeamworkEngine:
             if turn_results:
                 tool_result = "\n".join(turn_results)
             turn_id = f"{round_index}.{agent.id}.{_step + 1}"
-            heard = bound_heard(heard)
+            pending_heard = heard
+            heard = bound_heard(pending_heard)
+            original_results = tool_result
             if tool_result:
                 durable_tool = "trace tool_call"
                 if len(tool_result) > 1000:
@@ -1823,6 +1830,11 @@ class TeamworkEngine:
                     "Follow-up objective:",
                 ],
             )
+            user_text = "\n".join(item.content for item in prompt if item.role == "user")
+            inputs = message_inputs(heard, user_text, original_results)
+            input_refs = visible_refs((), user_text, original_results)
+            input_refs.extend(f"msg-{key}" for key in inputs)
+            seen_updates = delivered_cursor(seen_updates, pending_heard, inputs)
             async with locks["seq"]:
                 seq_box["seq"] = self._event(
                     run_id,
@@ -1832,7 +1844,8 @@ class TeamworkEngine:
                     payload={
                         "round": round_index,
                         "turn_id": turn_id,
-                        "input_refs": [],
+                        "input_refs": input_refs,
+                        "message_inputs": inputs,
                         "messages": [item.model_dump() for item in prompt],
                     },
                 )
@@ -1943,18 +1956,20 @@ class TeamworkEngine:
             prior_missing = set(missing_reads)
             wait = None
             for action_index, action in enumerate(actions, 1):
-                if (work_used + work_tools >= MAX_TOOL_STEPS and action.get("action") == "tool"
-                        and action.get("tool") not in MEMORY_TOOLS):
-                    trace.add("action", {"agent_id":agent.id, "round":round_index, "turn_id":turn_id,
-                              "action_id": f"{turn_id}.{action_index}", "ok":False, "error_code":"step_limit",
-                              "error":"Remaining batch skipped at tool limit.", "tried":action})
-                    break
                 link = {
                     "turn_id": turn_id,
                     "action_id": f"{turn_id}.{action_index}",
                     "provider": result.provider,
-                    "uses": [],
+                    "uses": supplied_refs(action.get("uses"), input_refs),
                 }
+                if (work_used + work_tools >= MAX_TOOL_STEPS and action.get("action") == "tool"
+                        and action.get("tool") not in MEMORY_TOOLS):
+                    skipped = step_limit_event(round_index, action, link)
+                    async with locks["seq"]:
+                        seq_box["seq"] = self._event(run_id, seq_box["seq"], "action",
+                                                     agent_id=agent.id, payload=skipped)
+                    outcomes.append(skipped)
+                    break
                 outcome = await self._apply_action(
                     run_id=run_id,
                     config=config,
@@ -2019,8 +2034,7 @@ class TeamworkEngine:
                     if all(outcome.get("ok") for outcome in outcomes):
                         turn_results.append(json.dumps({
                             "ok": True,
-                            "note": "Your message was sent. Tools are still available this turn. "
-                                    "Read a handed file, write, claim, search, publish, inspect, or pass.",
+                            "note": "Your message was sent. Choose a permitted next action or pass.",
                         }))
                     tool_result = "\n".join(turn_results)
                     continue
@@ -3512,6 +3526,10 @@ def parse_turn(
     if suffix and not reasoning:
         reasoning = suffix
     truncated = (finish_reason or "").lower() in {"length", "max_tokens"}
+    if any(not isinstance(a["action"], str) or (a["action"] == "tool" and
+           (not isinstance(a.get("tool"), str) or not isinstance(a.get("args", {}), dict))) for a in actions):
+        return {"reasoning": reasoning, "speech": "", "actions": [], "broken": True,
+                "error": "Use a string for action and tool names and an object for tool arguments."}
     if broken or (truncated and ('"action"' in cleaned or '"actions"' in cleaned) and not actions):
         return {
             "reasoning": reasoning,

@@ -17,6 +17,22 @@ def _safe_name(name: str) -> bool:
                     for part in name.split("/")))
 
 
+def declared_outputs(study: str, population: int) -> list[str]:
+    """Preview public targets without scanning files or publishing any workspace."""
+    from swarm_lab.experiments.registry import get_teamwork_plugin, is_teamwork_experiment
+    from swarm_lab.harness.agents import agent_id
+    if not is_teamwork_experiment(study):
+        return []
+    plugin = get_teamwork_plugin(study)
+    follow_up = getattr(plugin, "follow_up", None)
+    names = dict.fromkeys((*plugin.observation.artifact_names, *getattr(follow_up, "artifact_names", ())))
+    if rule := getattr(plugin, "contribution_rule", None):
+        names.update(dict.fromkeys(rule.pattern.format(agent=agent_id(i)) for i in range(population)))
+    if any(not _safe_name(path) for path in names):
+        raise ValueError("Study declared an unsafe output path")
+    return list(names)
+
+
 def collect_outputs(root: Path, run_id: str, plugin, saved: dict | None) -> dict:
     """Pin review labels to the recorded write, even if a newer write has identical content."""
     root = root.resolve()

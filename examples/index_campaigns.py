@@ -1,45 +1,57 @@
-"""Explicitly choose which saved SDK outputs appear on the local dashboard."""
+"""Index only explicitly selected campaigns and their declared shared outputs."""
+import argparse
 import json
 from pathlib import Path
+import tempfile
+
+from swarm_lab.harness.outputs import _safe_name
 
 
-def index(root):
-    groups = []
-    for directory, name in (("delegation", "Self-organized library guide"),
-                            ("board-trial", "Task board · retained updates off (0) and on (1)"),
-                            ("editorial-retry", "Newsletter · shorter drafting phase"),
-                            ("scaling-comparison", "Procurement · project board off (0) and on (1)"),
-                            ("field-trials", "Field tests · trial sharing off (0) and on (1)"),
-                            ("scaling", "Interrupted procurement attempts"),
-                            ("release-trials", "Library and interrupted scheduling"),
-                            ("release-followup", "Coordination and evidence sharing"),
-                            ("scheduler-pair", "Independent and synchronized schedules")):
-        path = root / directory / "plan.json"
-        if not path.is_file():
-            continue
-        runs = {}
-        for key, cfg in json.loads(path.read_text()).items():
-            if directory in {"scaling", "release-trials"} and not (path.parent / key / "runs.sqlite").is_file():
-                continue
-            paths = ["order.json"]
-            if cfg["experiment"] == "accessibility_walk":
-                paths = ["guide.md"]
-            if cfg["experiment"] == "dispatch_search":
-                paths = [f"strategies/a{i:03d}.json" for i in range(cfg["n_agents"])]
-            if cfg["experiment"] == "fuel_economy":
-                paths = ["report.md"] + [f"models/a{i:03d}.json" for i in range(cfg["n_agents"])]
-            if cfg["experiment"] == "newsletter":
-                paths = list(cfg["file_leads"])
-            if cfg["experiment"] == "market_exchange":
-                paths = ["ledger.md"]
-            if cfg["experiment"] in {"public_goods", "competing_incentives"}:
-                paths = []
-            runs[key] = paths
-        groups.append(dict(name=name, directory=directory, runs=runs, show_board=True))
-    return groups
+def component(value):
+    if not isinstance(value, str) or not _safe_name(value) or "/" in value:
+        raise ValueError("Expected a single visible directory name")
+    return value
+
+
+def campaign(root, directory, *, name=None, show_board=False):
+    """Build an allowlist from a launch manifest. Never discover private files."""
+    folder = root.resolve() / component(directory)
+    plan = folder / "plan.json"
+    manifest = folder / "outputs.json"
+    if plan.resolve() != plan or manifest.resolve() != manifest:
+        raise ValueError("Campaign manifests must be local files")
+    configs = json.loads(plan.read_text())
+    outputs = json.loads(manifest.read_text())
+    if not isinstance(outputs, dict) or outputs.keys() != configs.keys():
+        raise ValueError("Output declarations must match the plan")
+    for key, paths in outputs.items():
+        component(key)
+        if not isinstance(paths, list) or any(not isinstance(p, str) or not _safe_name(p) for p in paths):
+            raise ValueError("Invalid output declaration")
+    return dict(name=name or directory, directory=directory, runs=outputs, show_board=show_board)
+
+
+def add(root, entry):
+    target = root / "campaign-index.json"
+    if target.is_symlink():
+        raise ValueError("Invalid index")
+    groups = json.loads(target.read_text()) if target.exists() else []
+    if any(g["directory"] == entry["directory"] for g in groups):
+        raise ValueError("Campaign already indexed")
+    with tempfile.NamedTemporaryFile("w", dir=root, delete=False) as out:
+        json.dump([*groups, entry], out, indent=2)
+    Path(out.name).replace(target)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", help="Campaign directory under .swarm-lab")
+    parser.add_argument("--name")
+    parser.add_argument("--show-board", action="store_true", help="Include eligible broadcast and task text")
+    parser.add_argument("--add", action="store_true", help="Append the previewed campaign to the local dashboard")
+    args = parser.parse_args()
     root = Path(".swarm-lab")
-    with (root / "campaign-index.json").open("x") as out:
-        json.dump(index(root), out, indent=2)
+    entry = campaign(root, args.directory, name=args.name, show_board=args.show_board)
+    print(json.dumps(entry, indent=2))
+    if args.add:
+        add(root, entry)

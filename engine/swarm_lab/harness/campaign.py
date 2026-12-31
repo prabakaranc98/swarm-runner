@@ -59,7 +59,8 @@ def coordination(db, run, config, show_board):
             if show_board:
                 tasks[item["id"]]["title"] = item.get("title")
                 tasks[item["id"]]["path"] = (item.get("artifact") or {}).get("path") or item.get("target_path")
-    return dict(messages=totals["messages"], addressed=totals["addressed"], shown=totals["prompt_ids"]-totals["excerpt_only"],
+    return dict(messages=totals["messages"], addressed=totals["addressed"],
+                tagged=totals["tagged_deliveries"], shown=totals["prompt_ids"]-totals["excerpt_only"],
                 late=totals["no_later_prompt"], cited=totals["cited_deliveries"], broadcasts=updates[-80:],
                 tasks=list(tasks.values())[:80], handoffs=totals["handoffs_in"])
 
@@ -148,6 +149,14 @@ def activity(db, folder, paths, show_board=False):
     delivery = coordination(db, run, cfg, show_board)
     progress = exploration.report(files, obs)
     measured = sum(r.get("tests", 0) for r in progress["rounds"])
+    peer_rows = prompt_rows = 0
+    for actor, raw in db.execute("""SELECT agent_id,json_extract(payload_json,'$.trial_inputs')
+            FROM events WHERE run_id=? AND kind='prompt'
+            AND json_type(payload_json,'$.trial_inputs')='array'""", (run,)):
+        sources = json.loads(raw)
+        prompt_rows += len(sources)
+        peer_rows += sum(source != actor for source in sources)
+    progress.update(prompt_rows=prompt_rows, peer_rows=peer_rows)
     return dict(exploration=progress, study=study, share_trials=bool(cfg.get("context_policy", {}).get("share_trials")),
                 trial_snapshot=cfg.get("context_policy", {}).get("trial_snapshot"),
                 coordination=delivery, timeline=timing["timeline"], actions=actions,

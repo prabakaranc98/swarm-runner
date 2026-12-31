@@ -397,10 +397,13 @@ def get_experiment(name: str) -> dict[str, Any]:
         spec["review_when_staged"] = bool(getattr(plugin, "review_when_staged", False))
         if rule := getattr(plugin, "contribution_rule", None):
             spec["contribution_pattern"] = rule.pattern
-            spec["supports_trial_sharing"] = bool(getattr(rule, "trial_projection", None))
-            if spec["supports_trial_sharing"]:
-                spec["trial_snapshot_modes"] = ["self", "neighbors", "team"]
             spec["supports_evidence_board"] = bool(getattr(rule, "public_measurement", None))
+        from swarm_lab.harness.evidence import trial_rule_for
+        measurement = trial_rule_for(plugin)
+        spec["supports_trial_sharing"] = measurement is not None
+        if measurement:
+            spec["trial_snapshot_modes"] = ["self", "neighbors", "team"]
+            spec["trial_tool"] = measurement.evidence_tool
         spec["supports_token_pacing"] = getattr(plugin, "turn_protocol", "") == "actions"
         spec["supports_change_requests"] = getattr(plugin, "turn_protocol", "") == "actions"
         spec["supports_final_check"] = bool(spec["supports_change_requests"] and plugin.observation.artifact_names

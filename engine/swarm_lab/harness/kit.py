@@ -159,6 +159,19 @@ class ToolKit:
             return tool_failure(name, exc)
 
 
+# Short argument hints for older text-and-action prompts. Custom tool descriptions take priority.
+LEGACY_HINTS = {
+    "claim": 'Reserve a target before writing with {"key":"path"}. A claim alone creates no file.',
+    "inspect_artifact": "Open the rendered shared result with empty args and check it against the goal.",
+    "fs_write": 'Use {"scope":"shared","path":"file","content":"text"} or private scope. Read before replacing.',
+    "fs_read": 'Use {"scope":"shared","path":"file"} or private scope.',
+    "fs_list": "List files in the requested scope.",
+    "publish": "Share an existing private file by path.",
+    "memory_read": "Recall a private note by key or read the journal with empty args.",
+    "memory_write": 'Store or replace a private note with {"key":"topic","value":"fact or next step"}.',
+}
+
+
 def default_kit() -> ToolKit:
     """The starter kit. Experiments can register more tools on a copy."""
     from swarm_lab.harness import tools as tool_impl

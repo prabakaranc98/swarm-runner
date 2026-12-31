@@ -13,7 +13,7 @@ from swarm_lab.experiments.registry import get_teamwork_plugin, is_teamwork_expe
 from swarm_lab.experiments.resolve import StartRunRequest, resolve_run_config
 from swarm_lab.experiments.swarm_studies import StudySpec, SwarmStudyPlugin
 from swarm_lab.harness.budget import estimate_cost
-from swarm_lab.harness.evidence import EvidenceSnapshot
+from swarm_lab.harness.evidence import EvidenceSnapshot, TrialProjection, TrialRule
 from swarm_lab.harness.kit import ToolSpec
 from swarm_lab.harness.manager import RunManager
 from swarm_lab.harness.outputs import collect_outputs
@@ -33,9 +33,15 @@ class Result:
 def register_document(
     study_id: str, *, goal: str, output: str, check: Callable[[str], str | None] | None = None,
     tools: tuple[ToolSpec, ...] = (), name: str | None = None, evidence_tool: str | None = None,
+    trial_projection: TrialProjection | None = None,
     stop_when_valid: bool = False, version: str = "1", writer_tools: tuple[str, ...] = ("fs_write",),
 ) -> str:
-    """Register trusted Python code once per process. A check returns None or actionable feedback."""
+    """Register trusted Python code once per process. A check returns None or actionable feedback.
+
+    trial_projection explicitly declassifies (parameters, metrics) from a successful
+    private evidence_tool result. Return only public JSON fields. Bump version when
+    the projection, grading or tool contract changes. Visibility is off by default.
+    """
     from swarm_lab.harness.outputs import _safe_name
     if not goal.strip() or not _safe_name(output) or output != output.strip():
         raise ValueError("Specify a goal and a visible relative output path")
@@ -47,6 +53,9 @@ def register_document(
                                               and t.scope == "private" for t in tools):
         raise ValueError("evidence_tool must name a private local_read tool in this study")
 
+    if trial_projection is not None and (not evidence_tool or not callable(trial_projection)):
+        raise ValueError("trial_projection requires a callable and a declared evidence_tool")
+    projection = TrialRule(evidence_tool, trial_projection) if evidence_tool and trial_projection is not None else None
     producers = tuple(dict.fromkeys(writer_tools))
     allowed = {"fs_write"} | {t.name for t in tools if t.scope in {"shared", "either"}
                               and t.effect in {"workspace", "opaque"}}
@@ -58,16 +67,24 @@ def register_document(
         turn_protocol = "actions"
         stop_on_valid_artifact = stop_when_valid
         required_writer_tools = producers
+        trial_rule = projection
         document_contract = (version, goal, output, evidence_tool, stop_when_valid, check is not None, producers)
+        if projection:
+            document_contract += ("trial_projection",)
 
         def extra_tools(self):
             return tools
 
         def system_prompt(self, agent, config):
+            grants = (config.tool_permissions or {}).get(agent.id)
+            enabled = {"fs_write"} | {spec.name for spec in tools if spec.default_enabled}
+            allowed = enabled if grants is None else set(grants)
+            writers = [name for name in producers if name in allowed]
+            instruction = ("Use a granted writer (" + ", ".join(writers) + ") in shared scope. "
+                           "Read any existing version before editing." if writers else
+                           "Send specific evidence to a writer. You have no publication tool.")
             return self.style_prompt(agent, config) + (
-                f"\nThe team must publish shared {output}. Use a granted writer ({', '.join(producers)}) and read any existing version "
-                "before editing. When a check fails, use verified evidence to correct the file before passing. "
-                "If you cannot write, send specific evidence to a writer. Avoid repeating identical checks."
+                f"\nThe team must publish shared {output}. {instruction} Avoid repeating identical checks."
             )
 
         def pending_deliverable(self, report):
@@ -121,7 +138,9 @@ def _request(options):
 def preview(**options) -> dict:
     """Validate and estimate without launching models, writing files or requiring credentials."""
     _, config = _request(options)
+    from swarm_lab.harness.outputs import declared_outputs
     return {"config": config.model_dump(mode="json"),
+            "outputs": declared_outputs(config.experiment, config.n_agents),
             "budget_usd": config.budget_usd,
             "notice": "Planning estimate only. Tool loops, context and retries can increase usage. "
                       "The run budget uses local estimates and is not a provider billing guarantee.",

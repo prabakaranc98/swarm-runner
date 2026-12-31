@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from swarm_lab.experiments.catalog import EXPERIMENT_IDS, experiment_defaults, scale_defaults
 from swarm_lab.experiments.registry import get_teamwork_plugin, is_teamwork_experiment, teamwork_default_n
 from swarm_lab.harness.capabilities import study_kit
+from swarm_lab.harness.evidence import trial_rule_for
 from swarm_lab.harness.context_documents import ContextDocument, ContextPack, MAX_CONTEXT_DOCUMENTS
 from swarm_lab.harness.skills import study_skills
 from swarm_lab.harness.review_policy import active_criteria
@@ -186,13 +187,13 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
     if policy.trial_snapshot:
         if policy.share_trials:
             raise ValueError("Choose immediate trial sharing or a previous-round snapshot")
-        if merged["rounds"] < 2 or not getattr(getattr(plugin, "contribution_rule", None), "trial_projection", None):
+        if merged["rounds"] < 2 or not trial_rule_for(plugin):
             raise ValueError("Trial snapshots require a public trial projection and at least two rounds")
         if policy.trial_snapshot == "team" and merged["topology"] not in {"fully_connected", "broadcast_board"}:
             raise ValueError("Team snapshots require an all-to-all topology. Use neighbors on a sparse graph.")
     if policy.share_trials and (
         merged["topology"] not in {"fully_connected", "broadcast_board"}
-        or not getattr(getattr(plugin, "contribution_rule", None), "trial_projection", None)
+        or not trial_rule_for(plugin)
     ):
         raise ValueError("Trial sharing requires an all-to-all topology and a public trial projection")
     if policy.final_check and (

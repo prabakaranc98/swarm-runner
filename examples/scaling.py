@@ -98,7 +98,9 @@ def schedule():
 
 async def launch(plan, root, parallel):
     # A fresh experiment root prevents a repeated command from paying twice.
-    root.mkdir(parents=True, exist_ok=False)
+    outputs = {key: preview(**cfg)["outputs"] for key, cfg in plan.items()}
+    root.mkdir(parents=True, exist_ok=False, mode=0o700)
+    (root / "outputs.json").write_text(json.dumps(outputs, indent=2))
     (root / "plan.json").write_text(json.dumps(plan, indent=2))
     queue = asyncio.Queue()
     for key, cfg in plan.items():

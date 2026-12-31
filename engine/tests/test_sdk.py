@@ -148,3 +148,55 @@ def test_evidence_is_directed_frozen_and_detached():
 def test_snapshot_rejects_inconsistent_inputs(roster, observations, audience):
     with pytest.raises(ValueError):
         sdk.EvidenceSnapshot(roster, observations, audience=audience)
+
+
+def test_public_projection_without_per_agent_submissions(tmp_path):
+    from swarm_lab.experiments.catalog import get_experiment
+    from swarm_lab.experiments.resolve import resolve_run_config
+    from swarm_lab.harness.project import Project
+    from swarm_lab.harness.capabilities import resolve_capabilities
+    key = "freight_delay"
+    tool = sdk.ToolSpec("transit", lambda **_: {"delay": 7, "route":"R", "internal": "private"},
+                        "private", effect="local_read")
+    with pytest.raises(ValueError, match="evidence_tool"):
+        sdk.register_document(key, goal="Choose a route", output="route.txt", trial_projection=lambda r: r)
+    try:
+        sdk.register_document(key, goal="Choose a route", output="route.txt", tools=(tool,), evidence_tool=tool.name,
+                              trial_projection=lambda r: ({"route":r["route"]}, {"delay":r["delay"]}))
+        plugin = TEAMWORK_PLUGINS[key]
+        opts = options(key) | dict(n_agents=3, rounds=2, context_policy=dict(trial_snapshot="team"))
+        assert get_experiment(key)["trial_tool"] == tool.name
+        assert sdk.preview(**opts)["outputs"] == ["route.txt"]
+        with pytest.raises(ValueError):
+            sdk.preview(**opts, min_contributors=2)
+        cfg = resolve_run_config(opts)
+        ids = ["a000","a001","a002"]
+        caps = resolve_capabilities(plugin, cfg, ids)
+        assert "trial_projection" in caps.document_contract
+        project = Project(cfg, plugin, ids)
+        trials = project.trials
+        trials.begin_round(cfg, ids, 1)
+        trials.observe(ids[0], tool.name, dict(ok=True, result=tool.handler()))
+        assert trials.render(ids[1]) == ("", ())
+        trials.begin_round(cfg, ids, 2)
+        assert trials.frozen.view(ids[1]) == {"a000":{"params":{"route":"R"},"metric":{"delay":7}}}
+        assert not project.notices(SwarmSpace(tmp_path,ids), ids[1], set(), [], False)
+    finally:
+        REGISTERED_STUDIES.pop(key, None)
+        TEAMWORK_PLUGINS.pop(key, None)
+
+
+def test_output_declarations_match_study_and_roster():
+    assert sdk.preview(**options("public_goods"))["outputs"] == []
+    assert set(sdk.preview(**options("dispatch_search"), n_agents=7)["outputs"]) == {
+        f"strategies/a{i:03d}.json" for i in range(7)}
+
+
+def test_document_prompt_matches_publishing_permissions(study):
+    from swarm_lab.experiments.resolve import resolve_run_config
+    plugin = TEAMWORK_PLUGINS[study]
+    cfg = resolve_run_config(dict(options(study), n_agents=2,
+                                  tool_permissions={"a000":["fs_read"],"a001":["fs_write"]}))
+    reader, writer = plugin.build_agents(cfg)
+    assert "fs_write" not in plugin.system_prompt(reader, cfg)
+    assert "fs_write" in plugin.system_prompt(writer, cfg)

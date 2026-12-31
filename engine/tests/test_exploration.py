@@ -52,3 +52,14 @@ def test_live_exploration_replay():
         assert row["repeated"] == row["measured"] - e["settings"]
     best, = [p for p in rows["fuel_economy-1"]["exploration"]["proposals"] if p["selected"]]
     assert best["actor"] == "a000" and best["first"] == "a003"
+
+
+def test_custom_measurements_replay_without_registration_or_result_text():
+    replay = Exploration(None, [])
+    for actor, attempt in [("b",1), ("a",2), ("a",3), ("a",1)]:
+        replay.observe("tool_call", dict(agent_id=actor, round=1, ok=True, tool="tides",
+                                        team_trial=dict(attempt=attempt)))
+    report = replay.report([], {})
+    assert report["settings"] == 2 and report["receipts"]
+    assert report["rounds"] == [dict(tick=1, tests=4, new=2, repeat=2)]
+    assert report["agents"]["a"]["tests"] == 3

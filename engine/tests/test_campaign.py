@@ -134,3 +134,106 @@ def test_recovery_advice_only_mentions_available_tools():
     assert "assemble_private" not in truncation_advice(1100, tools - {"publish"})
     hint = truncation_advice(1100, tools, delivery_only=True)
     assert "1100" in hint and "550" in hint and "fs_write" not in hint
+
+
+def test_legacy_collective_uses_effective_grants_for_instructions(tmp_path):
+    from swarm_lab.experiments.registry import get_teamwork_plugin
+    from swarm_lab.harness.agent_harness import AgentHarness
+    from swarm_lab.harness.capabilities import resolve_capabilities
+    from swarm_lab.harness.workspace import SwarmSpace
+    plugin = get_teamwork_plugin("market_exchange")
+    cfg = resolve_run_config(dict(experiment=plugin.id, n_agents=3, tool_permissions={
+        "a000": ["fs_write", "memory_write"], "a001": ["inspect_artifact", "claim"], "a002": []}))
+    agents = plugin.build_agents(cfg)
+    space = SwarmSpace(tmp_path, [a.id for a in agents])
+    caps = resolve_capabilities(plugin, cfg, space.private)
+    for agent in agents:
+        grants = caps.permissions[agent.id]
+        harness = AgentHarness(agent.id, space, kit=caps.kit, permissions=grants)
+        try:
+            prompt = plugin.messages(agent=agent, config=cfg, round_index=1, heard=[], workspace_listing="",
+                                     memory_notes=[], last_tool_result=None)
+            for omit in [(), ("claim",)]:
+                text = "\n".join(m.content for m in harness.with_environment(prompt, omit_tools=omit))
+                for name in ("claim", "inspect_artifact", "memory_write", "web_search", "fs_write", "publish"):
+                    assert (f"Tool {name}:" in text) == (name in grants.difference(omit))
+                    if name not in grants.difference(omit):
+                        assert f'"tool":"{name}"' not in text
+                if "claim" not in grants.difference(omit):
+                    assert "Claim a path" not in text
+                if "inspect_artifact" not in grants:
+                    assert "inspect_artifact" not in text
+                if "memory_write" in grants:
+                    assert '"key":"topic","value":' in text
+        finally:
+            harness.close()
+
+
+def test_skipped_batch_is_an_action_event_without_effect(tmp_path):
+    from swarm_lab.harness.agent_turn import step_limit_event
+    from swarm_lab.harness.store import RunStore
+    from swarm_lab.harness.teamwork import TeamworkEngine
+    from swarm_lab.harness.types import RunRecord
+    store = RunStore(tmp_path / "test.sqlite")
+    try:
+        cfg = resolve_run_config(dict(experiment="market_exchange", n_agents=3))
+        store.create_run(RunRecord(id="overflow", status="running", config=cfg, created_at="t"))
+        engine = TeamworkEngine(store, None, tmp_path)
+        skipped = step_limit_event(3, {"action":"tool", "tool":"fs_write", "args":{}},
+                                   dict(turn_id="3.a000.4", action_id="3.a000.4.2", provider="anthropic", uses=[]))
+        assert engine._event("overflow", 1, "action", agent_id="a000", payload=skipped) == 2
+        event, = store.list_events("overflow")
+        assert event.kind == "action" and event.agent_id == "a000"
+        assert event.payload["error_code"] == "step_limit" and not event.payload["ok"]
+        assert not store.list_traces("overflow")
+    finally:
+        store.close()
+
+
+def test_campaign_outputs_survive_restart_without_loading_user_plugin(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples"))
+    from index_campaigns import campaign, add
+    root = tmp_path / "runs"
+    folder = root / "museum"
+    folder.mkdir(parents=True)
+    (folder / "plan.json").write_text(json.dumps({"alpha":{"experiment":"temporary_user_extension"}}))
+    manifest = folder / "outputs.json"
+    manifest.write_text(json.dumps({"alpha":["exhibition/maps.svg"]}))
+    selected = campaign(root, "museum")
+    assert selected["runs"] == {"alpha":["exhibition/maps.svg"]} and not selected["show_board"]
+    add(root, selected)
+    with pytest.raises(ValueError, match="already indexed"):
+        add(root, selected)
+    assert campaigns(root)[0]["rows"] == [{"name":"alpha","status":"queued"}]
+    for invalid in ({"other":[]}, {"alpha":["../private.md"]}, {"alpha":[".ledger.jsonl"]}, {"alpha":"out"}):
+        manifest.write_text(json.dumps(invalid))
+        with pytest.raises(ValueError):
+            campaign(root, "museum")
+    with pytest.raises(ValueError):
+        campaign(root, "../museum")
+
+
+@pytest.mark.skipif("SWARM_RECHECK_ROOT" not in os.environ, reason="requires local Sonnet rechecks")
+def test_live_overflow_receipts_and_projection_after_process_restart():
+    import sqlite3
+    from contextlib import closing
+    from swarm_lab.harness.campaign import activity
+    root = Path(os.environ["SWARM_RECHECK_ROOT"]).resolve()
+    for key in ("market-original", "market-repeat"):
+        folder = root / "coordination-recheck" / key
+        with closing(sqlite3.connect((folder / "runs.sqlite").as_uri()+"?mode=ro", uri=True)) as db:
+            row = activity(db, folder, ["ledger.md"])
+            assert row["status"] == "completed" and row["files"] and not row["pending"]
+            assert not {"claim","inspect_artifact"}.intersection(row["failures"])
+            skipped = {v for v, in db.execute("""SELECT json_extract(payload_json,'$.action_id')
+                     FROM events WHERE kind='action' AND json_extract(payload_json,'$.error_code')='step_limit'""")}
+            effects = {v for v, in db.execute("""SELECT json_extract(payload_json,'$.action_id')
+                     FROM traces WHERE kind IN ('effect','tool_call')""")}
+            assert skipped and skipped.isdisjoint(effects)
+    for mode in ("self", "team"):
+        folder = root / "programme-pair" / mode
+        with closing(sqlite3.connect((folder / "runs.sqlite").as_uri()+"?mode=ro", uri=True)) as db:
+            row = activity(db, folder, ["programme.json"])
+            assert row["goal"] and row["measured"] == 11 and row["repeated"] == 9
+            assert row["exploration"]["peer_rows"] == (20 if mode == "team" else 0)
+            assert row["exploration"]["prompt_rows"] == (25 if mode == "team" else 5)

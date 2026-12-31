@@ -1,5 +1,5 @@
 """Host-owned, immutable observations. Send only the reader's detached view to a model."""
-from collections.abc import Collection, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 import json
 from types import MappingProxyType
@@ -63,3 +63,20 @@ class EvidenceSnapshot:
 
     def view(self, actor: str) -> dict[str, dict]:
         return dict(self.iter_rows(actor))
+
+TrialProjection = Callable[[dict], tuple[dict, dict]]
+
+
+@dataclass(frozen=True, slots=True)
+class TrialRule:
+    """A public view of measurements, independent of how a study accepts outputs."""
+    evidence_tool: str
+    trial_projection: TrialProjection
+
+
+def trial_rule_for(plugin) -> TrialRule | None:
+    """Legacy per-author contributions and shared documents use the same disclosure contract."""
+    rule = getattr(plugin, "trial_rule", None) or getattr(plugin, "contribution_rule", None)
+    if callable(getattr(rule, "trial_projection", None)):
+        return TrialRule(rule.evidence_tool, rule.trial_projection)
+    return None

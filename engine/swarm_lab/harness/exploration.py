@@ -11,6 +11,8 @@ class Exploration:
         self.rounds = defaultdict(Counter)
         self.agents = defaultdict(Counter)
         self.first = {}
+        self.recorded_settings = 0
+        self.receipts = False
         self.families = set()
         self.testers = defaultdict(set)
         self.reads = {}
@@ -39,6 +41,16 @@ class Exploration:
                 add("cited_peer_reads")
         if kind != "tool_call" or not event.get("ok"):
             return
+        # Dynamic SDK plugins may not be installed in this reader. Replay only
+        # the bounded repeat counter recorded by the host, never load user code.
+        if not self.rule and (receipt := event.get("team_trial")):
+            self.receipts = True
+            add("tests")
+            if receipt["attempt"] == 1:
+                self.recorded_settings += 1
+                add("new")
+            else:
+                add("repeat")
         result = event.get("result")
         if not isinstance(result, dict) or result.get("skipped"):
             return
@@ -102,7 +114,8 @@ class Exploration:
                                   selected=actor == selected and (file["path"],file["write_id"]) in versions,
                                   testers=len(self.testers.get(key, ()))))
         return dict(rounds=[dict(tick=t, **row) for t, row in sorted(self.rounds.items())],
-                    agents=dict(self.agents), settings=len(self.first), families=len(self.families),
+                    agents=dict(self.agents), settings=len(self.first) + self.recorded_settings,
+                    receipts=self.receipts, families=len(self.families),
                     family_label=rule.family_label if rule else None, omitted=self.omitted,
                     distinct_submissions=len(distinct), proposals=proposals,
                     outputs=[dict(path=f["path"], author=f["author"], peers=self.writes.get(f["write_id"], (None, []))[1])

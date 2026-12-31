@@ -19,6 +19,7 @@
     "response_order":{"source":"response_trial.py","family":"coordination","review":"Verify private demand and freight updates, optimal vendor, arithmetic and rejected alternative."},
     "supply_harbor":{"source":"scaling.py","family":"coordination","review":"Recompute feasibility, fees and tie breaking by enumeration. Link private inputs to the order."},
     "supply_ridge":{"source":"scaling.py","family":"coordination","review":"Repeat on changed quotes and demand. Compare the gap to the optimum across team sizes."},
+    "session_selection":{"source":"programme_pair.py","family":"coordination","review":"Recompute every feasible triple. Check the winning score, rationale and actual prompt exposure to public measurements."},
     "accessibility_walk":{"source":"delegation.py","family":"coordination","review":"Open guide.md. Verify the timed walk, arrival, navigation and repair checks and match completed claims to files."},
     "dispatch_search":{"family":"discovery","review":"Recompute the submitted policy on unseen jobs against arrival order and a fixed heuristic. Check for leakage."},
     "fuel_economy":{"family":"discovery","review":"Compare held-out prediction error, interval width and 90% coverage to frozen baselines by period."},

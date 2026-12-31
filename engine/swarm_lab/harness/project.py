@@ -2,7 +2,7 @@
 from collections import OrderedDict, deque
 import json
 
-from swarm_lab.harness.evidence import EvidenceSnapshot
+from swarm_lab.harness.evidence import EvidenceSnapshot, trial_rule_for
 from swarm_lab.harness.personal_plan import current_write
 from swarm_lab.harness.topologies import neighbors_for_agent
 
@@ -33,7 +33,7 @@ class Trials:
         try:
             params, metric = self.rule.trial_projection(result)
             key, score = compact(params), compact(metric)
-            if (not isinstance(params, dict) or not params or not isinstance(metric, dict)
+            if (not isinstance(params, dict) or not params or not isinstance(metric, dict) or not metric
                     or len(key) + len(score) > 240):
                 raise ValueError("Invalid public trial")
         except (KeyError, ValueError, TypeError, OverflowError, RecursionError):
@@ -143,7 +143,7 @@ class Project:
     def __init__(self, config, plugin, roster):
         self.policy = config.context_policy
         rule = getattr(plugin, "contribution_rule", None)
-        self.trials = (Trials(rule, mode=self.policy.trial_snapshot)
+        self.trials = (Trials(trial_rule_for(plugin), mode=self.policy.trial_snapshot)
                        if self.policy.share_trials or self.policy.trial_snapshot else None)
         self.paths = dict.fromkeys(plugin.observation.artifact_names)
         if rule:

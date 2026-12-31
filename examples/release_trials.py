@@ -26,15 +26,23 @@ def plans():
     cfg = retry_plan()["newsletter-retry"]
     cfg.update(max_tokens=2200, budget_usd=1.90, budget_tokens=800000)
     items["newsletter"] = cfg
-    base = dict(provider="anthropic", model=MODEL, n_agents=5, concurrency=5, seed=71,
-                retry_attempts=1, purpose="experiment", rounds=3, speak_policy="all")
-    items["market_exchange"] = dict(base, experiment="market_exchange", budget_usd=1.25,
-        budget_tokens=450000, max_tokens=1600, tool_permissions={
-            f"a{i:03d}": ["fs_list", "fs_read", "fs_write", "memory_read", "memory_write", "inbox_read"]
-            for i in range(5)})
+    base = social_options()
+    items["market_exchange"] = market_plan()
     for name in ("public_goods", "competing_incentives"):
         items[name] = dict(base, experiment=name, budget_usd=.25, max_tokens=800, budget_tokens=100000)
     return items
+
+
+def social_options():
+    return dict(provider="anthropic", model=MODEL, n_agents=5, concurrency=5, seed=71,
+                retry_attempts=1, purpose="experiment", rounds=3, speak_policy="all")
+
+
+def market_plan():
+    return dict(social_options(), experiment="market_exchange", budget_usd=1.25,
+        budget_tokens=450000, max_tokens=1600, tool_permissions={
+            f"a{i:03d}": ["fs_list", "fs_read", "fs_write", "memory_read", "memory_write", "inbox_read"]
+            for i in range(5)})
 
 
 async def main():

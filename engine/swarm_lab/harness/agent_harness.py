@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from swarm_lab.harness.agent_turn import MemoryPort, TurnPorts, TurnRequest, TurnResult, run_turn
 from swarm_lab.harness.interactions import interaction_guide
+from swarm_lab.harness.kit import LEGACY_HINTS
 from swarm_lab.harness.skills import Skill
 from swarm_lab.harness.single_use import SingleUse
 from swarm_lab.schemas import ChatMessage
@@ -160,7 +161,8 @@ class AgentHarness:
             spec = self.kit.get(name)
             if name not in omit_tools and spec:
                 scope = "explicit scope required" if spec.requires_scope else spec.scope
-                descriptions.append((f"- Tool {name}: {scope}.", spec.description))
+                hint = spec.description or ("" if actions else LEGACY_HINTS.get(name, ""))
+                descriptions.append((f"- Tool {name}: {scope}.", hint))
         if "skill_read" in self.permissions and "skill_read" not in omit_tools:
             descriptions.extend(
                 (f"- Skill {skill.name} ({skill.version}):", skill.description)

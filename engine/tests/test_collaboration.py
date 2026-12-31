@@ -366,3 +366,34 @@ def test_estimate_exposes_assignments_without_starting_a_run(tmp_path):
         assert result["recent_usage"] is None and manager.store.list_runs() == []
     finally:
         manager.close()
+
+
+def test_addressed_updates_dropped_by_prompt_fitting_remain_pending():
+    from swarm_lab.harness.agent_turn import delivered_cursor, message_inputs
+    from swarm_lab.harness.context import latest_teammate_updates, bound_heard
+    lines = [f"[ref:msg-{i:032x}] peer: update {i}" for i in range(11)]
+    pending, current = latest_teammate_updates(lines)
+    fitted = bound_heard(pending)
+    shown = message_inputs(fitted, "\n".join(fitted[-3:]), None)
+    seen = delivered_cursor(current, pending, shown)
+    remaining, current = latest_teammate_updates(lines, previous=seen)
+    assert remaining == lines[:-3]
+    shown = message_inputs(remaining, "\n".join(remaining), None)
+    seen = delivered_cursor(current, remaining, shown)
+    assert latest_teammate_updates(lines, previous=seen)[0] == []
+
+
+def test_legacy_inbox_receipts_require_visible_entries_and_valid_tool_names():
+    import json
+    from swarm_lab.harness.agent_turn import message_inputs, supplied_refs
+    from swarm_lab.harness.teamwork import parse_turn
+    key = "1"*32
+    item = {"id":key,"text":"closes at noon"}
+    raw = json.dumps(dict(ok=True, tried={"tool":"inbox_read"}, result={"messages":[item]}))
+    assert message_inputs([], json.dumps(item), raw) == {key:"inbox"}
+    assert not message_inputs([], "truncated", raw)
+    assert supplied_refs(["msg-"+key,"msg-unseen"], ["msg-"+key]) == ["msg-"+key]
+    batch = [{"action":"tool","tool":"fs_list","args":{}}]*12
+    for bad in ({"tool":["fs_list"]}, {"tool":"fs_read","args":["x"]}, {"action":["tool"]}):
+        rejected = parse_turn(json.dumps({"actions":batch + [dict({"action":"tool"}, **bad)]}))
+        assert rejected["broken"] and rejected["actions"] == []

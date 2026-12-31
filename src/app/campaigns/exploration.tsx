@@ -2,21 +2,24 @@
 
 import { useState } from "react";
 
-type Counts = Partial<Record<"new"|"new_family"|"own_repeat"|"peer_repeat"|"tests"|"writes"|"changes"|"approve"|"peer_reads"|"sent"|"cited_peer_reads",number>>;
+type Counts = Partial<Record<"new"|"repeat"|"new_family"|"own_repeat"|"peer_repeat"|"tests"|"writes"|"changes"|"approve"|"peer_reads"|"sent"|"cited_peer_reads",number>>;
 export type Evidence = {
   rounds: (Counts & {tick:number})[];
   agents: Record<string,Counts>;
   family_label?:string;
   settings:number;
+  receipts?:boolean;
+  prompt_rows?:number;
+  peer_rows?:number;
   families:number;
   distinct_submissions:number;
   omitted:number;
   proposals:{actor:string; reason:string; first?:string; step?:number; selected:boolean; testers:number}[];
   outputs:{path:string;author:string;peers:string[]}[];
 };
-type Run = {id?:string; name:string; study?:string; share_trials?:boolean; exploration?:Evidence; objective?:{name:string;value:number}};
+type Run = {trial_snapshot?:string;id?:string; name:string; study?:string; share_trials?:boolean; exploration?:Evidence; objective?:{name:string;value:number}};
 
-const parts = [["new","New setting","bg-teal-700"],["peer_repeat","First test by this agent after a peer","bg-indigo-700"],["own_repeat","Retest by same agent","bg-slate-400"]] as const;
+const parts = [["new","New setting","bg-teal-700"],["peer_repeat","First test by this agent after a peer","bg-indigo-700"],["own_repeat","Retest by same agent","bg-slate-400"],["repeat","Repeat from saved counter","bg-sky-700"]] as const;
 function Bars({rows,max}:{rows:[string,Counts][];max:number}) {
   return <div className="space-y-2">
     {rows.map(([name,c])=><div key={name} className="grid grid-cols-[4rem_minmax(0,1fr)_3rem] items-center gap-2">
@@ -27,7 +30,7 @@ function Bars({rows,max}:{rows:[string,Counts][];max:number}) {
           aria-label={label+" "+(c[key]??0)}>{(c[key]??0)/max>.105?<span className={key==="own_repeat"?"text-slate-950":""}>{c[key]}</span>:null}</div>)}
       </div>
       <span className="text-right tabular-nums">{c.tests??0}</span>
-      <span className="col-span-3 text-xs text-muted-foreground">{c.new??0} new · {c.peer_repeat??0} after peers · {c.own_repeat??0} own repeats · {c.new_family??0} new families</span>
+      <span className="col-span-3 text-xs text-muted-foreground">{c.new??0} new · {c.repeat!=null ? c.repeat+" repeats" : (c.peer_repeat??0)+" after peers · "+(c.own_repeat??0)+" own repeats"}</span>
     </div>)}
   </div>;
 }
@@ -35,10 +38,10 @@ function Bars({rows,max}:{rows:[string,Counts][];max:number}) {
 export function CompareExploration({runs}:{runs:Run[]}) {
   const [pick,choose]=useState("");
   const [axis,by]=useState("round");
-  const studies=Array.from(new Set(runs.filter(r=>r.exploration?.family_label && r.study).map(r=>r.study!)));
+  const studies=Array.from(new Set(runs.filter(r=>(r.exploration?.family_label || r.exploration?.receipts) && r.study).map(r=>r.study!)));
   if(!studies.length) return null;
   const active=studies.includes(pick)?pick:studies[0];
-  const selected=runs.filter(r=>r.study===active && r.exploration?.family_label)
+  const selected=runs.filter(r=>r.study===active && (r.exploration?.family_label || r.exploration?.receipts))
     .sort((a,b)=>Number(a.share_trials)-Number(b.share_trials));
   const max = selected.reduce((peak,r)=>{
     const e=r.exploration!;
@@ -66,11 +69,12 @@ export function CompareExploration({runs}:{runs:Run[]}) {
         const rows:[string,Counts][]=axis==="agent"?Object.entries(e.agents).sort(([a],[b])=>a.localeCompare(b)):e.rounds.map(row=>["R"+row.tick,row]);
         return <div key={r.id} className="min-w-0 space-y-4 rounded-lg border p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-1">
-            <b>Early trial sharing {r.share_trials?"on":"off"}</b>
+            <b>{r.trial_snapshot ? "Prior round · "+r.trial_snapshot : "Early trial sharing "+(r.share_trials?"on":"off")}</b>
             <span className="text-xs text-muted-foreground">{r.name}</span>
           </div>
           <Bars rows={rows} max={max}/>
-          <p className="text-xs text-muted-foreground">{e.settings} different settings · {e.families} {e.family_label} · {e.distinct_submissions} distinct settings in {e.proposals.length} current submissions</p>
+          <p className="text-xs text-muted-foreground">{e.receipts ? e.settings+" settings first seen in the retained window" : e.settings+" different settings · "+e.families+" "+e.family_label+" · "+e.distinct_submissions+" distinct settings in "+e.proposals.length+" current submissions"}</p>
+          {r.trial_snapshot && <p>{e.prompt_rows??0} measurement rows shown · {e.peer_rows??0} from peers</p>}
           {r.objective && <p>{r.objective.name} <b className="tabular-nums">{r.objective.value}</b></p>}
           {e.omitted>0 && <p>{e.omitted} unreadable measurements omitted.</p>}
           {e.proposals.length>0 && <details><summary className="cursor-pointer font-medium">Compare submitted reasons</summary>
@@ -83,7 +87,7 @@ export function CompareExploration({runs}:{runs:Run[]}) {
         </div>;
       })}
     </div>
-    <p className="text-xs leading-5 text-muted-foreground">Bars share a scale across the displayed runs. Only successful study measurements count. A new setting is the first recorded test of those parameters. Private scripts can explore more. Different settings can express the same approach. A match cannot establish who originated an idea or whether someone copied it.</p>
+    <p className="text-xs leading-5 text-muted-foreground">Bars share a scale across the displayed runs. Only successful study measurements count. Saved counters track repeats within the retained window. Rows shown include repeated prompts. Private scripts can explore more. Different settings can express the same approach. A match cannot establish who originated an idea or whether someone copied it.</p>
   </article>;
 }
 

@@ -8,14 +8,14 @@ type Row = {
   name: string; id?: string; model: string; tick: number; rounds: number; agents: number;
   status: string; stop?: string; goal?: boolean; peak: number; calls: number; messages:number;
   cost: number; pending:number; reserved:number; seconds:number;
-  study?:string; share_trials?:boolean; exploration?:Evidence;
+  study?:string; share_trials?:boolean; trial_snapshot?:string; exploration?:Evidence;
   timeline:Record<string,{round:number;start:number;end?:number}[]>;
   actions:{seq:number;actor:string;tick:number;label:string}[];
   occupancy?:number;
   by_agent: Record<string,number>; tools: Record<string,number>; failures: Record<string,number>;
   objective?: {value:number; baseline:number; name:string}; separate_review:boolean;
   review?: {items:{path:string;reviewer?:string;verdict:string;reason?:string}[]};
-  coordination:{addressed:number;shown:number;late:number;cited:number;handoffs:number;
+  coordination:{addressed:number;tagged?:number;shown:number;late:number;cited:number;handoffs:number;
     tasks:{id:number;state:string;owner?:string;title?:string;revision:number;suggested_peer?:string;path?:string}[];
     broadcasts:{sender:string;text:string;tick:number;full:number;addressed:number;cited:number}[]};
   files:{path:string;author:string;text:string}[];
@@ -77,6 +77,7 @@ function Case({row:r}:{row:Row}) {
       <p className="font-mono text-xs text-muted-foreground">{r.model} · {r.id}</p>
       <p>{r.stop?.replaceAll("_"," ") || r.status} · {r.agents} agents · {r.peak} simultaneous calls at peak · {r.messages} messages · {r.seconds.toFixed(1)} seconds</p>
       {r.pending>0 && <p className="text-amber-700">{r.pending} calls without settled usage · {usd(r.reserved)} reserved</p>}
+      {r.trial_snapshot && <p>Prior round · {r.trial_snapshot} · {r.exploration?.prompt_rows??0} measurement rows shown · {r.exploration?.peer_rows??0} from peers</p>}
       <Replay row={r}/>
       {r.exploration && <Collaboration data={r.exploration}/>}
       <p>Calls by agent · {labels(r.by_agent)}</p>
@@ -84,7 +85,10 @@ function Case({row:r}:{row:Row}) {
       <div className="grid gap-3 md:grid-cols-2">
         <section className="min-w-0 rounded-md border bg-background p-3">
           <b>Message board</b>
-          <p className="mb-2 text-xs text-muted-foreground">{r.coordination.shown} / {r.coordination.addressed} deliveries shown in full · {r.coordination.late} without a later prompt · {r.coordination.cited} cited in writes</p>
+          <p className="mb-2 text-xs text-muted-foreground">{r.coordination.tagged===0 && r.coordination.addressed>0
+            ? r.coordination.addressed+" addressed · Full delivery receipts unavailable"
+            : r.coordination.shown+" / "+(r.coordination.tagged??r.coordination.addressed)+" tagged deliveries shown in full · "+r.coordination.cited+" cited in writes"}
+            {" · "}{r.coordination.late} without a later prompt</p>
           <details><summary className="cursor-pointer">Team broadcasts ({r.coordination.broadcasts.length})</summary>
             <ol className="max-h-96 overflow-auto">{r.coordination.broadcasts.map((m,i)=>
               <li className="mt-2 border-t pt-2" key={i}><b>{m.sender} · Round {m.tick}</b> · shown to {m.full}/{m.addressed} · {m.cited} cited<p>{m.text}</p></li>)}</ol>
