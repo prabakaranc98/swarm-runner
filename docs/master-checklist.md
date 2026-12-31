@@ -1,8 +1,19 @@
 # General-purpose swarm runner · master checklist
 
-[Interactive checklist](evaluations/releases/2c6bf9f.html) · [Latest findings](evaluations/releases/2c6bf9f.md) · [Manifest](evaluations/manifest.json) · [Run the checks](evaluations/checklist-guide.md)
+[Interactive checklist](evaluations/releases/da496db.html) · [Latest findings](evaluations/releases/da496db.md) · [Manifest](evaluations/manifest.json) · [Run the checks](evaluations/checklist-guide.md)
 
 [Release plan and 12 epics](release-plan.md) · [Single-agent audit against LangGraph](evaluations/releases/970857a.md) · [Release checks and study outcomes](evaluations/releases/b4ed87b.md)
+
+## Nightly da496db · [evidence](evaluations/releases/da496db.md)
+
+- [x] Test the combined final-turn barrier and reply limit. All 61 earlier addressed deliveries reached a later prompt. Overall late deliveries increased.
+- [x] Verify asynchronous execution, recovery, single-slot wake ordering, action batch completion and the two-reply minimum for panels.
+- [x] Require an optional current task receipt in the SDK. Reopen the workspace and invalidate an old receipt after the next write.
+- [x] Replay two-sided market receipts against the final ledger. Both live teams failed this requirement.
+- [x] Compare two sharing strategies on held-out data. Track model quality, settings, feature families and report delivery independently.
+- [ ] P0 Run the simplest action format with live agents. Measure invalid writes, revisions and missing reports.
+- [ ] P0 Test the reply cap and barrier independently. Include a changed use case, evaluation of open work and blinded review.
+- [ ] P1 Test whether publishing changed evidence once reduces repeated receipt polling. Track agreement separately from fulfillment.
 
 ## Nightly 2c6bf9f · [evidence](evaluations/releases/2c6bf9f.md)
 
@@ -10,8 +21,8 @@
 - [x] Match tool instructions to grants and reject malformed tool names before dispatch. Check inbox receipts and citation allowlists.
 - [x] Register a shared document, local scoring tool, public measurement projection and output paths. Reopen counters and files without importing the study.
 - [x] Compare independent and synchronized library teams across three pairs. Keep the budget stop and late messages in the results.
-- [ ] P0 Test a bounded opportunity for final responses. Count missed deliveries, unresolved work, extra tokens and duplicate writes. Leave acceptance and strategy to agents.
-- [ ] P0 Separate recorded offers, accepted trades and independently verified settlements in the market study grader.
+- [x] Test a bounded opportunity for final responses. Count missed deliveries, unresolved work, extra tokens and duplicate writes. Leave acceptance and strategy to agents.
+- [ ] P0 Independently evaluate the value and fulfillment of trades beyond reciprocal receipt checks.
 - [ ] P1 Replicate the custom SDK pair with a changed input, stronger baseline and additional team sizes. Compare solution quality and diversity.
 
 ## Priorities for a simpler harness

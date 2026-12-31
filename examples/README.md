@@ -217,3 +217,24 @@ python examples/audit_decisions.py
 Add `--live` to each of the first three commands in sequence only for a new paid campaign with a configured Anthropic key. Each subsequent preview requires the previous local journals. A live directory is single-use. The first phase has a $0.40 estimated ceiling. Later phases reduce the ceiling by recorded charges. Unsettled operations block dependent phases. A separate run in a fresh directory has a new budget. Local accounting cannot guarantee an invoice amount.
 
 The example stores provider output privately. Keep the journals under the ignored `.swarm-lab` directory. The last command verifies the default directories and prints only the model, measured parameters, outcomes and aggregate costs. The independent verifier uses source-tree scripts and data, so use a checkout with the matching engine version.
+
+## Control the final turn and verify delivery
+
+Set `context_policy={"final_barrier": True, "calls_per_turn": 4}` for independent live action studies with at least two turns, two agents and all speakers. Both options default to off and can be used separately. Earlier turns remain asynchronous. The barrier defers claims for the last turn until earlier turns settle. It leaves worker slots free and respects existing waits, early acceptance, cancellation and global budgets. Queue time includes barrier delay. No extra turn is created. A message sent during the last turn can still go unseen.
+
+The reply cap applies to action turns. All admitted actions in a reply retain their normal tool checks. Retries at the transport layer, separate evaluations and other phases can still incur charges. The cap does not reserve dollars. A dispute panel requires at least two replies for reading and voting.
+
+Pass `require_task_receipt=True` to `register_document` when the handover must include the publisher's task record. Give a scheduled writer both a publication tool and `work_update`. The publisher must complete a claimed task linked to the current write. A later write, even with the same bytes, needs its own receipt. Keep a content check as well. This rule covers provenance alone. See [delegation.py](delegation.py).
+
+The following commands preview without model calls. The comparison examples freeze the original document acceptance rule. Live mode requires an explicit `--live` and fresh campaign directories.
+
+```sh
+export PYTHONPATH=engine
+engine/.venv/bin/python examples/closing_window.py control
+engine/.venv/bin/python examples/closing_window.py window
+engine/.venv/bin/python examples/market_settlement.py
+engine/.venv/bin/python examples/market_settlement.py --visible
+engine/.venv/bin/python examples/exploration_timing.py
+```
+
+Market participants can attest to a received message using `confirm_exchange`. A reciprocal pair must also appear on a separate line under `## Settlement` in the shared ledger, for example `Trade notes_1 a001 a002`. Use a short agreed label with letters, digits, underscores or hyphens. Grant `exchange_status` explicitly to expose matching public pairs. It returns up to five entries and a next offset. The lookup discloses the trade label and parties. It omits the message body. Read the [results](../docs/evaluations/releases/da496db.md) before enabling it.

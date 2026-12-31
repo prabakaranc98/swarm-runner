@@ -1,5 +1,7 @@
 # Release evidence log
 
+[31 December 2026 · final turns, reciprocal receipts and held-out prediction](da496db.md) · [Interactive checklist](da496db.html) · [Ten live studies](da496db-live.json)
+
 [31 December 2026 · market recovery, custom measurements and three scheduler pairs](2c6bf9f.md) · [Interactive checklist](2c6bf9f.html) · [Prior failed run and visibility experiment](3830b33.html)
 
 [31 December 2026 · 100 fresh Sonnet calls across two execution loops](c156fce.md) · [Agent decisions and delivery](c156fce.html) · [Trial evidence](c156fce-live.json)
