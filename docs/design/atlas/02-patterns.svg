@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-labelledby="title desc"><title id="title">Three ways to organize a team</title><desc id="desc">Decision authority, information access and worker lifetime can vary independently.</desc><defs>
+<marker id="m0" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#455F70" stroke-width="2.4"/></marker>
+<marker id="m1" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#007565" stroke-width="2.4"/></marker>
+<marker id="m2" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#225BB0" stroke-width="2.4"/></marker>
+<marker id="m3" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#754592" stroke-width="2.4"/></marker>
+<marker id="m4" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#AE452B" stroke-width="2.4"/></marker>
+<marker id="m5" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#8BA3AE" stroke-width="2.4"/></marker>
+<marker id="m6" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#132D42" stroke-width="2.4"/></marker>
+<marker id="m7" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#FFFFFF" stroke-width="2.4"/></marker>
+</defs>
+<rect x="0" y="0" width="1600" height="1000" rx="0" fill="#F4F7F7" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<circle cx="57" cy="42" r="5" fill="#007565" stroke="none" stroke-width="1.8"/>
+<circle cx="70" cy="42" r="5" fill="#225BB0" stroke="none" stroke-width="1.8"/>
+<circle cx="83" cy="42" r="5" fill="#754592" stroke="none" stroke-width="1.8"/>
+<text x="106" y="48" font-size="17" fill="#455F70" text-anchor="start" font-family="Menlo, monospace" font-weight="700">SWARM RUNNER    /    SYSTEM DESIGN</text>
+<text x="1546" y="48" font-size="18" fill="#455F70" text-anchor="end" font-family="Menlo, monospace" font-weight="700">02   /   04</text>
+<text x="52" y="111" font-size="48" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Three ways to organize a team</text>
+<text x="54" y="152" font-size="23" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Decision authority, information access and worker lifetime can vary independently.</text>
+<rect x="54" y="192" width="484" height="625" rx="14" fill="#FFFFFF" stroke="#CDDADD" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="80" y="235" font-size="17" fill="#225BB0" text-anchor="start" font-family="Menlo, monospace" font-weight="700">PARTIAL SUPPORT</text>
+<text x="80" y="280" font-size="32" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Lead and workers</text>
+<text x="80" y="314" font-size="22" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Who decides?</text>
+<path d="M80 606h432" stroke="#CDDADD" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="558" y="192" width="484" height="625" rx="14" fill="#FFFFFF" stroke="#CDDADD" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="584" y="235" font-size="17" fill="#007565" text-anchor="start" font-family="Menlo, monospace" font-weight="700">AVAILABLE TODAY</text>
+<text x="584" y="280" font-size="32" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Peer network</text>
+<text x="584" y="314" font-size="22" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Who sees what?</text>
+<path d="M584 606h432" stroke="#CDDADD" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="1062" y="192" width="484" height="625" rx="14" fill="#FFFFFF" stroke="#CDDADD" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="1088" y="235" font-size="17" fill="#754592" text-anchor="start" font-family="Menlo, monospace" font-weight="700">PROPOSED</text>
+<text x="1088" y="280" font-size="32" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Dynamic workflow</text>
+<text x="1088" y="314" font-size="22" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Who joins or leaves?</text>
+<path d="M1088 606h432" stroke="#CDDADD" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="80" y="648" font-size="23" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">A lead delegates and integrates.</text>
+<text x="80" y="686" font-size="21" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Today, roles, writers and reviewers</text>
+<text x="80" y="714" font-size="21" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">can be configured in advance.</text>
+<text x="80" y="742" font-size="21" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Autonomous hiring is still open.</text>
+<text x="80" y="788" font-size="19" fill="#225BB0" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Research brief  /  product launch</text>
+<text x="584" y="648" font-size="23" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Peers choose their own actions.</text>
+<text x="584" y="686" font-size="21" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">A ring limits direct messages.</text>
+<text x="584" y="714" font-size="21" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">The shared workspace can still</text>
+<text x="584" y="742" font-size="21" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">provide team-wide information.</text>
+<text x="584" y="788" font-size="19" fill="#007565" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Consensus  /  collective search</text>
+<text x="1088" y="648" font-size="23" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">The task determines the roster.</text>
+<text x="1088" y="686" font-size="21" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">A worker can request a child.</text>
+<text x="1088" y="714" font-size="21" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">The runtime would check limits,</text>
+<text x="1088" y="742" font-size="21" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">join results and retire workers.</text>
+<text x="1088" y="788" font-size="19" fill="#754592" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Adaptive research  /  automation</text>
+<path d="M267.00862197135154 419.99137802864846L179.99137802864846 507.00862197135154" stroke="#225BB0" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m2)"/>
+<circle cx="151" cy="536" r="27" fill="#225BB0" stroke="none" stroke-width="1.8"/>
+<text x="151" y="543" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">W</text>
+<path d="M296.0 432.0L296.0 495.0" stroke="#225BB0" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m2)"/>
+<circle cx="296" cy="536" r="27" fill="#225BB0" stroke="none" stroke-width="1.8"/>
+<text x="296" y="543" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">W</text>
+<path d="M324.99137802864846 419.99137802864846L412.00862197135154 507.00862197135154" stroke="#225BB0" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m2)"/>
+<circle cx="441" cy="536" r="27" fill="#225BB0" stroke="none" stroke-width="1.8"/>
+<text x="441" y="543" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">W</text>
+<circle cx="296" cy="391" r="38" fill="#225BB0" stroke="none" stroke-width="1.8"/>
+<text x="296" y="398" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">Lead</text>
+<text x="296" y="590" font-size="18" fill="#455F70" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Assigned work</text>
+<path d="M890.0 440.75128869403574L866.0 399.1820693123827" stroke="#007565" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M866.0 530.8179306876173L890.0 489.24871130596426" stroke="#007565" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M776.0 555.0666419935816L824.0 555.0666419935816" stroke="#007565" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M710.0 489.24871130596426L734.0 530.8179306876173" stroke="#007565" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M734.0 399.1820693123827L710.0 440.75128869403574" stroke="#007565" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M824.0 374.9333580064184L776.0 374.9333580064184" stroke="#007565" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="904.0" cy="465.0" r="23" fill="#007565" stroke="none" stroke-width="1.8"/>
+<text x="904.0" y="472.0" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">1</text>
+<circle cx="852.0" cy="555.0666419935816" r="23" fill="#007565" stroke="none" stroke-width="1.8"/>
+<text x="852.0" y="562.0666419935816" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">2</text>
+<circle cx="748.0" cy="555.0666419935816" r="23" fill="#007565" stroke="none" stroke-width="1.8"/>
+<text x="748.0" y="562.0666419935816" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">3</text>
+<circle cx="696.0" cy="465.0" r="23" fill="#007565" stroke="none" stroke-width="1.8"/>
+<text x="696.0" y="472.0" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">4</text>
+<circle cx="748.0" cy="374.9333580064184" r="23" fill="#007565" stroke="none" stroke-width="1.8"/>
+<text x="748.0" y="381.9333580064184" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">5</text>
+<circle cx="852.0" cy="374.9333580064184" r="23" fill="#007565" stroke="none" stroke-width="1.8"/>
+<text x="852.0" y="381.9333580064184" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">6</text>
+<text x="800" y="461" font-size="20" fill="#007565" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Local</text>
+<text x="800" y="485" font-size="20" fill="#007565" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">links</text>
+<path d="M1281.7383325620174 393.5854287784992L1217.2616674379826 447.4145712215008" stroke="#754592" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6" marker-end="url(#m3)"/>
+<path d="M1326.2616674379826 393.5854287784992L1390.7383325620174 447.4145712215008" stroke="#754592" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6" marker-end="url(#m3)"/>
+<path d="M1180.340621451947 491.02204269409043L1151.659378548053 539.9779573059096" stroke="#754592" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6" marker-end="url(#m3)"/>
+<path d="M1209.659378548053 491.02204269409043L1238.340621451947 539.9779573059096" stroke="#754592" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6" marker-end="url(#m3)"/>
+<path d="M1413.0 495.0L1413.0 536.0" stroke="#754592" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6" marker-end="url(#m3)"/>
+<circle cx="1304" cy="375" r="24" fill="#754592" stroke="none" stroke-width="1.8"/>
+<text x="1304" y="382" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">P</text>
+<circle cx="1195" cy="466" r="24" fill="#754592" stroke="none" stroke-width="1.8"/>
+<text x="1195" y="473" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">A</text>
+<circle cx="1413" cy="466" r="24" fill="#754592" stroke="none" stroke-width="1.8"/>
+<text x="1413" y="473" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">B</text>
+<circle cx="1137" cy="565" r="24" fill="#754592" stroke="none" stroke-width="1.8"/>
+<text x="1137" y="572" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">A1</text>
+<circle cx="1253" cy="565" r="24" fill="#754592" stroke="none" stroke-width="1.8"/>
+<text x="1253" y="572" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">A2</text>
+<circle cx="1413" cy="565" r="24" fill="#754592" stroke="none" stroke-width="1.8"/>
+<text x="1413" y="572" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">B1</text>
+<rect x="54" y="841" width="1492" height="76" rx="14" fill="#132D42" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="82" y="888" font-size="23" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Possible hybrid</text>
+<text x="330" y="888" font-size="22" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Persistent lead</text>
+<path d="M505 880L563 880" stroke="#FFFFFF" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#m7)"/>
+<text x="592" y="888" font-size="22" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Temporary teams</text>
+<path d="M791 880L848 880" stroke="#FFFFFF" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#m7)"/>
+<text x="880" y="888" font-size="22" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Peer exchange</text>
+<path d="M1059 880L1116 880" stroke="#FFFFFF" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#m7)"/>
+<text x="1145" y="888" font-size="22" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Independent review</text>
+<path d="M54 936H1546" stroke="#CDDADD" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="54" y="971" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">A shared bus transports information. Authority depends on who can assign work, choose a result or stop the run.</text>
+<text x="1546" y="971" font-size="16" fill="#455F70" text-anchor="end" font-family="Menlo, monospace" font-weight="700">SWARM LAB     •     0.4 ALPHA</text>
+</svg>

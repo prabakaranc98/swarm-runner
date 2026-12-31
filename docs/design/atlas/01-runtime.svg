@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-labelledby="title desc"><title id="title">How a run reaches the agents</title><desc id="desc">The study selects one of two execution paths. The host enforces limits and records both paths.</desc><defs>
+<marker id="m0" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#455F70" stroke-width="2.4"/></marker>
+<marker id="m1" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#007565" stroke-width="2.4"/></marker>
+<marker id="m2" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#225BB0" stroke-width="2.4"/></marker>
+<marker id="m3" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#754592" stroke-width="2.4"/></marker>
+<marker id="m4" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#AE452B" stroke-width="2.4"/></marker>
+<marker id="m5" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#8BA3AE" stroke-width="2.4"/></marker>
+<marker id="m6" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#132D42" stroke-width="2.4"/></marker>
+<marker id="m7" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#FFFFFF" stroke-width="2.4"/></marker>
+</defs>
+<rect x="0" y="0" width="1600" height="1000" rx="0" fill="#F4F7F7" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<circle cx="57" cy="42" r="5" fill="#007565" stroke="none" stroke-width="1.8"/>
+<circle cx="70" cy="42" r="5" fill="#225BB0" stroke="none" stroke-width="1.8"/>
+<circle cx="83" cy="42" r="5" fill="#754592" stroke="none" stroke-width="1.8"/>
+<text x="106" y="48" font-size="17" fill="#455F70" text-anchor="start" font-family="Menlo, monospace" font-weight="700">SWARM RUNNER    /    SYSTEM DESIGN</text>
+<text x="1546" y="48" font-size="18" fill="#455F70" text-anchor="end" font-family="Menlo, monospace" font-weight="700">01   /   04</text>
+<text x="52" y="111" font-size="48" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">How a run reaches the agents</text>
+<text x="54" y="152" font-size="23" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">The study selects one of two execution paths. The host enforces limits and records both paths.</text>
+<rect x="54" y="188" width="1492" height="96" rx="14" fill="#132D42" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="83" y="229" font-size="27" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Study definition</text>
+<text x="83" y="258" font-size="19" fill="#C6DEE9" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">SDK or lab UI</text>
+<path d="M375 210v52" stroke="#496173" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="398" y="228" font-size="21" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Goal</text>
+<text x="398" y="257" font-size="19" fill="#D7E6EC" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Inputs and evaluator</text>
+<path d="M661 210v52" stroke="#496173" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="684" y="228" font-size="21" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Roster</text>
+<text x="684" y="257" font-size="19" fill="#D7E6EC" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Models, roles and tools</text>
+<path d="M947 210v52" stroke="#496173" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="970" y="228" font-size="21" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Network</text>
+<text x="970" y="257" font-size="19" fill="#D7E6EC" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Who can reach whom</text>
+<path d="M1233 210v52" stroke="#496173" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1256" y="228" font-size="21" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Limits</text>
+<text x="1256" y="257" font-size="19" fill="#D7E6EC" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Rounds, slots and spend</text>
+<path d="M320 284L320 323" stroke="#225BB0" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m2)"/>
+<path d="M1076 284L1076 323" stroke="#007565" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m1)"/>
+<rect x="54" y="330" width="532" height="485" rx="14" fill="#FFFFFF" stroke="#CDDADD" stroke-width="1.7" stroke-dasharray="none"/>
+<rect x="612" y="330" width="934" height="485" rx="14" fill="#FFFFFF" stroke="#CDDADD" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="82" y="371" font-size="17" fill="#225BB0" text-anchor="start" font-family="Menlo, monospace" font-weight="700">A   /   SOCIAL STUDIES</text>
+<text x="640" y="371" font-size="17" fill="#007565" text-anchor="start" font-family="Menlo, monospace" font-weight="700">B   /   TOOL-USING TEAMS</text>
+<text x="82" y="410" font-size="29" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Neighbor interaction</text>
+<text x="640" y="410" font-size="29" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Swarm harness</text>
+<rect x="82" y="436" width="476" height="88" rx="12" fill="#E7EFFC" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="320.0" y="476.0" font-size="23" fill="#225BB0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Snapshot each inbox</text>
+<text x="320.0" y="504.0" font-size="19" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Prior messages and private state</text>
+<path d="M320 525L320 554" stroke="#225BB0" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m2)"/>
+<rect x="82" y="560" width="476" height="88" rx="12" fill="#E7EFFC" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="320.0" y="600.0" font-size="23" fill="#225BB0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Ask the scheduled speakers</text>
+<text x="320.0" y="628.0" font-size="19" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Each model chooses what to say</text>
+<path d="M320 649L320 678" stroke="#225BB0" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m2)"/>
+<rect x="82" y="684" width="476" height="88" rx="12" fill="#E7EFFC" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="320.0" y="724.0" font-size="23" fill="#225BB0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Publish the batch</text>
+<text x="320.0" y="752.0" font-size="19" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Route messages, record stances, score</text>
+<path d="M136 774v19H67V480h12" stroke="#225BB0" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m2)"/>
+<rect x="640" y="436" width="392" height="88" rx="12" fill="#E1F4ED" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="836.0" y="476.0" font-size="23" fill="#007565" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Scheduler</text>
+<text x="836.0" y="504.0" font-size="19" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Rounds or independent activation</text>
+<rect x="1120" y="436" width="398" height="88" rx="12" fill="#E1F4ED" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1319.0" y="476.0" font-size="23" fill="#007565" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Individual agent harness</text>
+<text x="1319.0" y="504.0" font-size="19" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Private memory, tools, model and plan</text>
+<path d="M1035 480L1113 480" stroke="#007565" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m1)"/>
+<rect x="1120" y="573" width="398" height="88" rx="12" fill="#E1F4ED" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="1319.0" y="613.0" font-size="23" fill="#007565" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Agent action</text>
+<text x="1319.0" y="641.0" font-size="19" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Speak, use a tool, write, wait or pass</text>
+<path d="M1319 526L1319 567" stroke="#007565" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m1)"/>
+<rect x="640" y="573" width="392" height="88" rx="12" fill="#E1F4ED" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="836.0" y="613.0" font-size="23" fill="#007565" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Validate and apply</text>
+<text x="836.0" y="641.0" font-size="19" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Permissions, budget and file versions</text>
+<path d="M1118 617L1040 617" stroke="#007565" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m1)"/>
+<path d="M836 573V531" stroke="#007565" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m1)"/>
+<path d="M836 663L836 697" stroke="#007565" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m1)"/>
+<rect x="640" y="703" width="878" height="85" rx="14" fill="#E7EFFC" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="786" y="738" font-size="22" fill="#225BB0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Messages</text>
+<text x="786" y="766" font-size="18" fill="#455F70" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Requests and evidence</text>
+<text x="1079" y="738" font-size="22" fill="#225BB0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Task board</text>
+<text x="1079" y="766" font-size="18" fill="#455F70" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Owners and revisions</text>
+<path d="M932 720v50" stroke="#CDDADD" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1372" y="738" font-size="22" fill="#225BB0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Shared files</text>
+<text x="1372" y="766" font-size="18" fill="#455F70" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Versioned outputs</text>
+<path d="M1225 720v50" stroke="#CDDADD" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M1518 746h14V481h-10" stroke="#225BB0" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m2)"/>
+<path d="M320 816L320 844" stroke="#455F70" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m0)"/>
+<path d="M1076 816L1076 844" stroke="#455F70" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#m0)"/>
+<rect x="54" y="850" width="1492" height="66" rx="14" fill="#132D42" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="83" y="891" font-size="23" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Operator view</text>
+<text x="332" y="891" font-size="21" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Run events and traces</text>
+<text x="672" y="891" font-size="21" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Agent activity and cost</text>
+<text x="1019" y="891" font-size="21" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Study outcomes and saved outputs</text>
+<path d="M54 936H1546" stroke="#CDDADD" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="54" y="971" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Source   •   SwarmEngine, SwarmRunner, SwarmHarness, AgentScheduler and AgentHarness</text>
+<text x="1546" y="971" font-size="16" fill="#455F70" text-anchor="end" font-family="Menlo, monospace" font-weight="700">SWARM LAB     •     0.4 ALPHA</text>
+</svg>

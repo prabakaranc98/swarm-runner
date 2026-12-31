@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-labelledby="title desc"><title id="title">How a persistent agent could grow a team</title><desc id="desc">Proposed lifecycle for bounded recursive delegation. The current runtime fixes membership when a run starts.</desc><defs>
+<marker id="m0" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#455F70" stroke-width="2.4"/></marker>
+<marker id="m1" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#007565" stroke-width="2.4"/></marker>
+<marker id="m2" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#225BB0" stroke-width="2.4"/></marker>
+<marker id="m3" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#754592" stroke-width="2.4"/></marker>
+<marker id="m4" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#AE452B" stroke-width="2.4"/></marker>
+<marker id="m5" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#8BA3AE" stroke-width="2.4"/></marker>
+<marker id="m6" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#132D42" stroke-width="2.4"/></marker>
+<marker id="m7" orient="auto" markerUnits="userSpaceOnUse" refX="10" refY="6" markerWidth="13" markerHeight="12"><path d="M1 1L10 6 1 11" fill="none" stroke="#FFFFFF" stroke-width="2.4"/></marker>
+</defs>
+<rect x="0" y="0" width="1600" height="1000" rx="0" fill="#F4F7F7" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<circle cx="57" cy="42" r="5" fill="#007565" stroke="none" stroke-width="1.8"/>
+<circle cx="70" cy="42" r="5" fill="#225BB0" stroke="none" stroke-width="1.8"/>
+<circle cx="83" cy="42" r="5" fill="#754592" stroke="none" stroke-width="1.8"/>
+<text x="106" y="48" font-size="17" fill="#455F70" text-anchor="start" font-family="Menlo, monospace" font-weight="700">SWARM RUNNER    /    SYSTEM DESIGN</text>
+<text x="1546" y="48" font-size="18" fill="#455F70" text-anchor="end" font-family="Menlo, monospace" font-weight="700">04   /   04</text>
+<text x="52" y="111" font-size="48" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">How a persistent agent could grow a team</text>
+<text x="54" y="152" font-size="23" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Proposed lifecycle for bounded recursive delegation. The current runtime fixes membership when a run starts.</text>
+<rect x="54" y="190" width="1492" height="101" rx="14" fill="#132D42" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="83" y="232" font-size="27" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Persistent project</text>
+<text x="83" y="263" font-size="19" fill="#C6DEE9" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Survives individual runs</text>
+<path d="M402 212v56" stroke="#506979" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="424" y="231" font-size="21" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Stable identity</text>
+<text x="424" y="262" font-size="19" fill="#D7E6EC" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Project and member IDs</text>
+<path d="M763 212v56" stroke="#506979" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="785" y="231" font-size="21" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Approved memory</text>
+<text x="785" y="262" font-size="19" fill="#D7E6EC" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Versioned decisions and files</text>
+<path d="M1124 212v56" stroke="#506979" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1146" y="231" font-size="21" fill="#FFFFFF" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Shared limits</text>
+<text x="1146" y="262" font-size="19" fill="#D7E6EC" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Total cost, active slots and depth</text>
+<path d="M264 292L264 339" stroke="#754592" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#m3)"/>
+<path d="M1336 342V298" stroke="#754592" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#m3)"/>
+<rect x="54" y="348" width="420" height="98" rx="12" fill="#F3EBF9" stroke="#754592" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="264.0" y="393.0" font-size="23" fill="#754592" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">1   Request help</text>
+<text x="264.0" y="421.0" font-size="19" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Goal, evidence, deadline and scope</text>
+<rect x="590" y="348" width="420" height="98" rx="12" fill="#F3EBF9" stroke="#754592" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="800.0" y="393.0" font-size="23" fill="#754592" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">2   Admit or decline</text>
+<text x="800.0" y="421.0" font-size="19" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Reserve spend and narrow access</text>
+<rect x="1126" y="348" width="420" height="98" rx="12" fill="#F3EBF9" stroke="#754592" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="1336.0" y="393.0" font-size="23" fill="#754592" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">5   Verify and integrate</text>
+<text x="1336.0" y="421.0" font-size="19" fill="#142D40" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Return output and unused allowance</text>
+<path d="M479 397L582 397" stroke="#754592" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#m3)"/>
+<path d="M800 449L800 512" stroke="#754592" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#m3)"/>
+<path d="M1336 512L1336 453" stroke="#754592" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#m3)"/>
+<rect x="54" y="522" width="420" height="262" rx="14" fill="#FFFFFF" stroke="#CDDADD" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="80" y="565" font-size="17" fill="#AE452B" text-anchor="start" font-family="Menlo, monospace" font-weight="700">WHEN ADMISSION FAILS</text>
+<text x="80" y="612" font-size="25" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Keep the parent runnable</text>
+<text x="80" y="655" font-size="20" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Return the reason for denial.</text>
+<text x="80" y="686" font-size="20" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Let the parent narrow the task,</text>
+<text x="80" y="717" font-size="20" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">continue alone or stop.</text>
+<path d="M590 418H536V654H481" stroke="#AE452B" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#m4)"/>
+<rect x="590" y="522" width="420" height="262" rx="14" fill="#FFFFFF" stroke="#754592" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="616" y="563" font-size="17" fill="#754592" text-anchor="start" font-family="Menlo, monospace" font-weight="700">3   /   ACTIVATE WORKERS</text>
+<path d="M777.6423084360567 626.1877353017695L718.3576915639433 669.8122646982305" stroke="#754592" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6" marker-end="url(#m3)"/>
+<path d="M824.3576915639433 626.1877353017695L883.6423084360567 669.8122646982305" stroke="#754592" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6" marker-end="url(#m3)"/>
+<circle cx="801" cy="609" r="24" fill="#754592" stroke="none" stroke-width="1.8"/>
+<text x="801" y="616" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">A</text>
+<circle cx="695" cy="687" r="24" fill="#754592" stroke="none" stroke-width="1.8"/>
+<text x="695" y="694" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">A1</text>
+<circle cx="907" cy="687" r="24" fill="#754592" stroke="none" stroke-width="1.8"/>
+<text x="907" y="694" font-size="19" fill="#FFFFFF" text-anchor="middle" font-family="Menlo, monospace" font-weight="700">A2</text>
+<text x="800" y="755" font-size="20" fill="#455F70" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Each child gets a private context.</text>
+<path d="M593 693h-35V484h140V453" stroke="#754592" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#m3)"/>
+<text x="678" y="510" font-size="17" fill="#754592" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Request child</text>
+<rect x="1126" y="522" width="420" height="262" rx="14" fill="#FFFFFF" stroke="#754592" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="1152" y="563" font-size="17" fill="#754592" text-anchor="start" font-family="Menlo, monospace" font-weight="700">4   /   JOIN AND RETIRE</text>
+<text x="1152" y="610" font-size="25" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Reconcile child results</text>
+<text x="1152" y="649" font-size="20" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Collect receipts and failures.</text>
+<text x="1152" y="680" font-size="20" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Transfer any unfinished claims.</text>
+<text x="1152" y="711" font-size="20" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Revoke the worker’s access.</text>
+<text x="1152" y="742" font-size="20" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Reject late writes after exit.</text>
+<path d="M1015 652L1118 652" stroke="#754592" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 7" marker-end="url(#m3)"/>
+<rect x="54" y="830" width="1492" height="87" rx="14" fill="#E1F4ED" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="81" y="865" font-size="22" fill="#007565" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">Available today</text>
+<text x="81" y="895" font-size="18" fill="#007565" text-anchor="start" font-family="Menlo, monospace" font-weight="400">SDK carry_forward</text>
+<text x="386" y="866" font-size="23" fill="#142D40" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700">A verified shared output can move to named readers in the next run.</text>
+<text x="386" y="896" font-size="20" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">A new roster starts with its own permissions. Private memory stays in the original run.</text>
+<path d="M54 936H1546" stroke="#CDDADD" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="54" y="971" font-size="19" fill="#455F70" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400">Design rule   •   A waiting parent releases its execution slot. Nested work draws from one shared budget.</text>
+<text x="1546" y="971" font-size="16" fill="#455F70" text-anchor="end" font-family="Menlo, monospace" font-weight="700">SWARM LAB     •     0.4 ALPHA</text>
+</svg>
