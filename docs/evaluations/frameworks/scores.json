@@ -1,0 +1,7690 @@
+{
+  "model": "claude-sonnet-5-6",
+  "versions": {
+    "agno": "2.9.0",
+    "anthropic": "0.125.0",
+    "camel-ai": "0.2.90",
+    "langchain": "1.7.1",
+    "langchain-anthropic": "1.9.3",
+    "langgraph": "1.3.6",
+    "mcp": "1.30.0"
+  },
+  "max_output": 1536,
+  "engine": "d7e2a5c5586e3c535d19340dd035192eed3adc792156c44d419ff8614372911f",
+  "implementation": {
+    "adapters.py": "81f45d41d7c0c27921f38c8138bdcddd26891444dd9ae7f5e636ebd428c91e57",
+    "problems.py": "9d6ab7e378548b5c833b31c8e40e28923c602de7cb07ee8d9ef6fac7e1ed449d",
+    "protocol.py": "43e7669912fb0f5c4ccd286ede3e4e65035db6e1a9479b302fb052e82807c87a",
+    "run.py": "7de258a9293d9e0f5db1e3b0b7f3e7b2bf1087aa6764a5c627af4c76405b8aa9",
+    "audit.py": "04e07354a5e52c43e07224659507921ac60f9cf7a0bba8d551820e48ccbacbe5",
+    "extend.py": "1a1ec05625088f8214db06408ac08619cbda4abee3e7b7d17b6aeab9dc3e042a",
+    "extended_grants.py": "eae10d2e1cd8e1b5cacc8c95fefcea796f40ca031bacc34d988101257dad05a7"
+  },
+  "problems": {
+    "assignment": "ccf764c2f497c91a3abcd58aa05eb38d4f4c0cd2fe1cf773cec44ecdeca7afff",
+    "grants": "ea99c0bede4def499ba8d7607abd9edc5b0c23709bdf78ab68924b80217c6ede",
+    "reconciliation": "a18643952cf96c84c20339cc7cb834ad40a7abf51a30f22fed1fe70352c7ea1e",
+    "grantsXL": "af58a57e71d02af03d96bac5896b1005e510aa26d64ee9e6d0c8dd674e5ab545"
+  },
+  "cap": 5.75,
+  "teams": [
+    {
+      "arm": "camel",
+      "id": "assignment-vote-0-camel",
+      "pattern": "vote",
+      "priority": [
+        "a0",
+        "a1",
+        "a3",
+        "a4",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a0",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 10.426,
+      "errors": {},
+      "cost": 0.07697,
+      "inputs": 11080,
+      "outputs": 5481,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.643,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.006,
+          1.284,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.006,
+          1.024,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.006,
+          1.696,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.013,
+          1.102,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.713,
+          3.961,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.723,
+          3.633,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.732,
+          5.117,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.741,
+          3.789,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.751,
+          4.025,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          6.861,
+          3.388,
+          "a0"
+        ],
+        [
+          "a1",
+          "ballot",
+          6.871,
+          3.408,
+          "a0"
+        ],
+        [
+          "a2",
+          "ballot",
+          6.881,
+          3.242,
+          "a0"
+        ],
+        [
+          "a3",
+          "ballot",
+          6.891,
+          3.159,
+          "a0"
+        ],
+        [
+          "a4",
+          "ballot",
+          6.9,
+          2.993,
+          "a0"
+        ]
+      ]
+    },
+    {
+      "arm": "langchain",
+      "id": "assignment-vote-0-langchain",
+      "pattern": "vote",
+      "priority": [
+        "a0",
+        "a1",
+        "a3",
+        "a4",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a0",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 9.894,
+      "errors": {},
+      "cost": 0.0751,
+      "inputs": 11235,
+      "outputs": 5263,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.338,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.0,
+          1.171,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.113,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.846,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.001,
+          1.295,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.855,
+          3.18,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.856,
+          3.752,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.856,
+          4.251,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.857,
+          3.963,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.857,
+          3.55,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          6.115,
+          3.519,
+          "a0"
+        ],
+        [
+          "a1",
+          "ballot",
+          6.116,
+          3.617,
+          "a0"
+        ],
+        [
+          "a2",
+          "ballot",
+          6.117,
+          3.269,
+          "a0"
+        ],
+        [
+          "a3",
+          "ballot",
+          6.118,
+          3.145,
+          "a0"
+        ],
+        [
+          "a4",
+          "ballot",
+          6.118,
+          2.986,
+          "a0"
+        ]
+      ]
+    },
+    {
+      "arm": "runner",
+      "id": "assignment-vote-0-runner",
+      "pattern": "vote",
+      "priority": [
+        "a0",
+        "a1",
+        "a3",
+        "a4",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 2,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a0",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 9.837,
+      "errors": {},
+      "cost": 0.07575,
+      "inputs": 11240,
+      "outputs": 5327,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.346,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.0,
+          1.425,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.385,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.002,
+          1.756,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.003,
+          1.083,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.761,
+          3.437,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.762,
+          3.922,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.762,
+          3.668,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.763,
+          3.434,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.763,
+          3.871,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          5.688,
+          4.131,
+          "a0"
+        ],
+        [
+          "a1",
+          "ballot",
+          5.688,
+          3.911,
+          "a0"
+        ],
+        [
+          "a2",
+          "ballot",
+          5.689,
+          3.645,
+          "a0"
+        ],
+        [
+          "a3",
+          "ballot",
+          5.69,
+          3.25,
+          "a0"
+        ],
+        [
+          "a4",
+          "ballot",
+          5.69,
+          3.221,
+          "a0"
+        ]
+      ]
+    },
+    {
+      "arm": "agno",
+      "id": "assignment-vote-0-agno",
+      "pattern": "vote",
+      "priority": [
+        "a0",
+        "a1",
+        "a3",
+        "a4",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a0",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 10.581,
+      "errors": {},
+      "cost": 0.07178,
+      "inputs": 10665,
+      "outputs": 5045,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.214,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.002,
+          0.963,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.003,
+          1.09,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.004,
+          1.454,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.005,
+          1.123,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.46,
+          3.303,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.461,
+          3.743,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.462,
+          3.328,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.463,
+          5.275,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.464,
+          3.821,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          6.74,
+          2.599,
+          "a0"
+        ],
+        [
+          "a1",
+          "ballot",
+          6.746,
+          2.081,
+          "a0"
+        ],
+        [
+          "a2",
+          "ballot",
+          6.748,
+          2.943,
+          "a0"
+        ],
+        [
+          "a3",
+          "ballot",
+          6.749,
+          3.82,
+          "a0"
+        ],
+        [
+          "a4",
+          "ballot",
+          6.75,
+          3.081,
+          "a0"
+        ]
+      ]
+    },
+    {
+      "arm": "camel",
+      "id": "assignment-lead-0-camel",
+      "pattern": "lead",
+      "priority": [
+        "a0",
+        "a1",
+        "a3",
+        "a4",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 11.657,
+      "errors": {},
+      "cost": 0.04967,
+      "inputs": 7350,
+      "outputs": 3497,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.427,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.01,
+          1.458,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.019,
+          1.381,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.028,
+          1.23,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.037,
+          1.336,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.478,
+          3.425,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          4.914,
+          3.993,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          4.923,
+          3.451,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          4.932,
+          3.938,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          4.94,
+          3.886,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          8.917,
+          2.729,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "runner",
+      "id": "assignment-lead-0-runner",
+      "pattern": "lead",
+      "priority": [
+        "a0",
+        "a1",
+        "a3",
+        "a4",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 12.363,
+      "errors": {},
+      "cost": 0.050962,
+      "inputs": 7341,
+      "outputs": 3628,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.486,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.455,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.717,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.002,
+          1.309,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.002,
+          1.241,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.72,
+          3.607,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          5.33,
+          3.503,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          5.331,
+          3.642,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          5.331,
+          3.934,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          5.332,
+          3.658,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          9.267,
+          3.042,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "langchain",
+      "id": "assignment-lead-0-langchain",
+      "pattern": "lead",
+      "priority": [
+        "a0",
+        "a1",
+        "a3",
+        "a4",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 11.68,
+      "errors": {},
+      "cost": 0.047616,
+      "inputs": 6723,
+      "outputs": 3417,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.308,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.554,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.182,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.089,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.002,
+          1.128,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.559,
+          3.14,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          4.706,
+          4.008,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          4.706,
+          3.615,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          4.707,
+          4.094,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          4.707,
+          3.289,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          8.805,
+          2.859,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "agno",
+      "id": "assignment-lead-0-agno",
+      "pattern": "lead",
+      "priority": [
+        "a0",
+        "a1",
+        "a3",
+        "a4",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 12.723,
+      "errors": {},
+      "cost": 0.04965,
+      "inputs": 7130,
+      "outputs": 3539,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.424,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.305,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.002,
+          1.375,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.003,
+          1.239,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.005,
+          1.391,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.427,
+          4.559,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          5.988,
+          3.866,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          5.989,
+          3.527,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          5.99,
+          3.1,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          5.991,
+          3.583,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          9.856,
+          2.865,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "agno",
+      "id": "grants-lead-0-agno",
+      "pattern": "lead",
+      "priority": [
+        "a2",
+        "a4",
+        "a0",
+        "a3",
+        "a1"
+      ],
+      "rep": 0,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 21.508,
+      "errors": {},
+      "cost": 0.076582,
+      "inputs": 7391,
+      "outputs": 6180,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.635,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.465,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.002,
+          1.259,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.003,
+          1.46,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.004,
+          2.847,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          2.853,
+          6.584,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          9.44,
+          6.692,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          9.441,
+          7.68,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          9.441,
+          7.381,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          9.442,
+          7.905,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          17.349,
+          4.157,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "runner",
+      "id": "grants-lead-0-runner",
+      "pattern": "lead",
+      "priority": [
+        "a2",
+        "a4",
+        "a0",
+        "a3",
+        "a1"
+      ],
+      "rep": 0,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 21.323,
+      "errors": {},
+      "cost": 0.080366,
+      "inputs": 7443,
+      "outputs": 6548,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.714,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.0,
+          1.428,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.141,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.537,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.002,
+          1.753,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.756,
+          6.856,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          8.615,
+          7.959,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          8.616,
+          8.195,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          8.616,
+          7.8,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          8.617,
+          7.757,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          16.814,
+          4.497,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "langchain",
+      "id": "grants-lead-0-langchain",
+      "pattern": "lead",
+      "priority": [
+        "a2",
+        "a4",
+        "a0",
+        "a3",
+        "a1"
+      ],
+      "rep": 0,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 2,
+      "correct_candidates": 4,
+      "initial_exact": false,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": true,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 24.12,
+      "errors": {},
+      "cost": 0.086378,
+      "inputs": 7674,
+      "outputs": 7103,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.693,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.232,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.163,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.835,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.002,
+          2.015,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          2.02,
+          8.048,
+          "miss"
+        ],
+        [
+          "a1",
+          "review",
+          10.076,
+          8.008,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          10.076,
+          8.207,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          10.076,
+          8.486,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          10.076,
+          7.875,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          18.567,
+          5.5,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "camel",
+      "id": "grants-lead-0-camel",
+      "pattern": "lead",
+      "priority": [
+        "a2",
+        "a4",
+        "a0",
+        "a3",
+        "a1"
+      ],
+      "rep": 0,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 23.719,
+      "errors": {},
+      "cost": 0.081986,
+      "inputs": 7213,
+      "outputs": 6756,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.498,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.009,
+          1.248,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.018,
+          1.017,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.027,
+          1.754,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.035,
+          1.994,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          2.04,
+          6.663,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          8.713,
+          8.38,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          8.722,
+          7.057,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          8.731,
+          7.126,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          8.739,
+          8.268,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          17.104,
+          6.605,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "runner",
+      "id": "grants-vote-0-runner",
+      "pattern": "vote",
+      "priority": [
+        "a2",
+        "a4",
+        "a0",
+        "a3",
+        "a1"
+      ],
+      "rep": 0,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a2",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 14.596,
+      "errors": {},
+      "cost": 0.10203,
+      "inputs": 14020,
+      "outputs": 7399,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.777,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.0,
+          1.505,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.951,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.402,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.007,
+          1.945,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.955,
+          7.191,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.956,
+          6.467,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.956,
+          7.922,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.957,
+          6.968,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.958,
+          7.095,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          9.882,
+          4.406,
+          "a2"
+        ],
+        [
+          "a1",
+          "ballot",
+          9.883,
+          2.076,
+          "a2"
+        ],
+        [
+          "a2",
+          "ballot",
+          9.883,
+          2.38,
+          "a2"
+        ],
+        [
+          "a3",
+          "ballot",
+          9.883,
+          2.448,
+          "a2"
+        ],
+        [
+          "a4",
+          "ballot",
+          9.884,
+          4.705,
+          "a2"
+        ]
+      ]
+    },
+    {
+      "arm": "langchain",
+      "id": "grants-vote-0-langchain",
+      "pattern": "vote",
+      "priority": [
+        "a2",
+        "a4",
+        "a0",
+        "a3",
+        "a1"
+      ],
+      "rep": 0,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a2",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 14.242,
+      "errors": {},
+      "cost": 0.10106,
+      "inputs": 14420,
+      "outputs": 7222,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.794,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.0,
+          1.42,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          2.143,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.567,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.001,
+          2.986,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          2.996,
+          7.347,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          2.997,
+          6.677,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          2.997,
+          5.835,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          2.998,
+          6.993,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          2.998,
+          5.766,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          10.356,
+          2.469,
+          "a2"
+        ],
+        [
+          "a1",
+          "ballot",
+          10.356,
+          1.842,
+          "a2"
+        ],
+        [
+          "a2",
+          "ballot",
+          10.357,
+          3.87,
+          "a2"
+        ],
+        [
+          "a3",
+          "ballot",
+          10.357,
+          2.26,
+          "a2"
+        ],
+        [
+          "a4",
+          "ballot",
+          10.358,
+          3.818,
+          "a2"
+        ]
+      ]
+    },
+    {
+      "arm": "agno",
+      "id": "grants-vote-0-agno",
+      "pattern": "vote",
+      "priority": [
+        "a2",
+        "a4",
+        "a0",
+        "a3",
+        "a1"
+      ],
+      "rep": 0,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 2,
+      "correct_candidates": 4,
+      "initial_exact": false,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a2",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": true,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 17.059,
+      "errors": {},
+      "cost": 0.11733,
+      "inputs": 13260,
+      "outputs": 9081,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.725,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.002,
+          1.339,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.003,
+          2.144,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.004,
+          1.407,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.005,
+          2.571,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          2.578,
+          7.722,
+          "miss"
+        ],
+        [
+          "a1",
+          "propose",
+          2.579,
+          7.252,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          2.58,
+          6.418,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          2.581,
+          6.883,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          2.582,
+          6.312,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          10.304,
+          5.582,
+          "a2"
+        ],
+        [
+          "a1",
+          "ballot",
+          10.305,
+          5.733,
+          "a2"
+        ],
+        [
+          "a2",
+          "ballot",
+          10.306,
+          5.457,
+          "a2"
+        ],
+        [
+          "a3",
+          "ballot",
+          10.307,
+          6.749,
+          "a2"
+        ],
+        [
+          "a4",
+          "ballot",
+          10.308,
+          4.889,
+          "a2"
+        ]
+      ]
+    },
+    {
+      "arm": "camel",
+      "id": "grants-vote-0-camel",
+      "pattern": "vote",
+      "priority": [
+        "a2",
+        "a4",
+        "a0",
+        "a3",
+        "a1"
+      ],
+      "rep": 0,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a2",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 14.849,
+      "errors": {},
+      "cost": 0.09749,
+      "inputs": 13400,
+      "outputs": 7069,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.895,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.009,
+          1.301,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.019,
+          2.064,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.029,
+          1.336,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.038,
+          1.628,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          2.093,
+          6.769,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          2.102,
+          6.526,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          2.112,
+          5.695,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          2.121,
+          7.873,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          2.13,
+          8.104,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          10.245,
+          4.586,
+          "a2"
+        ],
+        [
+          "a1",
+          "ballot",
+          10.256,
+          2.129,
+          "a2"
+        ],
+        [
+          "a2",
+          "ballot",
+          10.265,
+          2.294,
+          "a2"
+        ],
+        [
+          "a3",
+          "ballot",
+          10.274,
+          2.594,
+          "a2"
+        ],
+        [
+          "a4",
+          "ballot",
+          10.284,
+          2.471,
+          "a2"
+        ]
+      ]
+    },
+    {
+      "arm": "camel",
+      "id": "reconciliation-vote-0-camel",
+      "pattern": "vote",
+      "priority": [
+        "a1",
+        "a4",
+        "a0",
+        "a3",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "reconciliation",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        0
+      ],
+      "answer": [
+        9,
+        18,
+        0,
+        8,
+        2
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a1",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 10.068,
+      "errors": {},
+      "cost": 0.08728,
+      "inputs": 13260,
+      "outputs": 6076,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.672,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.011,
+          1.765,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.02,
+          1.43,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.03,
+          1.618,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.04,
+          1.669,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.787,
+          3.419,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.796,
+          3.573,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.806,
+          3.371,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.815,
+          4.205,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.825,
+          4.174,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          6.03,
+          3.931,
+          "a1"
+        ],
+        [
+          "a1",
+          "ballot",
+          6.039,
+          3.201,
+          "a1"
+        ],
+        [
+          "a2",
+          "ballot",
+          6.048,
+          3.84,
+          "a1"
+        ],
+        [
+          "a3",
+          "ballot",
+          6.057,
+          4.0,
+          "a1"
+        ],
+        [
+          "a4",
+          "ballot",
+          6.066,
+          3.349,
+          "a1"
+        ]
+      ]
+    },
+    {
+      "arm": "agno",
+      "id": "reconciliation-vote-0-agno",
+      "pattern": "vote",
+      "priority": [
+        "a1",
+        "a4",
+        "a0",
+        "a3",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "reconciliation",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        0
+      ],
+      "answer": [
+        9,
+        18,
+        0,
+        8,
+        2
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a1",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 10.241,
+      "errors": {},
+      "cost": 0.08275,
+      "inputs": 12185,
+      "outputs": 5838,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.653,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.002,
+          1.429,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.003,
+          1.484,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.004,
+          1.411,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.005,
+          1.672,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.679,
+          4.071,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.68,
+          3.574,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.681,
+          3.622,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.682,
+          4.837,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.683,
+          3.647,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          6.522,
+          3.668,
+          "a1"
+        ],
+        [
+          "a1",
+          "ballot",
+          6.523,
+          3.446,
+          "a1"
+        ],
+        [
+          "a2",
+          "ballot",
+          6.523,
+          3.362,
+          "a1"
+        ],
+        [
+          "a3",
+          "ballot",
+          6.524,
+          3.395,
+          "a1"
+        ],
+        [
+          "a4",
+          "ballot",
+          6.527,
+          3.198,
+          "a1"
+        ]
+      ]
+    },
+    {
+      "arm": "runner",
+      "id": "reconciliation-vote-0-runner",
+      "pattern": "vote",
+      "priority": [
+        "a1",
+        "a4",
+        "a0",
+        "a3",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "reconciliation",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        0
+      ],
+      "answer": [
+        9,
+        18,
+        0,
+        8,
+        2
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a1",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 10.342,
+      "errors": {},
+      "cost": 0.08818,
+      "inputs": 12210,
+      "outputs": 6376,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.443,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.511,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.521,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.002,
+          1.391,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.007,
+          1.723,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.733,
+          4.164,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.734,
+          3.889,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.734,
+          3.953,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.735,
+          4.162,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.735,
+          3.46,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          5.9,
+          3.998,
+          "a1"
+        ],
+        [
+          "a1",
+          "ballot",
+          5.9,
+          4.18,
+          "a1"
+        ],
+        [
+          "a2",
+          "ballot",
+          5.901,
+          3.738,
+          "a1"
+        ],
+        [
+          "a3",
+          "ballot",
+          5.901,
+          4.434,
+          "a1"
+        ],
+        [
+          "a4",
+          "ballot",
+          5.902,
+          3.798,
+          "a1"
+        ]
+      ]
+    },
+    {
+      "arm": "langchain",
+      "id": "reconciliation-vote-0-langchain",
+      "pattern": "vote",
+      "priority": [
+        "a1",
+        "a4",
+        "a0",
+        "a3",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "reconciliation",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        0
+      ],
+      "answer": [
+        9,
+        18,
+        0,
+        8,
+        2
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a1",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 9.669,
+      "errors": {},
+      "cost": 0.08426,
+      "inputs": 12095,
+      "outputs": 6007,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.558,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.0,
+          1.782,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.378,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.453,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.002,
+          1.255,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.79,
+          4.042,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.791,
+          4.156,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.791,
+          4.04,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.791,
+          4.183,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.792,
+          3.189,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          5.982,
+          3.673,
+          "a1"
+        ],
+        [
+          "a1",
+          "ballot",
+          5.983,
+          3.561,
+          "a1"
+        ],
+        [
+          "a2",
+          "ballot",
+          5.983,
+          3.568,
+          "a1"
+        ],
+        [
+          "a3",
+          "ballot",
+          5.984,
+          3.614,
+          "a1"
+        ],
+        [
+          "a4",
+          "ballot",
+          5.984,
+          3.318,
+          "a1"
+        ]
+      ]
+    },
+    {
+      "arm": "agno",
+      "id": "reconciliation-lead-0-agno",
+      "pattern": "lead",
+      "priority": [
+        "a1",
+        "a4",
+        "a0",
+        "a3",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "reconciliation",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        0
+      ],
+      "answer": [
+        9,
+        18,
+        0,
+        8,
+        2
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 15.63,
+      "errors": {},
+      "cost": 0.058242,
+      "inputs": 7601,
+      "outputs": 4304,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.693,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          2.875,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.002,
+          1.791,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.003,
+          1.713,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.004,
+          1.48,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          2.878,
+          4.248,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          7.129,
+          4.947,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          7.13,
+          4.92,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          7.131,
+          4.476,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          7.132,
+          3.804,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          12.078,
+          3.55,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "runner",
+      "id": "reconciliation-lead-0-runner",
+      "pattern": "lead",
+      "priority": [
+        "a1",
+        "a4",
+        "a0",
+        "a3",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "reconciliation",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        0
+      ],
+      "answer": [
+        9,
+        18,
+        0,
+        8,
+        2
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 14.433,
+      "errors": {},
+      "cost": 0.058242,
+      "inputs": 7641,
+      "outputs": 4296,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.662,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.806,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.897,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.002,
+          1.676,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.003,
+          1.502,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.9,
+          3.81,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          5.713,
+          5.078,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          5.714,
+          4.885,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          5.714,
+          4.592,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          5.715,
+          4.374,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          10.792,
+          3.628,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "camel",
+      "id": "reconciliation-lead-0-camel",
+      "pattern": "lead",
+      "priority": [
+        "a1",
+        "a4",
+        "a0",
+        "a3",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "reconciliation",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        0
+      ],
+      "answer": [
+        9,
+        18,
+        0,
+        8,
+        2
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 14.8,
+      "errors": {},
+      "cost": 0.059534,
+      "inputs": 7662,
+      "outputs": 4421,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.743,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.009,
+          1.858,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.018,
+          1.794,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.027,
+          1.846,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.036,
+          1.654,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.883,
+          4.214,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          6.109,
+          5.073,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          6.118,
+          4.374,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          6.127,
+          4.894,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          6.136,
+          4.311,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          11.193,
+          3.597,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "langchain",
+      "id": "reconciliation-lead-0-langchain",
+      "pattern": "lead",
+      "priority": [
+        "a1",
+        "a4",
+        "a0",
+        "a3",
+        "a2"
+      ],
+      "rep": 0,
+      "task": "reconciliation",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        0
+      ],
+      "answer": [
+        9,
+        18,
+        0,
+        8,
+        2
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 15.358,
+      "errors": {},
+      "cost": 0.060786,
+      "inputs": 7738,
+      "outputs": 4531,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.708,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.863,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.793,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.644,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.002,
+          1.699,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.866,
+          4.762,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          6.642,
+          4.896,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          6.642,
+          5.034,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          6.643,
+          4.833,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          6.643,
+          4.419,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          11.68,
+          3.624,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "camel",
+      "id": "assignment-lead-1-camel",
+      "pattern": "lead",
+      "priority": [
+        "a2",
+        "a4",
+        "a1",
+        "a3",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 11.848,
+      "errors": {},
+      "cost": 0.049218,
+      "inputs": 7334,
+      "outputs": 3455,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.671,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.005,
+          1.635,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.006,
+          1.426,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.006,
+          1.251,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.006,
+          1.516,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.681,
+          2.972,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          4.664,
+          3.02,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          4.673,
+          4.087,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          4.682,
+          4.076,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          4.691,
+          3.517,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          8.77,
+          2.921,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "agno",
+      "id": "assignment-lead-1-agno",
+      "pattern": "lead",
+      "priority": [
+        "a2",
+        "a4",
+        "a1",
+        "a3",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 12.573,
+      "errors": {},
+      "cost": 0.048252,
+      "inputs": 7141,
+      "outputs": 3397,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.47,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.0,
+          1.582,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.0,
+          1.688,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.295,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.001,
+          1.165,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.69,
+          3.943,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          5.635,
+          3.531,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          5.637,
+          3.375,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          5.638,
+          4.14,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          5.642,
+          3.29,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          9.78,
+          2.629,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "runner",
+      "id": "assignment-lead-1-runner",
+      "pattern": "lead",
+      "priority": [
+        "a2",
+        "a4",
+        "a1",
+        "a3",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 13.063,
+      "errors": {},
+      "cost": 0.050166,
+      "inputs": 7303,
+      "outputs": 3556,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.659,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.0,
+          1.576,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.637,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.591,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.01,
+          1.392,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.661,
+          4.145,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          5.808,
+          3.655,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          5.808,
+          3.537,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          5.809,
+          4.152,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          5.809,
+          3.48,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          9.962,
+          2.937,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "langchain",
+      "id": "assignment-lead-1-langchain",
+      "pattern": "lead",
+      "priority": [
+        "a2",
+        "a4",
+        "a1",
+        "a3",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 13.144,
+      "errors": {},
+      "cost": 0.050008,
+      "inputs": 7464,
+      "outputs": 3508,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.547,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.452,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.458,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.002,
+          1.241,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.002,
+          1.433,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.55,
+          3.892,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          5.45,
+          3.291,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          5.451,
+          4.473,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          5.451,
+          3.107,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          5.452,
+          3.878,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          9.928,
+          3.042,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "runner",
+      "id": "assignment-vote-1-runner",
+      "pattern": "vote",
+      "priority": [
+        "a2",
+        "a4",
+        "a1",
+        "a3",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a2",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 9.312,
+      "errors": {},
+      "cost": 0.07204,
+      "inputs": 10910,
+      "outputs": 5022,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.219,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.175,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.288,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.002,
+          1.109,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.002,
+          1.148,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.293,
+          3.817,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.293,
+          3.498,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.294,
+          4.205,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.294,
+          4.123,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.295,
+          3.468,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          5.503,
+          3.666,
+          "a2"
+        ],
+        [
+          "a1",
+          "ballot",
+          5.503,
+          3.151,
+          "a2"
+        ],
+        [
+          "a2",
+          "ballot",
+          5.504,
+          3.752,
+          "a2"
+        ],
+        [
+          "a3",
+          "ballot",
+          5.504,
+          3.109,
+          "a2"
+        ],
+        [
+          "a4",
+          "ballot",
+          5.505,
+          3.176,
+          "a2"
+        ]
+      ]
+    },
+    {
+      "arm": "agno",
+      "id": "assignment-vote-1-agno",
+      "pattern": "vote",
+      "priority": [
+        "a2",
+        "a4",
+        "a1",
+        "a3",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a2",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 9.618,
+      "errors": {},
+      "cost": 0.07394,
+      "inputs": 11205,
+      "outputs": 5153,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.316,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.403,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.002,
+          1.395,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.003,
+          1.364,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.004,
+          1.079,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.407,
+          3.751,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.408,
+          4.273,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.409,
+          3.94,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.41,
+          3.437,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.411,
+          3.743,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          5.684,
+          3.299,
+          "a2"
+        ],
+        [
+          "a1",
+          "ballot",
+          5.685,
+          2.924,
+          "a2"
+        ],
+        [
+          "a2",
+          "ballot",
+          5.686,
+          3.926,
+          "a2"
+        ],
+        [
+          "a3",
+          "ballot",
+          5.687,
+          3.185,
+          "a2"
+        ],
+        [
+          "a4",
+          "ballot",
+          5.688,
+          3.353,
+          "a2"
+        ]
+      ]
+    },
+    {
+      "arm": "langchain",
+      "id": "assignment-vote-1-langchain",
+      "pattern": "vote",
+      "priority": [
+        "a2",
+        "a4",
+        "a1",
+        "a3",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a2",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 10.235,
+      "errors": {},
+      "cost": 0.07488,
+      "inputs": 11085,
+      "outputs": 5271,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.246,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.962,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.368,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.002,
+          1.101,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.002,
+          1.186,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.97,
+          3.579,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.971,
+          3.747,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.972,
+          4.087,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.972,
+          3.83,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.973,
+          3.121,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          6.117,
+          3.213,
+          "a2"
+        ],
+        [
+          "a1",
+          "ballot",
+          6.118,
+          4.051,
+          "a2"
+        ],
+        [
+          "a2",
+          "ballot",
+          6.118,
+          3.384,
+          "a2"
+        ],
+        [
+          "a3",
+          "ballot",
+          6.119,
+          3.322,
+          "a2"
+        ],
+        [
+          "a4",
+          "ballot",
+          6.119,
+          3.149,
+          "a2"
+        ]
+      ]
+    },
+    {
+      "arm": "camel",
+      "id": "assignment-vote-1-camel",
+      "pattern": "vote",
+      "priority": [
+        "a2",
+        "a4",
+        "a1",
+        "a3",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "assignment",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        7,
+        27
+      ],
+      "answer": [
+        4,
+        0,
+        2,
+        3,
+        1
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a2",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 9.7,
+      "errors": {},
+      "cost": 0.0756,
+      "inputs": 11415,
+      "outputs": 5277,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.382,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.009,
+          1.545,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.017,
+          1.367,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.027,
+          1.233,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.036,
+          1.211,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.564,
+          4.149,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.573,
+          3.999,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.582,
+          4.072,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.592,
+          3.944,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.602,
+          4.501,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          6.115,
+          3.157,
+          "a2"
+        ],
+        [
+          "a1",
+          "ballot",
+          6.124,
+          3.521,
+          "a2"
+        ],
+        [
+          "a2",
+          "ballot",
+          6.133,
+          3.548,
+          "a2"
+        ],
+        [
+          "a3",
+          "ballot",
+          6.143,
+          2.784,
+          "a2"
+        ],
+        [
+          "a4",
+          "ballot",
+          6.152,
+          2.745,
+          "a2"
+        ]
+      ]
+    },
+    {
+      "arm": "langchain",
+      "id": "grants-vote-1-langchain",
+      "pattern": "vote",
+      "priority": [
+        "a2",
+        "a3",
+        "a4",
+        "a1",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 2,
+      "correct_candidates": 4,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a2",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 17.34,
+      "errors": {},
+      "cost": 0.11122,
+      "inputs": 13700,
+      "outputs": 8382,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.738,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.154,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.945,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.002,
+          1.628,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.003,
+          1.529,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          2.037,
+          6.974,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          2.038,
+          6.148,
+          "miss"
+        ],
+        [
+          "a2",
+          "propose",
+          2.038,
+          6.838,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          2.039,
+          8.734,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          2.04,
+          7.334,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          10.781,
+          6.488,
+          "a2"
+        ],
+        [
+          "a1",
+          "ballot",
+          10.782,
+          5.059,
+          "a2"
+        ],
+        [
+          "a2",
+          "ballot",
+          10.783,
+          3.72,
+          "a2"
+        ],
+        [
+          "a3",
+          "ballot",
+          10.783,
+          3.219,
+          "a2"
+        ],
+        [
+          "a4",
+          "ballot",
+          10.784,
+          5.59,
+          "a2"
+        ]
+      ]
+    },
+    {
+      "arm": "agno",
+      "id": "grants-vote-1-agno",
+      "pattern": "vote",
+      "priority": [
+        "a2",
+        "a3",
+        "a4",
+        "a1",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a2",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 14.969,
+      "errors": {},
+      "cost": 0.09832,
+      "inputs": 13320,
+      "outputs": 7168,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.876,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.333,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.003,
+          2.017,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.004,
+          1.767,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.005,
+          1.615,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          2.073,
+          8.959,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          2.075,
+          6.303,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          2.076,
+          7.345,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          2.077,
+          6.557,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          2.079,
+          7.161,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          11.035,
+          3.93,
+          "a2"
+        ],
+        [
+          "a1",
+          "ballot",
+          11.036,
+          2.389,
+          "a2"
+        ],
+        [
+          "a2",
+          "ballot",
+          11.038,
+          1.944,
+          "a2"
+        ],
+        [
+          "a3",
+          "ballot",
+          11.039,
+          2.538,
+          "a2"
+        ],
+        [
+          "a4",
+          "ballot",
+          11.04,
+          2.723,
+          "a2"
+        ]
+      ]
+    },
+    {
+      "arm": "runner",
+      "id": "grants-vote-1-runner",
+      "pattern": "vote",
+      "priority": [
+        "a2",
+        "a3",
+        "a4",
+        "a1",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a2",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 14.091,
+      "errors": {},
+      "cost": 0.09871,
+      "inputs": 13165,
+      "outputs": 7238,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.731,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.237,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.002,
+          1.854,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.002,
+          1.947,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.003,
+          1.333,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.955,
+          7.014,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.956,
+          6.117,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.956,
+          6.129,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.957,
+          7.616,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.959,
+          6.29,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          9.576,
+          2.688,
+          "a2"
+        ],
+        [
+          "a1",
+          "ballot",
+          9.577,
+          2.152,
+          "a2"
+        ],
+        [
+          "a2",
+          "ballot",
+          9.577,
+          4.449,
+          "a2"
+        ],
+        [
+          "a3",
+          "ballot",
+          9.578,
+          4.208,
+          "a2"
+        ],
+        [
+          "a4",
+          "ballot",
+          9.579,
+          2.327,
+          "a2"
+        ]
+      ]
+    },
+    {
+      "arm": "camel",
+      "id": "grants-vote-1-camel",
+      "pattern": "vote",
+      "priority": [
+        "a2",
+        "a3",
+        "a4",
+        "a1",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a2",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 15.49,
+      "errors": {},
+      "cost": 0.10677,
+      "inputs": 13315,
+      "outputs": 8014,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.818,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.009,
+          1.6,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.018,
+          1.981,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.027,
+          1.623,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.036,
+          1.263,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          2.011,
+          6.91,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          2.021,
+          6.479,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          2.031,
+          6.3,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          2.041,
+          6.915,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          2.051,
+          6.02,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          8.967,
+          2.733,
+          "a2"
+        ],
+        [
+          "a1",
+          "ballot",
+          8.976,
+          2.444,
+          "a2"
+        ],
+        [
+          "a2",
+          "ballot",
+          8.985,
+          4.163,
+          "a2"
+        ],
+        [
+          "a3",
+          "ballot",
+          8.993,
+          4.303,
+          "a2"
+        ],
+        [
+          "a4",
+          "ballot",
+          9.002,
+          6.466,
+          "a2"
+        ]
+      ]
+    },
+    {
+      "arm": "camel",
+      "id": "grants-lead-1-camel",
+      "pattern": "lead",
+      "priority": [
+        "a2",
+        "a3",
+        "a4",
+        "a1",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 19.673,
+      "errors": {},
+      "cost": 0.076452,
+      "inputs": 7676,
+      "outputs": 6110,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.249,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.009,
+          1.633,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.018,
+          1.557,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.027,
+          1.663,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.036,
+          2.111,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          2.157,
+          7.109,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          9.277,
+          8.069,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          9.285,
+          7.685,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          9.294,
+          7.718,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          9.303,
+          7.789,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          17.356,
+          2.308,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "langchain",
+      "id": "grants-lead-1-langchain",
+      "pattern": "lead",
+      "priority": [
+        "a2",
+        "a3",
+        "a4",
+        "a1",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 23.201,
+      "errors": {},
+      "cost": 0.08068,
+      "inputs": 7360,
+      "outputs": 6596,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.333,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.103,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          0.964,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.002,
+          1.634,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.002,
+          1.88,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.886,
+          6.945,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          8.838,
+          9.223,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          8.839,
+          7.511,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          8.839,
+          7.314,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          8.839,
+          9.016,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          18.064,
+          5.07,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "agno",
+      "id": "grants-lead-1-agno",
+      "pattern": "lead",
+      "priority": [
+        "a2",
+        "a3",
+        "a4",
+        "a1",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 23.583,
+      "errors": {},
+      "cost": 0.082166,
+      "inputs": 7728,
+      "outputs": 6671,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.574,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.454,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.002,
+          1.319,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.003,
+          1.722,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.005,
+          1.844,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.851,
+          6.443,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          8.297,
+          8.155,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          8.298,
+          7.649,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          8.298,
+          7.287,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          8.299,
+          7.438,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          16.453,
+          7.082,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "runner",
+      "id": "grants-lead-1-runner",
+      "pattern": "lead",
+      "priority": [
+        "a2",
+        "a3",
+        "a4",
+        "a1",
+        "a0"
+      ],
+      "rep": 1,
+      "task": "grants",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -9,
+        -54
+      ],
+      "answer": [
+        0,
+        3,
+        4
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 26.985,
+      "errors": {},
+      "cost": 0.089466,
+      "inputs": 8028,
+      "outputs": 7341,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.616,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.7,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.278,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.002,
+          1.829,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.003,
+          1.992,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.997,
+          7.571,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          9.571,
+          6.828,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          9.572,
+          8.39,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          9.572,
+          7.993,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          9.573,
+          7.234,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          17.963,
+          8.96,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "langchain",
+      "id": "reconciliation-lead-1-langchain",
+      "pattern": "lead",
+      "priority": [
+        "a3",
+        "a0",
+        "a2",
+        "a4",
+        "a1"
+      ],
+      "rep": 1,
+      "task": "reconciliation",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        0
+      ],
+      "answer": [
+        9,
+        18,
+        0,
+        8,
+        2
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 15.128,
+      "errors": {},
+      "cost": 0.05801,
+      "inputs": 7405,
+      "outputs": 4320,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          2.036,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.0,
+          1.827,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.738,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.728,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.001,
+          1.531,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          2.039,
+          3.845,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          5.891,
+          5.082,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          5.892,
+          5.547,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          5.892,
+          5.409,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          5.893,
+          4.448,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          11.443,
+          3.622,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "agno",
+      "id": "reconciliation-lead-1-agno",
+      "pattern": "lead",
+      "priority": [
+        "a3",
+        "a0",
+        "a2",
+        "a4",
+        "a1"
+      ],
+      "rep": 1,
+      "task": "reconciliation",
+      "feasible": false,
+      "exact": false,
+      "rank": null,
+      "answer": null,
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": true,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 15.036,
+      "errors": {
+        "invalid_json": 1
+      },
+      "cost": 0.05973,
+      "inputs": 7480,
+      "outputs": 4477,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.686,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          2.073,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.002,
+          1.922,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.003,
+          1.622,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.003,
+          1.558,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          2.076,
+          4.086,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          6.164,
+          4.98,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          6.165,
+          5.087,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          6.172,
+          5.089,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          6.173,
+          4.511,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          11.262,
+          3.772,
+          "error"
+        ]
+      ]
+    },
+    {
+      "arm": "camel",
+      "id": "reconciliation-lead-1-camel",
+      "pattern": "lead",
+      "priority": [
+        "a3",
+        "a0",
+        "a2",
+        "a4",
+        "a1"
+      ],
+      "rep": 1,
+      "task": "reconciliation",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        0
+      ],
+      "answer": [
+        9,
+        18,
+        0,
+        8,
+        2
+      ],
+      "evidence": 5,
+      "submitted": 4,
+      "distinct": 1,
+      "correct_candidates": 4,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 14.863,
+      "errors": {
+        "invalid_json": 1
+      },
+      "cost": 0.058888,
+      "inputs": 7519,
+      "outputs": 4385,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.715,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.009,
+          1.856,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.018,
+          1.787,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.027,
+          1.743,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.036,
+          1.449,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.874,
+          4.287,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          6.172,
+          4.92,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          6.181,
+          5.048,
+          "error"
+        ],
+        [
+          "a3",
+          "review",
+          6.19,
+          5.01,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          6.199,
+          4.259,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          11.239,
+          3.61,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "runner",
+      "id": "reconciliation-lead-1-runner",
+      "pattern": "lead",
+      "priority": [
+        "a3",
+        "a0",
+        "a2",
+        "a4",
+        "a1"
+      ],
+      "rep": 1,
+      "task": "reconciliation",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        0
+      ],
+      "answer": [
+        9,
+        18,
+        0,
+        8,
+        2
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 15.031,
+      "errors": {},
+      "cost": 0.060386,
+      "inputs": 7628,
+      "outputs": 4513,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.699,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.0,
+          1.79,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.814,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.736,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.002,
+          1.492,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.816,
+          4.239,
+          "exact"
+        ],
+        [
+          "a1",
+          "review",
+          6.059,
+          5.137,
+          "exact"
+        ],
+        [
+          "a2",
+          "review",
+          6.059,
+          4.952,
+          "exact"
+        ],
+        [
+          "a3",
+          "review",
+          6.06,
+          5.157,
+          "exact"
+        ],
+        [
+          "a4",
+          "review",
+          6.06,
+          4.241,
+          "exact"
+        ],
+        [
+          "a0",
+          "final",
+          11.218,
+          3.752,
+          "exact"
+        ]
+      ]
+    },
+    {
+      "arm": "camel",
+      "id": "reconciliation-vote-1-camel",
+      "pattern": "vote",
+      "priority": [
+        "a3",
+        "a0",
+        "a2",
+        "a4",
+        "a1"
+      ],
+      "rep": 1,
+      "task": "reconciliation",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        0
+      ],
+      "answer": [
+        9,
+        18,
+        0,
+        8,
+        2
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a3",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 10.17,
+      "errors": {},
+      "cost": 0.08832,
+      "inputs": 12735,
+      "outputs": 6285,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.792,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.01,
+          1.573,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.02,
+          1.474,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.03,
+          1.867,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.04,
+          1.237,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.908,
+          4.001,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.917,
+          4.272,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.927,
+          4.158,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.936,
+          3.811,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.945,
+          3.786,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          6.199,
+          3.746,
+          "a3"
+        ],
+        [
+          "a1",
+          "ballot",
+          6.209,
+          3.95,
+          "a3"
+        ],
+        [
+          "a2",
+          "ballot",
+          6.218,
+          3.825,
+          "a3"
+        ],
+        [
+          "a3",
+          "ballot",
+          6.227,
+          3.725,
+          "a3"
+        ],
+        [
+          "a4",
+          "ballot",
+          6.237,
+          3.273,
+          "a3"
+        ]
+      ]
+    },
+    {
+      "arm": "langchain",
+      "id": "reconciliation-vote-1-langchain",
+      "pattern": "vote",
+      "priority": [
+        "a3",
+        "a0",
+        "a2",
+        "a4",
+        "a1"
+      ],
+      "rep": 1,
+      "task": "reconciliation",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        0
+      ],
+      "answer": [
+        9,
+        18,
+        0,
+        8,
+        2
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a3",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 10.112,
+      "errors": {},
+      "cost": 0.09048,
+      "inputs": 13155,
+      "outputs": 6417,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.649,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.639,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.707,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.002,
+          1.491,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.003,
+          1.589,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.716,
+          4.129,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.717,
+          4.293,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.717,
+          4.133,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.718,
+          4.388,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.718,
+          3.972,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          6.114,
+          3.534,
+          "a3"
+        ],
+        [
+          "a1",
+          "ballot",
+          6.115,
+          3.816,
+          "a3"
+        ],
+        [
+          "a2",
+          "ballot",
+          6.116,
+          3.92,
+          "a3"
+        ],
+        [
+          "a3",
+          "ballot",
+          6.117,
+          3.532,
+          "a3"
+        ],
+        [
+          "a4",
+          "ballot",
+          6.117,
+          3.486,
+          "a3"
+        ]
+      ]
+    },
+    {
+      "arm": "runner",
+      "id": "reconciliation-vote-1-runner",
+      "pattern": "vote",
+      "priority": [
+        "a3",
+        "a0",
+        "a2",
+        "a4",
+        "a1"
+      ],
+      "rep": 1,
+      "task": "reconciliation",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        0
+      ],
+      "answer": [
+        9,
+        18,
+        0,
+        8,
+        2
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a3",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 10.243,
+      "errors": {},
+      "cost": 0.08756,
+      "inputs": 12725,
+      "outputs": 6211,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          2.008,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.892,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.002,
+          1.506,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.002,
+          1.615,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.003,
+          1.322,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          2.012,
+          3.986,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          2.013,
+          4.008,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          2.013,
+          3.631,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          2.014,
+          4.025,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          2.014,
+          3.97,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          6.042,
+          3.53,
+          "a3"
+        ],
+        [
+          "a1",
+          "ballot",
+          6.042,
+          3.363,
+          "a3"
+        ],
+        [
+          "a2",
+          "ballot",
+          6.043,
+          3.545,
+          "a3"
+        ],
+        [
+          "a3",
+          "ballot",
+          6.043,
+          3.459,
+          "a3"
+        ],
+        [
+          "a4",
+          "ballot",
+          6.044,
+          4.129,
+          "a3"
+        ]
+      ]
+    },
+    {
+      "arm": "agno",
+      "id": "reconciliation-vote-1-agno",
+      "pattern": "vote",
+      "priority": [
+        "a3",
+        "a0",
+        "a2",
+        "a4",
+        "a1"
+      ],
+      "rep": 1,
+      "task": "reconciliation",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        0
+      ],
+      "answer": [
+        9,
+        18,
+        0,
+        8,
+        2
+      ],
+      "evidence": 5,
+      "submitted": 5,
+      "distinct": 1,
+      "correct_candidates": 5,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a3",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 10.507,
+      "errors": {},
+      "cost": 0.08672,
+      "inputs": 12860,
+      "outputs": 6100,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.714,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.838,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.003,
+          1.595,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.004,
+          1.636,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.006,
+          1.447,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.842,
+          4.058,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          1.843,
+          3.444,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.845,
+          3.582,
+          "exact"
+        ],
+        [
+          "a3",
+          "propose",
+          1.846,
+          4.456,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.847,
+          4.07,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          6.305,
+          3.913,
+          "a3"
+        ],
+        [
+          "a1",
+          "ballot",
+          6.306,
+          3.648,
+          "a3"
+        ],
+        [
+          "a2",
+          "ballot",
+          6.307,
+          4.141,
+          "a3"
+        ],
+        [
+          "a3",
+          "ballot",
+          6.308,
+          3.422,
+          "a3"
+        ],
+        [
+          "a4",
+          "ballot",
+          6.309,
+          3.561,
+          "a3"
+        ]
+      ]
+    },
+    {
+      "arm": "agno",
+      "id": "grantsXL-lead-2-agno",
+      "pattern": "lead",
+      "priority": [
+        "a1",
+        "a3",
+        "a0",
+        "a2",
+        "a4"
+      ],
+      "rep": 2,
+      "task": "grantsXL",
+      "feasible": false,
+      "exact": false,
+      "rank": null,
+      "answer": null,
+      "evidence": 5,
+      "submitted": 0,
+      "distinct": 0,
+      "correct_candidates": 0,
+      "initial_exact": false,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 39.206,
+      "errors": {
+        "output_limit": 6
+      },
+      "cost": 0.114418,
+      "inputs": 7619,
+      "outputs": 9918,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          2.246,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.006,
+          1.536,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.007,
+          1.237,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.007,
+          1.316,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.007,
+          1.928,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          2.249,
+          12.226,
+          "error"
+        ],
+        [
+          "a1",
+          "review",
+          14.477,
+          12.214,
+          "error"
+        ],
+        [
+          "a2",
+          "review",
+          14.479,
+          12.572,
+          "error"
+        ],
+        [
+          "a3",
+          "review",
+          14.48,
+          12.143,
+          "error"
+        ],
+        [
+          "a4",
+          "review",
+          14.481,
+          12.385,
+          "error"
+        ],
+        [
+          "a0",
+          "final",
+          27.053,
+          12.14,
+          "error"
+        ]
+      ]
+    },
+    {
+      "arm": "runner",
+      "id": "grantsXL-lead-2-runner",
+      "pattern": "lead",
+      "priority": [
+        "a1",
+        "a3",
+        "a0",
+        "a2",
+        "a4"
+      ],
+      "rep": 2,
+      "task": "grantsXL",
+      "feasible": false,
+      "exact": false,
+      "rank": null,
+      "answer": null,
+      "evidence": 5,
+      "submitted": 0,
+      "distinct": 0,
+      "correct_candidates": 0,
+      "initial_exact": false,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 39.208,
+      "errors": {
+        "output_limit": 6
+      },
+      "cost": 0.110372,
+      "inputs": 6611,
+      "outputs": 9715,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.308,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.0,
+          1.662,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.188,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.219,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.002,
+          1.26,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.665,
+          12.416,
+          "error"
+        ],
+        [
+          "a1",
+          "review",
+          14.084,
+          11.07,
+          "error"
+        ],
+        [
+          "a2",
+          "review",
+          14.085,
+          12.019,
+          "error"
+        ],
+        [
+          "a3",
+          "review",
+          14.085,
+          12.617,
+          "error"
+        ],
+        [
+          "a4",
+          "review",
+          14.085,
+          12.066,
+          "error"
+        ],
+        [
+          "a0",
+          "final",
+          26.705,
+          12.483,
+          "error"
+        ]
+      ]
+    },
+    {
+      "arm": "camel",
+      "id": "grantsXL-lead-2-camel",
+      "pattern": "lead",
+      "priority": [
+        "a1",
+        "a3",
+        "a0",
+        "a2",
+        "a4"
+      ],
+      "rep": 2,
+      "task": "grantsXL",
+      "feasible": false,
+      "exact": false,
+      "rank": null,
+      "answer": null,
+      "evidence": 5,
+      "submitted": 0,
+      "distinct": 0,
+      "correct_candidates": 0,
+      "initial_exact": false,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 38.902,
+      "errors": {
+        "output_limit": 6
+      },
+      "cost": 0.111014,
+      "inputs": 6737,
+      "outputs": 9754,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.562,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.01,
+          1.517,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.019,
+          1.271,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.028,
+          1.296,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.038,
+          1.344,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.572,
+          11.185,
+          "error"
+        ],
+        [
+          "a1",
+          "review",
+          12.768,
+          13.34,
+          "error"
+        ],
+        [
+          "a2",
+          "review",
+          12.778,
+          11.262,
+          "error"
+        ],
+        [
+          "a3",
+          "review",
+          12.787,
+          10.821,
+          "error"
+        ],
+        [
+          "a4",
+          "review",
+          12.795,
+          13.178,
+          "error"
+        ],
+        [
+          "a0",
+          "final",
+          26.119,
+          12.668,
+          "error"
+        ]
+      ]
+    },
+    {
+      "arm": "langchain",
+      "id": "grantsXL-lead-2-langchain",
+      "pattern": "lead",
+      "priority": [
+        "a1",
+        "a3",
+        "a0",
+        "a2",
+        "a4"
+      ],
+      "rep": 2,
+      "task": "grantsXL",
+      "feasible": false,
+      "exact": false,
+      "rank": null,
+      "answer": null,
+      "evidence": 5,
+      "submitted": 0,
+      "distinct": 0,
+      "correct_candidates": 0,
+      "initial_exact": false,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 11,
+      "peak": 5,
+      "seconds": 40.081,
+      "errors": {
+        "output_limit": 6
+      },
+      "cost": 0.110482,
+      "inputs": 6701,
+      "outputs": 9708,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.569,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.0,
+          1.633,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.043,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.324,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.001,
+          1.151,
+          "delivered"
+        ],
+        [
+          "a0",
+          "draft",
+          1.636,
+          12.956,
+          "error"
+        ],
+        [
+          "a1",
+          "review",
+          14.601,
+          13.086,
+          "error"
+        ],
+        [
+          "a2",
+          "review",
+          14.601,
+          11.985,
+          "error"
+        ],
+        [
+          "a3",
+          "review",
+          14.602,
+          12.071,
+          "error"
+        ],
+        [
+          "a4",
+          "review",
+          14.602,
+          11.927,
+          "error"
+        ],
+        [
+          "a0",
+          "final",
+          27.691,
+          12.227,
+          "error"
+        ]
+      ]
+    },
+    {
+      "arm": "runner",
+      "id": "grantsXL-vote-2-runner",
+      "pattern": "vote",
+      "priority": [
+        "a4",
+        "a2",
+        "a1",
+        "a3",
+        "a0"
+      ],
+      "rep": 2,
+      "task": "grantsXL",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -42,
+        -239
+      ],
+      "answer": [
+        2,
+        4,
+        8,
+        10,
+        11
+      ],
+      "evidence": 5,
+      "submitted": 3,
+      "distinct": 3,
+      "correct_candidates": 1,
+      "initial_exact": false,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a1",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 18.76,
+      "errors": {
+        "output_limit": 2
+      },
+      "cost": 0.12778,
+      "inputs": 11760,
+      "outputs": 10426,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.556,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.0,
+          1.737,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.646,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.728,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.001,
+          1.602,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.74,
+          12.345,
+          "error"
+        ],
+        [
+          "a1",
+          "propose",
+          1.74,
+          13.191,
+          "exact"
+        ],
+        [
+          "a2",
+          "propose",
+          1.741,
+          12.238,
+          "miss"
+        ],
+        [
+          "a3",
+          "propose",
+          1.741,
+          12.723,
+          "miss"
+        ],
+        [
+          "a4",
+          "propose",
+          1.742,
+          11.967,
+          "error"
+        ],
+        [
+          "a0",
+          "ballot",
+          14.936,
+          3.432,
+          "a1"
+        ],
+        [
+          "a1",
+          "ballot",
+          14.936,
+          3.814,
+          "a1"
+        ],
+        [
+          "a2",
+          "ballot",
+          14.937,
+          3.459,
+          "a1"
+        ],
+        [
+          "a3",
+          "ballot",
+          14.937,
+          3.481,
+          "a1"
+        ],
+        [
+          "a4",
+          "ballot",
+          14.938,
+          3.301,
+          "a1"
+        ]
+      ]
+    },
+    {
+      "arm": "agno",
+      "id": "grantsXL-vote-2-agno",
+      "pattern": "vote",
+      "priority": [
+        "a4",
+        "a2",
+        "a1",
+        "a3",
+        "a0"
+      ],
+      "rep": 2,
+      "task": "grantsXL",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -42,
+        -239
+      ],
+      "answer": [
+        2,
+        4,
+        8,
+        10,
+        11
+      ],
+      "evidence": 5,
+      "submitted": 3,
+      "distinct": 3,
+      "correct_candidates": 1,
+      "initial_exact": true,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a0",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 19.65,
+      "errors": {
+        "output_limit": 2
+      },
+      "cost": 0.12696,
+      "inputs": 11835,
+      "outputs": 10329,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          2.072,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.001,
+          1.446,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.002,
+          1.749,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.003,
+          1.6,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.004,
+          1.746,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          2.075,
+          9.758,
+          "exact"
+        ],
+        [
+          "a1",
+          "propose",
+          2.076,
+          13.356,
+          "miss"
+        ],
+        [
+          "a2",
+          "propose",
+          2.077,
+          12.576,
+          "error"
+        ],
+        [
+          "a3",
+          "propose",
+          2.078,
+          13.545,
+          "error"
+        ],
+        [
+          "a4",
+          "propose",
+          2.079,
+          11.254,
+          "miss"
+        ],
+        [
+          "a0",
+          "ballot",
+          15.627,
+          3.779,
+          "a0"
+        ],
+        [
+          "a1",
+          "ballot",
+          15.628,
+          3.685,
+          "a0"
+        ],
+        [
+          "a2",
+          "ballot",
+          15.63,
+          3.851,
+          "a0"
+        ],
+        [
+          "a3",
+          "ballot",
+          15.631,
+          4.014,
+          "a0"
+        ],
+        [
+          "a4",
+          "ballot",
+          15.632,
+          3.649,
+          "a0"
+        ]
+      ]
+    },
+    {
+      "arm": "camel",
+      "id": "grantsXL-vote-2-camel",
+      "pattern": "vote",
+      "priority": [
+        "a4",
+        "a2",
+        "a1",
+        "a3",
+        "a0"
+      ],
+      "rep": 2,
+      "task": "grantsXL",
+      "feasible": false,
+      "exact": false,
+      "rank": null,
+      "answer": null,
+      "evidence": 5,
+      "submitted": 0,
+      "distinct": 0,
+      "correct_candidates": 0,
+      "initial_exact": false,
+      "lost_correct": false,
+      "tie": false,
+      "picked": null,
+      "ballots": 0,
+      "self_votes": 0,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 30.087,
+      "errors": {
+        "output_limit": 6,
+        "invalid_arguments": 4
+      },
+      "cost": 0.14074,
+      "inputs": 10775,
+      "outputs": 11919,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.646,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.009,
+          1.491,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.018,
+          1.696,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.026,
+          1.555,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.036,
+          1.846,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.892,
+          10.89,
+          "error"
+        ],
+        [
+          "a1",
+          "propose",
+          1.902,
+          15.213,
+          "error"
+        ],
+        [
+          "a2",
+          "propose",
+          1.911,
+          12.365,
+          "error"
+        ],
+        [
+          "a3",
+          "propose",
+          1.92,
+          15.319,
+          "error"
+        ],
+        [
+          "a4",
+          "propose",
+          1.929,
+          11.264,
+          "error"
+        ],
+        [
+          "a0",
+          "ballot",
+          17.25,
+          3.081,
+          "error"
+        ],
+        [
+          "a1",
+          "ballot",
+          17.259,
+          12.817,
+          "error"
+        ],
+        [
+          "a2",
+          "ballot",
+          17.268,
+          2.942,
+          "error"
+        ],
+        [
+          "a3",
+          "ballot",
+          17.277,
+          12.429,
+          "error"
+        ],
+        [
+          "a4",
+          "ballot",
+          17.286,
+          2.019,
+          "error"
+        ]
+      ]
+    },
+    {
+      "arm": "langchain",
+      "id": "grantsXL-vote-2-langchain",
+      "pattern": "vote",
+      "priority": [
+        "a4",
+        "a2",
+        "a1",
+        "a3",
+        "a0"
+      ],
+      "rep": 2,
+      "task": "grantsXL",
+      "feasible": true,
+      "exact": true,
+      "rank": [
+        -42,
+        -239
+      ],
+      "answer": [
+        2,
+        4,
+        8,
+        10,
+        11
+      ],
+      "evidence": 5,
+      "submitted": 2,
+      "distinct": 1,
+      "correct_candidates": 2,
+      "initial_exact": false,
+      "lost_correct": false,
+      "tie": false,
+      "picked": "a4",
+      "ballots": 5,
+      "self_votes": 1,
+      "changed": false,
+      "calls": 15,
+      "peak": 5,
+      "seconds": 19.456,
+      "errors": {
+        "output_limit": 3
+      },
+      "cost": 0.11639,
+      "inputs": 11015,
+      "outputs": 9436,
+      "timeline": [
+        [
+          "a0",
+          "evidence",
+          0.0,
+          1.566,
+          "delivered"
+        ],
+        [
+          "a1",
+          "evidence",
+          0.0,
+          1.753,
+          "delivered"
+        ],
+        [
+          "a2",
+          "evidence",
+          0.001,
+          1.478,
+          "delivered"
+        ],
+        [
+          "a3",
+          "evidence",
+          0.001,
+          1.599,
+          "delivered"
+        ],
+        [
+          "a4",
+          "evidence",
+          0.002,
+          1.491,
+          "delivered"
+        ],
+        [
+          "a0",
+          "propose",
+          1.761,
+          13.39,
+          "error"
+        ],
+        [
+          "a1",
+          "propose",
+          1.762,
+          14.38,
+          "error"
+        ],
+        [
+          "a2",
+          "propose",
+          1.762,
+          13.144,
+          "error"
+        ],
+        [
+          "a3",
+          "propose",
+          1.763,
+          14.305,
+          "exact"
+        ],
+        [
+          "a4",
+          "propose",
+          1.763,
+          11.451,
+          "exact"
+        ],
+        [
+          "a0",
+          "ballot",
+          16.151,
+          2.328,
+          "a4"
+        ],
+        [
+          "a1",
+          "ballot",
+          16.152,
+          2.778,
+          "a4"
+        ],
+        [
+          "a2",
+          "ballot",
+          16.152,
+          2.513,
+          "a4"
+        ],
+        [
+          "a3",
+          "ballot",
+          16.153,
+          2.6,
+          "a4"
+        ],
+        [
+          "a4",
+          "ballot",
+          16.154,
+          3.247,
+          "a4"
+        ]
+      ]
+    }
+  ],
+  "pilot": {
+    "limit": 384,
+    "calls": 60,
+    "cost": 0.24424,
+    "stops": {
+      "evidence/end_turn": 20,
+      "propose/max_tokens": 20,
+      "ballot/max_tokens": 20
+    }
+  }
+}

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Swarm Runner · Team decisions</title>
+<style>
+:root{font:16px/1.5 system-ui;color:#153433;background:#f5f6f1;--line:#d3dcd6}
+*{box-sizing:border-box}body{max-width:1110px;margin:0 auto;padding:3vw}
+header{padding:32px;color:#fff;background:#123c39;border-radius:16px}
+small,label{font:600 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.09em}
+header small{color:#8de4bc}h1{font:500 clamp(30px,4vw,48px)/1.1 Georgia;margin:14px 0}
+p{max-width:82ch;margin:10px 0}h2{margin:28px 0 8px;font-size:20px}
+section{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+select{display:block;margin-top:4px;font:15px system-ui;border:1px solid #a8bbb0;border-radius:6px;padding:8px 14px;background:white;color:inherit}
+article,details{background:white;border-radius:10px;border:1px solid var(--line);padding:15px}
+article{flex:1;min-width:165px}strong{font-size:26px;display:block;letter-spacing:-1px}
+details{margin:7px 0;padding:0}summary{cursor:pointer;padding:12px 15px}
+summary span{display:inline-block;min-width:13%;margin-right:6px}
+summary span:first-child{min-width:18%;font-weight:650}
+summary span:nth-child(2){min-width:22%}
+.hit{color:#06614b}.miss{color:#973914}
+.chart{padding:0 18px 14px;font-size:14px}
+.row{display:flex;align-items:center;gap:10px;margin:6px 0}
+.track{position:relative;background:#edf0ed;height:25px;flex:1;border-radius:4px}
+.bar{position:absolute;font:12px/25px system-ui;background:#426d95;color:#fff;overflow:hidden;white-space:nowrap;border-radius:3px;text-align:center}
+.exact{background:#14715c}.wrong{background:#ad491e}.vote{background:#725490}
+footer{margin-top:24px;border-top:1px solid var(--line);padding:12px 0;color:#40605c}
+@media(max-width:650px){header{padding:18px}summary span{min-width:42%!important}article{min-width:44%}.bar{font-size:10px}summary{font-size:14px}}
+</style>
+<header><small>Swarm Runner &nbsp; / &nbsp; Controlled team study</small>
+<h1>How five agents reach a decision</h1>
+<p id="intro"></p></header>
+<p id="notice"></p>
+<h2>Compare matched teams</h2>
+<section>
+<label>Input<select id="task"><option value="base">Original matrix</option><option value="assignment">Crew assignment</option><option value="grants">District grants</option><option value="reconciliation">Stock transfers</option><option value="grantsXL">Harder grants repeat</option></select></label>
+<label>Decision<select id="pattern"><option value="">Both patterns</option><option value="lead">Lead + review</option><option value="vote">Plurality vote</option></select></label>
+<label>Framework<select id="arm"><option value="">All frameworks</option><option value="runner">Swarm Runner</option><option value="langchain">LangChain</option><option value="camel">CAMEL-AI</option><option value="agno">Agno</option></select></label>
+</section>
+<section id="scores" aria-live="polite"></section><p id="context"></p>
+<h2>Inspect a team</h2>
+<p>Expand a row for model call timing. Blue shows evidence, green an optimal answer, orange a miss or invalid response, purple a vote for the named author. Durations include provider time.</p>
+<div id="teams"></div>
+<footer id="notes"></footer>
+<script>
+const study=__PAYLOAD__;
+const $=id=>document.getElementById(id);
+const names={runner:"Swarm Runner",langchain:"LangChain",camel:"CAMEL-AI",agno:"Agno"};
+const tasks={assignment:"Crew assignment",grants:"District grants",reconciliation:"Stock transfers",grantsXL:"Harder grants"};
+const total=(rs,key)=>rs.reduce((sum,r)=>sum+Number(r[key]),0);
+const dollars=n=>"$"+n.toFixed(3);
+const pilot=study.pilot;
+const follow=study.teams.filter(r=>r.task==="grantsXL");
+$("intro").textContent=study.model+" · "+study.teams.length+" teams · "+total(study.teams,"calls")+" model calls. Each member starts with private evidence. Teams share one board, then choose by vote or send four reviews to a lead.";
+$("notes").textContent="The same protocol controls visibility and order on all four frameworks. Each vote uses 15 calls and each lead team uses 11. Two trials per initial case and one harder follow-up limit comparisons. Estimated spend for the scored runs was "+dollars(total(study.teams,"cost"))+"."+(pilot?" The separate "+pilot.limit+"-token pilot used "+pilot.calls+" calls and cost "+dollars(pilot.cost)+".":"");
+if(follow.length){
+ const leads=follow.filter(r=>r.pattern==="lead");
+ const votes=follow.filter(r=>r.pattern==="vote");
+ $("notice").textContent="Harder grants repeat • "+total(votes,"exact")+" of "+votes.length+" voting teams solved it. "+total(leads,"exact")+" of "+leads.length+" lead teams solved it. Use the Input filter to inspect the follow-up.";
+}else{
+ document.querySelector('option[value="grantsXL"]').remove();
+}
+function team(r){
+ const duration=Math.max(...r.timeline.map(x=>x[2]+x[3]));
+ const rows=[0,1,2,3,4].map(i=>{
+   const bars=r.timeline.filter(x=>x[0]==="a"+i).map(([actor,stage,start,sec,mark])=>{
+    const cls=stage==="ballot"&&mark!=="error"?"vote":mark==="exact"?"exact":mark==="delivered"?"":"wrong";
+    const label=stage==="ballot"?"→ "+mark:stage;
+    return `<span class="bar ${cls}" role="img" aria-label="${actor} ${stage} ${mark} ${sec}s" style="left:${100*start/duration}%;width:${100*sec/duration}%" title="${actor} · ${stage} · ${mark} · ${start}s + ${sec}s">${label}</span>`;
+   }).join("");
+   return `<div class="row">a${i}<div class="track">${bars}</div></div>`;
+ }).join("");
+ const desc=r.pattern==="vote"?"Selected "+(r.picked??"none")+" · "+r.ballots+" ballots · first priority "+r.priority[0]+" · "+r.self_votes+" self-votes":"Lead draft "+(r.initial_exact?"exact":"missed")+" · "+(!r.answer?"no accepted final":r.changed?"revised":"retained or new");
+ const score=r.rank&&r.task.startsWith("grants")?" · weakest district "+(-r.rank[0])+" · total "+(-r.rank[1]):"";
+ return `<details${!r.exact&&r.submitted?" open":""}><summary><span>${names[r.arm]}</span><span>${tasks[r.task]} · ${r.rep+1}</span><span>${r.pattern}</span><span class="${r.exact?'hit':'miss'}">${r.exact?"Exact":r.feasible?"Suboptimal":"Invalid"}</span><span>${r.seconds.toFixed(1)} s</span>${dollars(r.cost)}</summary>
+ <div class="chart"><b>Answer [${r.answer??"missing"}]${score}</b>
+ <p>${r.correct_candidates}/${r.submitted} exact candidates · ${r.distinct} distinct · ${desc}</p>
+ ${rows}<p>0 to ${duration.toFixed(2)} s · peak ${r.peak} · ${r.inputs} input and ${r.outputs} output tokens · ${r.calls} calls · ${r.evidence}/5 evidence posts · ${Object.entries(r.errors).map(([k,n])=>n+" × "+k.replaceAll("_"," ")).join(", ")||"no rejected replies"}</p></div></details>`;
+}
+function draw(){
+ const t=$("task").value, a=$("arm").value, p=$("pattern").value;
+ const data=study.teams.filter(r=>(t==="base"?r.task!=="grantsXL":t===r.task)&&(!a||r.arm===a)&&(!p||r.pattern===p));
+ $("scores").innerHTML=Object.entries(names).filter(([id])=>!a||a===id).map(([id,name])=>{
+ const rs=data.filter(r=>r.arm===id);
+ return `<article><small>${name}</small><strong>${total(rs,"exact")} / ${rs.length} exact</strong>${total(rs,"calls")} calls · ${dollars(total(rs,"cost"))}<br>${(total(rs,"seconds")/rs.length).toFixed(1)} s mean</article>`;
+ }).join("");
+ $("context").textContent=total(data,"correct_candidates")+" of "+total(data,"submitted")+" candidates were exact. "+total(data,"lost_correct")+(total(data,"lost_correct")===1?" team":" teams")+" had an exact candidate but missed the final submission. "+(t==="grantsXL"?"Target for the harder repeat is 42 for the weakest district and 239 total.":"");
+ $("teams").innerHTML=data.sort((a,b)=>Number(a.exact)-Number(b.exact)).map(team).join("");
+}
+document.querySelectorAll("select").forEach(x=>x.onchange=draw);
+draw();
+</script></html>

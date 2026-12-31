@@ -1,5 +1,16 @@
 # General-purpose swarm runner · master checklist
 
+[Four-framework comparison](evaluations/frameworks/README.md) · [Explore 56 live teams](evaluations/frameworks/teams.html)
+
+## Five-agent execution study · 31 December 2026
+
+- [x] Cross four frameworks with two decision patterns, three tasks and two trials. Regrade private evidence, delivery, final decisions, concurrency and cost.
+- [x] Test a harder grants instance separately. Track truncated proposals, discarded correct candidates and voting without eligible options.
+- [x] Replay the four truncated lead finals at a higher ceiling. Retain the original team failures.
+- [ ] P0 Add a budgeted retry after verified no-effect rejection and exercise it on new tasks. Count final quality, cost and duplicate effects.
+- [ ] P0 Declare required input availability before dispatch. Check an empty candidate pool and a missing draft without inferring intent from text.
+- [ ] P1 Blind voter identities and tie priority. Include a solo baseline and native autonomous teams on unseen inputs.
+
 [Interactive checklist](evaluations/releases/da496db.html) · [Latest findings](evaluations/releases/da496db.md) · [Manifest](evaluations/manifest.json) · [Run the checks](evaluations/checklist-guide.md)
 
 [Release plan and 12 epics](release-plan.md) · [Single-agent audit against LangGraph](evaluations/releases/970857a.md) · [Release checks and study outcomes](evaluations/releases/b4ed87b.md)

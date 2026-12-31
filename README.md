@@ -1,5 +1,7 @@
 # Agent Swarm Study Lab
 
+[Four-framework comparison](docs/evaluations/frameworks/README.md) · [Explore 56 live teams](docs/evaluations/frameworks/teams.html)
+
 [Interactive checklist](docs/evaluations/releases/da496db.html) · [Latest findings](docs/evaluations/releases/da496db.md) · [Manifest](docs/evaluations/manifest.json) · [Run the checks](docs/evaluations/checklist-guide.md)
 
 [Release plan and 12 epics](docs/release-plan.md) · [Single-agent audit against LangGraph](docs/evaluations/releases/970857a.md) · [Release checks and study outcomes](docs/evaluations/releases/b4ed87b.md)

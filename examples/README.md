@@ -1,5 +1,7 @@
 # Your first swarm experiment
 
+[Four-framework comparison](../docs/evaluations/frameworks/README.md) · [Explore 56 live teams](../docs/evaluations/frameworks/teams.html)
+
 Python 3.11+ on a trusted local machine. The examples use a private alpha wheel. No package upload is required. From the repository root with uv installed, build it and test from a new directory.
 
 ```sh
