@@ -1,6 +1,6 @@
 # Agent Swarm Study Lab
 
-[Core architecture](docs/design/atlas/figure/core.pdf) · [One worked example](docs/design/atlas/figure/scheduling.pdf) · [Three applications](docs/design/atlas/figure/swarm.pdf) · [Figure source](docs/design/atlas/figure/swarm.tex)
+[Swarm runtime and coordination patterns](docs/design/atlas/figure/swarm.pdf) · [Core architecture](docs/design/atlas/figure/core.pdf) · [Figure source](docs/design/atlas/figure/swarm.tex)
 
 [How teams use evidence](docs/evaluations/teamwork.md) · [Explore 27 recorded teams](docs/evaluations/teamwork.html)
 

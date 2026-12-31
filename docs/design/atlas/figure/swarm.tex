@@ -1,4 +1,4 @@
-% Swarm runtime, with optional application panels. Compile with pdfLaTeX.
+% Swarm runtime, with optional coordination patterns. Compile with pdfLaTeX.
 % pdflatex swarm.tex
 % pdflatex -jobname=core '\def\variant{0}\input{swarm.tex}'
 % pdflatex -jobname=scheduling '\def\variant{1}\input{swarm.tex}'
@@ -82,9 +82,9 @@
 
 \ifnum\variant>0
 \draw[guide] (20,407)--(1240,407);
-\panel{20}{454}{(c) Conference scheduling}
 \fi
 \ifnum\variant=1
+\panel{20}{454}{(c) Conference scheduling}
 % A worked illustration. Bar lengths encode hours in examples/programme.py.
 \node[hint,anchor=east] at (1240,447) {Illustrative exchange};
 \foreach \i/\y/\score/\target in {1/530/26/563,2/630/27/597}{
@@ -109,37 +109,35 @@
   \node at (\x,688) {\name};
 \fi
 \ifnum\variant=2
-% Three logical configurations of the same runtime.
-\draw[guide] (419,436)--(419,678) (838,436)--(838,678);
-\node[hint,anchor=west] at (20,480) {One designated writer};
-\node[smallagent] at (63,539) {$A_1$};
-\node[smallagent] at (63,626) {$A_2$};
-\agent[team]{218}{582}{$A_3$}
-\draw[flow,accent] (88,545)--(185,574);
-\draw[flow,accent] (88,620)--(185,590);
-\node[text=accent,font=\sizeat{7.7}] at (127,582) {scores};
-\draw[flow] (252,582)--(328,582);
-\pageicon{353}{582}
-\foreach \x/\name in {62/Scorers,218/Writer,350/Schedule}
-  \node[font=\sizeat{8.2}] at (\x,681) {\name};
-\panel{452}{454}{(d) Library guide}
-\node[hint,anchor=west] at (452,480) {Peer coordination};
-\foreach \x in {481,555,629,703,777}{
-  \draw (\x,535) circle[radius=2.3mm];
-  \draw[accent,exchange] (\x,555)--(\x,583);}
-\node[team,rounded corners=.6mm,minimum width=49.7mm,minimum height=6.6mm] at (629,609) {Shared task board};
-\node[font=\sizeat{8.2}] at (629,681) {Peers claim work and edit one guide.};
-\panel{870}{454}{(e) Dispatch optimization}
-\node[hint,anchor=west] at (870,480) {Selection across runs};
-\foreach \y/\target in {532/569,582/582,632/595}{
-  \draw (915,\y) circle[radius=1.85mm] (1174,\y) circle[radius=1.85mm];
-  \draw[flow] (930,\y)--(1006,\target);
-  \draw[accent,flow] (1086,\target)--(1158,\y);}
-\draw[team] (1046,539)--(1090,582)--(1046,625)--(1002,582)--cycle;
-\node[text=accent,font=\sizeat{8}] at (1046,582) {Select};
-\node[hint,text=accent] at (1113,509) {weights};
-\node[font=\sizeat{8.2}] at (913,681) {Policies};
-\node[font=\sizeat{8.2}] at (1174,681) {Next run};
+% Three composable patterns. Circles denote agents, rectangles denote state or stages.
+\draw[guide] (419,436)--(419,686) (838,436)--(838,686);
+
+% (c) The coordinator is a participant, distinct from the scheduler in (a).
+\panel{20}{454}{(c) Orchestrator–worker}
+\node[hint,anchor=west] at (20,481) {One agent delegates and integrates.};
+\node[smallagent,team] (lead) at (208,541) {$A_1$};
+\node[hint,text=accent,anchor=west] at (247,540) {lead};
+\foreach \i/\x in {2/70,3/208,4/346}{
+  \node[smallagent] (worker\i) at (\x,655) {$A_{\i}$};
+  \draw[accent,exchange,shorten <=2pt,shorten >=2pt] (lead)--(worker\i);}
+
+% (d) No participant is privileged. State mediates indirect communication.
+\panel{449}{454}{(d) Shared blackboard}
+\node[hint,anchor=west] at (449,481) {Peers read and update shared state.};
+\node[module,team,minimum width=21.5mm,minimum height=6.7mm] (board) at (628,598) {Shared state};
+\foreach \i/\x/\y in {1/485/540,2/771/540,3/485/656,4/771/656}{
+  \node[smallagent] (peer\i) at (\x,\y) {$A_{\i}$};
+  \draw[accent,exchange,shorten <=2pt,shorten >=2pt] (peer\i)--(board);}
+
+% (e) An execution dependency, not an instruction to spawn four agents.
+\panel{868}{454}{(e) Dependency-driven workflow}
+\node[hint,anchor=west] at (868,481) {Inputs determine which stages are ready.};
+\foreach \i/\x/\y in {1/905/598,2/1053/540,3/1053/656,4/1201/598}
+  \node[module,minimum width=9.4mm,minimum height=6.5mm] (stage\i) at (\x,\y) {$T_{\i}$};
+\foreach \i in {2,3}{
+  \draw[flow,accent,shorten <=1pt,shorten >=2pt] (stage1)--(stage\i);
+  \draw[flow,accent,shorten <=1pt,shorten >=2pt] (stage\i)--(stage4);}
+\node[hint,text=accent] at (1053,598) {independent};
 \fi
 \end{tikzpicture}
 \end{document}

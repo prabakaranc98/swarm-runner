@@ -1,12 +1,12 @@
 # Swarm runner architecture
 
-[Core schematic](figure/core.pdf) · [Worked example](figure/scheduling.pdf) · [Three applications](figure/swarm.pdf) · [TikZ source](figure/swarm.tex)
+[Coordination patterns (PDF)](figure/swarm.pdf) · [SVG](figure/swarm.svg) · [Core only](figure/core.pdf) · [TikZ source](figure/swarm.tex)
 
-![Swarm runtime, one agent and three configurations](figure/swarm.png)
+![Swarm runtime, an individual agent and three coordination patterns](figure/swarm.png)
 
-**Figure 1.** (a) A scheduler activates agents under a common budget. Each agent can update shared records and receives a filtered view. (b) Agent $A_i$ combines that view with private memory. A local tool result can inform the next action. (c) [Conference scheduling](../../../examples/programme.py) gives one agent permission to publish. (d) [Library guide authors](../../../examples/delegation.py) claim work on a common board. (e) [Dispatch optimization](../../../examples/compose.py) passes selected policy weights to a subsequent run. The graphs show possible interactions. Agent counts in the search panel are schematic.
+**Figure 1. Swarm runtime and composable coordination patterns.** (a) A scheduler activates agents under a common budget. Each agent receives a filtered view of shared records. (b) Agent $A_i$ combines that view with private memory and tool feedback. (c) An orchestrator delegates work and integrates the workers’ responses. (d) Peers coordinate indirectly by reading and updating a shared blackboard. (e) A dependency graph determines stage readiness. After $T_1$, stages $T_2$ and $T_3$ are independent. Both must finish before $T_4$.
 
-The single-case variant uses the conference scorer. Two feasible schedules score 26 and 27 points. The depicted exchange is illustrative. All three variants are 180 mm wide and include PDF, SVG and 600 dpi PNG exports in [figure/](figure/).
+Circles represent agents. The rectangles in (e) represent stages, each of which can run a team using either coordination pattern. The [workflow executor](../../../engine/swarm_lab/workflow.py) currently runs stages sequentially in dependency order. Agents within a stage can run concurrently.
 
 [Earlier illustrated guide (PDF)](swarm-harness.pdf)
 
