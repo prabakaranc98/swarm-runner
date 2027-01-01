@@ -33,6 +33,20 @@ def declared_outputs(study: str, population: int) -> list[str]:
     return list(names)
 
 
+def _output_gate(saved):
+    if saved.get("acceptance") or not saved.get("final_checks"):
+        return saved.get("acceptance") or {}
+    final = saved["final_checks"]
+    checks = []
+    for row in final["items"]:
+        verdict = row.get("verdict")
+        checks.append(dict(path=row["path"], write_id=row.get("write_id"),
+                           state="approved" if verdict == "approve" else verdict,
+                           reviews=[dict(reviewer=row.get("reviewer"), verdict=verdict,
+                                         evidence=row.get("quote"))] if row.get("reviewer") else []))
+    return dict(accepted=final["approved"] and final["valid"], checks=checks)
+
+
 def collect_outputs(root: Path, run_id: str, plugin, saved: dict | None) -> dict:
     """Pin review labels to the recorded write, even if a newer write has identical content."""
     root = root.resolve()
@@ -44,7 +58,7 @@ def collect_outputs(root: Path, run_id: str, plugin, saved: dict | None) -> dict
     ledger = workspace.ledger()
     last = {w["path"]: w for w in ledger}
     versions = Counter(w["path"] for w in ledger)
-    gate = (saved or {}).get("acceptance") or {}
+    gate = _output_gate(saved or {})
     checks = {c["path"]: c for c in gate.get("checks", ())}
     follow_up = getattr(plugin, "follow_up", None)
     names = dict.fromkeys((*plugin.observation.artifact_names, *getattr(follow_up, "artifact_names", ())))

@@ -76,3 +76,38 @@ def test_offline_report_detects_changes_and_prevents_replacing_history(tmp_path)
     assert list(manifest.compare(report, prior)["studies"]) == ["newsletter"]
     assert subprocess.run(cmd, capture_output=True).returncode != 0
     assert output.read_bytes() == original
+
+
+def test_owner_files_and_study_dependencies_are_enforced():
+    data = json.loads(manifest.MANIFEST.read_text())
+    data["checks"][0]["owns"].append("missing.py")
+    with pytest.raises(ValueError, match="missing.py"):
+        manifest.validate(data)
+    data["checks"][0]["owns"].pop()
+    data["studies"]["newsletter"]["gates"] = ["unknown"]
+    with pytest.raises(ValueError, match="newsletter"):
+        manifest.validate(data)
+
+
+def test_focused_preview_is_offline_and_live_requires_a_fresh_directory(tmp_path):
+    command = [sys.executable, manifest.__file__, "--study", "notice_revision"]
+    result = subprocess.run(command + ["--size", "6"], check=True, capture_output=True, text=True, cwd=tmp_path)
+    assert all(x in result.stdout for x in ("notice.json", "07-communication", "10-review", '"size": 6'))
+    for args in (["--size", "3"], ["--live"], ["--live", "--directory", str(tmp_path)],
+                 ["--live", "--directory", str(tmp_path), "--budget-usd", ".42"],
+                 ["--budget-usd", "nan"], ["--budget-usd", "0"], ["--test", "--live"]):
+        assert subprocess.run(command + args, cwd=tmp_path, capture_output=True).returncode == 2
+    assert not list(tmp_path.iterdir())
+
+
+def test_matched_reward_variant_changes_only_the_declared_setting():
+    data = json.loads(manifest.MANIFEST.read_text())
+    study = data["studies"]["public_goods"]
+    _, a = manifest.focused_plan("public_goods", study, 5, .35)
+    _, b = manifest.focused_plan("public_goods", study, 5, .35, "individual")
+    assert a["config"]["incentive"] == "shared"
+    assert dict(a["config"], incentive="individual") == b["config"]
+    assert b["config"]["context_policy"]["explicit_decisions"]
+    study["variants"]["higher_cost"] = {"budget_usd": 100}
+    with pytest.raises(ValueError, match="variant"):
+        manifest.validate(data)

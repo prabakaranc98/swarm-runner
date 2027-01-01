@@ -67,3 +67,16 @@ def test_missing_workspace_and_untrusted_directory(tmp_path):
     (tmp_path / "survey" / "shared").symlink_to(Path(tmp_path))
     with pytest.raises(ValueError):
         inventory(tmp_path, ("report.md",))
+
+
+def test_final_review_is_pinned_even_when_replacement_bytes_match(tmp_path):
+    space = Workspace(tmp_path / "survey" / "shared")
+    row = submit(space, "notice.txt", "Open at noon")
+    item = dict(path=row["path"], write_id=row["write_id"], reviewer="other", verdict="approve", quote="noon")
+    saved = dict(final_checks=dict(items=[item], approved=True, valid=True))
+    report = inventory(tmp_path, ["notice.txt"], saved)
+    assert report["accepted"] and report["files"][0]["reviews"][0]["evidence"] == "noon"
+    submit(space, "notice.txt", "Open at noon")
+    changed = inventory(tmp_path, ["notice.txt"], saved)
+    assert not changed["accepted"] and changed["files"][0]["state"] == "changed"
+    assert "reviews" not in changed["files"][0]

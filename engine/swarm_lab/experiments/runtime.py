@@ -8,7 +8,7 @@ from swarm_lab.experiments.catalog import NAMING_POOL
 from swarm_lab.harness.agents import agent_id, incentive_label
 from swarm_lab.harness.incentives import consensus_reached, plurality_winner
 from swarm_lab.harness.metrics import polarization
-from swarm_lab.harness.policy import CONVERSATION_INSTRUCTIONS, ParsedReply, interpret_utterance
+from swarm_lab.harness.policy import ParsedReply, conversation_instructions, interpret_utterance, parse_decision
 from swarm_lab.harness.topologies import topology_label
 from swarm_lab.harness.types import AgentState, RunConfig, RunMetrics, SwarmMessage
 from swarm_lab.schemas import ChatMessage
@@ -46,10 +46,18 @@ def experiment_prompt(
     history = "\n".join(history_lines) if history_lines else "- (no messages yet)"
     memory = "\n".join(f"- {note}" for note in agent.memory[-config.memory_limit :])
     neighbor_text = ", ".join(neighbors) if neighbors else "(nobody this round)"
-    system = CONVERSATION_INSTRUCTIONS
+    system = conversation_instructions(config)
+    incentive = incentive_label(agent.incentive)
+    if config.experiment == "public_goods":
+        incentive = ("You earn one point each round your guess matches the target."
+                     if config.incentive == "individual" else
+                     "Everyone earns one point each round the most common guess matches the target. "
+                     "Ties go to the alphabetically first tied guess.")
+    if config.context_policy.explicit_decisions and config.experiment == "naming_game":
+        system += " A new name must start with a lowercase letter and use 2 to 24 lowercase letters, digits, _ or -."
     header = (
         f"You are {agent.id}, role {agent.role}, in a swarm of {config.n_agents}.\n"
-        f"Incentive: {incentive_label(agent.incentive)}\n"
+        f"Incentive: {incentive}\n"
         f"Private goal: {agent.private_goal}\n"
         f"What you currently lean toward: {agent.stance}\n"
         f"Topology: {topology_label(config.topology)}. You may reach: {neighbor_text}\n"
@@ -84,6 +92,9 @@ def experiment_mock_reply(
 
 
 def experiment_parse_reply(text: str, config: RunConfig, fallback: str) -> ParsedReply:
+    if config.context_policy.explicit_decisions:
+        return parse_decision(text, config.vocabulary, fallback,
+                              valid_name=NAME_RE.fullmatch if config.experiment == "naming_game" else None)
     parsed = interpret_utterance(
         text,
         vocabulary=config.vocabulary,

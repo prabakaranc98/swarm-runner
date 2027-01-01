@@ -55,7 +55,8 @@ def has_completion(space, path: str, write_id: str, author: str) -> bool:
 
 
 class WorkBoard:
-    def __init__(self, path: Path, agents: Collection[str]) -> None:
+    def __init__(self, path: Path, agents: Collection[str], *, clock: Callable[[], float] = time.time) -> None:
+        self._clock = clock
         self.agents = frozenset(agents)
         self.on_revision: Callable[[str, int], None] | None = None
         self._lock = threading.Lock()
@@ -138,7 +139,7 @@ class WorkBoard:
         if revision == item["revision"] and item["state"] == "done":
             raise ValueError("This work item is already done")
         return {"id": item_id, "after_revision": revision, "current_revision": item["revision"],
-                "deadline": time.time() + seconds}
+                "deadline": self._clock() + seconds}
 
     def list_items(self, args: dict[str, Any]) -> dict[str, Any]:
         item_id = args.get("id")

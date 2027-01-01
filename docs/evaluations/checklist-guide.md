@@ -1,18 +1,53 @@
 # Running the swarm checklist
 
-Start with the [ordered manifest](manifest.json). Each group has a stable ID, a guarantee to test and the modules that exercise it. Each study has a family and a separate review criterion. A new engine test module or built-in study must be assigned before recording another result. New SDK studies also need a trusted preview configuration in `example_plans`. The controller never executes code named by the manifest.
+[Master checklist](../master-checklist.md) · [Machine-readable manifest](manifest.json) · [Revision and decision evidence](release-repair.md)
 
-## Check one layer
+## Operating agreement
 
-Run from the repository root with the engine development environment installed. The first command prints an offline preview. The second prints the pytest command for one group. The third runs that group.
+1. Keep execution, policy and evaluation separable. The runtime owns elapsed time, isolation, admission and persistence. The harness offers tools, context and routes. A study owns its problem, information distribution and scoring. Keep expected answers in a grader or an explicitly configured read-only review.
+2. Start from the deliverable or observable scientific question. Identify the smallest software checks that could explain a failure. Preserve the failing trace, add an unrelated regression case, then repeat with live models.
+3. Measure useful contributions through evidence available to a recipient and changes to a version. Count scheduling overlap, messages, citations, task completion, review and outcome separately. A message board carries speech. A work board records claims and completion. A private handoff can use neither.
+4. Keep the denominator. A stopped run, invalid decision, failed review or missing usage stays in the record. Charge uncertain calls conservatively and never silently rerun them. Treat a social result as an observation even if a task flag is false.
+5. Use a new study to extend the system. No topic names, target answers, voting strategies or handoff phrases belong in the scheduler. Use a separate adapter for each external framework.
+
+## Run an independent check
+
+Run these from the repository root with the engine development environment installed. The first commands list the inventory, inspect a module and run only that module's tests. They make no paid calls.
 
 ```sh
-engine/.venv/bin/python engine/scripts/check_manifest.py
-engine/.venv/bin/python engine/scripts/check_manifest.py --group 05-turn
-(cd engine && .venv/bin/python -m pytest -q tests/test_agent_turn.py tests/test_turn_boundaries.py tests/test_observation_recovery.py tests/test_durable_activations.py)
+engine/.venv/bin/python engine/scripts/check_manifest.py --list
+engine/.venv/bin/python engine/scripts/check_manifest.py --module 05-turn
+engine/.venv/bin/python engine/scripts/check_manifest.py --module 04-budget --test
 ```
 
-Read groups 01–04 first. They cover storage, permissions, provider responses and budget admission. Follow one action through groups 05–06, then a peer update through 07–09. Verify the delivered version and review in 10–11. Repeat from the public SDK and run the domain grader in 12–13. A failed use case should lead back to the earliest broken guarantee. Add the smallest reproducer there. Retain the original failure.
+For a study, use the preview to inspect the resolved model, enabled policy, output paths, planning estimate and cap. Use `--test` to run the linked software checks. A study can still have failing model trials after all its software checks pass. The reporting command without arguments previews all default configurations.
+
+```sh
+engine/.venv/bin/python engine/scripts/check_manifest.py --study notice_revision --size 6
+engine/.venv/bin/python engine/scripts/check_manifest.py --study notice_revision --test
+engine/.venv/bin/python engine/scripts/check_manifest.py --study public_goods --variant individual --size 5
+```
+
+Only `--live` launches a paid Sonnet 5.6 study. Supply an explicit positive spending cap and an unused directory. Estimates use local rates. Provider billing may differ. The command saves the configuration, database, workspaces and a terminal receipt. Keep the directory private. A nonzero exit can indicate a failed task even when execution finished. Inspect the receipt and database before taking further action.
+
+```sh
+engine/.venv/bin/python engine/scripts/check_manifest.py --study notice_revision --size 5 \
+  --live --budget-usd 0.60 --directory .swarm-lab/my-first-notice
+```
+
+## Extend one module
+
+Each `checks` row owns primary source paths under `engine/swarm_lab`, a guarantee and unique test modules under `engine/tests`. This is a map of key entry points. Shared imports may cross boundaries. Each `studies` row names the review criterion and `gates` used for focused testing. Put study-specific controls in the example or experiment. Register new SDK preview factories in `example_plans` in [the checklist runner](../../engine/scripts/check_manifest.py). Manifest paths never execute as code. The release command checks the entire test and study inventory, missing sources and unknown gates. Registered variants can vary incentive, topology, seed or reply allowance. They cannot change provider or spend cap. The aggregate checklist previews the default arm.
+
+| Start here | Primary question | Failure evidence |
+|---|---|---|
+| 01 files, 02 tools | Who could read, execute or write? | Scope, grants, version and action receipt |
+| 03 provider, 04 budget | Did a call complete and settle once? | Raw finish reason, usage, unknown hold |
+| 05 turn, 06 context | Could the actor see the result and decide again? | Fitted prompt, private notes, read IDs |
+| 07 communication, 08 work | Did another actor see the update and own the work? | Recipient prompt, task revision and linked output |
+| 09 runtime | Were eligible actors running concurrently? | Peak calls, waits, stale leases and overlap by agent |
+| 10 review, 11 traces | Which bytes were accepted and why? | Digest, write ID, independent verdict and supporting quote |
+| 12 SDK, 13 domains | Can another user reproduce and judge it? | Clean launch, preserved configuration, external grader and review |
 
 ## Record a candidate
 
@@ -31,14 +66,14 @@ This creates a JSON snapshot and companion Markdown table. Add `--prior docs/eva
 ## Evaluate a use case
 
 1. Freeze the task, population, held-out inputs, visible tools, spend cap, model, baseline and review rule before launching. Use real completions for behavioral claims. Start with one seed per condition for diagnosis, then repeat with new seeds before claiming a reliable improvement.
-2. Count all starts and separate incomplete, budget-stopped, failed, unscored, completed and accepted outcomes. Inspect the final bytes, write identity and review of that exact version. Retain incomplete submissions when assessing the team.
+2. Count all starts and separate incomplete, budget-stopped, failed, unscored, completed and accepted outcomes. Inspect the final bytes, write identity and review of that exact version. Retain incomplete submissions when assessing the swarm.
 3. Measure what each actor could see, when it arrived, which version they read and what changed afterward. Compare peak model overlap with the intended concurrency. Acknowledgement and influence require different evidence.
-4. For comparable tasks, use solo and equal-budget team controls. Cross 5, 6 and 7 agents with one changed coordination mechanism at a time. For social studies, record distributions and counterfactuals. Consensus or leadership can be an observation even if neither was the goal.
+4. For comparable tasks, use solo and equal-budget swarm controls. Cross 5, 6 and 7 agents with one changed coordination mechanism at a time. For social studies, record distributions and counterfactuals. Consensus or leadership can be an observation even if neither was the goal.
 5. Record the first failure, competing explanations, change, replay result, fresh result and next test under [release evidence](releases/README.md). Keep raw transcripts and provider receipts private. Add a new row for a new use case without changing the agent loop.
 
 ## Reference comparison
 
-The [LangGraph replay](../../examples/langgraph_replay.py) compares recorded batches and checkpoints. A fresh decision benchmark requires a separate protocol. Give both implementations the same tool schemas, evidence, starting prompt, action allowance, completion budget and stopping rule. Randomize launch order and keep the model fixed. Record attempted and delivered actions, input/output tokens, cost, errors, time and held-out result. Compare the single-agent loop first. Then match the peer visibility and scheduling policies for a team comparison. Keep orchestration choices separate from provider changes.
+The [LangGraph replay](../../examples/langgraph_replay.py) compares recorded batches and checkpoints. A fresh decision benchmark requires a separate protocol. Give both implementations the same tool schemas, evidence, starting prompt, action allowance, completion budget and stopping rule. Randomize launch order and keep the model fixed. Record attempted and delivered actions, input/output tokens, cost, errors, time and held-out result. Compare the single-agent loop first. Then match the peer visibility and scheduling policies for a swarm comparison. Keep orchestration choices separate from provider changes.
 
 ## Inspect the output files
 

@@ -5,21 +5,17 @@ from swarm_lab.harness.agent_turn import CompletionCall, TurnResult, bounded_pro
 from swarm_lab.harness.context import PROMPT_CHARS, prompt_chars
 from swarm_lab.harness.personal_plan import current_write
 from swarm_lab.harness.project import match_readers
+from swarm_lab.harness.structured_reply import string_fields
 from swarm_lab.harness.topologies import neighbors_for_agent
 from swarm_lab.schemas import ChatMessage
 
 
 def parse_verdict(text, content):
-    try:
-        row = json.loads(text)
-        if (isinstance(row, dict) and set(row) == {"verdict", "quote", "reason"}
-                and row["verdict"] in ("approve", "challenge", "uncertain")
-                and isinstance(row["quote"], str) and 1 <= len(row["quote"].strip()) <= 240
-                and row["quote"] in content and isinstance(row["reason"], str)
-                and 10 <= len(row["reason"].strip()) <= 640):
-            return row
-    except (ValueError, RecursionError):
-        pass
+    row = string_fields(text, {"verdict", "quote", "reason"})
+    if (row and row["verdict"] in ("approve", "challenge", "uncertain")
+            and len(row["quote"].strip()) <= 240 and row["quote"] in content
+            and 10 <= len(row["reason"].strip()) <= 640):
+        return row
     return {"verdict": "invalid"}
 
 
@@ -81,7 +77,9 @@ class FinalChecks:
                 'Return only JSON with keys "verdict" (approve, challenge or uncertain), "quote" (an exact '
                 'nonempty excerpt of up to 240 characters from the file) and "reason" (10 to 640 characters).')),
             ChatMessage(role="user", content=json.dumps(dict(goal=goal, brief=config.shared_brief,
-                        path=job["path"], content=content), ensure_ascii=False)),
+                        path=job["path"], content=content,
+                        **({"verification_reference": config.context_policy.review_reference}
+                           if config.context_policy.review_reference else {})), ensure_ascii=False)),
         ]
         if prompt_chars(messages) > PROMPT_CHARS:
             job["verdict"] = "oversize"
@@ -100,7 +98,8 @@ class FinalChecks:
         result = admitted.completion
         raw, truncated = bounded_provider_text(result.text)
         verdict = parse_verdict(raw, content)
-        if result.finish_reason in ("length", "max_tokens") or not admitted.attempt_id:
+        if (truncated or raw != result.text or result.finish_reason in ("length", "max_tokens")
+                or not admitted.attempt_id):
             verdict = {"verdict":"invalid"}
         job.update(verdict)
         if current_write(shared, job["path"]) != job["write_id"]:

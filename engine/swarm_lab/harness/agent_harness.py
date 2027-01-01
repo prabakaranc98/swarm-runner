@@ -127,6 +127,8 @@ class AgentHarness:
         self.goal_note: str | None = None
         self.review_notice = ""
         self.last_tool: str | None = None
+        self.pending_edit: dict[str, Any] | None = None
+        self.read_decision: dict[str, str] = {}
         self.last_inspect: dict[str, Any] | None = None
         self.read_shared_paths: set[str] = set()
         self.store = self.environment.database
@@ -334,6 +336,22 @@ class AgentHarness:
             remember_error=lambda text: setattr(self, "last_tool", text),
             save_overflow=save_overflow,
         )
+
+    def remember_edit(self, call, outcome: dict, tick: int, limit: int) -> None:
+        """Keep one bounded, unsaved edit. A failed write is never evidence of publication."""
+        action = call.action
+        args = action.get("args")
+        if action.get("tool") != "fs_write" or not isinstance(args, dict) or args.get("scope") != "shared":
+            return
+        path, body = args.get("path"), args.get("content")
+        if not isinstance(path, str) or not path:
+            return
+        if self.pending_edit and self.pending_edit["path"] == path:
+            self.pending_edit = None
+        if (outcome.get("error_code") == "unread_write_version" and not outcome.get("ok")
+                and not outcome.get("effect_unknown") and isinstance(body, str) and body
+                and len(path) + len(body) <= limit):
+            self.pending_edit = dict(path=path, draft=body, ref=call.action_id, tick=tick)
 
     def _bind_request(self, request: TurnRequest, *, include_environment=False) -> TurnRequest:
         profile = request.profile

@@ -3,12 +3,23 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Collection, Sequence
+import time
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
 State = Literal["ready", "running", "waiting", "finished", "interrupted"]
 TransitionState = State | Literal["reserved", "released", "woken"]
+
+
+def local_study_clock(*, wall: Callable[[], float] = time.time,
+                      elapsed: Callable[[], float] = time.monotonic) -> Callable[[], float]:
+    """Keep epoch timestamps for persistence, measure intervals within one process lock.
+
+    A new owner anchors again on startup. Never use this clock for competing hosts.
+    """
+    epoch, origin = wall(), elapsed()
+    return lambda: epoch + (elapsed() - origin)
 
 
 @dataclass(frozen=True)

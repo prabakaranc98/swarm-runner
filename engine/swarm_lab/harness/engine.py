@@ -425,6 +425,7 @@ class SwarmEngine:
                         "round": round_index,
                         "text": text,
                         "stance": stance,
+                        "decision_source": parsed.source,
                         "message": message,
                         "tokens": tokens,
                         "input_tokens": input_tokens,
@@ -435,6 +436,10 @@ class SwarmEngine:
                         "provider": config.provider,
                     },
                 )
+            if parsed.source == "invalid_decision":
+                remember(agent, "Last decision was invalid. No update sent. Use the requested JSON fields.",
+                         config.memory_limit)
+                return None
             return SwarmMessage(
                 id=uuid.uuid4().hex,
                 run_id=run_id,

@@ -182,6 +182,8 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
     plugin = get_teamwork_plugin(experiment) if is_teamwork_experiment(experiment) else None
     criteria = active_criteria(plugin, staged=merged["staged_review"], panel=merged["panel_source"]) or {}
     policy = ContextPolicy.model_validate(merged["context_policy"])
+    if policy.explicit_decisions and (plugin is not None or merged["provider"] == "mock"):
+        raise ValueError("Explicit decisions require a live conversational study")
     if (policy.project_board or policy.share_trials or policy.trial_snapshot or policy.peer_critique or policy.retain_updates) and (
         merged["scheduling"] != "rounds" or merged["provider"] == "mock"
         or getattr(plugin, "turn_protocol", "") != "actions" or merged["panel_source"]
@@ -212,6 +214,10 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
         or not trial_rule_for(plugin)
     ):
         raise ValueError("Trial sharing requires an all-to-all topology and a public trial projection")
+    if (policy.require_final_approval or policy.review_reference is not None) and not policy.final_check:
+        raise ValueError("Final approval and review references require final_check")
+    if policy.review_reference is not None and not policy.review_reference.strip():
+        raise ValueError("Provide a nonempty review reference")
     if policy.final_check and (
         not policy.peer_critique or merged["rounds"] < 4 or merged.get("mentor_enabled")
         or getattr(plugin, "follow_up", None) or not getattr(getattr(plugin, "observation", None), "artifact_names", ())

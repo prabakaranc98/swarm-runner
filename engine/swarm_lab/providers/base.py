@@ -7,6 +7,10 @@ class ProviderError(Exception):
     """Raised when a provider cannot complete a request."""
 
 
+class UsageUnknown(ProviderError):
+    """A dispatched generation may have run without a trustworthy usage receipt."""
+
+
 class ChatProvider(Protocol):
     name: ProviderName
     default_model: str

@@ -15,7 +15,7 @@ from swarm_lab.experiments.artifact_review import REVIEW_ARTIFACT
 from swarm_lab.experiments.plugin import TeamworkPlugin, annotate_observation, artifact_status, required_artifact_report
 from swarm_lab.experiments.registry import get_teamwork_plugin
 from swarm_lab.harness.activation_store import ActivationStore
-from swarm_lab.harness.activations import OwnershipLost, Wait
+from swarm_lab.harness.activations import OwnershipLost, Wait, local_study_clock
 from swarm_lab.harness.agent_harness import AgentHarness
 from swarm_lab.harness.collaboration import CollaborationPort, LocalMessageBoard
 from swarm_lab.harness.scheduler import ScheduleEvent, TurnAssignment
@@ -393,7 +393,8 @@ class TeamworkEngine:
             planned = sum(map(len, participation.values()))
             execution["main_turns_planned"] = planned
             execution["main_slots_omitted"] = len(agents) * config.rounds - planned
-        swarm = SwarmHarness(space, agents, config, plugin, documents=self.store.context_documents(run_id))
+        clock = local_study_clock() if independent else time.time
+        swarm = SwarmHarness(space, agents, config, plugin, documents=self.store.context_documents(run_id), clock=clock)
         cleanup.callback(swarm.close)
         kit = swarm.kit
         harnesses = swarm.harnesses
@@ -427,6 +428,8 @@ class TeamworkEngine:
             for identity, saved in resume_checkpoint["harnesses"].items():
                 harness = swarm.harness(identity)
                 harness.last_tool = saved["last_tool"]
+                harness.pending_edit = saved.get("pending_edit")
+                harness.read_decision = saved.get("read_decision", {})
                 harness.last_inspect = saved["last_inspect"]
                 harness.read_shared_paths = set(saved["read_shared_paths"])
         resume_phase = phase_progress.next_phase if phase_progress else None
@@ -552,6 +555,7 @@ class TeamworkEngine:
                               "received": space.received, "searches": space.searches},
                 "harnesses": {identity: {
                     "last_tool": harness.last_tool, "last_inspect": harness.last_inspect,
+                    "pending_edit": harness.pending_edit, "read_decision": harness.read_decision,
                     "read_shared_paths": sorted(harness.read_shared_paths),
                 } for identity, harness in harnesses.items()},
             }
@@ -629,7 +633,7 @@ class TeamworkEngine:
 
         try:
             if independent:
-                activation_store = ActivationStore(space.root / "activations.sqlite")
+                activation_store = ActivationStore(space.root / "activations.sqlite", clock=clock)
                 cleanup.callback(activation_store.close)
             if activation_store is not None and phase_progress is None:
                 if resume_checkpoint is None:
@@ -1239,6 +1243,11 @@ class TeamworkEngine:
         annotate_observation(plugin, space, observation, traces)
         if config.context_policy.final_check:
             observation["final_checks"] = space.project.final.report(space.shared, closed=True)
+            if (status == "completed" and config.context_policy.require_final_approval
+                    and not observation["final_checks"]["approved"]):
+                status, stop_reason = "failed", "final_approval_missing"
+                self.store.update_run(run_id, error="The final version lacks an independent approval. "
+                                      "Inspect final_checks for the exact version, verdict and evidence.")
         if config.require_roundup_evidence:
             from swarm_lab.experiments.capstone.evidence import evidence_gate
             gaps = evidence_gate(space, plugin, traces)
@@ -2274,6 +2283,9 @@ class TeamworkEngine:
             return ContextSnapshot(heard, listing, notice, refs, versions, project_notices=project_notices,
                                    trial_rows=tuple(trial_rows),
                                    retained_updates=retained,
+                                   pending_edit=(harness.pending_edit if phase == "main" and not repair_job
+                                                 and not review_stage and harness.pending_edit
+                                                 and 0 <= round_index - harness.pending_edit["tick"] <= 1 else None),
                                    direct_updates=(space.changes.context(agent.id)
                                                    if space.changes and contribution and not repair_job else ()),
                                    change_requests=(space.changes.reminders(agent.id, space.shared)
@@ -2379,6 +2391,8 @@ class TeamworkEngine:
                 disabled_tools=restricted, repair_job=repair_job, submissions=submissions, panel_reads=panel_reads,
                 turn_denied=denied,
             )
+            if phase == "main" and not repair_job and not review_stage:
+                harness.remember_edit(call, outcome, round_index, config.context_policy.evidence_chars)
             if after_tool and outcome.get("ok") and call.action.get("action") == "tool":
                 spec = harness.kit.get(call.action.get("tool"))
                 if spec and spec.effect in {"workspace", "board", "opaque"}:
@@ -2684,7 +2698,16 @@ class TeamworkEngine:
                 )
             else:
                 async with lock:
+                    decision = f"{phase}:{link['turn_id']}" if link.get("turn_id") else None
+                    path = str(args.get("path") or "")
+                    prior = (space.seen.get(agent.id, {}).copy() if decision and tool in
+                             {"fs_read", "inspect_artifact"} else None)
                     blocked = self._shared_write_guard(space, harness, agent.id, tool, args, scope)
+                    if (not blocked and decision and scope == "shared" and tool in {"fs_write", "publish"}
+                            and harness.read_decision.get(path) == decision):
+                        blocked = {"ok": False, "tool": tool, "error_code": "unread_write_version",
+                                   "error": "This reply requested the current version. Compare the read result "
+                                            "before submitting a revision in a later reply."}
                     panel_receipt = None
                     if blocked is None and isinstance(repair_job, PanelJob) and tool == "peer_check":
                         panel_receipt = repair_job.receipt(args, panel_reads or [], link.get("turn_id"))
@@ -2707,6 +2730,10 @@ class TeamworkEngine:
                             live_search=config.provider != "mock",
                             search_fn=plugin.search,
                         )
+                        if prior is not None and outcome.get("ok"):
+                            for name, version in space.seen.get(agent.id, {}).items():
+                                if prior.get(name) != version:
+                                    harness.read_decision[name] = decision
                         if panel_receipt and outcome.get("ok"):
                             outcome["result"]["panel"] = panel_receipt
             tool_latency_ms = round((time.perf_counter() - started_tool) * 1000, 2)

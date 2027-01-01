@@ -271,3 +271,10 @@ def test_recorded_response_windows_and_trade_evidence():
     assert len(groups["exploration-timing"]["rows"]) == 2
     for row in groups["exploration-timing"]["rows"]:
         assert any("invalid JSON" in issue for issue in row["failures"])
+
+
+@pytest.mark.parametrize("option", [{"require_final_approval": True}, {"review_reference": "reference"}])
+def test_final_gate_requires_a_review(option):
+    with pytest.raises(ValueError, match="require final_check"):
+        resolve_run_config(dict(experiment="dispatch_search", provider="anthropic", n_agents=5,
+                                rounds=4, context_policy=option))

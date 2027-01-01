@@ -669,6 +669,9 @@ def _validate_recovery_capabilities(
         saved["context_policy"].setdefault("track_changes", False)
         for option in ("response_round", "project_board", "share_trials", "peer_critique", "final_check", "retain_updates"):
             saved["context_policy"].setdefault(option, False)
+        saved["context_policy"].setdefault("explicit_decisions", False)
+        saved["context_policy"].setdefault("require_final_approval", False)
+        saved["context_policy"].setdefault("review_reference", None)
         saved["context_policy"].setdefault("retain_results", {})
         saved["context_policy"].setdefault("recall_pages", False)
         saved["context_policy"].setdefault("trial_snapshot", None)

@@ -229,3 +229,64 @@ def test_live_team_turn_does_not_call_provider_before_admission() -> None:
     assert record.budget is not None
     assert record.budget.tokens_used == 0
     assert record.budget.exhausted is True
+
+
+def test_unconfirmed_sonnet_generation_is_reserved_once(monkeypatch):
+    import httpx
+    import pytest
+    from swarm_lab.providers.anthropic_provider import AnthropicProvider, SONNET
+    from swarm_lab.providers.base import UsageUnknown
+
+    async def exercise():
+        calls = []
+        async def transport(*args, **kwargs):
+            calls.append(True)
+            if len(calls) == 1:
+                raise httpx.ReadError("interrupted")
+            return httpx.Response(200, json={"model": SONNET, "content": [],
+                                             "usage": {"input_tokens": -1, "output_tokens": 5}})
+
+        monkeypatch.setattr(httpx.AsyncClient, "post", transport)
+        provider = AnthropicProvider(Settings(_env_file=None, anthropic_api_key="not-a-key"))
+        budget = _budget(100000, 1.0)
+        rows = []
+        for i in (1, 2):
+            with pytest.raises(UsageUnknown):
+                await complete_admitted(provider, [ChatMessage(role="user", content="check")],
+                    model=SONNET, max_tokens=100, attempts=3, budget=budget, lock=asyncio.Lock(),
+                    provider_name="anthropic", attempt_trace=rows.append)
+            assert len(calls) == budget.unknown_attempts == i
+            assert rows[-1]["usage"] == "unknown"
+            assert budget.cost_unknown > 0 and budget.cost_reserved == 0
+    asyncio.run(exercise())
+
+
+def test_trace_failure_cannot_erase_cost_or_trigger_a_second_dispatch():
+    import pytest
+    from swarm_lab.providers.base import UsageUnknown
+
+    async def exercise(state):
+        provider = CountingProvider()
+        if state == "transport_failed":
+            async def fail(*args, **kwargs):
+                provider.calls += 1
+                raise UsageUnknown("interrupted")
+            provider.complete = fail
+
+        def sink(row):
+            if row["state"] == state:
+                raise OSError("disk full")
+
+        budget = _budget(100000, 1.0)
+        with pytest.raises(UsageUnknown if state == "transport_failed" else OSError):
+            await complete_admitted(provider, [ChatMessage(role="user", content="check")],
+                model="claude-sonnet-5-6", max_tokens=100, attempts=2, budget=budget, lock=asyncio.Lock(),
+                provider_name="anthropic", attempt_trace=sink)
+        assert provider.calls == 1 and budget.cost_reserved == 0
+        if state == "transport_failed":
+            assert budget.unknown_attempts == 1 and budget.cost_unknown > 0
+        else:
+            assert budget.tokens_used == 50 and budget.unknown_attempts == 0
+
+    for state in ("transport_failed", "transport_returned"):
+        asyncio.run(exercise(state))

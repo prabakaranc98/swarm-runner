@@ -65,3 +65,38 @@ def test_assignment_grader_requires_tie_break_correct_totals_and_alternative(tri
         assert trial.assess(rows, json.dumps(answer | edits)) != "pass"
     assert trial.assess(rows, "") == "missing"
     assert trial.assess(rows, "[") == "invalid"
+
+
+def test_selection_has_equal_evidence_and_aggregate_limits(trial):
+    import selection_study as case
+    plan = case.plan()
+    for seed in case.SEEDS:
+        solo, swarm = [plan[f"{seed}-{arm}"] for arm in ("solo", "swarm")]
+        independent = [plan[f"{seed}-candidate{i}"] for i in range(5)]
+        assert all(dict(c, budget_usd=solo["budget_usd"]) == solo for c in independent)
+        assert solo["context_documents"] == swarm["context_documents"]
+        assert solo["context_documents"][0]["agents"] is None
+        assert sum(round(c["budget_usd"]*100) for c in independent) == round(swarm["budget_usd"]*100) == 70
+    assert case.select([b"bad", b'{"sites":[1,0]}', b'{"sites":[0,1]}']) == 1
+    assert case.select([b'{"sites":[1,0]}', b'{"sites":[0,1]}', b'{"sites":[0,1]}']) == 1
+    assert case.select([b'{"sites":[false]}', b'{}']) is None
+
+
+def test_bulletin_requires_exact_reader_version_and_a_consistent_submission(trial, tmp_path):
+    from swarm_lab.harness.workspace import SwarmSpace
+    import revision_study as case
+    space = SwarmSpace(tmp_path, ["a000", "a001"])
+    space.write_shared("a001", case.OUTPUT, "first", round_index=1)
+    version = space.shared.last_write(case.OUTPUT)["write_id"]
+    args = {"_prior_reads": {case.OUTPUT: version}}
+    assert case.latest_notice(args=args, space=space)["reviewed_write"] == version
+    space.write_shared("a001", case.OUTPUT, "next", round_index=2)
+    with pytest.raises(ValueError, match="current"):
+        case.latest_notice(args=args, space=space)
+    doc = dict(source="R2", venue="Cedar Hall", time="15:30", remaining=7, headline="Test",
+               body="word " * 45, deadline=12)
+    assert case.grade(json.dumps(doc))
+    assert case.grade(json.dumps(dict(doc, deadline="12 March"))) is None
+    for cfg in case.plan().values():
+        assert [a for a, t in cfg["tool_permissions"].items() if "latest_notice" in t] == ["a000"]
+        assert cfg["context_policy"]["require_final_approval"]

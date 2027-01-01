@@ -35,7 +35,7 @@ summary:after{display:none}summary b:before{content:"+ "}details[open] summary b
 <div class="stats">@STATS@</div>
 @LIVE@<h2>Use cases</h2>
 <p>A pass requires a completed run and a successful task check. Files count runs with at least one readable submission. Acceptance requires a recorded approval of the current versions. Some studies have no review gate or no file deliverable.</p>
-<form onsubmit="return false"><label>Search<input type="search" placeholder="Study name" id="query"></label>
+<form onsubmit="return false"><label>Search<input type="search" placeholder="Study or module" id="query"></label>
 <label>Family<select id="family"><option value="">All families</option>@FAMILIES@</select></label>
 <label>Evidence<select id="status"><option value="">All studies</option>
 <option value="untried">No run history</option><option value="unmet">Ran without a pass</option>
@@ -99,11 +99,13 @@ def render(record, outputs, live=None):
         files = "—" if not runs or a.get("no_team_plugin") else str(a.get("runs_with_files", 0))
         badge = f"{hits} / {runs}" if runs else "No runs"
         sonnet = f"{h.get('model_hits', 0)} of {h['model_runs']} passed" if h.get("model_runs") else "No matching runs"
-        studies.append(f"""<details data-name="{name}" data-family="{family}" data-status="{' '.join(status)}">
+        studies.append(f"""<details data-name="{name} {escape(" ".join(row["gates"]))}" data-family="{family}" data-status="{' '.join(status)}">
 <summary><span><b>{name.capitalize()}</b><small>{family}</small></span>
 <span>{badge}<small>Passes / runs</small><span class="bar"><i style="width:{100*hits/max(1,runs):.1f}%"></i></span></span>
 <span>{files}<small>Runs with files</small></span><span class="{'warn' if len(status)>1 else 'muted'}">{notice}<small>Sonnet preview</small></span></summary>
-<section><p><strong>Review</strong> · {escape(row['review'])}</p>
+<section><p><strong>Software checks</strong> · {escape(' · '.join(row['gates']))}</p>
+<code>engine/.venv/bin/python engine/scripts/check_manifest.py --study {escape(key)} --test</code>
+<p><strong>Review</strong> · {escape(row['review'])}</p>
 <p>{h.get('completed',0)} completed · {h.get('scored',0)} scored · {a.get('hits_version_accepted',0)} passing runs with version acceptance</p>
 <p>Sonnet 5.6 history · {sonnet}</p><small>Offline estimate / cap · {escape(' · '.join(preview))}</small></section></details>""")
     for group in spec["checks"]:
@@ -111,7 +113,8 @@ def render(record, outputs, live=None):
         counts = record["checks"][key]
         checks.append(f"""<details><summary><b>{escape(key)}</b><span>{counts['passed']} passed</span>
 <span>{counts['failed']} failed</span><span>{counts['skipped']} skipped</span></summary>
-<section><p>{escape(group['check'])}</p><p>Missing modules · {escape(', '.join(counts['absent']) or 'none')}</p>
+<section><p>{escape(group['check'])}</p>
+<p>Primary sources under engine/swarm_lab · {escape(', '.join(group['owns']))}</p><p>Missing modules · {escape(', '.join(counts['absent']) or 'none')}</p>
 <code>cd engine &amp;&amp; .venv/bin/python -m pytest -q {escape(' '.join('tests/test_'+m+'.py' for m in group['tests']))}</code></section></details>""")
     families = sorted({row["family"] for row in spec["studies"].values()})
     stats = "".join(f"<div><b>{n}</b>{label}</div>" for n, label in zip(totals, (

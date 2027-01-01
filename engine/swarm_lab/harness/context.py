@@ -28,6 +28,7 @@ MAX_MEMORY_ENTRIES = 8
 class ContextPolicy(BaseModel):
     """Working set limits in characters. Monetary and token admission remain separate."""
     model_config = ConfigDict(extra="forbid", frozen=True)
+    explicit_decisions: bool = Field(default=False, strict=True)
     pace_tokens: bool = False
     calls_per_turn: int | None = Field(default=None, ge=1, strict=True)
     final_barrier: bool = False
@@ -40,6 +41,8 @@ class ContextPolicy(BaseModel):
     trial_snapshot: Literal["self", "neighbors", "team"] | None = None
     peer_critique: bool = False
     final_check: bool = False
+    require_final_approval: bool = Field(default=False, strict=True)
+    review_reference: str | None = Field(default=None, min_length=1, max_length=3000)
     retain_updates: bool = False
     # Tool name to an already visible private result field. Disabled by default.
     retain_results: dict[str, str] = Field(default_factory=dict, max_length=8)

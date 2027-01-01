@@ -606,3 +606,39 @@ async def test_process_loss_keeps_committed_work_and_holds_an_uncertain_effect(t
     finally:
         swarm.close()
         store.close()
+
+
+@pytest.mark.parametrize("jump", [386, -386, 8400])
+def test_local_clock_ignores_wall_jumps_but_fences_expired_work(tmp_path, jump):
+    from swarm_lab.harness.activations import local_study_clock
+    from swarm_lab.harness.work_board import WorkBoard, wait_from_outcome
+    from swarm_lab.harness.workspace import Workspace
+
+    wall, elapsed = Clock(), Clock()
+    wall.now = 1_800_000_000
+    clock = local_study_clock(wall=wall, elapsed=elapsed)
+    store = ActivationStore(tmp_path / "local.sqlite", clock=clock)
+    board = WorkBoard(tmp_path / "work.sqlite", ["writer"], clock=clock)
+    try:
+        board.update("writer", Workspace(tmp_path / "shared"), {
+            "operation": "post", "title": "Rehearsal", "_operation_id": "create"})
+        store.enroll("r", {"writer": {}})
+        owner, = store.claim_ready("r", limit=1, lease_seconds=30)
+        wall.now += jump
+        elapsed.now += 1
+        store.renew(owner, 30)
+        wait = wait_from_outcome({"yield_turn": True, "result": board.prepare_wait(
+            {"id": 1, "revision": 1, "timeout_seconds": 5})})
+        store.settle(owner, TurnCommit({"tick": 1}, "wait", wait=wait))
+        assert store.wakeup_delay("r") == pytest.approx(5)
+        elapsed.now += 5
+        next_owner, = store.claim_ready("r", limit=1, lease_seconds=30)
+        assert next_owner.fence > owner.fence
+        with pytest.raises(OwnershipLost):
+            store.renew(owner, 30)
+        elapsed.now += 31
+        with pytest.raises(OwnershipLost):
+            store.settle(next_owner, TurnCommit({"tick": 2}, "late"))
+    finally:
+        board.close()
+        store.close()

@@ -1,5 +1,8 @@
-"""Offline checklist. Validate the inventory, summarize JUnit, preview SDK plans and count archived outcomes."""
+"""Run a release checklist offline, or explicitly launch one budgeted study."""
 import argparse
+import asyncio
+import math
+import os
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -37,11 +40,19 @@ def unique(pairs):
 def validate(data):
     if data["schema"] != 1:
         raise ValueError("Unsupported checklist schema")
-    ids, modules = set(), set()
+    ids, modules, owners = set(), set(), set()
     for row in data["checks"]:
         if row["id"] in ids or not row["tests"] or not row["check"].strip():
             raise ValueError(f"Invalid or duplicate check {row['id']}")
         ids.add(row["id"])
+        if not row.get("owns"):
+            raise ValueError(f"Missing owner files for {row['id']}")
+        for path in row["owns"]:
+            owner = ROOT / "engine/swarm_lab" / path
+            if (path in owners or not owner.is_file() or not owner.resolve().is_relative_to(ROOT / "engine/swarm_lab")
+                    or Path(path).is_absolute() or ".." in Path(path).parts):
+                raise ValueError(f"Missing or duplicate owner file {path}")
+            owners.add(path)
         for name in row["tests"]:
             if name in modules:
                 raise ValueError(f"Duplicate test module {name}")
@@ -53,6 +64,11 @@ def validate(data):
     if builtins != catalog_ids():
         raise ValueError(f"Catalog differs {sorted(builtins ^ catalog_ids())}")
     for key, row in data["studies"].items():
+        if not row.get("gates") or set(row["gates"]) - ids or len(set(row["gates"])) != len(row["gates"]):
+            raise ValueError(f"Invalid module gates for {key}")
+        for variant, options in row.get("variants", {}).items():
+            if not variant or not options or options.keys() - {"incentive", "topology", "seed", "max_tokens"}:
+                raise ValueError(f"Invalid study variant for {key}")
         if not row["family"].strip() or not row["review"].strip():
             raise ValueError(f"Missing review for {key}")
         if row.get("source") and not (ROOT / "examples" / row["source"]).is_file():
@@ -89,33 +105,139 @@ def summarize(checks, paths):
     return result
 
 
-def example_plans():
-    # Only load these trusted in-tree examples. Manifest contents are never executed.
+def example_plans(source=None):
+    # Only in-tree factories are trusted. Do not execute paths from the manifest.
     sys.path.insert(0, str(ROOT / "examples"))
-    import collective_gain
-    import team_assignment
-    import programme_pair
-    import delegation
-    import response_trial
-    import scaling
-    yield team_assignment.plan()
-    for seed in collective_gain.SEEDS:
-        study = collective_gain.register(seed)
-        for size in (1, *SIZES):
-            yield collective_gain.options(seed, study, size, "solo" if size == 1 else "window")
-    yield programme_pair.plans()["team"]
-    yield delegation.plan()["library"]
-    yield response_trial.options(response_trial.register(), True)
-    for case in scaling.CASES:
-        study = scaling.register(case)
-        for n in SIZES:
-            yield scaling.options(study, case, n, True)
+    if source in (None, "team_assignment.py"):
+        import team_assignment
+        yield team_assignment.plan()
+    if source in (None, "collective_gain.py"):
+        import collective_gain
+        for seed in collective_gain.SEEDS:
+            study = collective_gain.register(seed)
+            for size in (1, *SIZES):
+                yield collective_gain.options(seed, study, size, "solo" if size == 1 else "window")
+    if source in (None, "selection_study.py"):
+        import selection_study
+        for key, cfg in selection_study.plan().items():
+            if key.endswith(("-solo", "-swarm")):
+                yield cfg
+    if source in (None, "revision_study.py"):
+        import revision_study
+        study = revision_study.register()
+        for size in SIZES:
+            yield revision_study.options(study, size, True)
+    if source in (None, "programme_pair.py"):
+        import programme_pair
+        yield programme_pair.plans()["team"]
+    if source in (None, "delegation.py"):
+        import delegation
+        yield delegation.plan()["library"]
+    if source in (None, "response_trial.py"):
+        import response_trial
+        yield response_trial.options(response_trial.register(), True)
+    if source in (None, "scaling.py"):
+        import scaling
+        for case in scaling.CASES:
+            study = scaling.register(case)
+            for n in SIZES:
+                yield scaling.options(study, case, n, True)
+
+
+def built_in(key, n, study):
+    return dict(experiment=key, provider="anthropic", model=MODEL, purpose="experiment",
+                n_agents=n, concurrency=n, seed=71, budget_usd=2.0,
+                context_policy=study.get("context_policy", {}),
+                **({"max_tokens": study["max_tokens"]} if "max_tokens" in study else {}))
+
+
+def focused_plan(key, study, size, cap, variant=None):
+    candidates = (example_plans(study["source"]) if study.get("source")
+                  else (built_in(key, n, study) for n in SIZES))
+    sizes = {c["n_agents"]: c for c in candidates if c["experiment"] == key}
+    if size not in sizes:
+        raise ValueError(f"Supported sizes for {key} are {sorted(sizes)}")
+    cfg = sizes[size]
+    if variant:
+        variants = study.get("variants", {})
+        if variant not in variants:
+            raise ValueError(f"Choose a variant from {sorted(variants)}")
+        cfg = dict(cfg, **variants[variant])
+    if cap is not None:
+        cfg = dict(cfg, budget_usd=cap)
+    plan = preview(**cfg)
+    if (plan["config"]["provider"], plan["estimate"]["model"], plan["config"]["n_agents"],
+            plan["budget_usd"]) != ("anthropic", MODEL, size, cfg["budget_usd"]):
+        raise ValueError("Unexpected provider, model, roster or budget")
+    return cfg, plan
+
+
+async def launch_one(cfg, directory):
+    from swarm_lab.sdk import run
+    directory.mkdir(mode=0o700, parents=True, exist_ok=False)
+    (directory / "plan.json").write_text(json.dumps(cfg, indent=2))
+    result = await run(directory=directory, **cfg)
+    r = result.record
+    receipt = dict(run_id=r.id, status=r.status, stop=r.stop_reason, files=sorted(result.files),
+                   task_success=r.metrics.task_success if r.metrics else None,
+                   cost=r.budget.cost_usd, unknown=r.budget.unknown_attempts,
+                   reserve=r.budget.cost_unknown, final_checks=result.observation.get("final_checks"))
+    (directory / "receipt.json").write_text(json.dumps(receipt, indent=2))
+    print(json.dumps(receipt, indent=2))
+    return int(r.status != "completed" or receipt["task_success"] is False
+               or bool(r.budget.unknown_attempts) or r.budget.bound_violated)
+
+
+def focus(data, args, parser):
+    checks = {row["id"]: row for row in data["checks"]}
+    study = data["studies"].get(args.study)
+    if args.list:
+        for key, row in checks.items():
+            print(key, row["check"])
+        for key, row in data["studies"].items():
+            print(key, row["family"], *row["gates"])
+        return 0
+    if args.live and (not study or args.directory is None or args.budget_usd is None):
+        parser.error("Live execution requires --study, --budget-usd and a fresh --directory")
+    if args.directory and not args.live:
+        parser.error("--directory requires --live")
+    if args.budget_usd is not None and (not study or not math.isfinite(args.budget_usd) or args.budget_usd <= 0):
+        parser.error("Specify a finite positive study budget")
+    if args.variant and (not study or args.test or args.variant not in study.get("variants", {})):
+        parser.error("Choose a registered --variant for a study preview or live run")
+    if not study and args.group not in checks:
+        parser.error("Unknown study or group")
+    groups = study["gates"] if study else [args.group]
+    if study:
+        print(args.study, study["review"])
+    files = []
+    for key in groups:
+        row = checks[key]
+        print(key, row["check"], "\n  ", *row["owns"])
+        files.extend(f"tests/test_{name}.py" for name in row["tests"])
+    print("cd engine && .venv/bin/python -m pytest -q", *files, flush=True)
+    if args.test:
+        env = dict(os.environ, SWARM_LIVE_DEADLINE_PROBE="0")
+        return subprocess.run([sys.executable, "-m", "pytest", "-q", *files], cwd=ROOT / "engine", env=env).returncode
+    if study:
+        try:
+            cfg, plan = focused_plan(args.study, study, args.size, args.budget_usd, args.variant)
+            config = plan["config"]
+            print(json.dumps(dict(provider=config["provider"], model=config["model"], size=args.size,
+                                  scheduling=config["scheduling"], topology=config["topology"],
+                                  policy=cfg.get("context_policy"), variants=study.get("variants", {}),
+                                  incentive=config["incentive"], max_tokens=config["max_tokens"], grants=config.get("tool_permissions"), outputs=plan["outputs"],
+                                  cap=plan["budget_usd"], estimate=plan["estimate"], notice=plan["notice"]), indent=2),
+                  flush=True)
+            if args.live:
+                return asyncio.run(launch_one(cfg, args.directory))
+        except (ValueError, FileExistsError) as exc:
+            parser.error(str(exc))
+    return 0
 
 
 def plans(studies):
-    configs = [dict(experiment=key, provider="anthropic", model=MODEL, purpose="experiment",
-                    n_agents=n, concurrency=n, seed=71, budget_usd=2.0)
-               for key in sorted(catalog_ids()) for n in SIZES]
+    configs = [built_in(key, n, studies[key]) for key in sorted(catalog_ids()) for n in SIZES]
     configs.extend(example_plans())
     result = defaultdict(dict)
     for cfg in configs:
@@ -165,7 +287,8 @@ def render(data, record):
               "History counts finished non-mock runs across versions and providers. A hit requires both completed status and "
               "a true task flag in the same run. Sonnet shows hits/runs where every recorded reply used this model and at least one reply exists. "
               "Unscored cases may need scientific analysis. Each review below remains an independent task.", "",
-              "| Study | Preview sizes | Runs | Scored | Hits | Sonnet | Review still needed |", "|---|---|---:|---:|---:|---:|---|"]
+              "| Study | Checks | Preview sizes | Runs | Scored | Hits | Sonnet | Review still needed |",
+              "|---|---|---|---:|---:|---:|---:|---|"]
     for key, row in data["studies"].items():
         item = record["studies"][key]
         previews = item["preview"]
@@ -176,7 +299,7 @@ def render(data, record):
         h = item["history"]
         cells = " | ".join(str(h.get(k, 0)) if h is not None else "—" for k in ("runs","scored","completed_passes"))
         sonnet = f"{h.get('model_hits', 0)}/{h['model_runs']}" if h and h.get("model_runs") else "—"
-        lines.append(f"| {key} | {sizes} | {cells} | {sonnet} | {row['review']} |")
+        lines.append(f"| {key} | {', '.join(row['gates'])} | {sizes} | {cells} | {sonnet} | {row['review']} |")
     if "changes" in record:
         changes = record["changes"]
         lines += ["", f"## Changes since {changes['previous_revision']}", ""]
@@ -191,16 +314,26 @@ def main():
     parser.add_argument("--archives", nargs="+", type=Path)
     parser.add_argument("--prior", type=Path)
     parser.add_argument("--out", type=Path, help="New JSON file. Also writes an adjacent Markdown report.")
-    parser.add_argument("--group", help="Print a focused pytest command for this group and exit")
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--group", "--module", help="Show a module and its standalone test command")
+    target.add_argument("--study", help="Preview one registered study")
+    target.add_argument("--list", action="store_true", help="List all modules and study gates")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--test", action="store_true", help="Run only the selected offline test modules")
+    action.add_argument("--live", action="store_true", help="Launch one real Sonnet study")
+    parser.add_argument("--size", type=int, default=5)
+    parser.add_argument("--budget-usd", type=float)
+    parser.add_argument("--variant", help="Registered study variant")
+    parser.add_argument("--directory", type=Path)
     args = parser.parse_args()
     data = json.loads(MANIFEST.read_text(), object_pairs_hook=unique)
     validate(data)
-    if args.group:
-        row = next((r for r in data["checks"] if r["id"] == args.group), None)
-        if not row:
-            parser.error("Unknown group")
-        print("cd engine && .venv/bin/python -m pytest -q", *(f"tests/test_{name}.py" for name in row["tests"]))
-        return 0
+    if args.group or args.study or args.variant or args.list or args.live or args.test or args.directory or args.budget_usd is not None:
+        if args.junit or args.archives or args.prior or args.out:
+            parser.error("Run reporting separately from a focused check")
+        if args.list and (args.test or args.live or args.directory or args.variant or args.budget_usd is not None):
+            parser.error("Choose --study or --group")
+        return focus(data, args, parser)
     checks = summarize(data["checks"], args.junit)
     history = inventory(args.archives, reply_model=("anthropic", MODEL))["studies"] if args.archives else {}
     if history.keys() - data["studies"].keys():

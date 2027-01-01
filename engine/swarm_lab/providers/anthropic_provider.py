@@ -3,7 +3,7 @@ import time
 
 import httpx
 
-from swarm_lab.providers.base import ProviderError
+from swarm_lab.providers.base import ProviderError, UsageUnknown
 from swarm_lab.schemas import CompletionResult, ProviderStatus
 
 SONNET = "claude-sonnet-5-6"
@@ -40,20 +40,25 @@ class AnthropicProvider:
                     headers={"x-api-key": self._key, "anthropic-version": "2023-06-01"})
         except httpx.TimeoutException:
             raise TimeoutError("Anthropic generation timeout") from None
+        except httpx.ConnectError:
+            raise ProviderError("Anthropic connection failed") from None
         except httpx.HTTPError:
-            raise ProviderError("Anthropic transport failed") from None
+            raise UsageUnknown("Anthropic transport failed") from None
         if response.status_code != 200:
             reason = "credit limit" if "credit" in response.text.lower() else "request failed"
-            raise ProviderError(f"Anthropic HTTP {response.status_code} {reason}")
+            error = UsageUnknown if response.status_code >= 500 or response.status_code == 408 else ProviderError
+            raise error(f"Anthropic HTTP {response.status_code} {reason}")
         try:
             data = response.json()
             if data["model"] != model:
-                raise ProviderError("Unexpected Anthropic model")
+                raise UsageUnknown("Unexpected Anthropic model")
             usage = data["usage"]
+            if any(type(usage[k]) is not int or usage[k] < 0 for k in ("input_tokens", "output_tokens")):
+                raise UsageUnknown("Invalid Anthropic usage")
             return CompletionResult(
                 provider=self.name, model=model,
                 text="".join(b["text"] for b in data["content"] if b["type"] == "text"),
                 input_tokens=usage["input_tokens"], output_tokens=usage["output_tokens"],
                 latency_ms=(time.monotonic()-start)*1000, finish_reason=data.get("stop_reason"))
         except (AttributeError, ValueError, TypeError, KeyError):
-            raise ProviderError("Invalid Anthropic response") from None
+            raise UsageUnknown("Invalid Anthropic response") from None

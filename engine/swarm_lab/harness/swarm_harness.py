@@ -6,6 +6,7 @@ through shared context, messages, meetings, and handoffs.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Any
 
@@ -32,6 +33,7 @@ class SwarmHarness:
         plugin: Any,
         *,
         documents: Sequence[ContextDocument] = (),
+        clock: Callable[[], float] = time.time,
     ) -> None:
         self.space = space
         self.config = config
@@ -41,7 +43,7 @@ class SwarmHarness:
         self.permissions = capabilities.permissions
         self.context_manifest = capabilities.context.fingerprint_entries()
         self.capability_fingerprint = capabilities.fingerprint()
-        self.work_board = WorkBoard(space.root / "work-board.sqlite", space.private)
+        self.work_board = WorkBoard(space.root / "work-board.sqlite", space.private, clock=clock)
         self.space.work_board = self.work_board
         if config.min_contributors:
             from swarm_lab.harness.contributions import ContributionBoard, writers

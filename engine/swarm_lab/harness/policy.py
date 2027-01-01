@@ -10,10 +10,11 @@ from typing import Any
 from uuid import uuid4
 
 from swarm_lab.harness.agents import incentive_label
+from swarm_lab.harness.structured_reply import string_fields
 from swarm_lab.harness.topologies import topology_label
 from swarm_lab.harness.types import AgentState, RunConfig, SwarmMessage
 from swarm_lab.providers import luna_responses
-from swarm_lab.providers.base import ChatProvider, ProviderError
+from swarm_lab.providers.base import ChatProvider, ProviderError, UsageUnknown
 from swarm_lab.providers.bounded import await_generate_deadline
 from swarm_lab.schemas import ChatMessage, CompletionResult
 
@@ -38,8 +39,18 @@ CONVERSATION_INSTRUCTIONS = (
     "You are one participant in a collective. Talk the way a real group would: "
     "ask questions, disagree, propose a next step, answer what you heard, "
     "and change your mind when the conversation moves you. "
-    "Write ordinary speech. There is no required reply format."
+    "Write ordinary speech."
 )
+
+
+def conversation_instructions(config: RunConfig) -> str:
+    if config.context_policy.explicit_decisions:
+        return CONVERSATION_INSTRUCTIONS + (
+            ' Return only JSON with two string fields, "stance" for your current choice and '
+            '"message" for your public words. Only the message is shown to peers. '
+            'Use an allowed choice even when discussing alternatives. Keep the message brief.'
+        )
+    return CONVERSATION_INSTRUCTIONS + " There is no required reply format."
 
 
 @dataclass(frozen=True)
@@ -47,6 +58,19 @@ class ParsedReply:
     stance: str
     message: str
     reasoning: str = ""
+    source: str = "inferred"
+
+
+def parse_decision(text, choices, fallback, *, valid_name=None):
+    """Capture the decision separately. Never infer a vote from a comparison or a quoted clue."""
+    row = string_fields(text, {"stance", "message"})
+    if row:
+        value = row["stance"].strip()
+        choice = (value if valid_name and valid_name(value) else
+                  {v.casefold(): v for v in choices}.get(value.casefold()))
+        if choice:
+            return ParsedReply(choice, row["message"].strip(), source="explicit")
+    return ParsedReply(fallback, "", source="invalid_decision")
 
 
 def truncate(text: str, limit: int) -> str:
@@ -76,6 +100,8 @@ def parse_agent_reply(
         from swarm_lab.experiments.runtime import experiment_parse_reply
 
         return experiment_parse_reply(text, config, fallback)
+    if config and config.context_policy.explicit_decisions:
+        return parse_decision(text, vocabulary, fallback)
     return interpret_utterance(text, vocabulary=vocabulary, fallback=fallback, naming=False)
 
 
@@ -187,7 +213,7 @@ def build_prompt(
     history = "\n".join(history_lines) if history_lines else "- (no messages yet)"
     memory = "\n".join(f"- {note}" for note in agent.memory[-config.memory_limit :])
     neighbor_text = ", ".join(neighbors) if neighbors else "(nobody this round)"
-    system = CONVERSATION_INSTRUCTIONS
+    system = conversation_instructions(config)
     user = (
         f"You are {agent.id}, role {agent.role}, in a swarm of {config.n_agents}.\n"
         f"Incentive: {incentive_label(agent.incentive)}\n"
@@ -470,9 +496,18 @@ async def complete_admitted(
         if reply is None or reply.completion is None or known is None:
             raise ProviderError("Provider did not return a usable reply with valid usage")
         return reply.completion
+    transport_log_error = None
+
     def record_transport(payload: dict[str, Any]) -> None:
+        nonlocal transport_log_error
         if attempt_trace is not None:
-            attempt_trace({**context, **payload})
+            try:
+                attempt_trace({**context, **payload})
+            except Exception as exc:
+                # Settle a known response before surfacing a broken event sink.
+                if payload["state"] != "transport_returned":
+                    raise
+                transport_log_error = exc
 
     try:
         record_transport({"state": "dispatch"})
@@ -493,12 +528,15 @@ async def complete_admitted(
         # A deadline or cancellation after dispatch does not prove that the
         # provider stopped generating. Preserve this attempt's estimate.
         timed_out = is_generation_timeout(exc)
-        if timed_out or isinstance(exc, asyncio.CancelledError):
+        if timed_out or isinstance(exc, UsageUnknown) or not isinstance(exc, ProviderError):
             budget.allocate_unknown(reservation_id)
         else:
             budget.release(reservation_id)
-        record_transport({"state": "settled", "usage": "unknown",
-                          "error": "generation_timeout" if timed_out else type(exc).__name__})
+        try:
+            record_transport({"state": "settled", "usage": "unknown",
+                              "error": "generation_timeout" if timed_out else type(exc).__name__})
+        except Exception as trace_error:
+            raise exc from trace_error
         raise
     if result is None:
         budget.allocate_unknown(reservation_id)
@@ -512,6 +550,8 @@ async def complete_admitted(
         "state": "settled", "usage": "reported", "input_tokens": result.input_tokens,
         "output_tokens": result.output_tokens, "reported_usd": actual_cost, "reported_model": result.model or model,
     })
+    if transport_log_error is not None:
+        raise transport_log_error
     return result
 
 
@@ -539,8 +579,12 @@ async def complete_with_backoff(
             )
         except BaseException as exc:
             if record_transport is not None:
-                record_transport({"state": "transport_failed", "invocation": attempt + 1, "error": type(exc).__name__})
-            if not isinstance(exc, ProviderError) or is_generation_timeout(exc):
+                try:
+                    record_transport({"state": "transport_failed", "invocation": attempt + 1,
+                                      "error": type(exc).__name__})
+                except Exception as trace_error:
+                    raise exc from trace_error
+            if not isinstance(exc, ProviderError) or isinstance(exc, UsageUnknown) or is_generation_timeout(exc):
                 raise
             last_error = exc
             text = str(exc).lower()

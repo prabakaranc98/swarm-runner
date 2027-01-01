@@ -540,3 +540,73 @@ def test_ownership_loss_is_distinct_from_a_bad_answer(tmp_path, monkeypatch):
     with pytest.raises(OwnershipLost):
         _run(tmp_path, _Script(None))
     assert RunStore(tmp_path / "runs.sqlite").get_run("r").stop_reason == "activation_ownership_lost"
+
+
+@pytest.fixture
+def exhibition():
+    from swarm_lab import sdk
+    from swarm_lab.experiments.registry import REGISTERED_STUDIES, TEAMWORK_PLUGINS
+    key = "exhibition_catalog"
+    try:
+        yield sdk.register_document(key, goal="Publish the opening time", output="catalog.md",
+                                    check=lambda text: None if "noon" in text else "Check the time")
+    finally:
+        REGISTERED_STUDIES.pop(key, None)
+        TEAMWORK_PLUGINS.pop(key, None)
+
+
+@pytest.mark.parametrize("read", ["fs_read", "inspect_artifact"])
+def test_conflict_retains_private_draft_until_new_decision(tmp_path, exhibition, read):
+    args = dict(path="catalog.md", scope="shared")
+
+    def decide(agent, user, system):
+        first = sum(c["agent"] == agent for c in provider.calls) == 1
+        if agent == "a000" and not first:
+            return "pass"
+        actions = []
+        if agent == "a001" and first:
+            actions.append(dict(action="tool", tool=read, args=args if read == "fs_read" else {}))
+        body = "Opening at noon" if agent == "a000" else "Private proposal for noon"
+        actions.append(dict(action="tool", tool="fs_write", args=dict(args, content=body)))
+        return json.dumps(dict(actions=actions))
+
+    provider = _Script(decide)
+    store, _, status, _ = _run(tmp_path, provider, experiment=exhibition, n_agents=2, rounds=2,
+                               scheduling="rounds", speak_policy="all", context_policy=dict(calls_per_turn=1))
+    writes = [t.payload for t in store.list_traces("r", kind="tool_call") if t.payload["tool"] == "fs_write"]
+    assert [w["ok"] for w in writes] == [True, False, True]
+    assert status == "completed"
+    drafts = [c for c in provider.calls if "Private unsaved edit" in c["user"]]
+    assert [c["agent"] for c in drafts] == ["a001"]
+    assert "Private proposal for noon" in drafts[0]["user"]
+
+
+@pytest.mark.parametrize("verdict,expected", [
+    ("approve", "completed"), ("challenge", "failed"), ("overflow", "failed"), ("duplicate", "failed")
+])
+def test_final_approval_gate(tmp_path, exhibition, verdict, expected):
+    def decide(agent, user, system):
+        if "independent final reviewer" in system:
+            raw = json.dumps(dict(verdict="approve" if verdict != "challenge" else verdict, quote="noon",
+                                  reason="Checked this against the venue schedule."))
+            if verdict == "overflow":
+                return raw + " " * 30000 + "{}"
+            if verdict == "duplicate":
+                return '{"verdict":"challenge",' + raw[1:]
+            return raw
+        if len(provider.calls) == 1:
+            return json.dumps(dict(action="tool", tool="fs_write",
+                                   args=dict(path="catalog.md", scope="shared", content="Open at noon")))
+        return "pass"
+
+    provider = _Script(decide)
+    policy = dict(track_changes=True, response_round=True, peer_critique=True, final_check=True,
+                  require_final_approval=True, review_reference="curator-only-schedule", calls_per_turn=2)
+    store, _, status, _ = _run(tmp_path, provider, experiment=exhibition, n_agents=2, rounds=4,
+                               scheduling="rounds", speak_policy="all", context_policy=policy)
+    assert status == expected
+    assert sum("curator-only-schedule" in c["user"] for c in provider.calls) == 1
+    assert all(("curator-only-schedule" in str(c)) == ("independent final reviewer" in c["system"])
+               for c in provider.calls)
+    if expected == "failed":
+        assert store.get_run("r").stop_reason == "final_approval_missing"

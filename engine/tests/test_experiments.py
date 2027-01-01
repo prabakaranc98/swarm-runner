@@ -313,3 +313,22 @@ def test_experiment_agents_match_study_setup() -> None:
         resolve_run_config(StartRunRequest(experiment="competing_incentives", preset=8))
     )
     assert {agent.private_goal for agent in competing} == {"alpha", "beta"}
+
+
+def test_explicit_decision_does_not_change_when_quoting_another_option():
+    from swarm_lab.experiments.resolve import resolve_run_config
+    from swarm_lab.harness.agents import build_agents
+    from swarm_lab.harness.policy import build_prompt, parse_agent_reply
+
+    config = resolve_run_config(dict(experiment="public_goods", provider="anthropic", model="claude-sonnet-5-6",
+                                     n_agents=5, context_policy=dict(explicit_decisions=True)))
+    agent = build_agents(config)[0]
+    prompt = build_prompt(agent=agent, config=config, round_index=1, neighbors=[], heard=[])
+    assert '"stance"' in prompt[0].content and "most common guess" in prompt[1].content
+    text = '{"stance":"ember","message":"My clue was flint."}'
+    parsed = parse_agent_reply(text, config.vocabulary, "flint", config)
+    assert (parsed.stance, parsed.message, parsed.source) == ("ember", "My clue was flint.", "explicit")
+    for invalid in [text[:-1], text.replace("ember", "unknown"), '{"stance":"flint",' + text[1:],
+                    text[:-1] + ',"private":"hidden"}', "I choose ember."]:
+        invalid = parse_agent_reply(invalid, config.vocabulary, "cobalt", config)
+        assert (invalid.source, invalid.stance, invalid.message) == ("invalid_decision", "cobalt", "")
