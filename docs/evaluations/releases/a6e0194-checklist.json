@@ -1,0 +1,1344 @@
+{
+  "schema": 1,
+  "revision": "a6e0194",
+  "time": "2027-01-01T06:28:22+00:00",
+  "manifest": "355ab7afffba55e84357e4978143b9f7e48a0beb58a0c8983dafad1900b66efe",
+  "model": "claude-sonnet-5-6",
+  "checks": {
+    "01-files": {
+      "passed": 32,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "02-tools": {
+      "passed": 76,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "03-provider": {
+      "passed": 44,
+      "skipped": 1,
+      "failed": 0,
+      "absent": []
+    },
+    "04-budget": {
+      "passed": 12,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "05-turn": {
+      "passed": 92,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "06-context": {
+      "passed": 60,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "07-communication": {
+      "passed": 71,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "08-work": {
+      "passed": 57,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "09-runtime": {
+      "passed": 102,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "10-review": {
+      "passed": 84,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "11-traces": {
+      "passed": 71,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "12-sdk": {
+      "passed": 138,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    },
+    "13-domains": {
+      "passed": 75,
+      "skipped": 0,
+      "failed": 0,
+      "absent": []
+    }
+  },
+  "studies": {
+    "dispatch_941": {
+      "preview": {
+        "1": {
+          "usd": 0.19488,
+          "cap": 0.57
+        },
+        "5": {
+          "usd": 0.9744,
+          "cap": 0.57
+        },
+        "6": {
+          "usd": 1.16928,
+          "cap": 0.57
+        },
+        "7": {
+          "usd": 1.36416,
+          "cap": 0.57
+        }
+      },
+      "history": {
+        "runs": 16,
+        "completed": 11,
+        "scored": 14,
+        "passed": 11,
+        "completed_passes": 11,
+        "model_runs": 14,
+        "model_hits": 10
+      }
+    },
+    "dispatch_953": {
+      "preview": {
+        "1": {
+          "usd": 0.19488,
+          "cap": 0.57
+        },
+        "5": {
+          "usd": 0.9744,
+          "cap": 0.57
+        },
+        "6": {
+          "usd": 1.16928,
+          "cap": 0.57
+        },
+        "7": {
+          "usd": 1.36416,
+          "cap": 0.57
+        }
+      },
+      "history": {
+        "runs": 22,
+        "completed": 17,
+        "scored": 19,
+        "passed": 17,
+        "completed_passes": 17,
+        "model_runs": 22,
+        "model_hits": 17
+      }
+    },
+    "crew_team": {
+      "preview": {
+        "5": {
+          "usd": 1.8744,
+          "cap": 1.04
+        }
+      },
+      "history": {
+        "runs": 1,
+        "completed": 1,
+        "scored": 1,
+        "passed": 1,
+        "completed_passes": 1,
+        "model_runs": 1,
+        "model_hits": 1
+      }
+    },
+    "response_order": {
+      "preview": {
+        "5": {
+          "usd": 0.3708,
+          "cap": 0.4
+        }
+      },
+      "history": {
+        "runs": 3,
+        "completed": 3,
+        "scored": 3,
+        "passed": 3,
+        "completed_passes": 3,
+        "model_runs": 3,
+        "model_hits": 3
+      }
+    },
+    "supply_harbor": {
+      "preview": {
+        "5": {
+          "usd": 0.6144,
+          "cap": 0.65
+        },
+        "6": {
+          "usd": 0.73728,
+          "cap": 0.65
+        },
+        "7": {
+          "usd": 0.86016,
+          "cap": 0.65
+        }
+      },
+      "history": {
+        "runs": 8,
+        "completed": 2,
+        "scored": 6,
+        "passed": 2,
+        "completed_passes": 2,
+        "model_runs": 8,
+        "model_hits": 2
+      }
+    },
+    "supply_ridge": {
+      "preview": {
+        "5": {
+          "usd": 0.6144,
+          "cap": 0.65
+        },
+        "6": {
+          "usd": 0.73728,
+          "cap": 0.65
+        },
+        "7": {
+          "usd": 0.86016,
+          "cap": 0.65
+        }
+      },
+      "history": {
+        "runs": 6,
+        "completed": 0,
+        "scored": 4,
+        "passed": 1,
+        "completed_passes": 0,
+        "model_runs": 6,
+        "model_hits": 0
+      }
+    },
+    "session_selection": {
+      "preview": {
+        "5": {
+          "usd": 0.7308,
+          "cap": 0.95
+        }
+      },
+      "history": {
+        "runs": 2,
+        "completed": 2,
+        "scored": 2,
+        "passed": 2,
+        "completed_passes": 2,
+        "model_runs": 2,
+        "model_hits": 2
+      }
+    },
+    "accessibility_walk": {
+      "preview": {
+        "5": {
+          "usd": 0.5058,
+          "cap": 0.42
+        }
+      },
+      "history": {
+        "runs": 15,
+        "completed": 12,
+        "scored": 15,
+        "passed": 12,
+        "completed_passes": 12,
+        "model_runs": 15,
+        "model_hits": 12
+      }
+    },
+    "dispatch_search": {
+      "preview": {
+        "5": {
+          "usd": 1.2432,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 1.49184,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 1.74048,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 26,
+        "completed": 25,
+        "scored": 25,
+        "passed": 24,
+        "completed_passes": 24,
+        "model_runs": 4,
+        "model_hits": 4
+      }
+    },
+    "fuel_economy": {
+      "preview": {
+        "5": {
+          "usd": 0.4872,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 0.58464,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 0.68208,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 15,
+        "completed": 7,
+        "scored": 15,
+        "passed": 6,
+        "completed_passes": 6,
+        "model_runs": 5,
+        "model_hits": 3
+      }
+    },
+    "newsletter": {
+      "preview": {
+        "5": {
+          "usd": 1.818,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.1816,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 2.5452,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 33,
+        "completed": 12,
+        "scored": 32,
+        "passed": 12,
+        "completed_passes": 12,
+        "model_runs": 4,
+        "model_hits": 3
+      }
+    },
+    "curriculum_2027": {
+      "preview": {
+        "5": {
+          "usd": 1.2432,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 1.49184,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 1.74048,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 1,
+        "completed": 1,
+        "scored": 1,
+        "passed": 1,
+        "completed_passes": 1
+      }
+    },
+    "capstone_roundup": {
+      "preview": {
+        "5": {
+          "blocked": "Anthropic requires a uniform supported Claude roster outside strict capstone"
+        },
+        "6": {
+          "blocked": "Anthropic requires a uniform supported Claude roster outside strict capstone"
+        },
+        "7": {
+          "blocked": "Anthropic requires a uniform supported Claude roster outside strict capstone"
+        }
+      },
+      "history": {
+        "runs": 9,
+        "completed": 1,
+        "scored": 9,
+        "passed": 1,
+        "completed_passes": 0
+      }
+    },
+    "startup_studio": {
+      "preview": {
+        "5": {
+          "usd": 5.562,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 6.6744,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 7.7868,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 8,
+        "completed": 2,
+        "scored": 7,
+        "passed": 2,
+        "completed_passes": 2
+      }
+    },
+    "mobile_planner": {
+      "preview": {
+        "5": {
+          "usd": 1.8648,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.23776,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 2.61072,
+          "cap": 2.0
+        }
+      },
+      "history": {}
+    },
+    "lunchbox_design": {
+      "preview": {
+        "5": {
+          "usd": 3.77104,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 4.51696,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 5.26288,
+          "cap": 2.0
+        }
+      },
+      "history": {}
+    },
+    "product_3d": {
+      "preview": {
+        "5": {
+          "usd": 2.4864,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.98368,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 3.48096,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 4,
+        "completed": 1,
+        "scored": 4,
+        "passed": 1,
+        "completed_passes": 1
+      }
+    },
+    "storyboard": {
+      "preview": {
+        "5": {
+          "usd": 1.8144,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.17728,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 2.54016,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 3,
+        "completed": 0,
+        "scored": 3,
+        "passed": 0,
+        "completed_passes": 0
+      }
+    },
+    "calendar_studio": {
+      "preview": {
+        "5": {
+          "usd": 5.562,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 6.6744,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 7.7868,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 17,
+        "completed": 1,
+        "scored": 16,
+        "passed": 1,
+        "completed_passes": 1
+      }
+    },
+    "open_collective": {
+      "preview": {
+        "5": {
+          "usd": 1.8648,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.23776,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 2.61072,
+          "cap": 2.0
+        }
+      },
+      "history": {}
+    },
+    "social_meetup": {
+      "preview": {
+        "5": {
+          "usd": 1.8648,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.23776,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 2.61072,
+          "cap": 2.0
+        }
+      },
+      "history": {}
+    },
+    "market_exchange": {
+      "preview": {
+        "5": {
+          "usd": 1.8648,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.23776,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 2.61072,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 6,
+        "completed": 4,
+        "scored": 5,
+        "passed": 3,
+        "completed_passes": 3,
+        "model_runs": 6,
+        "model_hits": 3
+      }
+    },
+    "mechanism_vote": {
+      "preview": {
+        "5": {
+          "usd": 1.8648,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 2.23776,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 2.61072,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 6,
+        "completed": 2,
+        "scored": 6,
+        "passed": 2,
+        "completed_passes": 2,
+        "model_runs": 2,
+        "model_hits": 2
+      }
+    },
+    "naming_game": {
+      "preview": {
+        "5": {
+          "usd": 0.2376,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 0.28512,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 0.33264,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 4,
+        "completed": 4,
+        "scored": 4,
+        "passed": 1,
+        "completed_passes": 1
+      }
+    },
+    "majority": {
+      "preview": {
+        "5": {
+          "usd": 0.2376,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 0.28512,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 0.33264,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 2,
+        "completed": 2,
+        "scored": 2,
+        "passed": 0,
+        "completed_passes": 0
+      }
+    },
+    "public_goods": {
+      "preview": {
+        "5": {
+          "usd": 0.2376,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 0.28512,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 0.33264,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 5,
+        "completed": 5,
+        "scored": 5,
+        "passed": 1,
+        "completed_passes": 1,
+        "model_runs": 5,
+        "model_hits": 1
+      }
+    },
+    "competing_incentives": {
+      "preview": {
+        "5": {
+          "usd": 0.2376,
+          "cap": 2.0
+        },
+        "6": {
+          "usd": 0.28512,
+          "cap": 2.0
+        },
+        "7": {
+          "usd": 0.33264,
+          "cap": 2.0
+        }
+      },
+      "history": {
+        "runs": 1,
+        "completed": 1,
+        "scored": 1,
+        "passed": 0,
+        "completed_passes": 0,
+        "model_runs": 1,
+        "model_hits": 0
+      }
+    },
+    "notice_revision": {
+      "preview": {
+        "5": {
+          "usd": 0.7344,
+          "cap": 0.6
+        },
+        "6": {
+          "usd": 0.88128,
+          "cap": 0.6
+        },
+        "7": {
+          "usd": 1.02816,
+          "cap": 0.6
+        }
+      },
+      "history": {
+        "runs": 12,
+        "completed": 5,
+        "scored": 12,
+        "passed": 5,
+        "completed_passes": 5,
+        "model_runs": 12,
+        "model_hits": 5
+      }
+    },
+    "dispatch_977": {
+      "preview": {
+        "1": {
+          "usd": 0.19488,
+          "cap": 0.7
+        },
+        "5": {
+          "usd": 0.9744,
+          "cap": 0.7
+        }
+      },
+      "history": {
+        "runs": 7,
+        "completed": 7,
+        "scored": 7,
+        "passed": 7,
+        "completed_passes": 7,
+        "model_runs": 7,
+        "model_hits": 7
+      }
+    },
+    "dispatch_991": {
+      "preview": {
+        "5": {
+          "usd": 0.9744,
+          "cap": 0.7
+        },
+        "1": {
+          "usd": 0.19488,
+          "cap": 0.7
+        }
+      },
+      "history": {
+        "runs": 7,
+        "completed": 7,
+        "scored": 7,
+        "passed": 7,
+        "completed_passes": 7,
+        "model_runs": 7,
+        "model_hits": 7
+      }
+    }
+  },
+  "junit_sha256": [
+    "746229854af937261049a8036c639ebe17e522053c31c5da1c4ca6cf098e2adb",
+    "14c1f405d85c66360c12042863f6e5d54d817435ef48338c6f7080f5953ba012",
+    "e4f41f583308adeac6cfc931f1795d96d35013edec78ae1137ecb992374468fe",
+    "e1df79d27cbf78e792f6bcf0c546a2c72ffa5a705856f873526e48a622fbb0eb"
+  ],
+  "changes": {
+    "previous_revision": "e519c41",
+    "manifest_changed": true,
+    "checks": {
+      "04-budget": {
+        "before": {
+          "passed": 10,
+          "skipped": 0,
+          "failed": 0,
+          "absent": []
+        },
+        "after": {
+          "passed": 12,
+          "skipped": 0,
+          "failed": 0,
+          "absent": []
+        }
+      },
+      "05-turn": {
+        "before": {
+          "passed": 89,
+          "skipped": 0,
+          "failed": 0,
+          "absent": []
+        },
+        "after": {
+          "passed": 92,
+          "skipped": 0,
+          "failed": 0,
+          "absent": []
+        }
+      },
+      "07-communication": {
+        "before": {
+          "passed": 65,
+          "skipped": 0,
+          "failed": 0,
+          "absent": []
+        },
+        "after": {
+          "passed": 71,
+          "skipped": 0,
+          "failed": 0,
+          "absent": []
+        }
+      },
+      "10-review": {
+        "before": {
+          "passed": 83,
+          "skipped": 0,
+          "failed": 0,
+          "absent": []
+        },
+        "after": {
+          "passed": 84,
+          "skipped": 0,
+          "failed": 0,
+          "absent": []
+        }
+      },
+      "11-traces": {
+        "before": {
+          "passed": 69,
+          "skipped": 0,
+          "failed": 0,
+          "absent": []
+        },
+        "after": {
+          "passed": 71,
+          "skipped": 0,
+          "failed": 0,
+          "absent": []
+        }
+      },
+      "12-sdk": {
+        "before": {
+          "passed": 134,
+          "skipped": 0,
+          "failed": 0,
+          "absent": []
+        },
+        "after": {
+          "passed": 138,
+          "skipped": 0,
+          "failed": 0,
+          "absent": []
+        }
+      },
+      "13-domains": {
+        "before": {
+          "passed": 73,
+          "skipped": 0,
+          "failed": 0,
+          "absent": []
+        },
+        "after": {
+          "passed": 75,
+          "skipped": 0,
+          "failed": 0,
+          "absent": []
+        }
+      }
+    },
+    "studies": {
+      "accessibility_walk": {
+        "before": {
+          "preview": {
+            "5": {
+              "usd": 0.5058,
+              "cap": 0.42
+            }
+          },
+          "history": {
+            "runs": 14,
+            "completed": 11,
+            "scored": 14,
+            "passed": 11,
+            "completed_passes": 11,
+            "model_runs": 14,
+            "model_hits": 11
+          }
+        },
+        "after": {
+          "preview": {
+            "5": {
+              "usd": 0.5058,
+              "cap": 0.42
+            }
+          },
+          "history": {
+            "runs": 15,
+            "completed": 12,
+            "scored": 15,
+            "passed": 12,
+            "completed_passes": 12,
+            "model_runs": 15,
+            "model_hits": 12
+          }
+        }
+      },
+      "competing_incentives": {
+        "before": {
+          "preview": {
+            "5": {
+              "usd": 0.0612,
+              "cap": 2.0
+            },
+            "6": {
+              "usd": 0.07344,
+              "cap": 2.0
+            },
+            "7": {
+              "usd": 0.08568,
+              "cap": 2.0
+            }
+          },
+          "history": {
+            "runs": 1,
+            "completed": 1,
+            "scored": 1,
+            "passed": 0,
+            "completed_passes": 0,
+            "model_runs": 1,
+            "model_hits": 0
+          }
+        },
+        "after": {
+          "preview": {
+            "5": {
+              "usd": 0.2376,
+              "cap": 2.0
+            },
+            "6": {
+              "usd": 0.28512,
+              "cap": 2.0
+            },
+            "7": {
+              "usd": 0.33264,
+              "cap": 2.0
+            }
+          },
+          "history": {
+            "runs": 1,
+            "completed": 1,
+            "scored": 1,
+            "passed": 0,
+            "completed_passes": 0,
+            "model_runs": 1,
+            "model_hits": 0
+          }
+        }
+      },
+      "dispatch_941": {
+        "before": {
+          "preview": {
+            "1": {
+              "usd": 0.19488,
+              "cap": 0.57
+            },
+            "5": {
+              "usd": 0.9744,
+              "cap": 0.57
+            },
+            "6": {
+              "usd": 1.16928,
+              "cap": 0.57
+            },
+            "7": {
+              "usd": 1.36416,
+              "cap": 0.57
+            }
+          },
+          "history": {
+            "runs": 13,
+            "completed": 9,
+            "scored": 11,
+            "passed": 9,
+            "completed_passes": 9,
+            "model_runs": 12,
+            "model_hits": 8
+          }
+        },
+        "after": {
+          "preview": {
+            "1": {
+              "usd": 0.19488,
+              "cap": 0.57
+            },
+            "5": {
+              "usd": 0.9744,
+              "cap": 0.57
+            },
+            "6": {
+              "usd": 1.16928,
+              "cap": 0.57
+            },
+            "7": {
+              "usd": 1.36416,
+              "cap": 0.57
+            }
+          },
+          "history": {
+            "runs": 16,
+            "completed": 11,
+            "scored": 14,
+            "passed": 11,
+            "completed_passes": 11,
+            "model_runs": 14,
+            "model_hits": 10
+          }
+        }
+      },
+      "dispatch_977": {
+        "before": null,
+        "after": {
+          "preview": {
+            "1": {
+              "usd": 0.19488,
+              "cap": 0.7
+            },
+            "5": {
+              "usd": 0.9744,
+              "cap": 0.7
+            }
+          },
+          "history": {
+            "runs": 7,
+            "completed": 7,
+            "scored": 7,
+            "passed": 7,
+            "completed_passes": 7,
+            "model_runs": 7,
+            "model_hits": 7
+          }
+        }
+      },
+      "dispatch_991": {
+        "before": null,
+        "after": {
+          "preview": {
+            "5": {
+              "usd": 0.9744,
+              "cap": 0.7
+            },
+            "1": {
+              "usd": 0.19488,
+              "cap": 0.7
+            }
+          },
+          "history": {
+            "runs": 7,
+            "completed": 7,
+            "scored": 7,
+            "passed": 7,
+            "completed_passes": 7,
+            "model_runs": 7,
+            "model_hits": 7
+          }
+        }
+      },
+      "majority": {
+        "before": {
+          "preview": {
+            "5": {
+              "usd": 0.0612,
+              "cap": 2.0
+            },
+            "6": {
+              "usd": 0.07344,
+              "cap": 2.0
+            },
+            "7": {
+              "usd": 0.08568,
+              "cap": 2.0
+            }
+          },
+          "history": {
+            "runs": 2,
+            "completed": 2,
+            "scored": 2,
+            "passed": 0,
+            "completed_passes": 0
+          }
+        },
+        "after": {
+          "preview": {
+            "5": {
+              "usd": 0.2376,
+              "cap": 2.0
+            },
+            "6": {
+              "usd": 0.28512,
+              "cap": 2.0
+            },
+            "7": {
+              "usd": 0.33264,
+              "cap": 2.0
+            }
+          },
+          "history": {
+            "runs": 2,
+            "completed": 2,
+            "scored": 2,
+            "passed": 0,
+            "completed_passes": 0
+          }
+        }
+      },
+      "mechanism_vote": {
+        "before": {
+          "preview": {
+            "5": {
+              "usd": 1.8648,
+              "cap": 2.0
+            },
+            "6": {
+              "usd": 2.23776,
+              "cap": 2.0
+            },
+            "7": {
+              "usd": 2.61072,
+              "cap": 2.0
+            }
+          },
+          "history": {
+            "runs": 5,
+            "completed": 1,
+            "scored": 5,
+            "passed": 1,
+            "completed_passes": 1,
+            "model_runs": 1,
+            "model_hits": 1
+          }
+        },
+        "after": {
+          "preview": {
+            "5": {
+              "usd": 1.8648,
+              "cap": 2.0
+            },
+            "6": {
+              "usd": 2.23776,
+              "cap": 2.0
+            },
+            "7": {
+              "usd": 2.61072,
+              "cap": 2.0
+            }
+          },
+          "history": {
+            "runs": 6,
+            "completed": 2,
+            "scored": 6,
+            "passed": 2,
+            "completed_passes": 2,
+            "model_runs": 2,
+            "model_hits": 2
+          }
+        }
+      },
+      "naming_game": {
+        "before": {
+          "preview": {
+            "5": {
+              "usd": 0.0612,
+              "cap": 2.0
+            },
+            "6": {
+              "usd": 0.07344,
+              "cap": 2.0
+            },
+            "7": {
+              "usd": 0.08568,
+              "cap": 2.0
+            }
+          },
+          "history": {
+            "runs": 4,
+            "completed": 4,
+            "scored": 4,
+            "passed": 1,
+            "completed_passes": 1
+          }
+        },
+        "after": {
+          "preview": {
+            "5": {
+              "usd": 0.2376,
+              "cap": 2.0
+            },
+            "6": {
+              "usd": 0.28512,
+              "cap": 2.0
+            },
+            "7": {
+              "usd": 0.33264,
+              "cap": 2.0
+            }
+          },
+          "history": {
+            "runs": 4,
+            "completed": 4,
+            "scored": 4,
+            "passed": 1,
+            "completed_passes": 1
+          }
+        }
+      },
+      "newsletter": {
+        "before": {
+          "preview": {
+            "5": {
+              "usd": 1.818,
+              "cap": 2.0
+            },
+            "6": {
+              "usd": 2.1816,
+              "cap": 2.0
+            },
+            "7": {
+              "usd": 2.5452,
+              "cap": 2.0
+            }
+          },
+          "history": {
+            "runs": 32,
+            "completed": 11,
+            "scored": 31,
+            "passed": 11,
+            "completed_passes": 11,
+            "model_runs": 3,
+            "model_hits": 2
+          }
+        },
+        "after": {
+          "preview": {
+            "5": {
+              "usd": 1.818,
+              "cap": 2.0
+            },
+            "6": {
+              "usd": 2.1816,
+              "cap": 2.0
+            },
+            "7": {
+              "usd": 2.5452,
+              "cap": 2.0
+            }
+          },
+          "history": {
+            "runs": 33,
+            "completed": 12,
+            "scored": 32,
+            "passed": 12,
+            "completed_passes": 12,
+            "model_runs": 4,
+            "model_hits": 3
+          }
+        }
+      },
+      "notice_revision": {
+        "before": null,
+        "after": {
+          "preview": {
+            "5": {
+              "usd": 0.7344,
+              "cap": 0.6
+            },
+            "6": {
+              "usd": 0.88128,
+              "cap": 0.6
+            },
+            "7": {
+              "usd": 1.02816,
+              "cap": 0.6
+            }
+          },
+          "history": {
+            "runs": 12,
+            "completed": 5,
+            "scored": 12,
+            "passed": 5,
+            "completed_passes": 5,
+            "model_runs": 12,
+            "model_hits": 5
+          }
+        }
+      },
+      "public_goods": {
+        "before": {
+          "preview": {
+            "5": {
+              "usd": 0.0612,
+              "cap": 2.0
+            },
+            "6": {
+              "usd": 0.07344,
+              "cap": 2.0
+            },
+            "7": {
+              "usd": 0.08568,
+              "cap": 2.0
+            }
+          },
+          "history": {
+            "runs": 1,
+            "completed": 1,
+            "scored": 1,
+            "passed": 0,
+            "completed_passes": 0,
+            "model_runs": 1,
+            "model_hits": 0
+          }
+        },
+        "after": {
+          "preview": {
+            "5": {
+              "usd": 0.2376,
+              "cap": 2.0
+            },
+            "6": {
+              "usd": 0.28512,
+              "cap": 2.0
+            },
+            "7": {
+              "usd": 0.33264,
+              "cap": 2.0
+            }
+          },
+          "history": {
+            "runs": 5,
+            "completed": 5,
+            "scored": 5,
+            "passed": 1,
+            "completed_passes": 1,
+            "model_runs": 5,
+            "model_hits": 1
+          }
+        }
+      }
+    }
+  }
+}

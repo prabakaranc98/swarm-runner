@@ -2,11 +2,11 @@
 
 [Swarm design (PNG)](docs/design/atlas/figure/swarm-design.png) · [Swarm schematic](docs/design/atlas/figure/swarm-schematic.pdf) · [Harness contract](docs/design/atlas/figure/harness-contract.pdf) · [Peer network](docs/design/atlas/figure/peer-interactions.pdf) · [Architecture figures](docs/design/atlas/README.md)
 
-[How teams use evidence](docs/evaluations/teamwork.md) · [Explore 27 recorded teams](docs/evaluations/teamwork.html)
+[How swarms use evidence](docs/evaluations/teamwork.md) · [Explore 27 recorded swarms](docs/evaluations/teamwork.html)
 
-[Four-framework comparison](docs/evaluations/frameworks/README.md) · [Explore 56 live teams](docs/evaluations/frameworks/teams.html)
+[Four-framework comparison](docs/evaluations/frameworks/README.md) · [Explore 56 live swarms](docs/evaluations/frameworks/teams.html)
 
-[Interactive checklist](docs/evaluations/releases/da496db.html) · [Latest findings](docs/evaluations/releases/da496db.md) · [Manifest](docs/evaluations/manifest.json) · [Run the checks](docs/evaluations/checklist-guide.md)
+[Interactive checklist](docs/evaluations/releases/a6e0194.html) · [Latest findings](docs/evaluations/release-repair.md) · [Manifest](docs/evaluations/manifest.json) · [Run the checks](docs/evaluations/checklist-guide.md)
 
 [Release plan and 12 epics](docs/release-plan.md) · [Single-agent audit against LangGraph](docs/evaluations/releases/970857a.md) · [Release checks and study outcomes](docs/evaluations/releases/b4ed87b.md)
 
@@ -14,7 +14,7 @@
 
 [First release guide, primitive inventory, experiments and results](docs/release.md)
 
-A lab for studying how agent swarms communicate, respond to different goals, and produce emergent behavior. Configure a run, watch messages and metrics, replay it, and compare conditions. The teamwork runner accepts configurations of up to 1,000 agents in one service. The latest matched live concurrency study covered five to seven.
+A lab for studying how agent swarms communicate, respond to different goals, and produce emergent behavior. Configure a run, watch messages and metrics, replay it, and compare conditions. The swarm runner accepts configurations of up to 1,000 agents in one service. The latest matched live concurrency study covered five to seven.
 
 This repository holds a custom Python FastAPI engine, OpenAI, Mistral, Anthropic and mock providers, four social experiments, a reusable teamwork runner for independent agents, and a Next.js exploration UI.
 

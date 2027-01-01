@@ -1,6 +1,30 @@
 # General-purpose swarm runner · master checklist
 
-[Proposed architecture](design/atlas/target-design.pdf) · [Current implementation and trace](design/atlas/README.md) · [How teams use evidence](evaluations/teamwork.md) · [Explore 27 recorded teams](evaluations/teamwork.html)
+[Proposed architecture](design/atlas/target-design.pdf) · [Current implementation and trace](design/atlas/README.md) · [How swarms use evidence](evaluations/teamwork.md) · [Explore 27 recorded swarms](evaluations/teamwork.html)
+
+## Nightly · 1 January 2027 · a6e0194
+
+[Interactive checklist](evaluations/releases/a6e0194.html) · [Run one module or study](evaluations/checklist-guide.md) · [Manifest](evaluations/manifest.json) · [36 live trials](evaluations/release-repair.md) · [Full results](evaluations/releases/a6e0194-checklist.md)
+
+**Work backwards from an outcome.** Find its row in the manifest. Run the linked checks, locate the first broken step, preserve a regression case and repeat on an independent problem. Record results against the revision. Leave behavior open to the agents. Use hard checks for permissions, costs, versions and the declared success rule.
+
+- [x] Map 44 primary source files and 76 test modules across 13 groups. Link every study to focused checks and a separate outcome review.
+- [x] Run the engine and archive checks. 914 passed, zero failed, one paid Mistral probe skipped. The local Bash and Python isolation check ran separately. All test modules are represented.
+- [x] Verify the independent budget and accessibility commands. The latter ran 122 checks with five archive-dependent skips in standalone mode. The archive-backed suite covered those checks.
+- [x] Inspect 239 finished live records across versions. 121 completed with a true task flag. 21 of 30 studies have at least one such result. These counts do not establish reliability.
+- [x] Exercise real competing revisions and separate public speech from explicit social choices. Compare solo, isolated proposal selection and a swarm under equal spending limits.
+
+### Open work in priority order
+
+| Priority | Scope | Next evidence needed |
+|---|---|---|
+| P0 | Runtime and budgets | Interrupt a live generation under controlled suspension. Verify receipts before resuming. Retain uncertain spend until reconciled. |
+| P0 | Tool delivery and approvals | Eliminate recurring invalid envelopes without executing malformed replies. Check disputed edits under stale and simultaneous writes. |
+| P0 | Strict roundup | Resolve the verified provider-bound requirement for Sonnet. Recheck year coverage, sources and rendered slides. All three Sonnet sizes are blocked. |
+| P1 | Prior attempts without passes | Replay supply_ridge and storyboard failures. Repeat majority and competing_incentives with explicit decisions. Keep non-consensus visible. |
+| P1 | No finished live record in this archive | Start mobile_planner, lunchbox_design, open_collective and social_meetup independently. Inspect the saved result or observed interaction against its own review rule. |
+| P1 | Collective intelligence | Hold total compute fixed on harder unseen work, vary routing, compare use of minority evidence and measure the gain per dollar. |
+| P2 | Interoperability | After native checks pass, repeat the same evidence, tool and budget contracts through adapters. Keep new connectors separate. |
 
 ## Collective intelligence · 1 January 2027
 
@@ -11,7 +35,7 @@
 - [x] Test earlier completion on nine matched independent schedules. Keep the three interrupted repeats in the overall denominator.
 - [x] Remove substring fallback in private memory, make reservations explicitly public and restrict public recaps to shared evidence.
 - [ ] P0 Exercise host suspension with in-flight model calls, reconcile uncertain usage and resume only from a proven safe boundary. Preserve fencing.
-- [ ] P0 Exercise a real competing revision with version conflicts and a bounded opportunity to reconcile. Preserve final review for open-ended work.
+- [x] P0 Exercise a real competing revision with version conflicts and a bounded opportunity to reconcile. Preserve final review for open-ended work.
 - [ ] P1 Compare solo, independent candidates with a selector and communicating agents on decomposable held-out work with matched evidence access and compute.
 - [ ] P1 Measure whether selective routing reduces repeated inbox reads without losing corrections or minority evidence.
 
@@ -41,7 +65,7 @@
 - [ ] P0 Test whether an agent revises a plan and output after a decisive new peer observation. Show how verification happened.
 - [ ] P1 Expand external tools and connectors after the team delivery checks.
 
-[Four-framework comparison](evaluations/frameworks/README.md) · [Explore 56 live teams](evaluations/frameworks/teams.html)
+[Four-framework comparison](evaluations/frameworks/README.md) · [Explore 56 live swarms](evaluations/frameworks/teams.html)
 
 ## Five-agent execution study · 31 December 2026
 

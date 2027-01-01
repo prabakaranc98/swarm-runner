@@ -1,10 +1,12 @@
 # Release evidence log
 
+[1 January 2027 · 13 test groups and 30 studies](a6e0194-checklist.md) · [Interactive checklist](a6e0194.html) · [Revision, coordination and social trials](../release-repair.md)
+
 [1 January 2027 · Solo controls, four scheduling policies and 27 study entries](e519c41-checklist.md) · [Live results](../collective-gain.md)
 
 [31 December 2026 · Visibility, scheduling and 25 use cases](07c0f04-checklist.md)
 
-[Four-framework comparison](../frameworks/README.md) · [Explore 56 live teams](../frameworks/teams.html)
+[Four-framework comparison](../frameworks/README.md) · [Explore 56 live swarms](../frameworks/teams.html)
 
 [31 December 2026 · final turns, reciprocal receipts and held-out prediction](da496db.md) · [Interactive checklist](da496db.html) · [Ten live studies](da496db-live.json)
 
