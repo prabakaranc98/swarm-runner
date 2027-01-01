@@ -1,5 +1,7 @@
 # Your first swarm experiment
 
+[When parallel work helps](../docs/evaluations/collective-gain.md) · [Compare schedules](collective_gain.py) · [Recheck private recordings](audit_collective_gain.py)
+
 [How teams use evidence](../docs/evaluations/teamwork.md) · [Explore 27 recorded teams](../docs/evaluations/teamwork.html)
 
 [Four-framework comparison](../docs/evaluations/frameworks/README.md) · [Explore 56 live teams](../docs/evaluations/frameworks/teams.html)
@@ -34,6 +36,13 @@ Add `--control` to disable change tracking or omit `--writer-last` to use parall
 - Optional `final_writer="a000"` lets peers finish in parallel before the writer's last scheduled turn. Earlier rounds stay parallel. Use live round scheduling with a writer able to read and write shared files. Mandatory peer review requires a separate review turn and is incompatible with this option.
 - Use `from swarm_lab.sdk import audit_messages` and `audit_messages(run_id, directory=".swarm-lab")` to inspect saved routes without registering the study again.
 
+## Choose visibility
+
+- A sparse topology limits addressed messages. Shared files, public reservations and the work board are separate channels. An omitted claim scope means shared. An explicit private claim fails.
+- Pass `share_search_results=False` to `preview` and `run` to keep automatic web search queries and result files off the board. The provider and operator trace still receive the query. Agents can share evidence explicitly. The default is true.
+- Use `memory_read` with an exact case-insensitive key. A missing key yields no value. Omit the key to read the journal.
+- Stop new paid admissions on ownership loss. Check the original usage ledger before continuing. Changed capabilities can invalidate a saved checkpoint. Keep its original environment for recovery.
+
 ## Change the task
 
 For a study that supports a public measurement, such as `dispatch_search`, set `context_policy={"evidence_board": True}`. A trusted study plugin can supply a `ContributionRule.public_measurement` function on parsed public submissions. Use training or public measurements only. Keep the callback small, deterministic and free of side effects. [See what changed in live runs](../docs/evaluations/luna-mechanics.md).
@@ -53,7 +62,7 @@ print(preview(**options)["estimate"])
 
 A heading check measures structure only. Keep early exit disabled for creative work. In [programme.py](programme.py), an exhaustive grader checks the optimum and a minimum explanation. Agents choose all candidates, messages and writes. The grader never gives them a solution.
 
-- Define a pure, fast `check(text)` that returns `None` for passing bytes or actionable feedback for a defect. It can run many times. An exception is a study error. Set `stop_when_valid=True` only for a sufficient acceptance test. It checks at completed rounds or common progress boundaries. In-flight work can finish.
+- Define a pure, fast `check(text)` that returns `None` for passing bytes or actionable feedback for a defect. It can run many times. An exception is a study error. Set `stop_when_valid=True` only for a sufficient acceptance test. For an objective document, the harness checks after successful workspace, board or opaque tool actions and closes new admissions when the current version passes. Already admitted actions can finish and the current version is checked again. Scheduled reviews, response rounds and a designated final writer keep their own decision points.
 - Add trusted Python tools with `ToolSpec`. Choose effect, scope, description and grants. `evidence_tool` can point to a private local measurement. Pending writers see up to four distinct input/result pairs from their own activation, bounded to 640 characters. Keep secrets out of results. Tool code runs with host authority.
 - Set `agent_models` and `tool_permissions` per ID. The programme gives only a000 shared write access. Keep the IDs consistent when changing population. Use `version` on study and tools when changing semantics.
 - Register once per process. A separately running web server does not inherit custom Python plugins. Use the returned result and local traces for standalone experiments. For custom observations or multi-file studies, the advanced `register_study` hook uses the existing plugin interface.

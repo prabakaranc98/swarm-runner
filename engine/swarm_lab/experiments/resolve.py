@@ -61,6 +61,7 @@ class StartRunRequest(BaseModel):
     concurrency: int | None = Field(default=None, ge=1, le=32)
     scheduling: SchedulingMode | None = None
     max_turn_lead: TurnLead | None = None
+    share_search_results: bool = Field(default=True, strict=True)
     budget_tokens: int | None = Field(default=None, ge=1)
     budget_usd: float | None = Field(default=None, ge=0)
     speak_policy: SpeakPolicy | None = None
@@ -353,7 +354,7 @@ def resolve_run_config(payload: StartRunRequest | RunConfig | dict[str, Any]) ->
                     raise ValueError(f"Unknown agent in audience for document {document.id}")
             kit = study_kit(
                 plugin, enable_wait=config.scheduling == "independent", context=ContextPack(documents), trials=trials,
-                include_review=bool(criteria),
+                include_review=bool(criteria), share_search_results=config.share_search_results,
             )
             tool_names = set(kit.names())
             from swarm_lab.harness.kit import permissions_for

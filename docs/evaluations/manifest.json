@@ -13,9 +13,11 @@
     {"id":"10-review", "check":"Assembly, review of exact versions, correction, rejection and delivery", "tests":["assembly","review_preset","review_policy","review_progress","repair","repair_replay","outputs","output_evaluator"]},
     {"id":"11-traces", "check":"Health, telemetry, communication evidence and reproducible audits", "tests":["trace_analysis","teamwork_analysis_evidence","runtime_telemetry","health","research_audit","campaign","team_audit"]},
     {"id":"12-sdk", "check":"Study registration, composition, projects and public interfaces", "tests":["sdk","study_registration","composed_studies","project","experiments","release","manifest"]},
-    {"id":"13-domains", "check":"Scientific controls, task graders, artifacts, sources and strict delivery", "tests":["benchmarks","exploration","live_study","lunchbox","capstone","capstone_artifact","capstone_provenance","integrated_capstone","strict_capstone"]}
+    {"id":"13-domains", "check":"Scientific controls, task graders, artifacts, sources and strict delivery", "tests":["benchmarks","collective_gain","exploration","live_study","lunchbox","capstone","capstone_artifact","capstone_provenance","integrated_capstone","strict_capstone"]}
   ],
   "studies": {
+    "dispatch_941":{"source":"collective_gain.py","family":"coordination","review":"Compare solo and four swarm schedules on the same seven rows. Grade saved assignments, revisions, cost and message citations."},
+    "dispatch_953":{"source":"collective_gain.py","family":"coordination","review":"Compare solo and four swarm schedules on the same seven rows. Grade saved assignments, revisions, cost and message citations."},
     "crew_team":{"source":"team_assignment.py","family":"coordination","review":"Verify the optimal assignment and a worse feasible alternative. Trace private travel times to the final decision."},
     "response_order":{"source":"response_trial.py","family":"coordination","review":"Verify private demand and freight updates, optimal vendor, arithmetic and rejected alternative."},
     "supply_harbor":{"source":"scaling.py","family":"coordination","review":"Recompute feasibility, fees and tie breaking by enumeration. Link private inputs to the order."},

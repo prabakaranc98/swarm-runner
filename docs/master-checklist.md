@@ -2,7 +2,20 @@
 
 [Proposed architecture](design/atlas/target-design.pdf) · [Current implementation and trace](design/atlas/README.md) · [How teams use evidence](evaluations/teamwork.md) · [Explore 27 recorded teams](evaluations/teamwork.html)
 
-## Swarm coordination and visibility · current priority
+## Collective intelligence · 1 January 2027
+
+[35 live Sonnet trials](evaluations/collective-gain.md) · [Results figure](evaluations/collective-gain.png) · [Per-run measurements](evaluations/collective-gain.csv)
+
+- [x] Trace an open five-agent assignment through four peer citations, all four peer reads and the optimal result. Keep its prior allowance separate.
+- [x] Compare verified results per estimated dollar with a solo baseline. Separate correct bytes, verified completion and missing usage.
+- [x] Test earlier completion on nine matched independent schedules. Keep the three interrupted repeats in the overall denominator.
+- [x] Remove substring fallback in private memory, make reservations explicitly public and restrict public recaps to shared evidence.
+- [ ] P0 Exercise host suspension with in-flight model calls, reconcile uncertain usage and resume only from a proven safe boundary. Preserve fencing.
+- [ ] P0 Exercise a real competing revision with version conflicts and a bounded opportunity to reconcile. Preserve final review for open-ended work.
+- [ ] P1 Compare solo, independent candidates with a selector and communicating agents on decomposable held-out work with matched evidence access and compute.
+- [ ] P1 Measure whether selective routing reduces repeated inbox reads without losing corrections or minority evidence.
+
+## Swarm coordination and visibility
 
 [31 December 2026 · Visibility, scheduling and 25 use cases](evaluations/releases/07c0f04-checklist.md)
 
@@ -11,8 +24,9 @@
 - [x] P0 Check full follow-up prompts and generated summaries for directed text and private paths. Keep same-name public files visible and preserve operator traces.
 - [x] P0 Distinguish missing prompt opportunities after a recipient finishes from messages sent while a turn is active. Replay twelve five-agent runs.
 - [x] P0 Add an optional limit on how far ahead independent agents can run. Test five to seven agents, sparse participation, waits, interruption and recovery.
-- [ ] P0 Audit automatic publication through search, activity summaries, tasks and shared files before claiming a purely local interaction network.
-- [ ] P0 Test the turn window against unrestricted execution, a final barrier and synchronized rounds on unseen inputs. Grade revisions, held-out quality, cost and elapsed time.
+- [x] Audit automatic publication through search, activity summaries, tasks and shared files. Sparse message graphs still have global channels.
+- [ ] P0 Isolate or disable each global channel before claiming local-only interaction.
+- [x] Compare the turn window, unrestricted execution, a final barrier and synchronized rounds on two unseen inputs. Score saved versions, objective quality, cost and elapsed time.
 - [x] P1 Verify that LangGraph and Agno can call SDK preflight with a narrow result and propagate validation failures.
 - [ ] P1 Add durable request identity and versioned result references before enabling paid workflow retries.
 - [ ] P2 Evaluate worker-level adapters after whole-study recovery, isolation and spending limits hold across hosts.

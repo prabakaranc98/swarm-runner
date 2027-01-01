@@ -187,7 +187,9 @@ def test_mock_capstone_produces_deck_traces_and_dispositions(client: TestClient)
     assert "<!-- kicker:" in (teamwork["deck_markdown"] or "")
     assert "Design" in teamwork["quality"]["notes"]
     assert len(replay["messages"]) > 0
-    assert f"stored {len(replay['messages'])} messages" in recap
+    roster = {agent["id"] for agent in replay["agents"]}
+    public = sum(set(m["recipients"]) == roster - {m["sender"]} for m in replay["messages"])
+    assert f"stored {public} messages addressed to the entire swarm" in recap
     research = next(item for item in teamwork["subgoals"] if item["subgoal"] == "research")
     assert research["evidence"] == "web_search" or "research" in str(research["evidence"])
     tools = {entry["payload"].get("tool") for entry in replay["trace"] if entry["kind"] == "tool_call"}

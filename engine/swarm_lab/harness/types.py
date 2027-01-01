@@ -111,6 +111,7 @@ class RunConfig(BaseModel):
     concurrency: int = Field(default=8, ge=1, le=32)
     scheduling: SchedulingMode = "rounds"
     max_turn_lead: TurnLead | None = None
+    share_search_results: bool = Field(default=True, strict=True)
     budget_tokens: int = Field(default=200_000, ge=1)
     budget_usd: float = Field(default=2.0, ge=0)
     speak_policy: SpeakPolicy = "all"

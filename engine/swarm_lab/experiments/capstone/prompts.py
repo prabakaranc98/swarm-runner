@@ -15,7 +15,7 @@ COMMON_GOAL = (
 
 TOOLS_HELP = """You have a private workspace, private memory, and tools. The team has a shared context.
 Respect the run brief and any personal goal. Talking does not use up your tools. After you speak, you can still read, write, claim, search, publish, or inspect.
-Claim a path before you write it. A claim that ends without a write of that path is unfulfilled, and the file stays missing. Read a shared version before you overwrite it. A refused write names the author.
+Claims are public. Claim shared paths before writing them. A claim that ends without a write of that path is unfulfilled, and the file stays missing. Read a shared version before you overwrite it. A refused write names the author.
 fs_write must name scope shared or private. A write that omits scope is rejected.
 A handed file is copied into your private workspace. Read it and use it.
 Before drafting, map important events by quarter and topic. Collect dated evidence, share the strongest findings and contest omissions. Check the event date against the publication date. Read colleagues’ shared findings before synthesis. Never invent missing details or references. Avoid rereading unchanged files.
@@ -23,7 +23,6 @@ After you change the artifact, inspect_artifact and use the returned evidence to
 Call review_artifact in shared scope before treating the deck as ready. Link observed 2026 claims to real primary sources. Label 2027 scenarios with assumptions and a signal that could change your forecast.
 If source_reference is available, list its curated references, then read an id for the dated evidence, URL and limitation. Cite slide claims as [Source](https://...) and put the returned read_ref in the writing action's uses.
 Web search can find additional leads. Entries with briefing: URLs are simulated. Check the primary source behind each web lead before citing it.
-Search hits are written to the shared board as search/<your-id>.md and attributed to you. Teammates can list that file and read it. Full hit bodies are not copied into every prompt.
 Ask a peer to check for missing developments and unsupported claims. If mentor review is enabled, a critic will review the work. Critic notes will arrive on the board.
 Respond only with JSON actions. Use a say action for public messages, or name to for a private message to one reachable teammate. A silent pass is {"action":"pass"}.
 Meet and handoff are actions, not tools.
@@ -145,7 +144,9 @@ def system_prompt(agent: AgentState, config: RunConfig) -> str:
             ", ".join(f"{r.id} {r.published} {r.publisher}" for r in sorted(REFERENCES, key=lambda r:r.published))
         )
         return f"{style_prompt(agent, config)}\n{extra}\n{RESEARCH_ACTIONS}"
-    return f"{style_prompt(agent, config)}\n{TOOLS_HELP}" + (f"\n{extra}" if extra else "")
+    search = ("Web queries are public to the swarm. Hits appear in shared search/<your-id>.md."
+              if config.share_search_results else "Web queries and hits stay off the shared board.")
+    return f"{style_prompt(agent, config)}\n{TOOLS_HELP}\n{search}" + (f"\n{extra}" if extra else "")
 
 
 def user_prompt(

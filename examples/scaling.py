@@ -119,10 +119,13 @@ async def launch(plan, root, parallel):
                 r = result.record
                 receipt = dict(key=key, run=r.id, status=r.status, stop=r.stop_reason,
                                cost=r.budget.cost_usd, seconds=round(time.monotonic()-start, 2),
-                               unknown=r.budget.unknown_attempts, checks=result.observation.get("final_checks"))
+                               unknown=r.budget.unknown_attempts, cost_unknown=r.budget.cost_unknown,
+                               checks=result.observation.get("final_checks"))
                 (directory / "receipt.json").write_text(json.dumps(receipt, indent=2))
                 print(key, r.id, r.status, r.stop_reason, r.budget.cost_usd, flush=True)
-                if r.budget.unknown_attempts or r.budget.cost_usd > cfg["budget_usd"] or r.stop_reason=="provider_error":
+                if (r.budget.unknown_attempts or r.budget.cost_usd > cfg["budget_usd"]
+                        or r.stop_reason in {"provider_error", "activation_ownership_lost", "error",
+                                             "provider_bound_violation"}):
                     stopped.set()
             except Exception as exc:
                 stopped.set()

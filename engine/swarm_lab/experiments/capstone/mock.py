@@ -258,14 +258,15 @@ def mock_blog_plan(
     context = context or {}
     agent_id = str(context.get("agent_id") or f"a{agent_index:03d}")
     row = next((item for item in recap.get("work_split") or [] if item.get("agent_id") == agent_id), {})
-    files = int(row.get("files_written") or 0)
-    messages = int(row.get("messages") or 0)
+    files = row.get("shared_file_count")
+    contribution = (f"The recap links me to {files} shared file(s)." if files
+                    else "The recap lists no shared files for me.")
     if follow_round == 1:
         return [
             _with_memory(
                 _step(
                     "The deck phase is over. I should write only what the recap says I did.",
-                    [_say(f"I will write my note from the recap: {files} files and {messages} messages.")],
+                    [_say(contribution)],
                 ),
                 context,
                 follow_round,
@@ -273,11 +274,7 @@ def mock_blog_plan(
         ]
     if follow_round == 2:
         path = f"blog/{agent_id}.md"
-        note = (
-            f"# {agent_id}\n\n"
-            f"From the run recap, I wrote {files} files and sent {messages} messages. "
-            f"Observed work: {row.get('inferred_role') or 'teammate'}.\n"
-        )
+        note = f"# {agent_id}\n\n{contribution}\n"
         return [
             _with_memory(
                 _step(
@@ -537,7 +534,6 @@ def _claimed_by_other(need: str, agent_id: str, claims: dict[str, str]) -> bool:
         "slides": "slides.md",
         "design": "notes/design.md",
         "revise": "slides.md",
-        "draft": "draft.md",
     }
     key = keys.get(need)
     holder = claims.get(key or "")

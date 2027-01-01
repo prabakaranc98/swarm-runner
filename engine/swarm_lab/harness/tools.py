@@ -542,8 +542,8 @@ def _memory_read(workspace: Workspace, agent_id: str, args: dict[str, Any]) -> d
     text = read_memory_file(workspace, agent_id)
     key = str(args.get("key") or "").strip()
     if key:
-        match = current_note(text, key) or next((
-            line for line in reversed(text.splitlines()) if key.lower() in line.lower()), None)
+        # A key lookup must never turn a passing mention into a decision receipt.
+        match = current_note(text, key)
         return {"key": key, "value": match, "path": MEMORY_FILE, "memory_refs": _memory_refs(match or "")}
     return {"memory": text, "path": MEMORY_FILE, "memory_refs": _memory_refs(text)}
 
@@ -753,14 +753,8 @@ def inspect_handler(**kwargs: Any) -> dict[str, Any]:
         slide_info = {"slide_count": len(slides), "slide": selected}
         shown = slides[selected - 1:selected] if selected is not None else slides
         rendered = "\n".join(visible_text(slide["html"]) for slide in shown)
-    elif source_path.endswith(".html") or source_path == "design.md":
-        html_source = source if source_path.endswith(".html") else workspace.resolve("lunchbox.html")
-        if html_source.is_file():
-            rendered_path = "view.html"
-            html_name = source_path if source_path.endswith(".html") else "lunchbox.html"
-            if not _render_is_current(workspace, html_name, rendered_path):
-                render_view(workspace.root, html_source)
-            rendered = (workspace.root / "view.html").read_text(encoding="utf-8")
+    # HTML already contains its own view. Inspect the requested bytes directly.
+    # A newer view.html may belong to another document. Never overwrite it here.
     plain = rendered if slide_info else _plain_render(rendered)
     space.mark_seen(kwargs["agent_id"], source_path)
     return {
@@ -773,14 +767,6 @@ def inspect_handler(**kwargs: Any) -> dict[str, Any]:
         "scope": "shared",
         **slide_info,
     }
-
-
-def _render_is_current(workspace: Workspace, source_path: str, rendered_path: str) -> bool:
-    source = workspace.root / source_path
-    rendered = workspace.root / rendered_path
-    if not source.is_file() or not rendered.is_file():
-        return False
-    return rendered.stat().st_mtime >= source.stat().st_mtime
 
 
 def _plain_render(text: str) -> str:

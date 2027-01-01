@@ -138,3 +138,24 @@ def test_old_completed_run_without_a_deck_still_reads() -> None:
     assert record is not None
     assert record.status == "completed"
     assert record.stop_reason == "rounds_completed"
+
+
+def test_html_inspection_is_read_only_and_bound_to_requested_page(tmp_path):
+    space = SwarmSpace(tmp_path / "pages", ["author"])
+    space.shared.write("concert.html", "<h1>Quartet</h1>", agent_id="author", round_index=1)
+
+    def inspect(path):
+        outcome = run_agent_tool(space, agent_id="author", round_index=2, tool="inspect_artifact",
+                                 args={"path": path}, live_search=False)
+        assert outcome["ok"]
+        assert outcome["result"]["rendered_path"] == path
+        return outcome["result"]["rendered_excerpt"]
+
+    assert "Quartet" in inspect("concert.html")
+    assert not (space.shared.root / "view.html").exists()
+    space.shared.write("view.html", "<h1>Other</h1>", agent_id="author", round_index=2)
+    space.shared.write("design.md", "Lighting", agent_id="author", round_index=2)
+    space.shared.write("lunchbox.html", "<h1>Unrelated</h1>", agent_id="author", round_index=2)
+    assert "Quartet" in inspect("concert.html")
+    assert "Lighting" in inspect("design.md")
+    assert "Other" in inspect("view.html")

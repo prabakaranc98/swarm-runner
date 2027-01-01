@@ -86,7 +86,9 @@ def test_swapped_blog_counts_remain_unverified_even_with_authorship(tmp_path):
         {"agent_id": "a001", "files_written": 2, "messages": 3},
     ]
     diagnostic = score_blog(text, ["a000", "a001"], work)
-    assert diagnostic["factual"] is True
+    assert diagnostic["factual"] is None
+    assert "unverified" in diagnostic["notes"]
+    assert score_blog("An account of the work", ["a000"])["factual"] is None
     provenance = {
         "path": "blog.md", "agent_id": "a000", "round": 2, "provider": "openai",
         "turn_id": "2.a000.1", "action_id": "2.a000.1.1", "write_id": "write-1", "sha256": "digest",

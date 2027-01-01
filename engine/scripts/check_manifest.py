@@ -10,10 +10,11 @@ import sys
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[2]
+# Support invocation as a script from an uninstalled checkout.
 sys.path.insert(0, str(ROOT / "engine"))
-from scripts.release_evidence import inventory
-from swarm_lab.experiments.catalog import experiment_catalog
-from swarm_lab.sdk import preview
+from scripts.release_evidence import inventory  # noqa: E402
+from swarm_lab.experiments.catalog import experiment_catalog  # noqa: E402
+from swarm_lab.sdk import preview  # noqa: E402
 
 MANIFEST = ROOT / "docs/evaluations/manifest.json"
 MODEL = "claude-sonnet-5-6"
@@ -91,12 +92,17 @@ def summarize(checks, paths):
 def example_plans():
     # Only load these trusted in-tree examples. Manifest contents are never executed.
     sys.path.insert(0, str(ROOT / "examples"))
+    import collective_gain
     import team_assignment
     import programme_pair
     import delegation
     import response_trial
     import scaling
     yield team_assignment.plan()
+    for seed in collective_gain.SEEDS:
+        study = collective_gain.register(seed)
+        for size in (1, *SIZES):
+            yield collective_gain.options(seed, study, size, "solo" if size == 1 else "window")
     yield programme_pair.plans()["team"]
     yield delegation.plan()["library"]
     yield response_trial.options(response_trial.register(), True)

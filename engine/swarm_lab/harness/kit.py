@@ -161,7 +161,7 @@ class ToolKit:
 
 # Short argument hints for older text-and-action prompts. Custom tool descriptions take priority.
 LEGACY_HINTS = {
-    "claim": 'Reserve a target before writing with {"key":"path"}. A claim alone creates no file.',
+    "claim": 'Publicly reserve a shared target before writing with {"key":"path"}. A claim alone creates no file.',
     "inspect_artifact": "Open the rendered shared result with empty args and check it against the goal.",
     "fs_write": 'Use {"scope":"shared","path":"file","content":"text"} or private scope. Read before replacing.',
     "fs_read": 'Use {"scope":"shared","path":"file"} or private scope.',
@@ -172,7 +172,7 @@ LEGACY_HINTS = {
 }
 
 
-def default_kit() -> ToolKit:
+def default_kit(*, share_search_results: bool = True) -> ToolKit:
     """The starter kit. Experiments can register more tools on a copy."""
     from swarm_lab.harness import tools as tool_impl
 
@@ -185,7 +185,9 @@ def default_kit() -> ToolKit:
         kit.register(ToolSpec(name=name, handler=handler, scope=scope, effect=effect))
 
     kit.register(ToolSpec("web_search", tool_impl.search_handler, "private",
-                          "Use public terms only. In team runs hits are posted on the shared board.",
+                          ("Use public terms only. Queries and hits are posted on the shared board."
+                           if share_search_results else
+                           "Use public terms only. Queries and hits are not posted to the shared board."),
                           effect="network_read", reference_field="hits", research_source="web", version="2"))
     add("fs_list", tool_impl.list_handler, "local_read")
     add("fs_read", tool_impl.read_handler, "local_read")
@@ -199,13 +201,13 @@ def default_kit() -> ToolKit:
     kit.register(ToolSpec("python", tool_impl.python_handler, description=
         'Write a private .py using fs_write, run {"path":"check.py"} in private scope. Live checks use stdlib, print results, no network or file writes.'))
     add("publish", tool_impl.publish_handler, "workspace", "shared")
-    add("claim", tool_impl.claim_handler, "workspace", "private")
+    add("claim", tool_impl.claim_handler, "board", "shared")
     add("inspect_artifact", tool_impl.inspect_handler, "workspace", "shared")
     return kit
 
 
-def kit_for(plugin: Any, *, include_review: bool = True) -> ToolKit:
-    kit = default_kit()
+def kit_for(plugin: Any, *, include_review: bool = True, share_search_results: bool = True) -> ToolKit:
+    kit = default_kit(share_search_results=share_search_results)
     extra = getattr(plugin, "extra_tools", None)
     if callable(extra):
         for spec in extra() or []:

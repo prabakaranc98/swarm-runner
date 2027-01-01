@@ -1,0 +1,36 @@
+phase,cell,agents,policy,stop,grade,verified,cost,unknown,reserve,seconds,tokens,calls,after_last_write,peak,overlaps,goal_visible,prompts_answered,planners,speakers,versions,linked_peers,peer_readers,messages,addressed,prompt_ids,no_later_prompt,cited_deliveries,tagged_late_after_main,tagged_late_during_main
+original,941-1-solo,1,solo,artifact_validated,pass,1,0.039988,0,0.0,13.05,15026,5,2,1,0,1,1,0,0,1,0,0,0,0,0,0,0,0,0
+original,941-5-window,5,window,artifact_validated,pass,1,0.307342,0,0.0,26.27,109163,36,11,5,0,5,5,0,5,1,4,2,11,35,27,8,4,4,4
+original,941-5-barrier,5,barrier,artifact_validated,pass,1,0.263252,0,0.0,18.65,100902,34,5,5,0,5,5,0,5,1,1,2,13,40,31,9,1,6,3
+original,941-5-rounds,5,rounds,artifact_validated,pass,1,0.201192,0,0.0,20.24,72456,24,3,5,0,5,5,0,5,1,4,1,9,30,26,4,4,4,0
+original,941-5-free,5,free,required_artifact_invalid,incorrect_worst,0,0.490654,0,0.0,45.72,170567,52,8,5,0,5,5,0,5,1,1,2,16,55,42,13,1,9,4
+original,941-6-barrier,6,barrier,artifact_validated,pass,1,0.370756,0,0.0,28.24,129206,41,8,6,0,6,6,0,6,1,2,3,13,57,51,6,2,3,3
+original,941-6-rounds,6,rounds,artifact_validated,pass,1,0.287406,0,0.0,21.77,102891,34,6,6,0,6,6,0,6,1,5,2,12,52,38,14,5,9,5
+original,941-6-free,6,free,error,pass,0,0.296078,6,0.14771,18.92,114351,44,4,6,0,,6,0,6,1,5,0,12,52,47,4,5,0,4
+original,941-6-window,6,window,error,pass,0,0.292528,4,0.0951,22.71,107348,39,6,6,0,,6,0,6,1,5,1,14,58,47,11,5,2,9
+original,941-7-rounds,7,rounds,artifact_validated,pass,1,0.34678,7,0.172004,115.17,116490,45,12,7,0,,,0,7,1,6,5,13,63,49,14,6,8,6
+original,941-7-free,7,free,artifact_validated,pass,1,0.524258,0,0.0,29.3,184605,59,23,7,0,7,7,0,7,1,6,6,19,104,88,16,6,5,11
+original,941-7-window,7,window,artifact_validated,pass,1,0.406202,0,0.0,27.07,140537,44,7,7,0,7,7,0,7,1,2,3,18,98,71,27,2,19,8
+original,941-7-barrier,7,barrier,cost budget exhausted,missing,0,0.553554,0,0.0,39.4,212049,66,,7,0,7,7,0,7,0,0,0,18,93,87,6,0,0,6
+original,953-1-solo,1,solo,artifact_validated,pass,1,0.046716,0,0.0,16.91,17934,6,2,1,0,1,1,0,0,1,0,0,0,0,0,0,0,0,0
+original,953-7-barrier,7,barrier,cost budget exhausted,pass,0,0.547398,0,0.0,40.49,202659,63,0,7,0,7,7,0,7,1,0,0,20,85,79,6,0,0,6
+original,953-7-window,7,window,artifact_validated,pass,1,0.504504,0,0.0,30.98,165720,51,6,7,0,7,7,0,7,1,1,2,19,84,80,4,1,3,1
+original,953-7-free,7,free,cost budget exhausted,pass,0,0.54988,0,0.0,35.96,204188,63,8,7,0,7,7,0,7,1,2,3,24,124,96,28,2,10,18
+original,953-7-rounds,7,rounds,artifact_validated,pass,1,0.508956,0,0.0,39.12,182538,59,7,7,0,7,7,0,7,1,0,3,18,83,57,26,0,17,9
+original,953-6-window,6,window,artifact_validated,pass,1,0.37784,0,0.0,30.44,126928,40,4,6,0,6,6,0,6,1,2,1,14,62,48,14,2,11,3
+original,953-6-free,6,free,artifact_validated,pass,1,0.400208,0,0.0,27.74,137808,44,15,6,0,6,6,0,6,1,2,4,14,66,58,8,2,4,4
+original,953-6-rounds,6,rounds,artifact_validated,pass,1,0.095248,0,0.0,14.63,35412,13,0,6,0,6,6,0,6,1,5,0,6,30,5,25,5,15,10
+original,953-6-barrier,6,barrier,artifact_validated,pass,1,0.419224,0,0.0,33.51,147696,46,2,6,0,6,6,0,6,1,5,0,21,73,60,13,5,11,2
+original,953-5-free,5,free,artifact_validated,pass,1,0.299048,0,0.0,26.76,106912,34,4,5,0,5,5,0,5,1,3,2,16,52,41,11,3,6,5
+original,953-5-rounds,5,rounds,artifact_validated,pass,1,0.179406,0,0.0,21.13,66931,23,2,5,0,5,5,0,5,1,4,0,9,27,19,8,4,8,0
+original,953-5-barrier,5,barrier,artifact_validated,pass,1,0.299306,0,0.0,26.31,107129,34,0,5,0,5,5,0,5,1,1,0,11,38,30,8,1,5,3
+original,953-5-window,5,window,artifact_validated,pass,1,0.250996,0,0.0,23.79,92610,31,4,5,0,5,5,0,5,1,4,1,12,39,33,6,4,5,1
+repeat,953-7-barrier,7,barrier,artifact_validated,pass,1,0.41175,0,0.0,23.33,150195,47,0,7,0,7,7,0,7,1,1,0,18,68,59,9,1,4,5
+repeat,953-7-window,7,window,artifact_validated,pass,1,0.353044,0,0.0,21.76,118770,37,0,7,0,7,7,0,7,1,4,0,15,80,61,19,4,8,11
+repeat,953-7-free,7,free,artifact_validated,pass,1,0.549556,0,0.0,36.25,194334,60,0,7,0,7,7,0,7,1,3,0,25,105,86,19,3,5,14
+repeat,953-6-window,6,window,artifact_validated,pass,1,0.268526,0,0.0,20.87,92847,30,0,6,0,6,6,0,6,1,5,0,12,52,41,11,5,1,10
+repeat,953-6-free,6,free,artifact_validated,pass,1,0.49509,0,0.0,28.31,183429,58,0,6,0,6,6,0,6,1,1,0,23,95,76,19,1,6,13
+repeat,953-6-barrier,6,barrier,error,missing,0,0.370118,4,0.099642,28.87,129487,44,,6,0,,6,0,6,0,0,0,14,70,61,9,0,2,7
+repeat,953-5-free,5,free,error,pass,0,0.263364,4,0.097946,21.97,99802,37,0,5,0,,5,0,5,1,2,0,12,36,34,2,3,0,2
+repeat,953-5-barrier,5,barrier,error,missing,0,0.164624,4,0.0972,15.03,63680,26,,5,0,,5,0,5,0,0,0,8,26,23,3,0,1,2
+repeat,953-5-window,5,window,artifact_validated,pass,1,0.261502,0,0.0,23.53,86323,27,0,5,0,5,5,0,5,1,2,0,11,41,32,9,2,0,9

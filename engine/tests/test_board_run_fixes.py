@@ -289,7 +289,7 @@ def test_recap_builder_counts_blog_writes() -> None:
         agents=[_agent("a000"), _agent("a001")],
     )
     assert "blog.md: last writer a000" in recap
-    assert "a000: writing, 1 files" in recap
+    assert "a000: contributed to 1 shared file" in recap
 
 
 def _luna_config(**overrides):
@@ -413,7 +413,9 @@ def test_shared_recaps_require_public_scope_even_when_display_paths_collide(tmp_
     shared, = [row for row in writers if row["scope"] == "shared"]
     assert shared["writes"] == {"author": 1}
     observation = dict(writers=[*writers, {"path": "restricted-legacy", "last_writer": "reader"}],
-                       work_split=[{"agent_id": "reader", "private": "restricted-observation"}],
+                       work_split=[{"agent_id": "reader", "inferred_role": "restricted-role",
+                                    "files_written": 92, "messages": 81}],
+                       leaders=["restricted-lead"], free_riders=["restricted-rider"],
                        meetings=[{"text": "restricted-note"}])
     traces = [SimpleNamespace(kind=kind, payload={"kind": "disagreement", "text": "restricted-note"})
               for kind in ("meeting", "handoff", "interaction")]
@@ -421,4 +423,120 @@ def test_shared_recaps_require_public_scope_even_when_display_paths_collide(tmp_
     for text in (build_run_recap(**args), trace_recap_markdown(**args, prompt_condition="implicit")):
         assert "restricted" not in text and text.count("agents/reader/report") == 1
         assert "author" in text
+        assert "92" not in text and "81" not in text and "handoffs" not in text
     assert shared_activity(observation) == {"work_split": [{"agent_id": "reader"}]}
+
+
+@pytest.mark.parametrize("hits", [False, True])
+def test_private_search_disables_query_and_hit_publication(tmp_path, monkeypatch, hits):
+    monkeypatch.setattr("swarm_lab.experiments.capstone.plugin.CapstonePlugin.search", lambda self, q: [])
+    query = "private-query-river-173"
+    url = "https://example.org/river-174"
+    searched = False
+
+    def decide(agent, user, _system):
+        nonlocal searched
+        if agent == "a000" and "Round 1 of" in user and not searched:
+            searched = True
+            return json.dumps({"actions": [{"action": "tool", "tool": "web_search", "args": {"query": query}}]})
+        return json.dumps({"actions": [{"action": "pass"}]})
+
+    monkeypatch.setattr("swarm_lab.harness.tools._live_search",
+                        lambda q: [{"title": "River", "snippet": q, "url": url}] if hits else [])
+    store, provider, _, cfg = _run(tmp_path, _Script(decide), share_search_results=False)
+    assert searched and not cfg.share_search_results
+    assert any(t.payload.get("tool") == "web_search" and t.payload.get("ok")
+               for t in store.list_traces("r", kind="tool_call"))
+    root = tmp_path / "ws" / "r"
+    if hits:
+        assert url in (root / "agents/a000/search/last.md").read_text()
+    assert not (root / "shared/search/a000.md").exists()
+    peers = [call for call in provider.calls if call["agent"] in ("a001", "a002")]
+    assert peers and any("stay off the shared board" in call["system"] for call in peers)
+    for call in peers:
+        for key in ("system", "user"):
+            assert all(s not in call[key] for s in (query, url, "search/a000.md", "Search hits are written"))
+    assert query not in (root / "shared/trace-recap.md").read_text()
+
+
+def test_reservations_are_public_and_refuse_private_scope(tmp_path):
+    from swarm_lab.harness.kit import default_kit
+    from swarm_lab.harness.tools import run_agent_tool
+    from swarm_lab.harness.workspace import SwarmSpace
+
+    space = SwarmSpace(tmp_path, ["east", "west"])
+    spec = default_kit().get("claim")
+    assert (spec.scope, spec.effect) == ("shared", "board")
+
+    def claim(**args):
+        return run_agent_tool(space, agent_id="east", round_index=1, tool="claim",
+                              args=args, live_search=False)
+
+    assert claim(key="rehearsal.md", scope="private")["error_code"] == "invalid_scope"
+    assert not space.claims
+    for key, options in (("music.md", {}), ("lighting.md", {"scope": "shared"})):
+        result = claim(key=key, **options)
+        assert result["ok"] and result["result"]["scope"] == "shared"
+        assert space.claims[key]["agent_id"] == "east"
+
+
+@pytest.mark.parametrize("schedule, early, writer", [
+    ("rounds", False, None), ("independent", False, None), ("rounds", True, None),
+    ("independent", True, None), ("rounds", True, "a001"),
+])
+def test_objective_closes_new_calls_without_cutting_off_current_reply(tmp_path, schedule, early, writer):
+    """Protocol boundary check only. Behavioral evidence comes from the live campaign."""
+    from swarm_lab import sdk
+    from swarm_lab.experiments.registry import REGISTERED_STUDIES, TEAMWORK_PLUGINS
+    key = "close_after_valid_document"
+
+    def decide(*_):
+        if len(provider.calls) > 1:
+            return json.dumps({"actions": [{"action": "pass"}]})
+        return json.dumps({"actions": [
+            {"action": "tool", "tool": "fs_write",
+             "args": {"scope": "shared", "path": "score.txt", "content": "verified"}},
+            {"action": "tool", "tool": "memory_write", "args": {"key": "receipt", "value": "saved"}},
+        ]})
+
+    provider = _Script(decide)
+    try:
+        sdk.register_document(key, goal="Publish the score", output="score.txt",
+                              check=lambda s: None if s.strip() == "verified" else "Incorrect",
+                              stop_when_valid=early)
+        store, _, status, _ = _run(tmp_path, provider, experiment=key, n_agents=2, rounds=3,
+                                   scheduling=schedule, speak_policy="all", final_writer=writer)
+        calls = [t.payload for t in store.list_traces("r", kind="tool_call")]
+        assert status == "completed"
+        assert any(t["tool"] == "memory_write" and t["ok"] for t in calls)
+        assert (len(provider.calls) == 1) is (early and not writer)
+        if writer:
+            assert any("You are the final writer" in c["system"] for c in provider.calls)
+    finally:
+        REGISTERED_STUDIES.pop(key, None)
+        TEAMWORK_PLUGINS.pop(key, None)
+
+
+def test_follow_up_projection_is_stable_across_recovery():
+    from swarm_lab.harness.recap import shared_activity
+
+    legacy = {"work_split": [{"agent_id": "lead", "files_written": 47, "messages": 55}]}
+    assert shared_activity(legacy) == {"work_split": [{"agent_id": "lead"}]}
+    public = shared_activity(dict(legacy, writers=[
+        {"scope": "private", "path": "draft", "writes": {"lead": 3}},
+        {"scope": "shared", "path": "public", "writes": {"lead": 2}},
+    ]))
+    assert public == {"work_split": [{"agent_id": "lead", "shared_file_count": 1}]}
+    assert public == shared_activity(public)
+
+
+def test_ownership_loss_is_distinct_from_a_bad_answer(tmp_path, monkeypatch):
+    from swarm_lab.harness.activations import OwnershipLost
+
+    async def expired(*args, **kwargs):
+        raise OwnershipLost("Expired")
+
+    monkeypatch.setattr(TeamworkEngine, "_run", expired)
+    with pytest.raises(OwnershipLost):
+        _run(tmp_path, _Script(None))
+    assert RunStore(tmp_path / "runs.sqlite").get_run("r").stop_reason == "activation_ownership_lost"

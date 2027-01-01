@@ -15,7 +15,7 @@ from swarm_lab.experiments.artifact_review import REVIEW_ARTIFACT
 from swarm_lab.experiments.plugin import TeamworkPlugin, annotate_observation, artifact_status, required_artifact_report
 from swarm_lab.experiments.registry import get_teamwork_plugin
 from swarm_lab.harness.activation_store import ActivationStore
-from swarm_lab.harness.activations import Wait
+from swarm_lab.harness.activations import OwnershipLost, Wait
 from swarm_lab.harness.agent_harness import AgentHarness
 from swarm_lab.harness.collaboration import CollaborationPort, LocalMessageBoard
 from swarm_lab.harness.scheduler import ScheduleEvent, TurnAssignment
@@ -300,6 +300,8 @@ class TeamworkEngine:
             cancelled = isinstance(exc, asyncio.CancelledError)
             status = "stopped" if cancelled else "failed"
             reason = "provider_error" if isinstance(exc, ProviderError) else "error"
+            if isinstance(exc, OwnershipLost):
+                reason = "activation_ownership_lost"
             if budget.bound_violated:
                 reason = "provider_bound_violation"
             if cancelled:
@@ -467,6 +469,21 @@ class TeamworkEngine:
             return bool(getattr(plugin, "stop_on_valid_artifact", False)
                         and contributions_met() and required_artifact_report(plugin, space)["ok"])
 
+        # Only an explicit, objective document contract may close inside a turn.
+        # Review and response protocols keep their scheduled decision points.
+        early_check = (getattr(plugin, "stop_on_valid_artifact", False) and not criteria
+                       and not config.context_policy.response_round and not config.context_policy.final_check
+                       and not config.final_writer)
+
+        def refresh_completion() -> None:
+            nonlocal converged
+            # Recheck the current version even if an earlier write passed. Already
+            # admitted replies can contain multiple actions or a later revision.
+            converged = ready_to_finish()
+
+        def stop_turn() -> bool:
+            return should_stop() or converged
+
         async def dispatch(assignment: TurnAssignment) -> str | Wait:
             harness = swarm.harness(assignment.agent_id)
             try:
@@ -476,7 +493,9 @@ class TeamworkEngine:
                     round_index=assignment.tick, space=space,
                     harness=harness, channel=channel,
                     messages=messages, trace=trace, budget=budget, provider=provider,
-                    seq_box=seq_box, locks=locks, should_stop=should_stop,
+                    seq_box=seq_box, locks=locks,
+                    should_stop=stop_turn if early_check and assignment.phase == "main" else should_stop,
+                    after_tool=refresh_completion if early_check and assignment.phase == "main" else None,
                     phase=assignment.phase, **assignment.context,
                 )
             finally:
@@ -839,7 +858,8 @@ class TeamworkEngine:
 
                 awaiting_response = (config.context_policy.response_round and round_index < config.rounds
                                      and (config.context_policy.peer_critique or space.changes.has_pending(space.shared)))
-                if not awaiting_response and ready_to_finish():
+                awaiting_writer = config.final_writer and round_index < config.rounds
+                if not awaiting_writer and not awaiting_response and ready_to_finish():
                     converged = True
                     break
 
@@ -1330,10 +1350,6 @@ class TeamworkEngine:
             observation["blog_quality"] = score_blog(
                 blog,
                 [agent.id for agent in agents],
-                observation.get("work_split"),
-                deck_produced=bool(observation.get("deck_produced")),
-                meetings=observation.get("meetings") or [],
-                message_count=len(messages),
             )
             if blog:
                 observation["figured_out"] = list(observation.get("figured_out") or []) + [
@@ -1568,6 +1584,7 @@ class TeamworkEngine:
         review_stage: str = "",
         repair_job: repair.Assignment | None = None,
         token_allowance: int | None = None,
+        after_tool: Callable[[], None] | None = None,
     ) -> TurnResult | Wait | None:
         await asyncio.sleep(0)
         if should_stop() or budget.exhausted:
@@ -1716,7 +1733,7 @@ class TeamworkEngine:
                 should_stop=should_stop, phase=phase, recap_text=recap_text, follow_round=follow_round,
                 follow_rounds=follow_rounds, critique_round=critique_round, turn_persistence=turn_persistence,
                 work_wake=work_wake, has_next_turn=has_next_turn, review_stage=review_stage,
-                token_allowance=token_allowance, repair_job=repair_job,
+                token_allowance=token_allowance, repair_job=repair_job, after_tool=after_tool,
             )
 
         tool_result = harness.last_tool
@@ -2093,6 +2110,7 @@ class TeamworkEngine:
         review_stage: str = "",
         repair_job: repair.Assignment | None = None,
         token_allowance: int | None = None,
+        after_tool: Callable[[], None] | None = None,
     ) -> TurnResult:
         """Bind swarm policy, storage, and shared actions to a single agent turn."""
         from swarm_lab.harness.coordination import compact_listing, deliverable_notice
@@ -2361,6 +2379,10 @@ class TeamworkEngine:
                 disabled_tools=restricted, repair_job=repair_job, submissions=submissions, panel_reads=panel_reads,
                 turn_denied=denied,
             )
+            if after_tool and outcome.get("ok") and call.action.get("action") == "tool":
+                spec = harness.kit.get(call.action.get("tool"))
+                if spec and spec.effect in {"workspace", "board", "opaque"}:
+                    after_tool()
             if outcome.get("ok") and call.action.get("action") in ("say", "meet", "handoff"):
                 harness.resolve_delivery(call.action)
             if isinstance(repair_job, PanelJob) and outcome.get("ok") and call.action.get("tool") == "fs_read":
@@ -2725,9 +2747,11 @@ class TeamworkEngine:
                     harness.note_file(wrote_path, round_index=round_index, size=int((result.get("wrote") or {}).get("bytes") or 0))
                 if tool == "web_search":
                     query = str((result or {}).get("query") or args.get("query") or "")
-                    space.searches.append({"agent_id": agent.id, "query": query, "round": str(round_index)})
-                    private_path = _store_private_search(space, agent.id, round_index, result if isinstance(result, dict) else {})
-                    shared_path = _store_shared_search(space, agent.id, round_index, result if isinstance(result, dict) else {})
+                    private_path = _store_private_search(space, agent.id, round_index, result)
+                    shared_path = None
+                    if config.share_search_results:
+                        space.searches.append({"agent_id": agent.id, "query": query, "round": str(round_index)})
+                        shared_path = _store_shared_search(space, agent.id, round_index, result)
                     if isinstance(result, dict):
                         if private_path:
                             result["private_path"] = private_path

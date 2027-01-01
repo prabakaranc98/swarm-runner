@@ -182,3 +182,18 @@ def test_speaking_or_hearing_review_words_does_not_assign_agent_traits():
                        payload={"round": 1, "sender": "east", "recipient": "west", "text": message.text})
     observed = observe_dispositions(agents=agents, config=RunConfig(), prompts={}, traces=[trace], messages=[message])
     assert all(len(row["timeline"]) == 1 and not row["shifted"] for row in observed["agents"])
+
+
+def test_missing_key_never_returns_an_incidental_reference(tmp_path):
+    space = SwarmSpace(tmp_path, ["writer"])
+
+    def invoke(tool, **args):
+        return run_agent_tool(space, agent_id="writer", round_index=1, tool=tool,
+                              args=args, live_search=False)["result"]
+
+    stored = invoke("memory_write", key="estimate", value="Verify actual before use")
+    assert invoke("memory_read", key="ESTIMATE")["memory_refs"] == [stored["memory_ref"]]
+    for key in ("actual", "estim", "Journal"):
+        read = invoke("memory_read", key=key)
+        assert read["value"] is None and read["memory_refs"] == []
+    assert "Verify actual" in invoke("memory_read")["memory"]

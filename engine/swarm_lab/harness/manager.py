@@ -579,10 +579,6 @@ class RunManager:
             fresh["blog_quality"] = score_blog(
                 fresh.get("blog_markdown"),
                 [agent.id for agent in agents],
-                fresh.get("work_split"),
-                deck_produced=bool(fresh.get("deck_produced")),
-                meetings=fresh.get("meetings") or [],
-                message_count=len(messages),
             )
             payload["current"] = fresh
             if not stored:
@@ -659,6 +655,7 @@ def _validate_recovery_capabilities(
         saved.setdefault("file_leads", {})
         saved.setdefault("final_writer", None)
         saved.setdefault("max_turn_lead", None)
+        saved.setdefault("share_search_results", True)
         saved.setdefault("min_contributors", None)
         saved.setdefault("agent_max_tokens", {})
         saved.setdefault("staged_review", False)

@@ -913,46 +913,15 @@ def score_blog(
     covers_distribution = any(term in lower for term in ("distribut", "split", "who took", "work"))
     covers_handoffs = "handoff" in lower or "handed" in lower
     covers_emergence = any(term in lower for term in ("emerg", "appeared", "took shape", "produced"))
-    factual = True
-    mismatches: list[str] = []
-    for row in work_split or []:
-        agent_id = str(row.get("agent_id") or "")
-        files = int(row.get("files_written") or 0)
-        talks = int(row.get("messages") or 0)
-        needle = f"{agent_id} was observed as"
-        if needle not in lower:
-            factual = False
-            mismatches.append(f"{agent_id} missing")
-            continue
-        if f"wrote {files} files" not in lower or f"sent {talks} messages" not in lower:
-            factual = False
-            mismatches.append(f"{agent_id} counts")
-    if deck_produced is True and "presentation was produced" not in lower:
-        factual = False
-        mismatches.append("deck")
-    if deck_produced is False and "presentation was produced" in lower:
-        factual = False
-        mismatches.append("deck claimed")
-    if meetings is not None and meetings and "no meeting was recorded" in lower:
-        factual = False
-        mismatches.append("meetings")
-    if meetings is not None and not meetings and "no meeting was recorded" not in lower:
-        factual = False
-        mismatches.append("meetings missing")
-    if message_count is not None and message_count > 0:
-        if f"stored {message_count} messages" not in lower:
-            factual = False
-            mismatches.append("message total")
-        if "no messages were sent" in lower or "stored 0 messages" in lower:
-            factual = False
-            mismatches.append("messages claimed missing")
+    # Keep legacy arguments for direct callers. An aggregate match cannot
+    # verify authorship or bind a count to the right person in free prose.
     notes = (
         f"Blog covers agents {'yes' if covers_agents else 'no'}, "
         f"planning {'yes' if covers_planning else 'no'}, "
         f"distribution {'yes' if covers_distribution else 'no'}, "
         f"handoffs {'yes' if covers_handoffs else 'no'}, "
         f"emergence {'yes' if covers_emergence else 'no'}, "
-        f"trace counts {'yes' if factual else 'no'}."
+        "factual claims unverified."
     )
     return {
         "produced": True,
@@ -961,7 +930,7 @@ def score_blog(
         "covers_distribution": covers_distribution,
         "covers_handoffs": covers_handoffs,
         "covers_emergence": covers_emergence,
-        "factual": factual,
-        "mismatches": mismatches,
+        "factual": None,
+        "mismatches": [],
         "notes": notes,
     }
