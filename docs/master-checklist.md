@@ -4,7 +4,7 @@
 
 ## Collective intelligence · 1 January 2027
 
-[35 live Sonnet trials](evaluations/collective-gain.md) · [Results figure](evaluations/collective-gain.png) · [Per-run measurements](evaluations/collective-gain.csv)
+[Release checklist](evaluations/releases/e519c41-checklist.md) · [35 live Sonnet trials](evaluations/collective-gain.md) · [Results figure](evaluations/collective-gain.png) · [Per-run measurements](evaluations/collective-gain.csv)
 
 - [x] Trace an open five-agent assignment through four peer citations, all four peer reads and the optimal result. Keep its prior allowance separate.
 - [x] Compare verified results per estimated dollar with a solo baseline. Separate correct bytes, verified completion and missing usage.

@@ -1,5 +1,7 @@
 # Release evidence log
 
+[1 January 2027 · Solo controls, four scheduling policies and 27 study entries](e519c41-checklist.md) · [Live results](../collective-gain.md)
+
 [31 December 2026 · Visibility, scheduling and 25 use cases](07c0f04-checklist.md)
 
 [Four-framework comparison](../frameworks/README.md) · [Explore 56 live teams](../frameworks/teams.html)
